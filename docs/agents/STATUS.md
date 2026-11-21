@@ -41,7 +41,7 @@
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.2 | Seed | BE-API | ← | vaba | | |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | vaba | | |
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
