@@ -95,9 +95,9 @@
 | FE-4.2 | Olekuvaated | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
-| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | vaba | | |
-| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | vaba | | |
-| FE-6.3 | Mõõtmistabelid | FE-admin | ← | vaba | | |
+| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | töös | FE-admin (FE-meeskond) | frontend |
+| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
+| FE-6.3 | Mõõtmistabelid | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
 | FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | vaba | | |
 | FE-7.2 | Paigutuse kuvamine | FE-admin | ← | vaba | | |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
@@ -363,3 +363,6 @@ Tehtud: FE-3.1–3.2 on `valmis` (PR UPPS1/roofit.solar#18 merge'itud, CI roheli
 Oletused: 2 minuti aken loetakse lehe avamisest, mitte päringu `createdAt`-ist. `measuring` olekus on aktiivne samm „Mõõdame katust“; eraldi paneelide sammu leping ei näita, seega seda ei teeselda.
 Jäi: Playwrighti läbimäng (häkatoni plaani ainus E2E) — selles masinas pole Playwrighti brausereid, need tuleb enne alla laadida (`pnpm --filter @roofit/web exec playwright install chromium`).
 Järgmisele: kliendi voog (2. päev) on valmis. **FE-admin** saab alustada FE-5-ga (3. päev). **Leadile (mockid):** MSW pood on brauseri mälus, nii et brauseris loodud päring kaob lehe täielikul värskendamisel ja staatuse leht näitab siis „Päringut ei leitud“ (fixture-päringud töötavad alati). Demol ära värskenda staatuse lehte või kasuta fixture-linki. Ettepanek: hoida mock-poodi sessionStorage'is.
+
+2026-11-21 · FE-6.1–6.3 · FE-admin (FE-meeskond) · töös
+Otsus (kasutaja): **FE-5 (sisselogimine ja päringute nimekiri) jääb praegu vahele**, kohe tehakse FE-6. FE-6.1 sõltub FE-5.2-st, sõltuvusest loobuti kasutaja otsusel. Seni kui FE-5 puudub, logib admin-osa **ainult mock-režiimis** automaatselt sisse mocki testkontoga (`MOCK_LOGIN` `@roofit/contracts/mocks`-ist, laaditakse dünaamiliselt, toodangusse ei jõua), märgitud `TODO(FE-5)`. Päris API vastu suunatakse 401 korral `/admin/login`-ile, mida veel pole. FE-6 sisaldab häkatoni plaani järgi ka 3D-vahelehte (prototüüp `docs/prototypes/pilliroo-3d/`). Töö käib harus `frontend`; PR #19 (FE-4) on veel avatud.
