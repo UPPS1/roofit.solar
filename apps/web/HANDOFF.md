@@ -16,8 +16,8 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/frontend.md](../
 | Leping | **v0.2.0** (CC-1: `Facet.vertexHeightsM` 3D jaoks). CC-2 rakendatud: fixture'id tulevad `@roofit/roof-geometry`-st (`tools/fixtures`) |
 | FE-0 karkass (kujundus, komponendid, API klient, mock-režiim, i18n, testid) | valmis, `main`-is |
 | FE-1 – FE-4 kliendi voog (avaleht → aadress → hoone kaardil → kontakt → staatus) | valmis, `main`-is (PR-id #16–#19). Töötab nii mockidega kui **päris API vastu** (kontrollitud brauseris) |
-| FE-6.1–6.3 admin-detail + **3D-vaade** | `ülevaatusel`, PR [UPPS1/roofit.solar#21](https://github.com/UPPS1/roofit.solar/pull/21) (avatud) |
-| FE-7.1–7.2 paigutus („Arvuta uuesti“, tabel) | **`töös` teise arendaja käes** (Alex33196, samas harus, commit'id lähevad PR-i #21). **Ära võta FE-7-t** |
+| FE-6.1–6.3 admin-detail + **3D-vaade** | valmis, `main`-is (PR #21) |
+| FE-7.1–7.2 paigutus („Arvuta uuesti“, tabel) | `ülevaatusel` (Alex33196), vt STATUS.md logi. Admin-kaustad on nüüd jälle vabad |
 | FE-5 sisselogimine + päringute nimekiri | **vahele jäetud kasutaja otsusel** (mock-režiimis logib admin automaatselt sisse, `TODO(FE-5)`) |
 | FE-8.2 prinditav aruanne | vaba, sõltub FE-7.2-st (häkatoni 3. päev, kui aega jääb) |
 | FE-8.1/8.3/8.4, FE-9 | pärast häkatoni (vt frontend.md) |

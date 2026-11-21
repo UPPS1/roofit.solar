@@ -20,6 +20,7 @@ import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLengt
 import { useRoofRequest } from '../api/request-detail';
 import { EDGE_ORDER, hasVertexHeights } from '../plan-geometry';
 import { EdgeLegend } from './EdgeLegend';
+import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
 import type { Roof3DLayers } from './Roof3D';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
@@ -406,7 +407,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
           { value: 'map', label: t('tabs.map'), disabled: !m },
           { value: 'view3d', label: t('tabs.view3d'), disabled: !m },
           { value: 'measurements', label: t('tabs.measurements'), disabled: !m },
-          { value: 'layout', label: later(t('tabs.layout')), disabled: true },
+          { value: 'layout', label: t('tabs.layout'), disabled: !m },
           { value: 'report', label: later(t('tabs.report')), disabled: true },
         ]}
       />
@@ -418,6 +419,8 @@ export function RequestDetail({ requestId }: { requestId: string }) {
           <MapTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
         ) : tab === 'view3d' ? (
           <View3DTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
+        ) : tab === 'layout' ? (
+          <LayoutTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
         ) : (
           <MeasurementTables measurement={m} selectedFacetId={selected} onSelectFacet={select} />
         )}
