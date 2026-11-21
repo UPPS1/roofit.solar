@@ -117,7 +117,7 @@
 |---|---|---|---|---|---|---|
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
 | AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
-| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | vaba | | |
+| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
 
 ## Integratsioon
 
@@ -574,3 +574,50 @@ Tehtud: agent saab kolmanda pildi, Maa- ja Ruumiameti kõrgusmudeli (WMS `nDSM`,
 Päris jooks Pilliroo tn 11-l (52 s, $0,16): tumeda ala F4 loodes tundis agent nüüd maapinnaks ja katuseakent ei raporteerinud. Ta leidis idast kõrge puu (15–20 m), mis varjutab F3-e ja F2 idanurka. Mocki näidisülevaade (`fixtures/refinements/pilliroo-11.json`) on nüüd selle jooksu tegelik vastus; eelmine käsitsi tehtud näide pidas maapinnal olevat asja ekslikult katuseaknaks. Mõisted: roof-measurements.md §1 „Kõrgusmudel“, ADR 0003-ai p 3a.
 Kontroll: lint, typecheck (7/7), format, contract:lint, fixtures:check; testid: contracts 39, web 71, api AI-refiner 14 (+ config, queue), api build.
 Järgmisele (AI-2): fotod lisada kickoff'is **pärast** kolme pilti; `RefinementContext.images.heights` võib olla `null`.
+
+2026-11-21 · AI-2 · Lead / BE-API / FE-klient / FE-admin (Claude, AI-2 sessioon, Alex33196) · töös
+Kasutaja soov: klient saab staatuse lehel vabatahtlikult üles laadida fotosid oma katusest. AI-agent (AI-1) kasutab neid lisatõendina, töötaja mitte. Haru `be/AI-2-customer-photos`. Leping CC-7 (lisav, v0.6.0). **Teised sessioonid: palun ärge võtke AI-2-te.** NB: harul `frontend` on CC-4 ja ADR 0003 teise sisuga; `main`-is on need juba kasutusel, nii et nende numbrid tuleb merge'imisel muuta.
+
+2026-11-21 · AI-2 · Lead / BE-API / FE-klient / FE-admin (Claude, AI-2 sessioon, Alex33196) · ülevaatusel
+Tehtud: klient saab staatuse lehel vabatahtlikult lisada kuni 10 fotot oma katusest. AI-agent (AI-1) kasutab neid ortofoto kõrval lisatõendina. Otsus ja andmekaitse: [ADR 0003 → AI-2](../decisions/0003-ai-roof-refiner.md).
+- **Leping v0.6.0 (CC-7, lisav):**
+  - `POST /v1/roof-requests/{id}/photos?token=` (multipart `photos` 1–10 + `consent=true`; 404/409/413/415/422/429);
+  - `GET /v1/admin/roof-requests/{id}/photos` ja `…/photos/{photoId}` (JPEG);
+  - `PublicRoofRequest.photoCount`, `RoofRefinement.photoIds`.
+  - Mockid: kõik kolm; Pilliroo tn 11-l on joonistatud näidisfoto (`src/mocks/sample-photo.ts`); mocki täpsustus täidab `photoIds`. Mõiste „Kliendi foto“ on roof-measurements.md §1-s.
+- **BE:**
+  - `src/storage/photo-storage.ts`: liides; kohalik kaust `PHOTO_STORAGE_DIR` (vaikimisi `apps/api/data/photos`, gitignore'is, failid 0600), testides mälu.
+  - `src/modules/photos/`:
+    - vorming baitidest, SVG jm keeldutakse;
+    - sharp eemaldab EXIF/GPS/XMP/ICC, pöörab foto õigetpidi ja vähendab ≤ 1568 px JPEG-iks;
+    - kõik või mitte midagi; 10 üleslaadimist IP kohta tunnis.
+  - Tabel `roof_photos` + `roof_refinements.photoIds` (migratsioon `20261121230000_roof_photos`, SQL `prisma migrate diff`-iga).
+  - `refine-roof` saadab agendile kuni 4 uusimat fotot pärast mudeli teksti (`kickoffContent`; AI-1.1 kõrgusmudeli korral pildid 4…, muidu 3…); ilma fotodeta on kickoff sama mis enne. `main` (AI-1.1) on sisse merge'itud. Süsteemiviip (`agent-config.ts`) selgitab fotosid, keelab inimeste ja numbrimärkide kirjeldamise.
+  - `AI_REFINEMENT=auto`: üleslaadimine käivitab täpsustuse (kui mõõtmine on valmis). Agendi töö ajal tulnud fotod käivitavad lõpus uue täpsustuse.
+  - Hoidmine: foto aegub `RETENTION_MONTHS` pärast päringu loomist. API kustutab aegunud fotod käivitudes ja kord päevas (`schedulePhotoRetention`).
+  - `ai:try … --photos a.jpg,b.jpg`.
+  - Uus sõltuvus: `@fastify/multipart` 9.4.0.
+- **FE:**
+  - `features/customer/components/PhotoUpload.tsx`: staatuse lehel (mõõdetud või käsitsi mõõtmine) „Lisa fotod oma katusest“ + „Vabatahtlik“;
+    - eelvaated ja eemaldamine;
+    - nõusolekurida (Roofit + AI-assistent Anthropic, kustutamine 24 kuu pärast, privaatsuslink);
+    - ilma linnukeseta ei saadeta.
+  - Brauser kodeerib fotod enne saatmist JPEG-iks (≤ 2048 px, ilma EXIF-ita), kui oskab.
+  - Admin AI-vahekaardil „Kliendi fotod (n)“: pisipildid, mida näidatud ülevaade nägi, on märgitud „AI nägi“.
+  - Brauseris kontrollitud mockiga: 2 fotot 3000 px → 2048 px ilma EXIF-ita → loendur 1 → 3 → admin-pisipildid → uus ülevaade märgib need; 375 px, konsoolis vigu pole.
+- **Kontroll:** `pnpm lint`, `typecheck` (7/7), `format:check`, `contract:lint`, `fixtures:check`, `build` rohelised.
+  - Testid: contracts 40 (+1), web 76 (+6), roof-geometry 179.
+  - API unit andmebaasita: 95 rohelist (+10 `photos.test.ts`). 13 testi `app`/`contract`/`errors` failides ühendub käivitusel Postgresiga ja kukub siin `ECONNREFUSED`-iga (nagu enne).
+  - Marsruudid (multipart, 201/404/422/413/415/409/429, admin-pilt) on läbi proovitud ajutise mäluandmebaasiga.
+  - **Andmebaasiga testid** `test/contract/photos.test.ts` (üleslaadimine ja metaandmete eemaldus, piirangud, admin, agent näeb 4 uusimat, auto-režiim, hoidmine) **jooksevad CI-s**.
+Jäi:
+- **`pnpm --filter @roofit/api ai:setup` tuleb pärast merge'i uuesti käivitada** (põhikaustas, kus on `.env`), et agent saaks uue süsteemiviiba (versioon 3; AI-1.1 tegi versiooni 2). Selles sessioonis jäi see käivitamata, sest õiguste kontroll ei lubanud päris agenti muuta.
+- Privaatsustingimustesse on vaja fotode punkti (`NEXT_PUBLIC_PRIVACY_URL`).
+- Dockeris/tootmises vajab `PHOTO_STORAGE_DIR` püsivat köidet, mis on API-l ja workeril ühine (Integraator, INT-1.1).
+- HEVC-HEIC-i server ei ava (valmis-sharp); brauser teisendab tavaliselt ise, muidu 415 koos juhisega.
+- Päringu kustutamine (kui see tuleb) peab kustutama ka fotofailid; praegu kustutab `onDelete: Cascade` ainult read.
+Järgmisele: harul `frontend` on CC-4 ja ADR 0003 teise sisuga. `main`-is on need numbrid juba kasutusel (CC-4…CC-7, v0.6.0), nii et merge'imisel tuleb sealne ettepanek ümber nummerdada (CC-8, ≥ v0.7.0).
+
+2026-11-21 · CC-8 AI-ülevaatus hoone sammus · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: „AI“ vahekaart ka lehel `/paring/hoone`, mitte ainult adminis): leping v0.7.0 (CC-8; AI-2 võttis CC-7/v0.6.0): avalik `GET`/`POST /v1/buildings/{buildingId}/refinements`. BE: `roof_refinements.buildingId`, `requestId`/`measurementId` valikuliseks (migratsioon `20261121230000_building_refinements`); refine-roof töö mõõdab hoone ise, kui päringut pole (`measureBuilding` + `roofModelOf`, `modules/buildings/roof-preview.ts`); hoone ülevaatusel fotosid pole. **Kulukaitse:** sama hoone käiv või 30 päeva jooksul lõpetatud ülevaatus tagastatakse uue asemel, 3 käivitust/h/IP, päevas kokku `AI_PUBLIC_DAILY_LIMIT` (vaikimisi 20, uus `.env` muutuja). FE: `useRefinements`/`useStartRefinement` ja `AiRefinementTab` võtavad `target` (päring või hoone), `RoofExplorer` näitab „AI“ vahekaarti mõlemale (`aiTarget`).
+AI-2 merge'iga: `refine-roof.ts` ühendatud (fotod ainult päringu ülevaatusel), `useRoofPhotos(null)` hoone puhul välja lülitatud. `apps/web/test/jsdom-environment.ts` jätab ka Node'i `FormData`/`File`/`Blob` (Node 24 `fetch` ei loe jsdom-i multipart-keha; AI-2 fototest kukkus Windowsis/Node 24-ga).

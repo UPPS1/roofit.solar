@@ -1,119 +1,119 @@
 {
- "id": "sagadi-moisa",
- "laz": "601617_2022_tava.laz",
- "cropPoints": 5499,
- "roofPoints": 2713,
- "pointDensityPerM2": 2.6,
- "gridCellM": 0.88,
- "classesInRoof": {
-  "1": 257,
-  "6": 2456
- },
- "unassignedPoints": 275,
- "lidarPlanes": [
-  {
-   "points": 1230,
-   "pitch": 42.1,
-   "azimuth": 193,
-   "planAreaM2": 464.6,
-   "rmsM": 0.038,
-   "zMean": 75.22
+  "id": "sagadi-moisa",
+  "laz": "601617_2022_tava.laz",
+  "cropPoints": 5499,
+  "roofPoints": 2713,
+  "pointDensityPerM2": 2.6,
+  "gridCellM": 0.88,
+  "classesInRoof": {
+    "1": 257,
+    "6": 2456
   },
-  {
-   "points": 712,
-   "pitch": 42.1,
-   "azimuth": 13,
-   "planAreaM2": 355.4,
-   "rmsM": 0.041,
-   "zMean": 75.66
-  },
-  {
-   "points": 66,
-   "pitch": 16.9,
-   "azimuth": 195,
-   "planAreaM2": 31.0,
-   "rmsM": 0.033,
-   "zMean": 72.01
-  },
-  {
-   "points": 49,
-   "pitch": 14.5,
-   "azimuth": 281,
-   "planAreaM2": 22.5,
-   "rmsM": 0.018,
-   "zMean": 76.06
-  },
-  {
-   "points": 41,
-   "pitch": 15.2,
-   "azimuth": 109,
-   "planAreaM2": 20.9,
-   "rmsM": 0.021,
-   "zMean": 75.96
-  },
-  {
-   "points": 34,
-   "pitch": 15.5,
-   "azimuth": 110,
-   "planAreaM2": 19.4,
-   "rmsM": 0.04,
-   "zMean": 71.91
-  },
-  {
-   "points": 35,
-   "pitch": 36.8,
-   "azimuth": 282,
-   "planAreaM2": 15.5,
-   "rmsM": 0.027,
-   "zMean": 76.84
-  },
-  {
-   "points": 35,
-   "pitch": 38.7,
-   "azimuth": 104,
-   "planAreaM2": 14.7,
-   "rmsM": 0.031,
-   "zMean": 76.76
+  "unassignedPoints": 275,
+  "lidarPlanes": [
+    {
+      "points": 1230,
+      "pitch": 42.1,
+      "azimuth": 193,
+      "planAreaM2": 464.6,
+      "rmsM": 0.038,
+      "zMean": 75.22
+    },
+    {
+      "points": 712,
+      "pitch": 42.1,
+      "azimuth": 13,
+      "planAreaM2": 355.4,
+      "rmsM": 0.041,
+      "zMean": 75.66
+    },
+    {
+      "points": 66,
+      "pitch": 16.9,
+      "azimuth": 195,
+      "planAreaM2": 31.0,
+      "rmsM": 0.033,
+      "zMean": 72.01
+    },
+    {
+      "points": 49,
+      "pitch": 14.5,
+      "azimuth": 281,
+      "planAreaM2": 22.5,
+      "rmsM": 0.018,
+      "zMean": 76.06
+    },
+    {
+      "points": 41,
+      "pitch": 15.2,
+      "azimuth": 109,
+      "planAreaM2": 20.9,
+      "rmsM": 0.021,
+      "zMean": 75.96
+    },
+    {
+      "points": 34,
+      "pitch": 15.5,
+      "azimuth": 110,
+      "planAreaM2": 19.4,
+      "rmsM": 0.04,
+      "zMean": 71.91
+    },
+    {
+      "points": 35,
+      "pitch": 36.8,
+      "azimuth": 282,
+      "planAreaM2": 15.5,
+      "rmsM": 0.027,
+      "zMean": 76.84
+    },
+    {
+      "points": 35,
+      "pitch": 38.7,
+      "azimuth": 104,
+      "planAreaM2": 14.7,
+      "rmsM": 0.031,
+      "zMean": 76.76
+    }
+  ],
+  "lod2": {
+    "planAreaM2": 1048.8,
+    "facets": [
+      {
+        "pitch": 42.2,
+        "azimuth": 193,
+        "planAreaM2": 474.3
+      },
+      {
+        "pitch": 41.9,
+        "azimuth": 13,
+        "planAreaM2": 421.0
+      },
+      {
+        "pitch": 15.3,
+        "azimuth": 103,
+        "planAreaM2": 53.1
+      },
+      {
+        "pitch": 16.8,
+        "azimuth": 282,
+        "planAreaM2": 43.8
+      },
+      {
+        "pitch": 38.5,
+        "azimuth": 103,
+        "planAreaM2": 21.9
+      },
+      {
+        "pitch": 37.2,
+        "azimuth": 284,
+        "planAreaM2": 17.5
+      },
+      {
+        "pitch": 14.1,
+        "azimuth": 193,
+        "planAreaM2": 17.1
+      }
+    ]
   }
- ],
- "lod2": {
-  "planAreaM2": 1048.8,
-  "facets": [
-   {
-    "pitch": 42.2,
-    "azimuth": 193,
-    "planAreaM2": 474.3
-   },
-   {
-    "pitch": 41.9,
-    "azimuth": 13,
-    "planAreaM2": 421.0
-   },
-   {
-    "pitch": 15.3,
-    "azimuth": 103,
-    "planAreaM2": 53.1
-   },
-   {
-    "pitch": 16.8,
-    "azimuth": 282,
-    "planAreaM2": 43.8
-   },
-   {
-    "pitch": 38.5,
-    "azimuth": 103,
-    "planAreaM2": 21.9
-   },
-   {
-    "pitch": 37.2,
-    "azimuth": 284,
-    "planAreaM2": 17.5
-   },
-   {
-    "pitch": 14.1,
-    "azimuth": 193,
-    "planAreaM2": 17.1
-   }
-  ]
- }
 }

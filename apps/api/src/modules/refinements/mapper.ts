@@ -5,7 +5,7 @@ import type { RoofRefinement } from '../../generated/prisma/client';
 export function toRefinement(r: RoofRefinement): RoofRefinementDto {
   return {
     id: r.id,
-    // a building-step review (CC-7) has no stored measurement: its own id stands in
+    // a building-step review (CC-8) has no stored measurement: its own id stands in
     measurementId: r.measurementId ?? r.id,
     status: r.status,
     createdAt: r.createdAt.toISOString(),
@@ -19,5 +19,7 @@ export function toRefinement(r: RoofRefinement): RoofRefinementDto {
     layoutImpact: (r.layoutImpact ?? null) as RoofRefinementDto['layoutImpact'],
     costUsd: r.costUsd,
     error: r.error,
+    // CC-8: only when the agent saw customer photos
+    ...(r.photoIds.length > 0 ? { photoIds: r.photoIds } : {}),
   };
 }

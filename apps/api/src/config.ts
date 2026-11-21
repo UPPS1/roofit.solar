@@ -1,4 +1,5 @@
 // Validated configuration from environment variables (BE-1.1). See .env.example.
+import { resolve } from 'node:path';
 import { z } from 'zod';
 
 const bool = (fallback: boolean) =>
@@ -24,6 +25,8 @@ const schema = z.object({
   PRODUCTION_ESTIMATOR: z.enum(['pvgis', 'simple']).default('pvgis'),
   PUBLIC_SUMMARY_ENABLED: bool(true),
   RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
+  /** AI-2: customer photos on local disk, relative to the API's working directory. */
+  PHOTO_STORAGE_DIR: z.string().min(1).default('data/photos'),
   /** Response validation against the contract: `strict` fails the request (tests), `warn` only logs. */
   CONTRACT_VALIDATION: z.enum(['strict', 'warn', 'off']).optional(),
   // AI-1: the roof refiner agent (Claude Managed Agents). The SDK reads ANTHROPIC_API_KEY itself.
@@ -33,7 +36,7 @@ const schema = z.object({
   AI_ENVIRONMENT_ID: z.string().optional(),
   AI_BUDGET_CENTS: z.coerce.number().int().min(10).max(5000).default(300),
   AI_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
-  /** CC-7: AI reviews started from the public building step, per day in total (each one costs). */
+  /** CC-8: AI reviews started from the public building step, per day in total (each one costs). */
   AI_PUBLIC_DAILY_LIMIT: z.coerce.number().int().min(0).max(1000).default(20),
 });
 
@@ -53,6 +56,8 @@ export type Config = {
   productionEstimator: 'pvgis' | 'simple';
   publicSummaryEnabled: boolean;
   retentionMonths: number;
+  /** Absolute directory of the customer photos (CC-7). */
+  photoStorageDir: string;
   contractValidation: 'strict' | 'warn' | 'off';
   /**
    * AI roof refiner (AI-1). `null` when AI_REFINEMENT=off. `auto` runs after every measurement,
@@ -64,7 +69,7 @@ export type Config = {
     environmentId: string;
     budgetCents: number;
     timeoutMs: number;
-    /** CC-7: reviews from the public building step per day, in total. */
+    /** CC-8: reviews from the public building step per day, in total. */
     publicDailyLimit: number;
   } | null;
 };
@@ -112,6 +117,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     productionEstimator: c.PRODUCTION_ESTIMATOR,
     publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
     retentionMonths: c.RETENTION_MONTHS,
+    photoStorageDir: resolve(c.PHOTO_STORAGE_DIR),
     contractValidation: c.CONTRACT_VALIDATION ?? (c.NODE_ENV === 'production' ? 'warn' : 'strict'),
     ai:
       c.AI_REFINEMENT === 'off'

@@ -11,6 +11,7 @@ import { refineRoof } from '../ai/refiner/refiner';
 import type { SessionsApi } from '../ai/refiner/session';
 import { roofModelFor } from '../modules/layouts/roof-model';
 import { toProduct } from '../modules/products/mapper';
+import { createPhotoService } from '../modules/photos/service';
 import { createRefinementRepo } from '../modules/refinements/repo';
 import { toLayout, toMeasurement } from '../modules/roof-requests/mapper';
 import type { OrthophotoProvider } from '../providers/imagery/orthophoto';
@@ -18,6 +19,7 @@ import type { RoofDataProvider } from '../providers/roof-data';
 import { measureBuilding, roofModelOf } from '../modules/buildings/roof-preview';
 import { createProductRepo } from '../modules/products/repo';
 import type { RefinementInput } from '../ai/refiner/context';
+import type { PhotoStorage } from '../storage/photo-storage';
 import type { JobContext } from './queue';
 
 export const REFINE_ROOF_JOB = 'refine-roof';
@@ -28,10 +30,17 @@ export type RefineRoofDeps = {
   ai: NonNullable<Config['ai']>;
   imagery: OrthophotoProvider;
   sessions: SessionsApi;
-  /** CC-7: measures a building-step review (no stored measurement). */
+  /** CC-8: measures a building-step review (no stored measurement). */
   roofData?: RoofDataProvider;
   log?: { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
   now?: () => Date;
+  /** Customer photos (CC-7). Without it the agent sees only the orthophoto. */
+  photos?: PhotoStorage;
+  /**
+   * AI_REFINEMENT=auto: called when the customer added photos while the agent was running, so a new
+   * refinement can look at them.
+   */
+  onPhotosMissed?: (requestId: string) => Promise<void>;
 };
 
 /** What the employee reads when the agent gave no answer. */
@@ -48,7 +57,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
   const repo = createRefinementRepo(db);
   const now = deps.now ?? (() => new Date());
 
-  /** What the agent reviews: the stored measurement, or for a building-step review (CC-7) a fresh one. */
+  /** What the agent reviews: the stored measurement, or for a building-step review (CC-8) a fresh one. */
   async function inputOf(refinement: {
     measurementId: string | null;
     buildingId: string | null;
@@ -90,21 +99,38 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
     const refinement = (await repo.findById(refinementId))!;
     let sessionId: string | null = null;
     let imagery: string | null = null;
+    let photosSelectedAt: Date | null = null;
     try {
       const ctx = await buildRefinementContext(await inputOf(refinement), deps.imagery);
       imagery = ctx.imagery;
-      const result = await refineRoof(deps.sessions, ctx, deps.imagery, {
-        agentId: deps.ai.agentId,
-        environmentId: deps.ai.environmentId,
-        budgetCents: deps.ai.budgetCents,
-        timeoutMs: deps.ai.timeoutMs,
-        // ids only: no address or contact details leave the API
-        title: `roof refinement ${refinement.requestId ?? refinement.buildingId}`,
-        metadata: refinement.requestId
-          ? { requestId: refinement.requestId, refinementId }
-          : { buildingId: refinement.buildingId ?? '', refinementId },
-        log: deps.log,
-      });
+      // CC-7 (AI-2): the newest customer photos (ids only are stored; the pixels go to the agent).
+      // A building-step review (CC-8) has no request and so no photos.
+      const photos =
+        deps.photos && refinement.requestId
+          ? await createPhotoService(db, deps.photos, { retentionMonths: 0, now }).forAgent(
+              refinement.requestId,
+            )
+          : null;
+      if (photos && photos.ids.length > 0) await repo.setPhotoIds(refinementId, photos.ids);
+      photosSelectedAt = photos?.selectedAt ?? null;
+      const result = await refineRoof(
+        deps.sessions,
+        ctx,
+        deps.imagery,
+        {
+          agentId: deps.ai.agentId,
+          environmentId: deps.ai.environmentId,
+          budgetCents: deps.ai.budgetCents,
+          timeoutMs: deps.ai.timeoutMs,
+          // ids only: no address or contact details leave the API
+          title: `roof refinement ${refinement.requestId ?? refinement.buildingId}`,
+          metadata: refinement.requestId
+            ? { requestId: refinement.requestId, refinementId }
+            : { buildingId: refinement.buildingId ?? '', refinementId },
+          log: deps.log,
+        },
+        photos?.images ?? [],
+      );
       sessionId = result.sessionId;
       const run = {
         agentSessionId: result.sessionId,
@@ -144,6 +170,19 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
         { agentSessionId: sessionId, imagery },
         now(),
       );
+    }
+
+    // photos that arrived while the agent was running: let a new refinement look at them
+    const requestId = refinement.requestId;
+    if (deps.photos && deps.onPhotosMissed && photosSelectedAt !== null && requestId !== null) {
+      const missed = await createPhotoService(db, deps.photos, { retentionMonths: 0 })
+        .countUploadedAfter(requestId, photosSelectedAt)
+        .catch(() => 0);
+      if (missed > 0) {
+        await deps.onPhotosMissed(requestId).catch((err: unknown) => {
+          deps.log?.warn({ refinementId, err: String(err) }, 'refine-roof: follow-up for new photos failed');
+        });
+      }
     }
   };
 }

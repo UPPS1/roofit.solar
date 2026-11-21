@@ -1,4 +1,4 @@
-// CC-7: AI reviews on the building step (public). Fixture roofs (BUILDINGS=fixture), fake agent.
+// CC-8: AI reviews on the building step (public). Fixture roofs (BUILDINGS=fixture), fake agent.
 import type { RoofRefinement, RoofRefinementList } from '@roofit/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DbConnection } from '../../src/db';
@@ -37,7 +37,7 @@ afterEach(async () => {
 const list = (id: string) => t!.app.inject({ method: 'GET', url: `/v1/buildings/${id}/refinements` });
 const start = (id: string) => t!.app.inject({ method: 'POST', url: `/v1/buildings/${id}/refinements` });
 
-describe('AI reviews on the building step (CC-7)', () => {
+describe('AI reviews on the building step (CC-8)', () => {
   it('AI off: the list is empty and a start is 409 AI_DISABLED', async () => {
     t = await buildTestApp({ BUILDINGS: 'fixture' });
     const empty = await list(PILLIROO);

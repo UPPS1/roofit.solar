@@ -1,4 +1,4 @@
-// AI reviews on the building step, before a request exists (CC-7). Public, so every start is guarded:
+// AI reviews on the building step, before a request exists (CC-8). Public, so every start is guarded:
 // a running review, or one completed in the last 30 days, is returned instead of a new one (each
 // review costs up to AI_BUDGET_CENTS), and the starts per day in total are capped
 // (AI_PUBLIC_DAILY_LIMIT). The per-IP rate limit lives in the route.

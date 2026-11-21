@@ -1,7 +1,7 @@
 // AI refinements of a roof request (AI-1, CC-6). Staff only: the contract plugin checks the session.
 //   GET  /v1/admin/roof-requests/{requestId}/refinements — newest first
 //   POST /v1/admin/roof-requests/{requestId}/refinements — queue a refinement → 202
-// AI reviews on the building step (CC-7), public:
+// AI reviews on the building step (CC-8), public:
 //   GET  /v1/buildings/{buildingId}/refinements — newest first
 //   POST /v1/buildings/{buildingId}/refinements — queue (or reuse) a review → 202
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -11,7 +11,7 @@ import { createRoofDataProvider } from '../../providers/roof-data';
 import { createBuildingRefinementService } from './building-service';
 import { createRefinementService } from './service';
 
-/** CC-7: public starts per IP (each new review costs); listing is polled while one runs. */
+/** CC-8: public starts per IP (each new review costs); listing is polled while one runs. */
 const START_LIMIT = { limit: 3, windowMs: 60 * 60_000 };
 const LIST_LIMIT = { limit: 120, windowMs: 60_000 };
 

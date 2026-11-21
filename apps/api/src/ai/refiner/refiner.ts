@@ -43,8 +43,18 @@ const image = (data: Buffer) =>
   }) as const;
 const text = (t: string) => ({ type: 'text', text: t }) as const;
 
-export function kickoffContent(ctx: RefinementContext): KickoffContent {
+/**
+ * The first user message: orthophoto, model overlay, height map (when there is one), model text.
+ * Customer photos (CC-7) follow the model text; they carry no address or other details, only the
+ * pixels (metadata was stripped on upload).
+ */
+export function kickoffContent(
+  ctx: RefinementContext,
+  customerPhotos: readonly Buffer[] = [],
+): KickoffContent {
   const { clean, annotated, heights } = ctx.images;
+  const n = customerPhotos.length;
+  const first = heights ? 4 : 3; // image number of the first customer photo
   return [
     text(
       'Review this roof. Image 1 is the overview photo with a pixel ruler; image 2 is the same photo with the measured model drawn on it.' +
@@ -56,6 +66,16 @@ export function kickoffContent(ctx: RefinementContext): KickoffContent {
     image(annotated),
     ...(heights ? [image(heights)] : []),
     text(ctx.text),
+    ...(n === 0
+      ? []
+      : [
+          text(
+            n === 1
+              ? `Image ${first} is a photo the customer took of their own roof (not to scale, not north-up). Refer to it as "kliendi foto 1".`
+              : `Images ${first}–${first + n - 1} are photos the customer took of their own roof (not to scale, not north-up), newest first. Refer to them as "kliendi foto 1" … "kliendi foto ${n}".`,
+          ),
+          ...customerPhotos.map((p) => image(p)),
+        ]),
   ];
 }
 
@@ -150,9 +170,15 @@ export async function refineRoof(
   ctx: RefinementContext,
   imagery: OrthophotoProvider,
   opts: RunOptions,
+  customerPhotos: readonly Buffer[] = [],
 ): Promise<RefinementResult> {
   const state: { zooms: number; submission: RefinementResult['submission'] } = { zooms: 0, submission: null };
-  const run = await runAgentSession(api, opts, kickoffContent(ctx), refinerTools(ctx, imagery, state));
+  const run = await runAgentSession(
+    api,
+    opts,
+    kickoffContent(ctx, customerPhotos),
+    refinerTools(ctx, imagery, state),
+  );
   return {
     sessionId: run.sessionId,
     stopReason: run.stopReason,

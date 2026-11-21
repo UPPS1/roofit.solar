@@ -6,6 +6,7 @@ import { NotFoundError, TooManyRequestsError } from '../../errors';
 import { createRateLimiter } from '../../lib/rate-limit';
 import { MEASURE_ROOF_JOB, type MeasureRoofJob } from '../../jobs/measure-roof';
 import type { Queue } from '../../jobs/queue';
+import { createPhotoRepo } from '../photos/repo';
 import { createRoofRequestRepo, newPublicToken } from './repo';
 import { toPublic } from './mapper';
 
@@ -17,6 +18,7 @@ export type RoofRequestRoutesOptions = { queue?: Queue };
 
 export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestRoutesOptions = {}) {
   const repo = createRoofRequestRepo(app.db);
+  const photos = createPhotoRepo(app.db);
   const ipLimiter = createRateLimiter(IP_LIMIT);
   const queue = opts.queue;
 
@@ -83,6 +85,9 @@ export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestR
     const row = await repo.findByIdAndToken(requestId, token);
     if (row === null) throw new NotFoundError('No such request');
 
-    return toPublic(row, { summaryEnabled: app.config.publicSummaryEnabled });
+    return toPublic(row, {
+      summaryEnabled: app.config.publicSummaryEnabled,
+      photoCount: await photos.countByRequest(row.id),
+    });
   });
 }

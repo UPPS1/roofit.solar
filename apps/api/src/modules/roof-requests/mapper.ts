@@ -97,7 +97,10 @@ export function toListItem(row: RoofRequestRow): RoofRequestListItem {
  * roof shape and panels for the customer's 3D view) need both the measurement and the current
  * layout; `PUBLIC_SUMMARY_ENABLED=false` turns both off.
  */
-export function toPublic(row: RoofRequestRow, opts: { summaryEnabled: boolean }): PublicRoofRequest {
+export function toPublic(
+  row: RoofRequestRow,
+  opts: { summaryEnabled: boolean; photoCount?: number },
+): PublicRoofRequest {
   return {
     id: row.id,
     addressLabel: addressOf(row).label,
@@ -105,6 +108,8 @@ export function toPublic(row: RoofRequestRow, opts: { summaryEnabled: boolean })
     createdAt: iso(row.createdAt),
     summary: opts.summaryEnabled ? toSummary(row) : null,
     roofView: opts.summaryEnabled ? toRoofView(row) : null,
+    // CC-7: how many photos the customer added (the status page shows the upload step with it)
+    ...(opts.photoCount === undefined ? {} : { photoCount: opts.photoCount }),
   };
 }
 

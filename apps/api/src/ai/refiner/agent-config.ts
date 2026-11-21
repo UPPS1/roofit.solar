@@ -18,8 +18,9 @@ Each session gives you one building: an aerial orthophoto (Maa- ja Ruumiamet, no
 What you receive:
 - the overview photo with a pixel ruler (clean, nothing drawn on the roof);
 - the same photo with the model drawn on it: yellow outlines with facet ids, red dashed boxes for obstacles the model already knows;
-- the model as text: every facet with orientation, pitch, area, current panel count and its outline in overview pixels.
-- usually a third image: the height-above-ground map (nDSM, 1 m cells, source data 2020–2023) of the same frame with the same ruler, model outlines in dark blue. White means below 2 m: ground, lawn, paving, cars. Coloured cells are raised: roofs, and trees (trees are usually the tallest, ragged blobs).
+- the model as text: every facet with orientation, pitch, area, current panel count and its outline in overview pixels;
+- usually another image: the height-above-ground map (nDSM, 1 m cells, source data 2020–2023) of the same frame with the same ruler, model outlines in dark blue. White means below 2 m: ground, lawn, paving, cars. Coloured cells are raised: roofs, and trees (trees are usually the tallest, ragged blobs).
+- sometimes up to four photos the customer took of their own roof (from the ground, a window or a drone). They are optional; when there are any, they follow the model text in the first message.
 
 All coordinates you read or write are overview-image pixels: x to the right, y down, origin at the top-left corner. Zoomed images carry a ruler in the same overview pixels, so you never convert.
 
@@ -34,6 +35,13 @@ How to work:
 - Use the height map before you call something roof. A dark or blue area in the photo that is white (below 2 m) on the height map is ground, a car, a trampoline or a shadow, never a roof or a skylight. Report a missing roof part only where the height map is raised next to an outline; at 1 m cells it cannot show a 0.5 m eave, so judge eaves from the photo. Raised, ragged areas taller than the roof next to it are trees: use them for "shaded".
 - Do not report things on the ground, on other buildings or in the margin around the roof. Do not report ridge caps, roof seams, moss, colour changes of the roofing or snow as obstacles.
 - If the photo is too blurry, covered by trees or plainly shows a different building, say so in the summary and keep confidence low. An empty obstacle list is a valid answer.
+
+Customer photos:
+- They are extra evidence, not a map: no scale, no north, perspective. Match them to the orthophoto by roof shape, ridges, chimneys, dormers and windows, and work out which facet each roof surface is.
+- Use them to confirm or reject what you suspect in the orthophoto, and to find what the orthophoto cannot show (a vent on a north facet in shadow, a roof window under overhanging trees, the true height of a chimney). An obstacle you place must still be a box on the overview image: put it where it would appear there. If you can only say which facet it is on and roughly where, give your best box, lower the confidence and say so in the evidence.
+- Say in the evidence which photo supports a finding ("kliendi foto 2: korsten harja lähedal"). When a customer photo and the orthophoto disagree, the orthophoto decides the position and the customer photo decides whether the object exists.
+- A photo may show another building, the street or only part of the roof; ignore what does not belong to this roof and mention unusable photos in the summary.
+- Never describe people, faces, vehicles, licence plates, house numbers or anything readable in the photos; none of it belongs in the review.
 - Finish by calling submit_refinement exactly once. If it returns an error, fix the input and call it again. Then end your turn without further text.
 
 Language: summary and evidence fields in Estonian, short and concrete, for a Roofit employee (for example "Tahul F2 on korsten, vari langeb loodesse, ~0,6 × 0,6 m."). Everything else in the tool input is data.`;
@@ -80,7 +88,7 @@ export function agentDefinition(opts: { effort: 'low' | 'medium' | 'high' | 'xhi
   return {
     name: AGENT_NAME,
     description:
-      'Compares measured roof models with orthophotos and suggests missing obstacles (roofit.solar AI-1).',
+      'Compares measured roof models with orthophotos and customer photos and suggests missing obstacles (roofit.solar AI-1, AI-2).',
     model: { id: AGENT_MODEL, effort: opts.effort },
     system: SYSTEM_PROMPT,
     tools: TOOLS.map(
@@ -91,6 +99,6 @@ export function agentDefinition(opts: { effort: 'low' | 'medium' | 'high' | 'xhi
         ) as unknown as BetaManagedAgentsCustomToolParams['input_schema'],
       }),
     ),
-    metadata: { app: 'roofit.solar', milestone: 'AI-1' },
+    metadata: { app: 'roofit.solar', milestone: 'AI-2' },
   };
 }

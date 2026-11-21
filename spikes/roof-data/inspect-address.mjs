@@ -54,7 +54,10 @@ async function geocode(q) {
 
 function parseBbox(s) {
   // "x1,y1 x2,y2 ..." (EPSG:3301 ring)
-  const pts = s.trim().split(/\s+/).map((p) => p.split(',').map(Number));
+  const pts = s
+    .trim()
+    .split(/\s+/)
+    .map((p) => p.split(',').map(Number));
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];

@@ -7,7 +7,7 @@ import { api, unwrap } from '@/lib/api';
 export const REFINEMENT_POLL_MS = 3_000;
 const active = (r: RoofRefinement | undefined) => r?.status === 'queued' || r?.status === 'running';
 
-/** Whose AI reviews: a stored request (admin, CC-6) or a building on the building step (CC-7). */
+/** Whose AI reviews: a stored request (admin, CC-6) or a building on the building step (CC-8). */
 export type RefinementTarget = { kind: 'request'; id: string } | { kind: 'building'; id: string };
 
 const keyOf = (t: RefinementTarget) => ['refinements', t.kind, t.id] as const;

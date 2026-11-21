@@ -19,6 +19,9 @@ import { adminRoofRequestRoutes } from './modules/roof-requests/admin-routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
 import { queuePlugin, type QueuePluginOptions } from './plugins/queue';
 import { refinementRoutes } from './modules/refinements/routes';
+import { photoRoutes } from './modules/photos/routes';
+import { autoRefineForPhotos } from './modules/refinements/service';
+import { createLocalPhotoStorage, type PhotoStorage } from './storage/photo-storage';
 
 /** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
 export const LOG_REDACT_PATHS = [
@@ -50,6 +53,8 @@ export type BuildAppOptions = {
   featureRoutes?: boolean;
   /** Tests replace the AI refiner's Managed Agents client and orthophoto service (AI-1). */
   refiner?: QueuePluginOptions['refiner'];
+  /** Customer photos (CC-7); default: the local directory PHOTO_STORAGE_DIR. Tests use memory. */
+  photoStorage?: PhotoStorage;
 };
 
 export async function buildApp(config: Config, opts: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -71,6 +76,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   });
 
   app.decorate('config', config);
+  app.decorate('photoStorage', opts.photoStorage ?? createLocalPhotoStorage(config.photoStorageDir));
   app.addHook('onRequest', async (req, reply) => {
     reply.header('x-request-id', req.id);
   });
@@ -96,6 +102,13 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
       await app.register(layoutRoutes, { production: createProductionEstimator(config) });
       await app.register(adminRoofRequestRoutes);
       await app.register(refinementRoutes);
+      const { ai } = config;
+      await app.register(photoRoutes, {
+        storage: app.photoStorage,
+        ...(ai?.mode === 'auto'
+          ? { onUploaded: autoRefineForPhotos(app.db, { queue: app.queue, ai }, app.log) }
+          : {}),
+      });
     }
   }
   return app;
@@ -104,5 +117,6 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
 declare module 'fastify' {
   interface FastifyInstance {
     config: Config;
+    photoStorage: PhotoStorage;
   }
 }

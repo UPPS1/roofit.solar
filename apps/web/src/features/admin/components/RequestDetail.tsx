@@ -429,7 +429,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
 /**
  * The roof tabs Kaart · 3D · Mõõdud · Paigutus (· AI · Aruanne). Used by the admin detail and, through
  * CC-5, by the customer's building step. One facet selection is shared by all tabs. The AI tab (AI-1)
- * shows the reviews of `aiTarget`: a stored request (admin) or a building (building step, CC-7).
+ * shows the reviews of `aiTarget`: a stored request (admin) or a building (building step, CC-8).
  */
 export function RoofExplorer({
   source,
@@ -439,7 +439,7 @@ export function RoofExplorer({
 }: {
   source: RoofSource | null;
   recompute: LayoutRecompute;
-  /** Whose AI reviews the "AI" tab shows (CC-6 request, CC-7 building); no tab without it. */
+  /** Whose AI reviews the "AI" tab shows (CC-6 request, CC-8 building); no tab without it. */
   aiTarget?: RefinementTarget;
   showReport?: boolean;
 }) {

@@ -28,7 +28,7 @@ export function createRefinementRepo(db: Db) {
       return db.roofRefinement.create({ data: input });
     },
 
-    /** CC-7: reviews of a building on the building step, newest first. */
+    /** CC-8: reviews of a building on the building step, newest first. */
     listByBuilding(buildingId: string) {
       return db.roofRefinement.findMany({
         where: { buildingId, requestId: null },
@@ -36,7 +36,7 @@ export function createRefinementRepo(db: Db) {
       });
     },
 
-    /** CC-7: a running review, or one completed since `since`, that a new start reuses. */
+    /** CC-8: a running review, or one completed since `since`, that a new start reuses. */
     findReusableForBuilding(buildingId: string, since: Date) {
       return db.roofRefinement.findFirst({
         where: {
@@ -48,7 +48,7 @@ export function createRefinementRepo(db: Db) {
       });
     },
 
-    /** CC-7: building-step reviews started since `since` (the public daily limit). */
+    /** CC-8: building-step reviews started since `since` (the public daily limit). */
     countBuildingSince(since: Date) {
       return db.roofRefinement.count({
         where: { requestId: null, buildingId: { not: null }, createdAt: { gte: since } },
@@ -68,6 +68,11 @@ export function createRefinementRepo(db: Db) {
       return db.roofRefinement.findFirst({
         where: { requestId, status: { in: ['queued', 'running'] } },
       });
+    },
+
+    /** The customer photos the agent is shown (CC-8), newest first. */
+    setPhotoIds(id: string, photoIds: string[]) {
+      return db.roofRefinement.update({ where: { id }, data: { photoIds } });
     },
 
     /** queued → running. False when the refinement was not queued (a redelivered job). */

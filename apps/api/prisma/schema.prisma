@@ -118,6 +118,7 @@ model RoofRequest {
   measurements RoofMeasurement[]
   layouts      PanelLayout[]
   refinements  RoofRefinement[]
+  photos       RoofPhoto[]
 
   @@index([createdAt])
   @@index([measurementStatus])
@@ -175,14 +176,14 @@ model PanelLayout {
 /// imported with `pnpm --filter @roofit/api data:import-lod2`. Source of the building candidates and
 /// of the roof geometry when BUILDINGS=lod2.
 /// AI-agent suggestions for one measurement (AI-1, CC-6). Shadow mode: never changes the measurement.
-/// A review on the building step (CC-7) has no request or stored measurement, only `buildingId`.
+/// A review on the building step (CC-8) has no request or stored measurement, only `buildingId`.
 model RoofRefinement {
   id             String           @id @default(uuid()) @db.Uuid
   requestId      String?          @db.Uuid
   request        RoofRequest?     @relation(fields: [requestId], references: [id], onDelete: Cascade)
   measurementId  String?          @db.Uuid
   measurement    RoofMeasurement? @relation(fields: [measurementId], references: [id], onDelete: Cascade)
-  /// CC-7: the building of a review on the building step (no request yet)
+  /// CC-8: the building of a review on the building step (no request yet)
   buildingId     String?
   status         RefinementStatus @default(queued)
   model          String
@@ -200,6 +201,8 @@ model RoofRefinement {
   costUsd        Float?
   usage          Json?
   error          String?
+  /// customer photos the agent saw (CC-7), newest first
+  photoIds       String[]         @default([]) @db.Uuid
   createdAt      DateTime         @default(now()) @db.Timestamptz(3)
   finishedAt     DateTime?        @db.Timestamptz(3)
 
@@ -207,6 +210,25 @@ model RoofRefinement {
   @@index([buildingId, createdAt])
   @@index([status])
   @@map("roof_refinements")
+}
+
+/// A customer photo of the roof (contract RoofPhoto, CC-7). Uploading requires the customer's consent,
+/// so a row exists only with consent. The JPEG (metadata stripped, ≤ 1568 px) is in the photo storage
+/// under `storageKey`; both are deleted after `expiresAt` (RETENTION_MONTHS).
+model RoofPhoto {
+  id         String      @id @default(uuid()) @db.Uuid
+  requestId  String      @db.Uuid
+  request    RoofRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storageKey String      @unique
+  widthPx    Int
+  heightPx   Int
+  sizeBytes  Int
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime    @db.Timestamptz(3)
+
+  @@index([requestId, createdAt])
+  @@index([expiresAt])
+  @@map("roof_photos")
 }
 
 model Lod2Building {
