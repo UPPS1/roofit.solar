@@ -9,28 +9,56 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./mocks": {
+      "types": "./dist/mocks/index.d.ts",
+      "import": "./dist/mocks/index.js"
+    },
+    "./fixtures/*": "./fixtures/*",
+    "./openapi.yaml": "./openapi.yaml"
   },
   "files": [
     "dist",
+    "fixtures",
     "openapi.yaml"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "contract:lint": "spectral lint openapi.yaml --ruleset .spectral.yaml --fail-severity=warn",
-    "contract:gen": "node scripts/gen.mjs"
+    "contract:gen": "node scripts/gen.mjs",
+    "contract:test": "vitest run",
+    "contract:mock": "prism mock openapi.yaml -p 4010",
+    "fixtures:build": "tsx scripts/build-fixtures.ts"
+  },
+  "peerDependencies": {
+    "msw": "^2.6.0"
+  },
+  "peerDependenciesMeta": {
+    "msw": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@stoplight/prism-cli": "5.12.0",
     "@stoplight/spectral-cli": "6.14.2",
+    "@types/node": "22.10.1",
+    "@types/proj4": "2.5.5",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
     "eslint": "9.15.0",
+    "msw": "2.6.8",
     "openapi-typescript": "7.4.4",
     "tsup": "8.3.5",
+    "tsx": "4.19.2",
     "typescript": "5.6.3",
+    "vitest": "2.1.8",
     "yaml": "2.6.1"
   },
   "dependencies": {
-    "openapi-fetch": "0.13.3"
+    "openapi-fetch": "0.13.3",
+    "proj4": "2.15.0"
   }
 }

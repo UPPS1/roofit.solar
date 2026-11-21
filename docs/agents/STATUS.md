@@ -25,9 +25,9 @@
 | 0.1 | Monorepo skelett | — | valmis | Lead (FE-meeskond) | frontend |
 | 0.2 | Rakenduste karkassid | ← | valmis | Lead (FE-meeskond) | frontend |
 | 0.3 | Leping v0.1, lint, tüübid | ← | valmis | Lead (FE-meeskond) | frontend |
-| 0.4 | Fixture'id ja mockid | ← | töös | Lead (FE-meeskond) | frontend |
-| 0.5 | Infra ja CI | 0.2 | vaba | | |
-| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | vaba | | |
+| 0.4 | Fixture'id ja mockid | ← | valmis | Lead (FE-meeskond) | frontend |
+| 0.5 | Infra ja CI | 0.2 | ülevaatusel | Lead (FE-meeskond) | frontend |
+| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | töös | Lead (FE-meeskond) | frontend |
 
 ## Backend
 
@@ -211,6 +211,16 @@ Järgmisele: BE-5.4 (rennid) — `eave` servad on `classifyEdges` väljundis koo
 Tehtud: `computeTotals` (lepingu `RoofTotals`), `computeDrainage` (rennilõigud 0,2 m liitmisega, sise- ja välisnurgad pöörde märgi järgi, otsakorgid, lehtrid, torud, torude pikkus), `toContractDrainage`, `buildingHeights`, `DEFAULT_DRAINAGE_RULES`. Kõigi 5 testkatuse vihmaveesüsteem klapib analüütiliste väärtustega. Kontrollitud: gable 20 m / 2 lõiku / 4 korki / 2 toru; hip 1 suletud lõik / 4 välisnurka / 0 korki / 4 toru; L 1 sisenurk. 118 testi.
 Jäi: —
 Järgmisele: BE-5.5 — `measureRoof` paneb kokku `measureFacet` → `classifyEdges` → `computeTotals` + `computeDrainage`. `eaveHeightEstimated` tuleb `DrainageResult`-ist (→ `EAVE_HEIGHT_ESTIMATED`). Oletus: torude pikkus arvutatakse lõigu kaupa lõigu madalaima räästa kõrgusega. Ühel kõrgusel räästastega on tulemus sama mis §3.3-s. Ettepanek Leadile: täpsustada §3.3 vastavalt.
+
+2026-11-21 · 0.4 · Lead (FE-meeskond) · valmis
+Tehtud: `packages/contracts/fixtures/` (genereeritud, `pnpm --filter @roofit/contracts fixtures:build`): 6 mõõtmist + vaikepaigutust — 5 sünteetilist katust (§6) ja **`pilliroo-11`** (Pilliroo tn 11, päris EHR LOD2 → 4 tahku, 238 m² kaldes) —, 10 päringut kõigis olekutes, 10 aadressi, hoonekandidaadid, 2 toodet (`TODO(product-data)`), 2 töötajat. Fixture'id arvutab väike „fixture engine“ (`src/fixture-engine/`, domeenidokumendi §3 reeglid: tahud, servad, vihmavesi, paigutus, `simple` toodang). `pnpm contract:test`: Ajv valideerib kõik fixture'id lepingu vastu + §6 oodatud väärtused (gable: 92,4 m², hari 10, renn 20 m/2 lõiku/4 korki/2 toru; hip: 105,9 m², 4 nurgaharja, 1 suletud lõik, 4 välisnurka, 4 toru; L: neel + sisenurk; flat: FLAT_ROOF; korsten: vähem paneele). MSW handlerid `@roofit/contracts/mocks` katavad kõik 14 `operationId`-d (test), stsenaariumid `x-mock-scenario`/küpsis `mock_scenario` (happy, needs_manual, failed, slow, empty, errors), olekumasin queued (2 s) → measuring (6 s) → lõplik, mock-login `admin@roofit.test` / `password123`, „Arvuta uuesti“ arvutab paigutuse päriselt. Iga mocki vastus valideeritakse testis lepingu vastu. `pnpm contract:mock` (Prism :4010, kuulab 127.0.0.1).
+Oletused: flat-15x10 servad on 2° kalde tõttu 10,006 m → renn 50,012 m → 6 toru (reegel `ceil(50,012/10)`). L-katuse täpsed väärtused on nüüd fixture'is (BE-5.2 kinnitab). Pilliroo räästa kõrgus = kaldtahkude madalaimate punktide keskmine (5,6 m).
+Järgmisele: **BE-5.8** võrdleb `roof-geometry` tulemust `fixtures/measurements/*.json`-iga; lahknevused → contract-changes.md. FE-0.3 kasutab `@roofit/contracts/mocks` (msw on peerDependency).
+
+2026-11-21 · 0.5 · Lead (FE-meeskond) · ülevaatusel
+Tehtud: `docker-compose.yml` (postgres:16, kasutaja/parool/andmebaas `roofit`, healthcheck, volume), `pnpm db:up` (`docker compose up -d --wait`) / `pnpm db:down`. GitHub Actions `.github/workflows/ci.yml` (push `main`/`frontend` + PR): install (pnpm cache) → `contract:lint` → `contract:gen` + `git diff --exit-code` → `fixtures:build` + diff → `format:check` → `lint` → `typecheck` → `test` → `build`, Postgres service-konteineriga. PR-mall `.github/pull_request_template.md`. Kõik CI sammud kohapeal rohelised.
+Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI esimene jooks GitHubis kontrollimata kuni push'ini. CODEOWNERS jäi tegemata (GitHubi meeskondade kasutajanimed teadmata).
+Järgmisele: backend saab `DATABASE_URL`-i `.env.example`-st; BE-2.1 migratsioonid jooksevad CI-s sama Postgresi vastu.
 
 2026-11-21 · BE-5.5 · BE-geomeetria · ülevaatusel
 Tehtud: `measureRoof` (lepingu `RoofMeasurement` ilma `id`/`measuredAt`), `repairRing` (dubleeritud tipud, teravikud → `GEOMETRY_REPAIRED`; iselõikuvus ja < 3 tippu → `GeometryError` tahu ID-ga), `linkObstacle` (suurim kattuvus), hoiatused `LOW_QUALITY_SOURCE`, `FLAT_ROOF`, `STEEP_FACET`, `SMALL_FACET`, `OBSTACLES_UNKNOWN`, `EAVE_HEIGHT_ESTIMATED`, `GEOMETRY_REPAIRED`, igaühe kohta test. `flat-15x10` annab `FLAT_ROOF`. 144 testi.

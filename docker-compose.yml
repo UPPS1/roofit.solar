@@ -1,0 +1,21 @@
+# Local infrastructure (0.5). `pnpm db:up` / `pnpm db:down`.
+# The full stack (api + worker + web) comes in INT-1.1 (docker-compose.full.yml).
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: roofit
+      POSTGRES_PASSWORD: roofit
+      POSTGRES_DB: roofit
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U roofit -d roofit']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

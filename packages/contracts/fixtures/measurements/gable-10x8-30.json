@@ -1,0 +1,325 @@
+{
+  "id": "798c7099-a25d-4193-a2da-3f65830053f0",
+  "measuredAt": "2026-11-20T10:00:00.000Z",
+  "source": {
+    "provider": "fixture",
+    "quality": "high",
+    "capturedAt": null
+  },
+  "building": {
+    "footprint": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            26.71633441,
+            58.35056706
+          ],
+          [
+            26.71650506,
+            58.35056343
+          ],
+          [
+            26.71651059,
+            58.35063519
+          ],
+          [
+            26.71633994,
+            58.35063883
+          ],
+          [
+            26.71633441,
+            58.35056706
+          ]
+        ]
+      ]
+    },
+    "eaveHeightM": 3,
+    "ridgeHeightM": 5.309,
+    "eaveHeightEstimated": false
+  },
+  "facets": [
+    {
+      "id": "F1",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              26.71633441,
+              58.35056706
+            ],
+            [
+              26.71650506,
+              58.35056343
+            ],
+            [
+              26.71650782,
+              58.35059931
+            ],
+            [
+              26.71633717,
+              58.35060295
+            ],
+            [
+              26.71633441,
+              58.35056706
+            ]
+          ]
+        ]
+      },
+      "pitchDeg": 30,
+      "azimuthDeg": 180,
+      "orientation": "S",
+      "areaPlanM2": 40,
+      "areaSlopedM2": 46.188,
+      "vertexHeightsM": [
+        3,
+        3,
+        5.309,
+        5.309,
+        3
+      ]
+    },
+    {
+      "id": "F2",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              26.71633717,
+              58.35060295
+            ],
+            [
+              26.71650782,
+              58.35059931
+            ],
+            [
+              26.71651059,
+              58.35063519
+            ],
+            [
+              26.71633994,
+              58.35063883
+            ],
+            [
+              26.71633717,
+              58.35060295
+            ]
+          ]
+        ]
+      },
+      "pitchDeg": 30,
+      "azimuthDeg": 0,
+      "orientation": "N",
+      "areaPlanM2": 40,
+      "areaSlopedM2": 46.188,
+      "vertexHeightsM": [
+        5.309,
+        5.309,
+        3,
+        3,
+        5.309
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "E1",
+      "type": "eave",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71633441,
+            58.35056706
+          ],
+          [
+            26.71650506,
+            58.35056343
+          ]
+        ]
+      },
+      "lengthM": 10,
+      "facetIds": [
+        "F1"
+      ]
+    },
+    {
+      "id": "E2",
+      "type": "rake",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71650506,
+            58.35056343
+          ],
+          [
+            26.71650782,
+            58.35059931
+          ]
+        ]
+      },
+      "lengthM": 4.619,
+      "facetIds": [
+        "F1"
+      ]
+    },
+    {
+      "id": "E3",
+      "type": "ridge",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71650782,
+            58.35059931
+          ],
+          [
+            26.71633717,
+            58.35060295
+          ]
+        ]
+      },
+      "lengthM": 10,
+      "facetIds": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "id": "E4",
+      "type": "rake",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71633717,
+            58.35060295
+          ],
+          [
+            26.71633441,
+            58.35056706
+          ]
+        ]
+      },
+      "lengthM": 4.619,
+      "facetIds": [
+        "F1"
+      ]
+    },
+    {
+      "id": "E5",
+      "type": "rake",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71650782,
+            58.35059931
+          ],
+          [
+            26.71651059,
+            58.35063519
+          ]
+        ]
+      },
+      "lengthM": 4.619,
+      "facetIds": [
+        "F2"
+      ]
+    },
+    {
+      "id": "E6",
+      "type": "eave",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71651059,
+            58.35063519
+          ],
+          [
+            26.71633994,
+            58.35063883
+          ]
+        ]
+      },
+      "lengthM": 10,
+      "facetIds": [
+        "F2"
+      ]
+    },
+    {
+      "id": "E7",
+      "type": "rake",
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            26.71633994,
+            58.35063883
+          ],
+          [
+            26.71633717,
+            58.35060295
+          ]
+        ]
+      },
+      "lengthM": 4.619,
+      "facetIds": [
+        "F2"
+      ]
+    }
+  ],
+  "obstacles": [],
+  "totals": {
+    "facetCount": 2,
+    "areaPlanM2": 80,
+    "areaSlopedM2": 92.376,
+    "edgeLengthsM": {
+      "ridge": 10,
+      "hip": 0,
+      "valley": 0,
+      "eave": 20,
+      "rake": 18.476,
+      "wall": 0
+    }
+  },
+  "drainage": {
+    "gutterLengthM": 20,
+    "gutterRuns": [
+      {
+        "id": "G1",
+        "edgeIds": [
+          "E1"
+        ],
+        "lengthM": 10,
+        "closedLoop": false,
+        "downpipes": 1
+      },
+      {
+        "id": "G2",
+        "edgeIds": [
+          "E6"
+        ],
+        "lengthM": 10,
+        "closedLoop": false,
+        "downpipes": 1
+      }
+    ],
+    "insideCorners": 0,
+    "outsideCorners": 0,
+    "endCaps": 4,
+    "outlets": 2,
+    "downpipes": 2,
+    "downpipeLengthM": 6,
+    "rules": {
+      "maxGutterPerDownpipeM": 10,
+      "defaultEaveHeightM": 3
+    }
+  },
+  "warnings": []
+}
