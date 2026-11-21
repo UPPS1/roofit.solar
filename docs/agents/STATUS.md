@@ -116,7 +116,7 @@
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
-| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | vaba | | |
+| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | töös | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
 
 ## Integratsioon
 
@@ -564,3 +564,6 @@ Järgmisele: agendi käitumine on `src/ai/refiner/agent-config.ts`-is. Pärast m
 
 2026-11-21 · turvaviga: API-võti gitis · kasutaja + Claude · **vajab tegevust**
 Commit `6831c4f` („Update .env.example“) pani `.env.example`-sse päris Anthropicu API-võtme. Väärtus eemaldati failist, aga see jääb git-ajalukku: **võti tuleb Anthropicu konsoolis (platform.claude.com → API keys) kohe tühistada**. Commit `6f21d0b` („Create .env“) lisas reposse ka faili `.env` **teise päris võtmega**: fail võeti gitist välja (see on `.gitignore`-s), aga ka see võti tuleb tühistada. Kes `6f21d0b` tõmbas, peab oma `.env`-i `.env.example`-st uuesti looma ja uus panna ainult kohalikku `.env`-i (AGENTS.md reegel 8). Lisaks parandatud AI-1 järel aegunud testid: `auth.test.ts` (kaitstud operatsioonid + `listRoofRefinements`, `startRoofRefinement`) ja `app.test.ts` (16 teed pärast CC-5 + CC-6). Kõik testid rohelised (api 232, web 70, contracts 39, roof-geometry 179).
+
+2026-11-21 · AI-2 · Lead / BE-API / FE-klient / FE-admin (Claude, AI-2 sessioon, Alex33196) · töös
+Kasutaja soov: klient saab staatuse lehel vabatahtlikult üles laadida fotosid oma katusest. AI-agent (AI-1) kasutab neid lisatõendina, töötaja mitte. Haru `be/AI-2-customer-photos`. Leping CC-7 (lisav, v0.6.0). **Teised sessioonid: palun ärge võtke AI-2-te.** NB: harul `frontend` on CC-4 ja ADR 0003 teise sisuga; `main`-is on need juba kasutusel, nii et nende numbrid tuleb merge'imisel muuta.
