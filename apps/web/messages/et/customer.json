@@ -1,5 +1,55 @@
 {
   "meta": {
-    "title": "Katuse mõõtmine ja päikesepaneelid aadressi järgi"
+    "title": "Katuse mõõtmine ja päikesepaneelid aadressi järgi",
+    "buildingTitle": "Kinnita oma maja"
+  },
+  "flow": {
+    "label": "Päringu sammud",
+    "step": "Samm {current}/{total}",
+    "steps": {
+      "address": "Aadress",
+      "building": "Hoone",
+      "contact": "Kontakt",
+      "result": "Tulemus"
+    }
+  },
+  "home": {
+    "eyebrow": "Päikesepaneelid katusele",
+    "title": "Sinu katus, mõõdetud mõne minutiga",
+    "lead": "Saa oma katuse mõõdud ja päikesepaneelide paigutus mõne minutiga. Sisesta aadress, kinnita maja kaardil ja Roofiti meeskond teeb sulle pakkumise.",
+    "submit": "Mõõda minu katus",
+    "chooseAddress": "Vali aadress soovituste nimekirjast.",
+    "source": "Mõõdame katuse Maa- ja Ruumiameti avalike 3D-hooneandmete põhjal.",
+    "stepsTitle": "Kuidas see käib",
+    "steps": {
+      "address": {
+        "title": "Sisesta aadress",
+        "text": "Leiame sinu maja Eesti aadressiregistrist."
+      },
+      "building": {
+        "title": "Kinnita maja kaardil",
+        "text": "Vali kaardil õige hoone, et mõõdaksime just sinu katust."
+      },
+      "result": {
+        "title": "Saa tulemus",
+        "text": "Näed katuse pindala, paneelide arvu, võimsust ja aastatoodangut. Roofit võtab sinuga ühendust."
+      }
+    }
+  },
+  "address": {
+    "label": "Maja aadress",
+    "placeholder": "nt Pilliroo tn 11, Tammiste",
+    "hint": "Sisesta vähemalt 3 märki ja vali aadress nimekirjast.",
+    "loading": "Otsime aadresse…",
+    "empty": "Sellist aadressi ei leitud. Kontrolli kirjapilti.",
+    "error": "Aadressiotsing ei vasta praegu. Proovi mõne hetke pärast uuesti.",
+    "results": "{count, plural, one {# aadress} other {# aadressi}} leitud. Vali nooleklahvidega."
+  },
+  "building": {
+    "title": "Kas see on sinu maja?",
+    "lead": "Kinnita kaardil hoone, mille katust mõõdame.",
+    "addressLabel": "Aadress",
+    "changeAddress": "Muuda aadressi",
+    "mapComing": "Hoone valik kaardil"
   }
 }
