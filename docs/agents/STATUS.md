@@ -91,8 +91,8 @@
 | FE-2.4 | Mobiil ja testid | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
 | FE-3.2 | Saatmine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | vaba | | |
-| FE-4.2 | Olekuvaated | FE-klient | ← | vaba | | |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | töös | FE-klient (FE-meeskond) | frontend |
+| FE-4.2 | Olekuvaated | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | vaba | | |
@@ -354,3 +354,6 @@ Tehtud: FE-2.1–2.4 on `valmis` (PR UPPS1/roofit.solar#17 merge'itud, CI roheli
 Oletused: lisainfo ja telefon on valikulised (leping lubab `null`-i). Telefonis on lubatud ainult numbrid, tühikud ja `+ ( ) -`. Kõigi väljade väärtustelt eemaldatakse algus- ja lõputühikud.
 Jäi: Playwrighti läbimäng tuleb pärast FE-4.
 Järgmisele: **FE-4** (FE-klient): `StatusStep.tsx` saab `requestId` ja `token` (URL-ist; varuks on voo olekus `submitted.publicToken`). Päring: `GET /v1/roof-requests/{id}?token=`. Mock: queued 2 s → measuring 6 s → lõplik olek (stsenaarium küpsisest). Lõppolekute tekstid on `customer.status.*` all.
+
+2026-11-21 · FE-4.1–4.2 · FE-klient (FE-meeskond) · töös
+Märkus: FE-3.2 on veel `ülevaatusel` (PR UPPS1/roofit.solar#18). Kasutaja palus FE-4-ga kohe jätkata. Töö käib samas harus `frontend` FE-3 peal, nii et commit'id lähevad PR-i #18, kui see on veel avatud.
