@@ -47,11 +47,11 @@
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-3.2 | GET /addresses/search | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | vaba | | |
-| BE-4.2 | Järjekord ja worker | BE-API | ← | vaba | | |
-| BE-4.3 | Olekumasin | BE-API | ← | vaba | | |
-| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | vaba | | |
-| BE-4.5 | Rämpspostikaitse | BE-API | ← | vaba | | |
+| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.2 | Järjekord ja worker | BE-API | ← | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.3 | Olekumasin | BE-API | ← | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.5 | Rämpspostikaitse | BE-API | ← | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
