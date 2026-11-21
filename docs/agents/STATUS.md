@@ -10,7 +10,7 @@
 
 | # | Nimi | Olek | Kuupäev |
 |---|---|---|---|
-| M0 | Vundament valmis | vaba | |
+| M0 | Vundament valmis | valmis | 2026-11-21 |
 | M1 | Andmeallikas otsustatud | valmis | 2026-11-21 |
 | M2a | FE MVP (mockidega) | vaba | |
 | M2b | BE MVP | vaba | |
@@ -26,8 +26,8 @@
 | 0.2 | Rakenduste karkassid | ← | valmis | Lead (FE-meeskond) | frontend |
 | 0.3 | Leping v0.1, lint, tüübid | ← | valmis | Lead (FE-meeskond) | frontend |
 | 0.4 | Fixture'id ja mockid | ← | valmis | Lead (FE-meeskond) | frontend |
-| 0.5 | Infra ja CI | 0.2 | ülevaatusel | Lead (FE-meeskond) | frontend |
-| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | töös | Lead (FE-meeskond) | frontend |
+| 0.5 | Infra ja CI | 0.2 | valmis | Lead (FE-meeskond) | frontend |
+| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | valmis | Lead (FE-meeskond) | frontend |
 
 ## Backend
 
@@ -226,3 +226,12 @@ Järgmisele: backend saab `DATABASE_URL`-i `.env.example`-st; BE-2.1 migratsioon
 Tehtud: `measureRoof` (lepingu `RoofMeasurement` ilma `id`/`measuredAt`), `repairRing` (dubleeritud tipud, teravikud → `GEOMETRY_REPAIRED`; iselõikuvus ja < 3 tippu → `GeometryError` tahu ID-ga), `linkObstacle` (suurim kattuvus), hoiatused `LOW_QUALITY_SOURCE`, `FLAT_ROOF`, `STEEP_FACET`, `SMALL_FACET`, `OBSTACLES_UNKNOWN`, `EAVE_HEIGHT_ESTIMATED`, `GEOMETRY_REPAIRED`, igaühe kohta test. `flat-15x10` annab `FLAT_ROOF`. 144 testi.
 Jäi: —
 Järgmisele: BE-5.6 (adapter `lod2-ee`) peab panema `obstaclesKnown: false` ja liitma samatasandilised polügoonid enne `measureRoof`-i. BE-5.7 (`layoutPanels`) võib alata. BE-6 jaoks: `GeometryError` → `GEOMETRY_INVALID`. `RoofModel` sai valikulised väljad `heightsKnown` ja `obstaclesKnown`, mõlemad vaikimisi `true`. `FLAT_ROOF`, `STEEP_FACET` ja `SMALL_FACET` hoiatused tulevad iga tahu kohta eraldi koos `facetId`-ga.
+
+2026-11-21 · 0.5 · Lead (FE-meeskond) · valmis
+Tehtud: CI läks GitHubis esimesel jooksul roheliseks (push `frontend`, PR UPPS1/roofit.solar#8).
+Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-service töötab.
+
+2026-11-21 · 0.6 · Lead (FE-meeskond) · valmis → **M0 valmis**
+Tehtud: kaustastruktuur `.gitkeep`-iga — `apps/web/src/app/(public)`, `src/app/admin`, `src/features/customer`, `src/features/admin`, `src/components/ui` (`src/lib` oli olemas); `apps/api/src/modules`, `src/plugins`, `src/providers`, `src/jobs`, `test/`. `docs/decisions/README.md` (ADR-i reeglid, mall, nimekiri). AGENTS.md käsutabel kontrollitud: puuduvad käsud märgitud „(luuakse X)“ (`dev:web:mock` FE-0.3, `dev:worker` BE-4.2, `db:migrate`/`db:seed` BE-2.1/2.2, `e2e:mock` FE-0.5, `stack:up` INT-1.1, `e2e` INT-3.1), lisatud `fixtures:build` ja märkus pnpm-i PATH-i kohta. M0 kriteeriumid: leping lintitud, tüübid genereeritud, CI roheline, `dev:api` → `/health`, `dev:web` näitab lehte (`dev:web:mock` tuleb FE-0.3-s).
+Jäi: „uus agent kirjeldab oma esimest sammu“ kontroll tegemata eraldi agendiga; käsitsi läbi käidud — FE-alus alustab FE-0.1-st, BE-API BE-1.1-st (mõlemad sõltuvad ainult 0.6-st).
+Järgmisele: **FE-0 (FE-alus) ja BE-1 (BE-API) võivad alustada.** Faas 0.1–0.5 on `main`-is (PR UPPS1/roofit.solar#8 merge'itud); 0.6 tuleb järgmise PR-iga harust `frontend`.
