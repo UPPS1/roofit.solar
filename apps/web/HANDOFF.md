@@ -21,7 +21,7 @@ Kõik vaheetapid on STATUS.md jaotises „Katuse täiendamine (ADR 0003)“.
 | **CC-4 (meie numbriga) → peab saama numbri CC-6 / v0.5.0** | tehtud, aga **numbrikonflikt main-iga** (vt §2 samm 1) | `frontend` (GitHubis, commit fadc0d1) |
 | **BE-5.9** `applyCorrections`, `measurementToRoofModel` | valmis, testid rohelised (212), **merge'imata** | haru `geo/BE-5.9-corrections` (cc4bab5, GitHubis) |
 | **BE-0.5** lidari juurdepääs | töös (agent selles sessioonis) | lokaalne haru `be/BE-0.5-lidar-access`, worktree `.claude/worktrees/agent-a438…` |
-| **FE-10.1** parandusrežiim | töös (agent selles sessioonis) | lokaalne haru `fe/FE-10.1-correction-mode`, worktree `.claude/worktrees/agent-ae78…` |
+| **FE-10.1** parandusrežiim | valmis, web testid rohelised (92), **merge'imata** | haru `fe/FE-10.1-correction-mode` (22a0442, GitHubis) |
 | BE-9.1, FE-10.2, BE-5.10, CC-7, BE-9.2–9.3, FE-10.3, INT-7 | vabad | vt ADR 0003 |
 
 **Kasutaja otsused (ADR 0003):**
@@ -47,13 +47,14 @@ Kõik vaheetapid on STATUS.md jaotises „Katuse täiendamine (ADR 0003)“.
    - STATUS.md logi: säilita mõlemad pooled.
    Seejärel nimeta ümber kõik viited `CC-4` → `CC-6` ja (ADR-i lidari osas) `CC-5` → `CC-7`, `v0.3.0` → `v0.5.0`, `v0.4.0` → `v0.6.0`. Kohad: ADR 0003, STATUS.md jaotis ja logi, kommentaarid failides `packages/contracts/src/mocks/{corrections,store,data}.ts`, `openapi.yaml` (`CC-4, ADR 0003`), `tools/fixtures/src/build.ts` ja `corrections.ts`, `docs/agents/foundation.md`. **Ära nimeta ümber main-i CC-4/CC-5 kirjeid.** Kontrolli, et main-i `handlers.ts` (CC-5 handlerid) ja meie handlerid on mõlemad alles (mocki test kontrollib, et iga operatsioon on kaetud).
 2. **Merge `geo/BE-5.9-corrections`** (põhineb e8f1922 peal, muudab ainult `packages/roof-geometry/**`). Seejärel asenda ajutine `tools/fixtures/src/corrections.ts` (`TODO(BE-5.9)`) kutsega `applyCorrections(model, [{ type: 'fillNotches', facetId }])` ja kustuta ajutine fail. `pnpm fixtures:build` ei tohiks `pilliroo-11-corrected`-i muuta (agent kontrollis: kattub kolme komakohani). STATUS: BE-5.9 → valmis.
-3. **BE-0.5 ja FE-10.1:** agendid töötavad eelmises sessioonis ja commit'ivad harudesse `be/BE-0.5-lidar-access` ja `fe/FE-10.1-correction-mode`.
+3. **FE-10.1 merge** (`fe/FE-10.1-correction-mode`, 22a0442). **Konflikt:** main-is on `Roof3D.tsx` ja `plan-geometry.ts` kolinud kausta `src/features/roof/`. FE-10.1 muutis neid failis `features/admin/`: `Roof3D`-l on uued valikulised propsid `ghost` ja `highlightFacetIds`, `plan-geometry`-l pöördprojektsioon ja haakumise abifunktsioonid. Vii need muudatused uude asukohta ja paranda importid (`CorrectionMode`, `PlanEditor`). Sisenemiskoht: vaheleht „Mõõdud“, nupp „Paranda katust“. FE-10.2 haakekoht: `postCorrection` failis `features/admin/api/correction.ts`, nupp on märgitud `TODO(FE-10.2)`. Teadaolev erinevus: mock arvestab `moveVertex.vertexIndex`-i baaspolügooni järgi, FE aga eelvaate polügooni järgi, nii et pärast `fillNotches`-i samal tahul võib mock liigutada vale tippu (BE-5.9 kasutab praegust rõngast, ehk sama mis FE). Paranda mock (`src/mocks/corrections.ts`, moveVertex: kasuta `w.ring`).
+4. **BE-0.5 (ja varem FE-10.1):** agendid töötavad eelmises sessioonis ja commit'ivad harudesse `be/BE-0.5-lidar-access` ja `fe/FE-10.1-correction-mode`.
    - Kontrolli `git log --oneline e8f1922..be/BE-0.5-lidar-access` (ja FE). Kui commit'e pole, pole agent veel lõpetanud.
    - Kui oled samas arvutis, saad oodata või töö worktree'st `.claude/worktrees/agent-*` üle võtta. Teises arvutis neid harusid pole (neid pole push'itud).
    - Kui harud on valmis: vaata diff üle, merge `frontend`-i, käivita kontrollid ja märgi STATUS.md-s valmis.
    - **BE-0.5 aruandest kanna Pilliroo tulemused** (punktitihedus, nihe, kas sisselõike kohal on punkte, räästa laius, kalle ja räästaste kõrgused) ADR 0003 jaotisse „Pilliroo tn 11 lahknevus“.
-4. **Kontrollid ja push:** `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && pnpm fixtures:check`. Backendi testid vajavad Postgresit, mida selles arvutis pole, seega kontrollib neid CI. Seejärel STATUS.md logikirje ja push. Main-i jaoks PR (`frontend` → `main`) brauseri paanist.
-5. Edasi: **BE-9.1** (paranduse endpoint, backendi meeskond või kasutaja loal meie), **FE-10.2** (salvestamine, võrdlus, ajalugu; FE-10.1 jätab `TODO(FE-10.2)` kohad), **BE-5.10 / CC-7** (lidari ettepanekud).
+5. **Kontrollid ja push:** `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && pnpm fixtures:check`. Backendi testid vajavad Postgresit, mida selles arvutis pole, seega kontrollib neid CI. Seejärel STATUS.md logikirje ja push. Main-i jaoks PR (`frontend` → `main`) brauseri paanist.
+6. Edasi: **BE-9.1** (paranduse endpoint, backendi meeskond või kasutaja loal meie), **FE-10.2** (salvestamine, võrdlus, ajalugu; FE-10.1 jätab `TODO(FE-10.2)` kohad), **BE-5.10 / CC-7** (lidari ettepanekud).
 
 ## 3. Oluline kood
 
@@ -121,8 +122,8 @@ docs/decisions/0003-roof-completion.md ja docs/agents/STATUS.md (jaotis „Katus
 ja logi lõpp). Töötad harus `frontend`: alusta `git fetch origin && git merge --ff-only origin/frontend`.
 Tee HANDOFF §2 järjekorras: (1) merge origin/main → frontend ja nummerda meie paranduse leping ümber
 CC-6 / v0.5.0 (operatsioone 18), (2) merge geo/BE-5.9-corrections ja asenda tools/fixtures ajutine
-fillNotches roof-geometry applyCorrections'iga, (3) merge be/BE-0.5-lidar-access ja
-fe/FE-10.1-correction-mode, kui need on valmis (kontrolli git log e8f1922..<haru>), ning kanna lidari
-Pilliroo tulemused ADR 0003-sse. Iga sammu järel: lint, typecheck, test, format:check, fixtures:check,
+fillNotches roof-geometry applyCorrections'iga, (3) merge fe/FE-10.1-correction-mode (Roof3D ja
+plan-geometry on main-is kolinud features/roof alla), (4) merge be/BE-0.5-lidar-access, kui see on
+valmis (kontrolli git log e8f1922..be/BE-0.5-lidar-access), ning kanna lidari Pilliroo tulemused ADR 0003-sse. Iga sammu järel: lint, typecheck, test, format:check, fixtures:check,
 STATUS.md logikirje, push. Küsi enne BE-9.1 / FE-10.2 alustamist.
 ```
