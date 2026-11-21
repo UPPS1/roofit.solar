@@ -9,7 +9,7 @@ import type {
   RoofMeasurement,
 } from '@roofit/contracts';
 import type { MeasurementStatus, SalesStatus } from '../../generated/prisma/client';
-import { Prisma, type Db } from '../../db';
+import { Prisma, type Db, type DbConnection } from '../../db';
 import type { RoofRequestRow } from './mapper';
 
 /** The public status token is compared by its hash; the token itself is never stored (BE-4.1). */
@@ -45,7 +45,11 @@ export type ListFilter = {
   pageSize?: number;
 };
 
-export function createRoofRequestRepo(db: Db) {
+export function createRoofRequestRepo(db: Db | DbConnection) {
+  // Reuse an existing transaction in tests/callers; a full client opens its own transaction.
+  const atomic = <T>(run: (tx: Db) => Promise<T>): Promise<T> =>
+    '$transaction' in db ? db.$transaction(run) : run(db);
+
   return {
     /** Admin detail, with the current measurement and layout. */
     async findById(id: string): Promise<RoofRequestRow | null> {
@@ -163,39 +167,41 @@ export function createRoofRequestRepo(db: Db) {
       layout: Omit<PanelLayout, 'id' | 'createdAt'> | null,
       raw?: unknown,
     ): Promise<void> {
-      const { measuredAt, ...m } = measurement;
-      const stored = await db.roofMeasurement.create({
-        data: {
-          requestId,
-          measuredAt: new Date(measuredAt),
-          ...m,
-          raw: raw === undefined || raw === null ? Prisma.DbNull : (raw as Prisma.InputJsonValue),
-        },
-      });
-
-      if (layout !== null) {
-        await db.panelLayout.updateMany({
-          where: { requestId, isCurrent: true },
-          data: { isCurrent: false },
-        });
-        await db.panelLayout.create({
+      return atomic(async (tx) => {
+        const { measuredAt, ...m } = measurement;
+        const stored = await tx.roofMeasurement.create({
           data: {
             requestId,
-            measurementId: stored.id,
-            productId: layout.productId,
-            params: layout.params,
-            panels: layout.panels,
-            perFacet: layout.perFacet,
-            totals: layout.totals,
-            production: layout.production,
-            isCurrent: true,
+            measuredAt: new Date(measuredAt),
+            ...m,
+            raw: raw === undefined || raw === null ? Prisma.DbNull : (raw as Prisma.InputJsonValue),
           },
         });
-      }
 
-      await db.roofRequest.update({
-        where: { id: requestId },
-        data: { measurementStatus: 'measured', measurementError: Prisma.DbNull },
+        if (layout !== null) {
+          await tx.panelLayout.updateMany({
+            where: { requestId, isCurrent: true },
+            data: { isCurrent: false },
+          });
+          await tx.panelLayout.create({
+            data: {
+              requestId,
+              measurementId: stored.id,
+              productId: layout.productId,
+              params: layout.params,
+              panels: layout.panels,
+              perFacet: layout.perFacet,
+              totals: layout.totals,
+              production: layout.production,
+              isCurrent: true,
+            },
+          });
+        }
+
+        await tx.roofRequest.update({
+          where: { id: requestId },
+          data: { measurementStatus: 'measured', measurementError: Prisma.DbNull },
+        });
       });
     },
 
@@ -209,19 +215,24 @@ export function createRoofRequestRepo(db: Db) {
       measurementId: string,
       layout: Omit<PanelLayout, 'id' | 'createdAt'>,
     ) {
-      await db.panelLayout.updateMany({ where: { requestId, isCurrent: true }, data: { isCurrent: false } });
-      return db.panelLayout.create({
-        data: {
-          requestId,
-          measurementId,
-          productId: layout.productId,
-          params: layout.params,
-          panels: layout.panels,
-          perFacet: layout.perFacet,
-          totals: layout.totals,
-          production: layout.production,
-          isCurrent: true,
-        },
+      return atomic(async (tx) => {
+        await tx.panelLayout.updateMany({
+          where: { requestId, isCurrent: true },
+          data: { isCurrent: false },
+        });
+        return tx.panelLayout.create({
+          data: {
+            requestId,
+            measurementId,
+            productId: layout.productId,
+            params: layout.params,
+            panels: layout.panels,
+            perFacet: layout.perFacet,
+            totals: layout.totals,
+            production: layout.production,
+            isCurrent: true,
+          },
+        });
       });
     },
 

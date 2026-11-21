@@ -77,24 +77,27 @@ export function createInAdsGeocoder(
       const timer = setTimeout(() => {
         controller.abort();
       }, timeoutMs);
-      let res: Response;
+      let body: InAdsResponse;
       try {
-        res = await doFetch(url, { signal: controller.signal, headers: { accept: 'application/json' } });
+        const res = await doFetch(url, {
+          signal: controller.signal,
+          headers: { accept: 'application/json' },
+        });
+        if (!res.ok) throw new UpstreamError(`In-ADS answered ${res.status}`);
+        try {
+          body = (await res.json()) as InAdsResponse;
+        } catch (err) {
+          if (controller.signal.aborted) throw err;
+          throw new UpstreamError(`In-ADS answer was not JSON: ${String(err)}`);
+        }
       } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
+        if (controller.signal.aborted) {
           throw new UpstreamError(`In-ADS did not answer in ${timeoutMs} ms`, 'UPSTREAM_TIMEOUT');
         }
+        if (err instanceof UpstreamError) throw err;
         throw new UpstreamError(`In-ADS request failed: ${String(err)}`);
       } finally {
         clearTimeout(timer);
-      }
-
-      if (!res.ok) throw new UpstreamError(`In-ADS answered ${res.status}`);
-      let body: InAdsResponse;
-      try {
-        body = (await res.json()) as InAdsResponse;
-      } catch (err) {
-        throw new UpstreamError(`In-ADS answer was not JSON: ${String(err)}`);
       }
       return toSuggestions(body).slice(0, limit);
     },
