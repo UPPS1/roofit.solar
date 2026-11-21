@@ -3,19 +3,38 @@
 // 3D roof (hackathon plan, FE-6): the docs/prototypes/pilliroo-3d prototype rebuilt from the contract, so it
 // works for every measurement with Facet.vertexHeightsM (CC-1). Facets from polygon + vertex heights,
 // walls under every outer roof edge, panels projected onto their facet's plane, edges coloured by type.
+// Point-to-point measuring: click two points; the cursor snaps to roof corners and the wall foot below them.
 // Browser only: load with next/dynamic({ ssr: false }).
 import type { EdgeType, PanelLayout, RoofMeasurement } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { cn } from '@/lib/cn';
-import { EDGE_STYLE, measurementProjection, outerRing, type XY } from '../plan-geometry';
+import { formatLength } from '@/lib/format';
+import {
+  EDGE_STYLE,
+  heightLookup,
+  measureParts,
+  measurementProjection,
+  outerRing,
+  vertexKey,
+  type Vec3,
+  type XY,
+} from '../plan-geometry';
 
 export interface Roof3DLayers {
   walls: boolean;
   panels: boolean;
   edges: boolean;
+}
+
+/** One point-to-point measurement in world coordinates (x east, y up, z south, metres). */
+export interface Measure3D {
+  id: string;
+  a: Vec3;
+  b: Vec3;
 }
 
 export interface Roof3DProps {
@@ -24,6 +43,10 @@ export interface Roof3DProps {
   selectedFacetId: string | null;
   onSelectFacet: (id: string) => void;
   layers: Roof3DLayers;
+  /** Clicks place measuring points instead of selecting facets. */
+  measureMode?: boolean;
+  measurements?: readonly Measure3D[];
+  onMeasure?: (a: Vec3, b: Vec3) => void;
   className?: string;
 }
 
@@ -36,6 +59,11 @@ const COLORS = {
   ground: 0xc4c9b4,
 };
 
+/** Snap to a corner when the pointer is this close to it on screen. */
+const SNAP_PX = 14;
+/** Drawn on top of the model so measurements stay visible from any angle. */
+const OVERLAY_ORDER = 999;
+
 /** Design token → THREE colour (falls back if CSS vars are unavailable). */
 function tokenHex(name: string, fallback: number): number {
   if (typeof document === 'undefined') return fallback;
@@ -46,24 +74,39 @@ function tokenHex(name: string, fallback: number): number {
     : (r << 16) | (g << 8) | b;
 }
 
-const llKey = (p: readonly number[]) => `${(p[0] ?? 0).toFixed(8)},${(p[1] ?? 0).toFixed(8)}`;
+const toVec3 = (v: THREE.Vector3): Vec3 => [v.x, v.y, v.z];
+
+function label(text: string, className: string): CSS2DObject {
+  const el = document.createElement('div');
+  el.className = className;
+  el.textContent = text;
+  return new CSS2DObject(el);
+}
+
+const LABEL = 'whitespace-nowrap rounded bg-ink px-1.5 py-0.5 font-mono text-[11px] text-paper shadow';
+const LIVE_LABEL = 'whitespace-nowrap rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] text-ink shadow';
 
 interface Built {
   facetMeshes: Map<string, THREE.Mesh>;
   walls: THREE.Group;
   panels: THREE.Group;
   edges: THREE.Group;
+  /** Roof corners and the wall foot under each, for snapping measuring points. */
+  snapPoints: THREE.Vector3[];
 }
 
 /** World coordinates: x east, y up, z south (north = −z). */
 function buildRoof(m: RoofMeasurement, layout: PanelLayout | null | undefined, scene: THREE.Scene): Built {
   const project = measurementProjection(m);
+  const heightAt = heightLookup(m);
   const toWorld = ([x, y]: XY, h: number) => new THREE.Vector3(x, h, -y);
 
   const facetMeshes = new Map<string, THREE.Mesh>();
-  const heightAt = new Map<string, number>();
   const segmentUse = new Map<string, number>();
-  const segKey = (a: readonly number[], b: readonly number[]) => [llKey(a), llKey(b)].sort().join('|');
+  const segKey = (a: readonly number[], b: readonly number[]) =>
+    [vertexKey(a), vertexKey(b)].sort().join('|');
+  const snap = new Map<string, THREE.Vector3>();
+  const addSnap = (v: THREE.Vector3) => snap.set(`${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`, v);
 
   // Facets
   const facetPlanes = new Map<string, { normal: THREE.Vector3; point: THREE.Vector3 }>();
@@ -73,10 +116,13 @@ function buildRoof(m: RoofMeasurement, layout: PanelLayout | null | undefined, s
     const n = ring.length - 1; // closed ring: last == first
     const pts2 = ring.slice(0, n).map(project);
     const pts3 = pts2.map((p, i) => toWorld(p, heights[i] ?? 0));
-    ring.forEach((p, i) => heightAt.set(llKey(p), heights[i] ?? 0));
     for (let i = 0; i < n; i++) {
       const k = segKey(ring[i]!, ring[i + 1]!);
       segmentUse.set(k, (segmentUse.get(k) ?? 0) + 1);
+    }
+    for (const v of pts3) {
+      addSnap(v.clone());
+      addSnap(new THREE.Vector3(v.x, 0, v.z));
     }
 
     const tris = THREE.ShapeUtils.triangulateShape(
@@ -182,7 +228,8 @@ function buildRoof(m: RoofMeasurement, layout: PanelLayout | null | undefined, s
   }
   scene.add(panels);
 
-  // Contract edges, coloured by type (dashed types dashed).
+  // Contract edges, coloured by type (dashed types dashed). Heights from the edge's own facets: the same
+  // plan position can sit at two heights where a low roof meets a higher wall.
   const edges = new THREE.Group();
   const edgeMats = new Map<EdgeType, THREE.LineBasicMaterial | THREE.LineDashedMaterial>();
   for (const [type, s] of Object.entries(EDGE_STYLE) as [EdgeType, (typeof EDGE_STYLE)[EdgeType]][]) {
@@ -195,18 +242,18 @@ function buildRoof(m: RoofMeasurement, layout: PanelLayout | null | undefined, s
     );
   }
   for (const e of m.edges) {
-    const pts = e.line.coordinates.map((c) => toWorld(project(c), (heightAt.get(llKey(c)) ?? 0) + 0.02));
+    const pts = e.line.coordinates.map((c) => toWorld(project(c), heightAt(c, e.facetIds) + 0.02));
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), edgeMats.get(e.type)!);
     line.computeLineDistances();
     edges.add(line);
   }
   scene.add(edges);
 
-  return { facetMeshes, walls, panels, edges };
+  return { facetMeshes, walls, panels, edges, snapPoints: [...snap.values()] };
 }
 
-function disposeScene(scene: THREE.Scene) {
-  scene.traverse((o) => {
+function disposeObject(root: THREE.Object3D) {
+  root.traverse((o) => {
     const obj = o as THREE.Mesh;
     obj.geometry?.dispose?.();
     const mat = obj.material as THREE.Material | THREE.Material[] | undefined;
@@ -215,24 +262,58 @@ function disposeScene(scene: THREE.Scene) {
   });
 }
 
+interface MeasureKit {
+  group: THREE.Group;
+  radius: number;
+  color: number;
+  /** Drops a started measurement (Esc, or measuring switched off). */
+  cancel: () => void;
+}
+
+function overlayMaterial(color: number, opacity = 1) {
+  return new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity });
+}
+
+function marker(radius: number, mat: THREE.Material) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), mat);
+  m.renderOrder = OVERLAY_ORDER;
+  return m;
+}
+
+function segment(a: THREE.Vector3, b: THREE.Vector3, color: number) {
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([a, b]),
+    new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }),
+  );
+  line.renderOrder = OVERLAY_ORDER;
+  return line;
+}
+
 export default function Roof3D({
   measurement,
   layout,
   selectedFacetId,
   onSelectFacet,
   layers,
+  measureMode = false,
+  measurements = [],
+  onMeasure,
   className,
 }: Roof3DProps) {
   const t = useTranslations('admin.view3d');
   const boxRef = useRef<HTMLDivElement>(null);
   const builtRef = useRef<Built | null>(null);
+  const kitRef = useRef<MeasureKit | null>(null);
   const onSelectRef = useRef(onSelectFacet);
+  const onMeasureRef = useRef(onMeasure);
+  const measureModeRef = useRef(measureMode);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     onSelectRef.current = onSelectFacet;
-  }, [onSelectFacet]);
+    onMeasureRef.current = onMeasure;
+  }, [onSelectFacet, onMeasure]);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -250,6 +331,11 @@ export default function Roof3D({
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.touchAction = 'none';
     box.appendChild(renderer.domElement);
+
+    // Distance labels are HTML on top of the canvas; clicks go through to the canvas.
+    const labels = new CSS2DRenderer();
+    Object.assign(labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+    box.appendChild(labels.domElement);
 
     const scene = new THREE.Scene();
     const built = buildRoof(measurement, layout, scene);
@@ -280,12 +366,13 @@ export default function Roof3D({
     scene.add(ground);
 
     // North arrow on the ground (north = −z).
+    const accent = tokenHex('accent', 0xee7623);
     scene.add(
       new THREE.ArrowHelper(
         new THREE.Vector3(0, 0, -1),
         new THREE.Vector3(center.x + span * 0.9, 0.05, center.z + span * 0.6),
         span * 0.25,
-        tokenHex('accent', 0xee7623),
+        accent,
         span * 0.07,
         span * 0.045,
       ),
@@ -308,6 +395,7 @@ export default function Roof3D({
       renderer.setSize(w, h, false);
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
+      labels.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
@@ -315,38 +403,127 @@ export default function Roof3D({
     const ro = new ResizeObserver(resize);
     ro.observe(box);
 
-    // Click (not drag) on a facet selects it.
+    // ---- Measuring tool ----------------------------------------------------------------------------
+    const radius = THREE.MathUtils.clamp(span * 0.006, 0.05, 0.2);
+    const tool = new THREE.Group();
+    const measured = new THREE.Group(); // finished measurements (rebuilt from props)
+    scene.add(tool, measured);
+    const hover = marker(radius, overlayMaterial(accent, 0.55));
+    const start = marker(radius, overlayMaterial(accent));
+    const rubber = segment(new THREE.Vector3(), new THREE.Vector3(), accent);
+    const live = label('', LIVE_LABEL);
+    hover.visible = start.visible = rubber.visible = live.visible = false;
+    tool.add(hover, start, rubber, live);
+    let pending: THREE.Vector3 | null = null;
+
+    const cancel = () => {
+      pending = null;
+      start.visible = rubber.visible = live.visible = false;
+    };
+    kitRef.current = { group: measured, radius, color: accent, cancel };
+
     const ray = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let down: { x: number; y: number } | null = null;
-    const facetAt = (ev: PointerEvent) => {
+    const aim = (ev: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect();
       pointer.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pointer, camera);
+      return r;
+    };
+    const facetAt = (ev: PointerEvent) => {
+      aim(ev);
       const hit = ray.intersectObjects([...built.facetMeshes.values()], false)[0];
       return (hit?.object.userData.facetId as string | undefined) ?? null;
     };
+    /** Point under the pointer: a nearby corner (snap), else the surface hit (roof, wall or ground). */
+    const pointAt = (ev: PointerEvent): THREE.Vector3 | null => {
+      const r = aim(ev);
+      const mx = ev.clientX - r.left;
+      const my = ev.clientY - r.top;
+      let best: THREE.Vector3 | null = null;
+      let bestPx = SNAP_PX;
+      const ndc = new THREE.Vector3();
+      for (const v of built.snapPoints) {
+        ndc.copy(v).project(camera);
+        if (ndc.z > 1) continue; // behind the camera
+        const px = Math.hypot(((ndc.x + 1) / 2) * r.width - mx, ((1 - ndc.y) / 2) * r.height - my);
+        if (px < bestPx) {
+          bestPx = px;
+          best = v;
+        }
+      }
+      if (best) return best.clone();
+      const targets: THREE.Object3D[] = [...built.facetMeshes.values(), ground];
+      if (built.walls.visible) targets.push(...built.walls.children);
+      return ray.intersectObjects(targets, false)[0]?.point.clone() ?? null;
+    };
+    const setRubber = (to: THREE.Vector3) => {
+      if (!pending) return;
+      rubber.geometry.setFromPoints([pending, to]);
+      rubber.geometry.attributes.position!.needsUpdate = true;
+      rubber.geometry.computeBoundingSphere();
+      live.position.copy(pending).add(to).multiplyScalar(0.5);
+      live.element.textContent = formatLength(pending.distanceTo(to));
+      rubber.visible = live.visible = true;
+    };
+
+    // Click (not drag): select a facet, or place a measuring point.
+    let down: { x: number; y: number } | null = null;
     const onDown = (ev: PointerEvent) => {
       down = { x: ev.clientX, y: ev.clientY };
     };
     const onUp = (ev: PointerEvent) => {
-      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5) {
+      const click = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5;
+      down = null;
+      if (!click) return;
+      if (!measureModeRef.current) {
         const id = facetAt(ev);
         if (id) onSelectRef.current(id);
+        return;
       }
-      down = null;
+      const p = pointAt(ev);
+      if (!p) return;
+      if (!pending) {
+        pending = p;
+        start.position.copy(p);
+        start.visible = true;
+      } else {
+        onMeasureRef.current?.(toVec3(pending), toVec3(p));
+        cancel();
+      }
     };
     const onMove = (ev: PointerEvent) => {
-      if (!down) renderer.domElement.style.cursor = facetAt(ev) ? 'pointer' : 'grab';
+      if (down) return;
+      if (!measureModeRef.current) {
+        hover.visible = false;
+        renderer.domElement.style.cursor = facetAt(ev) ? 'pointer' : 'grab';
+        return;
+      }
+      renderer.domElement.style.cursor = 'crosshair';
+      const p = pointAt(ev);
+      hover.visible = !!p;
+      if (p) {
+        hover.position.copy(p);
+        setRubber(p);
+      }
+    };
+    const onLeave = () => {
+      hover.visible = false;
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && pending) cancel();
     };
     renderer.domElement.addEventListener('pointerdown', onDown);
     renderer.domElement.addEventListener('pointerup', onUp);
     renderer.domElement.addEventListener('pointermove', onMove);
+    renderer.domElement.addEventListener('pointerleave', onLeave);
+    window.addEventListener('keydown', onKey);
 
     let frame = 0;
     const loop = () => {
       controls.update();
       renderer.render(scene, camera);
+      labels.render(scene, camera);
       frame = requestAnimationFrame(loop);
     };
     loop();
@@ -358,11 +535,18 @@ export default function Roof3D({
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointerup', onUp);
       renderer.domElement.removeEventListener('pointermove', onMove);
+      renderer.domElement.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('keydown', onKey);
       controls.dispose();
-      disposeScene(scene);
+      scene.remove(tool, measured); // CSS2D labels leave the DOM on removal
+      disposeObject(scene);
+      disposeObject(tool);
+      disposeObject(measured);
       renderer.dispose();
       renderer.domElement.remove();
+      labels.domElement.remove();
       builtRef.current = null;
+      kitRef.current = null;
       setReady(false);
     };
   }, [measurement, layout]);
@@ -388,6 +572,33 @@ export default function Roof3D({
     built.edges.visible = layers.edges;
   }, [layers.walls, layers.panels, layers.edges, ready]);
 
+  // Measuring on/off: a half-made measurement is dropped when the tool is switched off.
+  useEffect(() => {
+    measureModeRef.current = measureMode;
+    if (!measureMode) kitRef.current?.cancel();
+  }, [measureMode, ready]);
+
+  // Finished measurements: endpoints, line and "n · length" label.
+  useEffect(() => {
+    const kit = kitRef.current;
+    if (!kit) return;
+    const old = [...kit.group.children];
+    kit.group.remove(...old); // CSS2D labels leave the DOM on removal
+    old.forEach(disposeObject);
+    measurements.forEach((ms, i) => {
+      const a = new THREE.Vector3(...ms.a);
+      const b = new THREE.Vector3(...ms.b);
+      const mat = overlayMaterial(kit.color);
+      const ma = marker(kit.radius, mat);
+      const mb = marker(kit.radius, mat);
+      ma.position.copy(a);
+      mb.position.copy(b);
+      const tag = label(`${i + 1} · ${formatLength(measureParts(ms.a, ms.b).total)}`, LABEL);
+      tag.position.copy(a).add(b).multiplyScalar(0.5);
+      kit.group.add(ma, mb, segment(a, b, kit.color), tag);
+    });
+  }, [measurements, ready]);
+
   if (failed) {
     return (
       <div className={cn('flex items-center justify-center p-6 text-center text-ink-muted', className)}>
@@ -398,7 +609,7 @@ export default function Roof3D({
   return (
     <div
       ref={boxRef}
-      className={cn('cursor-grab', className)}
+      className={cn('relative cursor-grab', className)}
       role="img"
       aria-label={t('label')}
       data-testid="roof-3d"

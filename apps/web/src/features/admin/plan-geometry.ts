@@ -1,18 +1,23 @@
-// Display geometry for the admin roof views (FE-6). The API gives WGS84 [lon, lat]; for drawing we use a
-// local metric plane around the building (x east, y north, metres). Accurate to well under 1 % across a
-// house, which is plenty for a picture. Measurements themselves always come from the API, never from here.
+// Display geometry for the admin roof views (FE-6). The API gives WGS84 [lon, lat]; for drawing and the 3D
+// point-to-point measuring tool we use a local metric plane around the building (x east, y north, metres)
+// with WGS84 ellipsoid degree lengths: millimetre-level across a house. Roof figures in tables still come
+// from the API (EPSG:3301), never from here.
 import type { EdgeType, GeoJsonPolygon, RoofMeasurement } from '@roofit/contracts';
 
 export type XY = [number, number];
 
-const M_PER_DEG = 111_320;
+/** Metres per degree of latitude and longitude on the WGS84 ellipsoid at latitude `latDeg`. */
+export function metresPerDegree(latDeg: number): { lat: number; lon: number } {
+  const f = (latDeg * Math.PI) / 180;
+  return {
+    lat: 111_132.954 - 559.822 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f),
+    lon: 111_412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f) + 0.118 * Math.cos(5 * f),
+  };
+}
 
 export function localProjection(lon0: number, lat0: number) {
-  const cos = Math.cos((lat0 * Math.PI) / 180);
-  return (p: readonly number[]): XY => [
-    ((p[0] ?? lon0) - lon0) * M_PER_DEG * cos,
-    ((p[1] ?? lat0) - lat0) * M_PER_DEG,
-  ];
+  const k = metresPerDegree(lat0);
+  return (p: readonly number[]): XY => [((p[0] ?? lon0) - lon0) * k.lon, ((p[1] ?? lat0) - lat0) * k.lat];
 }
 
 export const outerRing = (polygon: GeoJsonPolygon): readonly (readonly number[])[] =>
@@ -24,6 +29,52 @@ export function hasVertexHeights(m: RoofMeasurement): boolean {
     m.facets.length > 0 &&
     m.facets.every((f) => (f.vertexHeightsM?.length ?? 0) === outerRing(f.polygon).length)
   );
+}
+
+/** Lookup key for a [lon, lat] vertex shared between facets and edges. */
+export const vertexKey = (p: readonly number[]) => `${(p[0] ?? 0).toFixed(8)},${(p[1] ?? 0).toFixed(8)}`;
+
+/**
+ * Height above ground of a vertex (CC-1 `vertexHeightsM`). The same plan position can belong to facets at
+ * different heights (a low roof meeting a higher wall), so ask with the facets that own the edge; without
+ * them the highest facet at that position wins.
+ */
+export function heightLookup(m: RoofMeasurement) {
+  const byFacet = new Map<string, Map<string, number>>();
+  for (const f of m.facets) {
+    const h = f.vertexHeightsM ?? [];
+    const own = new Map<string, number>();
+    outerRing(f.polygon).forEach((p, i) => own.set(vertexKey(p), h[i] ?? 0));
+    byFacet.set(f.id, own);
+  }
+  return (p: readonly number[], facetIds: readonly string[] = []): number => {
+    const key = vertexKey(p);
+    for (const id of facetIds) {
+      const h = byFacet.get(id)?.get(key);
+      if (h !== undefined) return h;
+    }
+    let best: number | undefined;
+    for (const own of byFacet.values()) {
+      const h = own.get(key);
+      if (h !== undefined) best = Math.max(best ?? -Infinity, h);
+    }
+    return best ?? 0;
+  };
+}
+
+/** 3D world point as used by the 3D view: x east, y up, z south (metres). */
+export type Vec3 = readonly [number, number, number];
+
+/** Distance between two 3D points, plus its horizontal and vertical parts (point-to-point measuring). */
+export function measureParts(a: Vec3, b: Vec3) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  return {
+    total: Math.hypot(dx, dy, dz),
+    horizontal: Math.hypot(dx, dz),
+    vertical: Math.abs(dy),
+  };
 }
 
 /** Projection centred on the building footprint (falls back to the facets). */
