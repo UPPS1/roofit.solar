@@ -42,7 +42,7 @@ export function AddressForm() {
         variant="accent"
         size="lg"
         trailingArrow
-        className="w-full sm:w-auto sm:self-start [&>svg]:text-ink"
+        className="w-full sm:w-auto sm:self-start"
       >
         {t('submit')}
       </Button>

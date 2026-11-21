@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { DevUi } from './DevUi';
 
-export const metadata = { title: 'UI · roofit.solar (arendus)' };
+export const metadata = { title: 'UI · House X (arendus)' };
 
 // Component showcase (FE-0.1). Development and mock demos only, never in a real production build.
 export default function DevUiPage() {

@@ -166,7 +166,7 @@ export function ContactForm({ address, buildingId, photoIds = [], onSubmitted }:
           size="lg"
           trailingArrow
           loading={busy}
-          className="w-full sm:w-auto [&>svg]:text-ink"
+          className="w-full sm:w-auto"
         >
           {t('submit')}
         </Button>

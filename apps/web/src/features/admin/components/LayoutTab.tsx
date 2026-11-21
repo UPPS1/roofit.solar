@@ -179,13 +179,7 @@ function ParamsForm({
 
         {formError && <ErrorState title={formError} />}
         {isDirty && !recompute.isPending && <p className="text-sm text-warning">{t('dirty')}</p>}
-        <Button
-          type="submit"
-          variant="accent"
-          trailingArrow
-          loading={recompute.isPending}
-          className="[&>svg]:text-ink"
-        >
+        <Button type="submit" variant="accent" trailingArrow loading={recompute.isPending}>
           {t('recalculate')}
         </Button>
       </form>

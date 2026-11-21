@@ -36,7 +36,16 @@ export function viewHrefs(pathname: string, tokens: Tokens): Record<View, string
 
 const VIEWS: View[] = ['admin', 'customer'];
 
-export function ViewSwitcher({ current, fallback }: { current: View; fallback: ReactNode }) {
+export function ViewSwitcher({
+  current,
+  fallback,
+  onDark = false,
+}: {
+  current: View;
+  fallback: ReactNode;
+  /** On the dark navigation bar (House X header). */
+  onDark?: boolean;
+}) {
   const t = useTranslations('common.viewSwitcher');
   const pathname = usePathname();
   const [tokens, setTokens] = useState<Tokens>({});
@@ -56,15 +65,29 @@ export function ViewSwitcher({ current, fallback }: { current: View; fallback: R
 
   const hrefs = viewHrefs(pathname, tokens);
   return (
-    <nav aria-label={t('label')} className="inline-flex border border-ink font-mono text-xs tracking-label">
-      {VIEWS.map((view, i) => {
-        const cls = cn('px-3 py-1.5 transition-colors', i > 0 && 'border-l border-ink');
+    <nav
+      aria-label={t('label')}
+      className={cn(
+        'inline-flex overflow-hidden rounded-full border text-xs font-semibold',
+        onDark ? 'border-white/30' : 'border-line',
+      )}
+    >
+      {VIEWS.map((view) => {
+        const cls = 'px-3.5 py-1.5 transition-colors';
         return view === current ? (
-          <span key={view} aria-current="page" className={cn(cls, 'bg-surface text-ink')}>
+          <span
+            key={view}
+            aria-current="page"
+            className={cn(cls, onDark ? 'bg-white text-graphite' : 'bg-accent text-white')}
+          >
             {t(view)}
           </span>
         ) : (
-          <Link key={view} href={hrefs[view]} className={cn(cls, 'text-ink-muted hover:text-ink')}>
+          <Link
+            key={view}
+            href={hrefs[view]}
+            className={cn(cls, onDark ? 'text-white/75 hover:text-white' : 'text-ink-muted hover:text-ink')}
+          >
             {t(view)}
           </Link>
         );

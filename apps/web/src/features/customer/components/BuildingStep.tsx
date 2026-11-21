@@ -118,12 +118,7 @@ function RoofSection({ buildingId }: { buildingId: string }) {
         onUploaded={(newIds) => addPhotos(buildingId, newIds)}
       />
       <p className="max-w-3xl text-sm text-ink-muted">{t('note')}</p>
-      <Button
-        variant="accent"
-        trailingArrow
-        className="self-start [&>svg]:text-ink"
-        onClick={() => setShowRoof(true)}
-      >
+      <Button variant="accent" trailingArrow className="self-start" onClick={() => setShowRoof(true)}>
         {ids.length > 0 ? t('showRoof') : t('skip')}
       </Button>
     </section>
@@ -244,13 +239,7 @@ export function BuildingStep() {
               </p>
             )}
             {empty || buildings.isError ? (
-              <Button
-                variant="accent"
-                size="lg"
-                trailingArrow
-                className="w-full [&>svg]:text-ink"
-                onClick={notOnMap}
-              >
+              <Button variant="accent" size="lg" trailingArrow className="w-full" onClick={notOnMap}>
                 {t('continueWithout')}
               </Button>
             ) : (
@@ -259,7 +248,7 @@ export function BuildingStep() {
                   variant="accent"
                   size="lg"
                   trailingArrow
-                  className="w-full [&>svg]:text-ink"
+                  className="w-full"
                   disabled={buildings.isPending}
                   onClick={confirm}
                 >
