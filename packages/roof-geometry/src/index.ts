@@ -43,6 +43,16 @@ export {
   signedArea2,
 } from './geojson';
 
+export {
+  DEFAULT_MEASURE_RULES,
+  linkObstacle,
+  measureRoof,
+  repairRing,
+  selfIntersects,
+  type MeasureRules,
+  type RoofMeasurementResult,
+} from './measure';
+
 /** Area of a simple polygon in plan view (shoelace formula), square metres. */
 export function polygonAreaM2(points: ReadonlyArray<readonly [number, number]>): number {
   let sum = 0;

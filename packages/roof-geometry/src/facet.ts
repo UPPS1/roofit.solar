@@ -12,6 +12,9 @@ export const FLAT_PITCH_DEG = 5;
 /** Steeper than this is treated as a wall, not a roof facet. */
 export const MAX_FACET_PITCH_DEG = 89.5;
 
+/** Tolerance for threshold comparisons (degrees or m²). */
+export const THRESHOLD_EPS = 1e-9;
+
 const RAD = Math.PI / 180;
 const COMPASS: Orientation[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -84,7 +87,8 @@ export function orientationOf(
   pitchDeg: number,
   flatPitchDeg = FLAT_PITCH_DEG,
 ): Orientation {
-  if (pitchDeg < flatPitchDeg) return 'FLAT';
+  // tolerance: a facet built at exactly the threshold must not flip on floating-point noise
+  if (pitchDeg < flatPitchDeg - THRESHOLD_EPS) return 'FLAT';
   return COMPASS[Math.round(azimuthDeg / 45) % 8]!;
 }
 
