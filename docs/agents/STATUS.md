@@ -82,9 +82,9 @@
 | FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
-| FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
-| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
-| FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
+| FE-1.1 | Avaleht | FE-klient | FE-0.5 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-1.3 | Voo olek | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
 | FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | vaba | | |
 | FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | vaba | | |
 | FE-2.3 | Hoone kinnitamine | FE-klient | ← | vaba | | |
@@ -108,6 +108,8 @@
 | FE-9.2 | Vastupidavus | FE-alus | ← | vaba | | |
 | FE-9.3 | E2E mockide vastu | FE-alus | ← | vaba | | |
 | FE-9.4 | Demo → **M2a** | FE-alus | ← | vaba | | |
+
+> **Häkatoni ulatus** ([frontend.md → Häkatoni plaan](frontend.md#häkatoni-plaan-3-päeva)): 2. päev FE-1–FE-4, 3. päev FE-5–FE-7 ja FE-8.2 (kui aega jääb). **Pärast häkatoni:** FE-8.1, FE-8.3, FE-8.4, FE-9.1, FE-9.2, FE-9.3 (häkatonil ainult üks Playwrighti läbimäng).
 
 ## Integratsioon
 
@@ -326,3 +328,14 @@ Tehtud: kaks eraldi põhjust.
 1. CI samm „Fixtures are up to date“ käivitas `pnpm --filter @roofit/roof-geometry build` enne, kui `@roofit/contracts` dist oli olemas → `TS2307: Cannot find module '@roofit/contracts'`. Lisatud `pnpm --filter @roofit/contracts build` ette.
 2. Pärast seda jõudis CI `git diff --exit-code`-ni ja kukkus seal: `pnpm fixtures:build` **ei olnud determinismne** — EPSG:3301 → WGS84 pöördteisendus (`proj4`) annab eri masinatel doubli viimases 1–2 kohas erineva tulemuse (`58.36546840856875` siin, `...874` CI runneril). Parandus `tools/fixtures/src/build.ts`-is: massiivisisesed arvud (koordinaadid, tippude kõrgused) normaliseeritakse 11 kohani (`ARRAY_DECIMALS`). 1e-11 kraadi ≈ 1 µm — tuhat korda peenem kui ~1 mm, mille pärast kommentaar hoiatas (paneelide mahtumine), ja tuhat korda jämedam kui ~1e-14 müra. `fixtures:build` kaks korda järjest annab nüüd baidihaaval sama tulemuse; `pnpm fixtures:check` — 6 fixture'it, **0 lahknevust**; paneelide arvud ei muutunud (74 pilliroo-11, 16 gable-chimney).
 Jäi: **Leadile ja Integraatorile:** puudutasin teie faile (`tools/fixtures/src/build.ts` + genereeritud `packages/contracts/fixtures`, 19 faili; `.github/workflows/ci.yml`) ainult sellepärast, et `main` oli punane ja blokeeris kõike — kasutaja andis selleks loa. Vaadake palun üle. Fixture'ite diff on puhtalt täpsuse normaliseerimine (nt `58.350567061031704` → `58.35056706103`), sisulisi väärtusi ei muudetud.
+
+2026-11-21 · häkatoni plaan · FE-meeskond · kokku lepitud
+Tehtud: 3 päeva plaan lisatud [frontend.md](frontend.md#häkatoni-plaan-3-päeva) lõppu ja ulatuse märge Frontendi tabeli alla. 1. päev (Faas 0) ja 2. päeva FE-0 on valmis.
+Pärast häkatoni: FE-8.1 SVG-skeem, FE-8.3 CSV, FE-8.4 müügistaatus ja märkmed, FE-9.1–9.2 ligipääsetavuse ja vastupidavuse kõvendamine, FE-9.3 täielik E2E. Testid häkatonil: ainult `format.ts` ja üks Playwrighti läbimäng.
+Järgmisele: FE-klient alustab FE-1-ga (2. päev), FE-admin FE-5-ga (3. päev). Demo: „Pilliroo tn 11“ → hoone → kokkuvõte → admin-vaates mõõdud ja 3D koos paneelidega, kõik mockidega.
+
+2026-11-21 · FE-1.1–1.3 · FE-klient (FE-meeskond) · ülevaatusel
+Tehtud: **FE-1.1** avaleht `/` (`src/app/(public)/page.tsx`): pealkiri, väärtuspakkumine, aadressivorm, „Kuidas see käib“ (3 sammu), dekoratiivne katuseplaan `RoofIllustration`; mobiilis (375 px) on nupp täislaiuses. Avalik layout ja päis `SiteHeader`, sammude riba `FlowSteps` (Aadress · Hoone · Kontakt · Tulemus). **FE-1.2** `AddressAutocomplete` (ARIA 1.2 combobox): viivitus 250 ms, vähemalt 3 märki, ↑/↓/Enter/Esc, olekud „laadib“, „tulemusi pole“ ja „viga“ (429 korral ooteajaga), olekuteade ekraanilugejale (`role="status"`), vananenud päringud tühistatakse (`signal`). 4 komponenditesti. **FE-1.3** `features/customer/flow-store.ts` (`useSyncExternalStore` + sessionStorage varundus, try/catch, loetud andmed valideeritakse), `useRequireAddress()` (ilma aadressita → `/`), leht `/paring/hoone` (sammu 2 kest: aadress ja link „Muuda aadressi“; kaart tuleb FE-2-s). Brauseris kontrollitud mock-režiimis: happy, empty, errors, slow; värskendus voo keskel säilitab aadressi; otse `/paring/hoone` → `/`. `pnpm --filter @roofit/web lint/typecheck/test/build` ja `format:check` rohelised.
+Oletused: Enter ilma esiletõstetud valikuta valib esimese soovituse. Uus aadress tühjendab voo hilisemad valikud (`buildingId`). Avaleht kolis failist `src/app/page.tsx` faili `src/app/(public)/page.tsx` (0.2 kohatäide kustutatud).
+Jäi: Playwrighti läbimäng tuleb pärast FE-4 (häkatoni plaan).
+Järgmisele: **FE-2** (FE-klient): kaart tuleb `BuildingStep.tsx` kohatäite asemele, aadress on `useFlow().address` (`lat`/`lng`), valik `setBuilding(id | null)`. Uued voo lehed kasutavad `useRequireAddress()` ja `FlowSteps`. **Lead / FE-alus:** värskes kloonis annab `pnpm dev:web:mock` vea „Can't resolve '@roofit/contracts'“, kuni pakette pole ehitatud (`pnpm turbo run build --filter='@roofit/web^...'`). Ettepanek: `dev:web:mock` ehitab sõltuvused enne käivitamist.
