@@ -8,6 +8,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:web": "pnpm --filter @roofit/web dev",
+    "dev:api": "pnpm --filter @roofit/api dev",
     "lint": "turbo run lint && eslint .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

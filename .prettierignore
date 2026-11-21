@@ -5,6 +5,7 @@ coverage
 .turbo
 pnpm-lock.yaml
 **/generated/**
+**/next-env.d.ts
 docs/prototypes/**
 # Hand-formatted docs and shared tables (STATUS.md): reformatting would cause merge conflicts between teams.
 **/*.md
