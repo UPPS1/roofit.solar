@@ -98,8 +98,8 @@
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | ülevaatusel | FE-admin (FE-meeskond) | frontend |
 | FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
 | FE-6.3 | Mõõtmistabelid | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
-| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | vaba | | |
-| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | vaba | | |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | töös | FE-admin (FE-meeskond) | frontend |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
 | FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
 | FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
@@ -397,3 +397,6 @@ Tehtud: FE-4.1–4.2 on `valmis` (PR UPPS1/roofit.solar#19 merge'itud, CI roheli
 Oletused: joonistamiseks kasutatakse lokaalset meetrilist tasandit (`plan-geometry.ts`, viga < 1 % maja ulatuses); kõik numbrid tulevad API-st. Paneelide kiht on juba kaardil, sest andmed on detailis olemas; FE-7.2 lisab paigutuse tabeli ja parameetrid.
 Jäi: FE-5 (sisselogimine, päringute nimekiri) — ilma selleta tuleb detailvaade avada otse URL-iga `/admin/paringud/{id}`. Brauseris loodud päring kaob mocki täisvärskendusel, seega demol kasuta Pilliroo fixture'it `/admin/paringud/435acb8b-8214-424d-a053-dd3ddaf5fb43`. Playwrighti läbimäng on endiselt tegemata.
 Järgmisele: **FE-7** (paigutuse parameetrid, „Arvuta uuesti“, paigutuse tabel) saab alustada: vaheleht „Paigutus“ on `RequestDetail.tsx`-is välja lülitatud, valik `selected`/`select` on samas failis, `RoofMap` toetab `layers.panels`. 3D uueneb uue `layout`-iga automaatselt.
+
+2026-11-21 · FE-7.1–7.2 · FE-admin (FE-meeskond) · töös
+Märkus: FE-6.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#21). Kasutaja palus FE-7-ga kohe jätkata. Töö käib samas harus `frontend` FE-6 peal, nii et commit'id lähevad PR-i #21, kui see on veel avatud. `main` (testide parandused Windowsi ja Node 24 jaoks) on harusse merge'itud, STATUS.md logist on mõlemad pooled alles.
