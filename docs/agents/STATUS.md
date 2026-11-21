@@ -91,15 +91,15 @@
 | FE-2.4 | Mobiil ja testid | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-3.2 | Saatmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-4.2 | Olekuvaated | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-4.2 | Olekuvaated | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
-| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | töös | FE-admin (FE-meeskond) | frontend |
-| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
-| FE-6.3 | Mõõtmistabelid | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
-| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | vaba | | |
-| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | vaba | | |
+| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | ülevaatusel | FE-admin (FE-meeskond) | frontend |
+| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
+| FE-6.3 | Mõõtmistabelid | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | töös | FE-admin (FE-meeskond) | frontend |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
 | FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
 | FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
@@ -391,3 +391,12 @@ Jäi (**Leadile, `packages/contracts/fixtures/addresses.json` on teie oma**): aa
 Tehtud: kogu `main` (FE-4 + BE-4, PR-id #19 ja #20) käivitatud kohalikus masinas (Windows, Node 24) päris API ja andmebaasiga; kliendi voog kontrollitud brauseris otsast lõpuni: aadress → hoone → kontakt → `measured` (92,4 m², 19 paneeli, 3,42 kWp, 3249 kWh).
 Parandatud testides (rakenduse kood muutmata; testid ei käivitunud Windowsis ja Node 24-ga): `apps/api/test/global-setup.ts` käivitab Prisma CLI otse Node'iga (Windowsis ei saa `npx`-i ilma shellita käivitada ja `URL.pathname` ei ole kehtiv kaust). `apps/api/test/helpers/app.ts` kasutab sama `testDatabaseUrl()`-i nagu global setup (enne oli port 5432 kõvakodeeritud, `TEST_DATABASE_URL` ei mõjunud). `apps/web/test/jsdom-environment.ts`: jsdom Node'i `AbortController`-iga, sest Node 24 `fetch` ei võta jsdom-i `AbortSignal`-i vastu (iga React Query päring kukkus enne MSW-d läbi). **Omanikud (BE-API, FE-alus): palun vaadake üle.**
 Kontroll: `format:check`, `lint`, `typecheck`, `contract:lint`, `fixtures:check` ja kõik testid (contracts 37, roof-geometry 179, web 33, api 101) rohelised.
+
+2026-11-21 · FE-6.1–6.3 + 3D · FE-admin (FE-meeskond) · ülevaatusel
+Tehtud: FE-4.1–4.2 on `valmis` (PR UPPS1/roofit.solar#19 merge'itud, CI roheline). **FE-6.1** `/admin/paringud/[id]` (`features/admin/components/RequestDetail.tsx`): päises aadress, klient (e-post/telefon lingina), saabumise aeg, andmeallikas + kvaliteedi Badge + mõõtmise aeg, hoone ID, kliendi lisainfo, mõõtmise ja müügi oleku Badge'id. Olekuribad: `queued`/`measuring` (päring iga 5 s järel), `needs_manual_review`/`failed` koos `measurementError` koodi (i18n) ja teatega; 404 ja laadimisviga. Vahelehed **Kaart · 3D · Mõõdud**, „Paigutus“ (FE-7) ja „Aruanne“ (FE-8.2) on märgiga „tulekul“ ja välja lülitatud. Valitud tahk on kõigil vahelehtedel ühine. Admin-layout (`src/app/admin/layout.tsx`, `noindex`). **FE-6.2** `RoofMap.tsx` (SVG, põhi üleval): tahud koos ID-ga, servad tüübi järgi värvi **ja** joonestiiliga (hari pidev, nurgahari punktiir, neel sinine, räästas oranž, otsaserv kriipsjoon, seinaliide kriips-punkt), takistused viirutatult, paneelid. Kihtide lülitid, legend koos pikkustega tüübi kaupa, hover-tooltip (serva pikkus; tahu pindala ja kalle), tahk on klaviatuuriga valitav (Enter/tühik). **FE-6.3** `MeasurementTables.tsx`: kokkuvõte, servade pikkused tüübi kaupa, katusetahud (plaanis, kaldes, kalle, asimuut, ilmakaar), vihmaveesüsteem (renn, torud ja nende kogupikkus, lehtrid, otsakorgid, sise- ja välisnurgad, räästa kõrgus + „hinnanguline“, harja kõrgus, rennilõigud, reeglid), takistused, hoiatused (tahu link valib tahu). **3D** (häkatoni plaan) `Roof3D.tsx` (three.js 0.187.0, laaditakse alles 3D-vahelehel): prototüüp on ehitatud lepingu põhjal — tahud `polygon` + `vertexHeightsM` (CC-1), seinad iga välisserva alla, paneelid oma tahu tasandil, servad tüübi värviga, maapind, varjud, põhjanool, vaade kagust. Pööramine ja suumimine, klõps valib tahu (sünkroonis tabeliga). Kõrgusteta mõõtmise korral kuvatakse teade. **FE-5 asendus (ainult mock):** `MockSession.tsx` logib mocki testkontoga sisse (`TODO(FE-5)`). 12 testi: kõik 10 fixture-päringut avanevad vigadeta; `gable-10x8-30` tabelid vastavad §6-le (92,4 m², hari 10,0 m, renn 20,0 m, 4 otsakorki, 2 toru); `hip-12x8-25` kaardil 4 tahku, 1 hari, 4 nurgaharja, kaardi valik jõuab tabelisse. Brauseris kontrollitud: Pilliroo 11 kaart, 3D ja tabelid; hip, gable-chimney (korsten), L-katus 3D-s; measuring, needs_manual, failed, tundmatu ID. `pnpm --filter @roofit/web lint/typecheck/test` (45), `build` ja `format:check` rohelised. Admin-lehe JS 10 kB (three.js eraldi tükis).
+Oletused: joonistamiseks kasutatakse lokaalset meetrilist tasandit (`plan-geometry.ts`, viga < 1 % maja ulatuses); kõik numbrid tulevad API-st. Paneelide kiht on juba kaardil, sest andmed on detailis olemas; FE-7.2 lisab paigutuse tabeli ja parameetrid.
+Jäi: FE-5 (sisselogimine, päringute nimekiri) — ilma selleta tuleb detailvaade avada otse URL-iga `/admin/paringud/{id}`. Brauseris loodud päring kaob mocki täisvärskendusel, seega demol kasuta Pilliroo fixture'it `/admin/paringud/435acb8b-8214-424d-a053-dd3ddaf5fb43`. Playwrighti läbimäng on endiselt tegemata.
+Järgmisele: **FE-7** (paigutuse parameetrid, „Arvuta uuesti“, paigutuse tabel) saab alustada: vaheleht „Paigutus“ on `RequestDetail.tsx`-is välja lülitatud, valik `selected`/`select` on samas failis, `RoofMap` toetab `layers.panels`. 3D uueneb uue `layout`-iga automaatselt.
+
+2026-11-21 · FE-7.1–7.2 · FE-admin (FE-meeskond) · töös
+Märkus: FE-6.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#21). Kasutaja palus FE-7-ga kohe jätkata. Töö käib samas harus `frontend` FE-6 peal, nii et commit'id lähevad PR-i #21, kui see on veel avatud. `main` (testide parandused Windowsi ja Node 24 jaoks) on harusse merge'itud, STATUS.md logist on mõlemad pooled alles.
