@@ -522,5 +522,5 @@ Jäi: räästa hinnang ei klapi fotode 0,3–0,7 m (SE 0 m); NW-räästa madalus
 Järgmisele: BE-5.10 ei tohi tugineda klassile 6 (2021 tavalennul seda pole; 2024-l on see ka põhjajoone väljas). BE-9.2 laeb ruudu kogu failina mällu (190 MB) ja lõikab pg-bossi töös. Esimene commit harus ehitatud `frontend` peale (ADR 0003 ja STATUS read on seal).
 
 2026-11-21 · BE-0.5, FE-10.1 · Lead (FE-meeskond) · harudes valmis, merge'imata
-BE-0.5: `be/BE-0.5-lidar-access` (090ccd1). Otsus: Node `laz-perf` töötab. Pillirool on sisselõige päris katus, räästas lisaks LOD2 kontuurile ~0 m; LOD2 + täidetud sisselõige = 195,5 m² ja AutoCAD 193 m² (−1,3%). Põhjajoonest väljas on ~60 m² lamekatust, mis LOD2-st puudub.
+BE-0.5: teine sessioon merge'is selle PR #35-ga (e66cce1). Selle sessiooni agendi paralleelne tulemus on harus `be/BE-0.5-lidar-access-agent` (090ccd1), selle lisaleiud on üle viimata. Otsus: Node `laz-perf` töötab. Pillirool on sisselõige päris katus, räästas lisaks LOD2 kontuurile ~0 m; LOD2 + täidetud sisselõige = 195,5 m² ja AutoCAD 193 m² (−1,3%). Põhjajoonest väljas on ~60 m² lamekatust, mis LOD2-st puudub.
 FE-10.1: `fe/FE-10.1-correction-mode` (22a0442). Sammud: [apps/web/HANDOFF.md](../../apps/web/HANDOFF.md) §2.
