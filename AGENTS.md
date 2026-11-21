@@ -81,7 +81,7 @@ e2e/                     täislahenduse E2E                    → Integraator
 | Käsk | Mida teeb |
 |---|---|
 | `pnpm install` | sõltuvused |
-| `pnpm dev:web:mock` | frontend MSW mockidega, backendit pole vaja · http://localhost:3000 (luuakse FE-0.3) |
+| `pnpm dev:web:mock` | frontend MSW mockidega, backendit pole vaja · http://localhost:3000 · näidisleht `/dev/ui` · stsenaarium `?mock=<nimi>` |
 | `pnpm dev:web` | frontend päris API vastu (`API_URL`) |
 | `pnpm dev:api` | backend · http://localhost:4000 · Swagger `/docs` |
 | `pnpm dev:worker` | taustatööde worker (või `WORKER_INLINE=true`) (luuakse BE-4.2) |
@@ -91,7 +91,7 @@ e2e/                     täislahenduse E2E                    → Integraator
 | `pnpm --filter @roofit/contracts fixtures:build` | genereeri `packages/contracts/fixtures/**` uuesti (Lead; CI kontrollib, et need on ajakohased) |
 | `pnpm lint` / `typecheck` / `test` | kõik paketid (Turborepo) |
 | `pnpm --filter @roofit/<pakett> test` | üks pakett (`web`, `api`, `contracts`, `roof-geometry`) |
-| `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu (luuakse FE-0.5) |
+| `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu (esimesel korral `pnpm --filter @roofit/web exec playwright install chromium`) |
 | `pnpm stack:up` / `stack:down` | kogu lahendus dockeris (luuakse INT-1.1) |
 | `pnpm e2e` | täislahenduse E2E (luuakse INT-3.1) |
 

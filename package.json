@@ -9,6 +9,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "dev:web": "pnpm --filter @roofit/web dev",
+    "dev:web:mock": "pnpm --filter @roofit/web dev:mock",
     "dev:api": "pnpm --filter @roofit/api dev",
     "lint": "turbo run lint && eslint .",
     "typecheck": "turbo run typecheck",
