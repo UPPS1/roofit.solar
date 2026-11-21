@@ -47,6 +47,10 @@ export interface Roof3DProps {
   measureMode?: boolean;
   measurements?: readonly Measure3D[];
   onMeasure?: (a: Vec3, b: Vec3) => void;
+  /** Correction preview (FE-10.1): the original facets drawn as outlines over the corrected roof. */
+  ghost?: RoofMeasurement | null;
+  /** Correction preview (FE-10.1): facets the correction changed get their own colour. */
+  highlightFacetIds?: readonly string[];
   className?: string;
 }
 
@@ -252,6 +256,32 @@ function buildRoof(m: RoofMeasurement, layout: PanelLayout | null | undefined, s
   return { facetMeshes, walls, panels, edges, snapPoints: [...snap.values()] };
 }
 
+/** Outlines of the original facets (correction preview), drawn on top so they show through the new roof. */
+function buildGhost(m: RoofMeasurement, project: (p: readonly number[]) => XY): THREE.Group {
+  const group = new THREE.Group();
+  const mat = new THREE.LineDashedMaterial({
+    color: tokenHex('ink', 0x161616),
+    dashSize: 0.25,
+    gapSize: 0.2,
+    depthTest: false,
+    transparent: true,
+    opacity: 0.8,
+  });
+  for (const f of m.facets) {
+    const ring = outerRing(f.polygon);
+    const heights = f.vertexHeightsM ?? [];
+    const pts = ring.map((c, i) => {
+      const [x, y] = project(c);
+      return new THREE.Vector3(x, (heights[i] ?? 0) + 0.03, -y);
+    });
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
+    line.computeLineDistances();
+    line.renderOrder = OVERLAY_ORDER;
+    group.add(line);
+  }
+  return group;
+}
+
 function disposeObject(root: THREE.Object3D) {
   root.traverse((o) => {
     const obj = o as THREE.Mesh;
@@ -298,6 +328,8 @@ export default function Roof3D({
   measureMode = false,
   measurements = [],
   onMeasure,
+  ghost,
+  highlightFacetIds,
   className,
 }: Roof3DProps) {
   const t = useTranslations('admin.view3d');
@@ -340,6 +372,7 @@ export default function Roof3D({
     const scene = new THREE.Scene();
     const built = buildRoof(measurement, layout, scene);
     builtRef.current = built;
+    if (ghost) scene.add(buildGhost(ghost, measurementProjection(measurement)));
 
     // Frame the building.
     const bounds = new THREE.Box3().setFromObject(scene);
@@ -549,19 +582,21 @@ export default function Roof3D({
       kitRef.current = null;
       setReady(false);
     };
-  }, [measurement, layout]);
+  }, [measurement, layout, ghost]);
 
-  // Selection colour.
+  // Selection colour (and the correction highlight).
   useEffect(() => {
     const built = builtRef.current;
     if (!built) return;
     const accent = tokenHex('accent', 0xee7623);
+    const info = tokenHex('info', 0x2b5d8a);
+    const changed = new Set(highlightFacetIds ?? []);
     for (const [id, mesh] of built.facetMeshes) {
       (mesh.material as THREE.MeshStandardMaterial).color.setHex(
-        id === selectedFacetId ? accent : (mesh.userData.baseColor as number),
+        id === selectedFacetId ? accent : changed.has(id) ? info : (mesh.userData.baseColor as number),
       );
     }
-  }, [selectedFacetId, ready]);
+  }, [selectedFacetId, highlightFacetIds, ready]);
 
   // Layer visibility.
   useEffect(() => {

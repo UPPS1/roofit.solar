@@ -162,5 +162,104 @@
       "conflict": "Paigutust ei saa praegu arvutada: {message}",
       "generic": "Ümberarvutus ebaõnnestus. Proovi uuesti."
     }
+  },
+  "correction": {
+    "open": "Paranda katust",
+    "openHint": "Täida sisselõiked, lisa räästad ja otsaservad, liiguta tippe või kustuta tahke. Server arvutab mõõdud uuesti.",
+    "title": "Katuse parandus",
+    "intro": "Operatsioonid rakendatakse kehtivale mõõtmisele. Iga muudatuse järel arvutab server eelvaate; midagi ei salvestata enne, kui salvestad.",
+    "close": "Välju parandusrežiimist",
+    "save": "Salvesta parandus",
+    "saveLater": "Salvestamine lisandub järgmises etapis.",
+    "tools": "Tööriistad",
+    "facet": "Tahk",
+    "facetNone": "— vali tahk —",
+    "facetHint": "Vali tahk siit, plaanilt või eelvaate tabelist.",
+    "fill": {
+      "title": "Täida sisselõige",
+      "action": "Täida sisselõige",
+      "hint": "Täidab valitud tahu ristkülikukujulised sisselõiked tahu ümbritseva ristkülikuni."
+    },
+    "overhang": {
+      "title": "Räästad ja otsaserv",
+      "eave": "Räästas",
+      "rake": "Otsaserv",
+      "scope": "Kehtib",
+      "scopeAll": "kõigile tahkudele",
+      "scopeSelected": "valitud tahule",
+      "action": "Lisa räästad",
+      "hint": "Üleulatus plaanis meetrites, 0–2 m. Hari, neel, nurgahari ja seinaliide ei muutu.",
+      "invalid": "Sisesta arv vahemikus 0–2, nt 0,5."
+    },
+    "move": {
+      "title": "Liiguta tippu",
+      "vertex": "Tipp",
+      "vertexNone": "— vali tipp —",
+      "vertexOption": "Tipp {n}",
+      "dx": "Nihe itta (Δx)",
+      "dy": "Nihe põhja (Δy)",
+      "action": "Liiguta tippu",
+      "hint": "Või lohista valitud tahu tippu plaanil: see haakub naabertippude ja servade külge. Negatiivne nihe = lääne või lõuna suunas.",
+      "invalid": "Sisesta arv meetrites, nt -0,5."
+    },
+    "remove": {
+      "title": "Kustuta tahk",
+      "action": "Kustuta tahk"
+    },
+    "ops": {
+      "title": "Operatsioonid",
+      "empty": "Operatsioone pole. Vali tahk ja tööriist.",
+      "undo": "Võta tagasi",
+      "redo": "Tee uuesti",
+      "clear": "Tühjenda",
+      "shortcuts": "Ctrl+Z võtab tagasi, Ctrl+Y teeb uuesti.",
+      "removeOne": "Eemalda operatsioon {n}",
+      "invalid": "viga",
+      "all": "kõik tahud",
+      "fillNotches": "Täida sisselõige · {facet}",
+      "overhang": "Räästas {eave} · otsaserv {rake} · {facets}",
+      "moveVertex": "Liiguta tippu · {facet} tipp {n}",
+      "removeFacet": "Kustuta tahk · {facet}",
+      "replaceFacet": "Asenda tahk · {facet}",
+      "limit": "Korraga on lubatud kuni {max} operatsiooni."
+    },
+    "preview": {
+      "title": "Eelvaade",
+      "source": "Serveri arvutus, salvestamata",
+      "empty": "Lisa operatsioon, et näha serveri arvutatud eelvaadet.",
+      "loading": "Arvutan eelvaadet…",
+      "before": "Enne",
+      "after": "Pärast",
+      "areaSloped": "Pindala kaldes",
+      "areaPlan": "Pindala plaanis",
+      "panels": "Paneele",
+      "power": "Tipuvõimsus",
+      "facets": "Tahkude kaupa",
+      "removed": "kustutatud",
+      "added": "uus",
+      "view3d": "3D-eelvaade",
+      "legend": "Sinine = parandatud tahk, punktiirjoon = algne kuju."
+    },
+    "errors": {
+      "geometry": "Server ei saanud parandust rakendada.",
+      "opLine": "Operatsioon {n}: {message}",
+      "conflict": "Mõõtmine muutus vahepeal",
+      "conflictText": "Keegi parandas katust või mõõdeti uuesti. Laadi kehtiv mõõtmine; operatsioonid jäävad alles.",
+      "reload": "Laadi uuesti",
+      "generic": "Eelvaate arvutamine ebaõnnestus.",
+      "retry": "Proovi uuesti"
+    },
+    "plan": {
+      "label": "Katuse pealtvaade parandamiseks",
+      "north": "P",
+      "facet": "Tahk {id} · {area}",
+      "vertex": "Tahu {facet} tipp {n}",
+      "dragInfo": "Δx {dx} · Δy {dy}",
+      "snap": {
+        "vertex": "haakub tipuga",
+        "edge": "haakub servaga"
+      },
+      "legend": "Katkendjoon = põhjajoon (seinte joon). Vali tahk, et selle tippe liigutada."
+    }
   }
 }

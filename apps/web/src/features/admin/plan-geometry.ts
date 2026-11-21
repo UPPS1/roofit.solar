@@ -147,3 +147,94 @@ export const EDGE_STYLE: Record<EdgeType, { token: string; width: number; dash?:
 };
 
 export const EDGE_ORDER: EdgeType[] = ['ridge', 'hip', 'valley', 'eave', 'rake', 'wall'];
+
+// ---- Correction mode (FE-10.1): plan editing helpers. Drawing and snapping only; areas come from the API. ----
+
+/** Local plane around (lon0, lat0) in both directions: [lon, lat] ↔ metres (x east, y north). */
+export function localFrame(lon0: number, lat0: number) {
+  const k = metresPerDegree(lat0);
+  return {
+    project: localProjection(lon0, lat0),
+    unproject: ([x, y]: XY): XY => [lon0 + x / k.lon, lat0 + y / k.lat],
+  };
+}
+
+export type PlanFrame = ReturnType<typeof localFrame>;
+
+/** Same centre as `measurementProjection`, plus the inverse for turning plan edits back into [lon, lat]. */
+export function measurementFrame(m: RoofMeasurement): PlanFrame {
+  const ring = outerRing(m.building.footprint);
+  const pts = ring.length ? ring : m.facets.flatMap((f) => outerRing(f.polygon));
+  const b = bbox(pts.map(([lon = 0, lat = 0]) => [lon, lat] as XY));
+  return localFrame((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2);
+}
+
+/** Closest point to `p` on the segment a–b. */
+export function closestOnSegment(p: XY, a: XY, b: XY): XY {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return a;
+  const t = Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
+  return [a[0] + t * dx, a[1] + t * dy];
+}
+
+export interface SnapTargets {
+  vertices: readonly XY[];
+  segments: readonly (readonly [XY, XY])[];
+}
+
+export interface SnapResult {
+  point: XY;
+  kind: 'vertex' | 'edge' | 'none';
+}
+
+/**
+ * Snaps a dragged point (metres) to the nearest vertex within `tolM`, else to the nearest edge within `tolM`.
+ * Vertices win over edges so corners line up exactly.
+ */
+export function snapPoint(p: XY, targets: SnapTargets, tolM: number): SnapResult {
+  let best: XY | null = null;
+  let bestD = tolM;
+  for (const v of targets.vertices) {
+    const d = Math.hypot(v[0] - p[0], v[1] - p[1]);
+    if (d <= bestD) {
+      bestD = d;
+      best = v;
+    }
+  }
+  if (best) return { point: [best[0], best[1]], kind: 'vertex' };
+  bestD = tolM;
+  for (const [a, b] of targets.segments) {
+    const q = closestOnSegment(p, a, b);
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d <= bestD) {
+      bestD = d;
+      best = q;
+    }
+  }
+  return best ? { point: best, kind: 'edge' } : { point: p, kind: 'none' };
+}
+
+/**
+ * Snap targets while dragging the vertex at `moving`: every vertex and edge of the given rings (facets and
+ * footprint) except that vertex itself and the edges ending in it, which move with it. Rings may be closed
+ * (GeoJSON style, last = first) or open.
+ */
+export function snapTargets(rings: readonly (readonly XY[])[], moving: XY, epsM = 0.01): SnapTargets {
+  const isMoving = (a: XY) => Math.hypot(a[0] - moving[0], a[1] - moving[1]) < epsM;
+  const vertices: XY[] = [];
+  const segments: [XY, XY][] = [];
+  for (const ring of rings) {
+    const first = ring[0];
+    const last = ring[ring.length - 1];
+    const closed = ring.length > 1 && first![0] === last![0] && first![1] === last![1];
+    const pts = closed ? ring.slice(0, -1) : ring;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length]!;
+      if (!isMoving(a)) vertices.push(a);
+      if (pts.length > 1 && !isMoving(a) && !isMoving(b)) segments.push([a, b]);
+    });
+  }
+  return { vertices, segments };
+}

@@ -5,7 +5,7 @@
 import type { MeasurementStatus, RoofRequestDetail, SalesStatus } from '@roofit/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useReducer, useState, type ReactNode } from 'react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -18,7 +18,9 @@ import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRoofRequest } from '../api/request-detail';
+import { EMPTY_HISTORY, opHistoryReducer } from '../correction-ops';
 import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '../plan-geometry';
+import { CorrectionMode } from './CorrectionMode';
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
@@ -54,9 +56,9 @@ const QUALITY_TONE = { high: 'success', medium: 'warning', low: 'danger' } as co
 
 type Tab = 'map' | 'view3d' | 'measurements' | 'layout' | 'report';
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       <dt className="font-mono text-xs tracking-label text-ink-muted">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
@@ -150,10 +152,11 @@ function Header({ r }: { r: RoofRequestDetail }) {
         <Field label={t('building')}>
           <span className="font-mono text-sm">{r.buildingId ?? t('buildingNone')}</span>
         </Field>
+        {/* One wrapper div per dt/dd pair, so the definition list stays valid (axe dlitem). */}
         {r.notes && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Field label={t('notes')}>{r.notes}</Field>
-          </div>
+          <Field label={t('notes')} className="sm:col-span-2 lg:col-span-4">
+            {r.notes}
+          </Field>
         )}
       </dl>
     </header>
@@ -351,12 +354,16 @@ function View3DTab({
 
 export function RequestDetail({ requestId }: { requestId: string }) {
   const t = useTranslations('admin.detail');
+  const tr = useTranslations('admin.correction');
   const tc = useTranslations('common');
   const query = useRoofRequest(requestId);
   const [tab, setTab] = useState<Tab>('map');
   const [selected, setSelected] = useState<string | null>(null);
   // 3D measurements live here so they survive switching tabs.
   const [measures, setMeasures] = useState<Measure3D[]>([]);
+  // Correction mode (FE-10.1) lives on the Mõõdud tab; its operations survive switching tabs.
+  const [correcting, setCorrecting] = useState(false);
+  const [corrections, dispatchCorrection] = useReducer(opHistoryReducer, EMPTY_HISTORY);
   const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
 
   if (query.isPending) {
@@ -386,6 +393,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
   const r = query.data;
   const m = r.measurement;
   const running = r.measurementStatus === 'queued' || r.measurementStatus === 'measuring';
+  const canCorrect = r.measurementStatus === 'measured' && !!m;
   const errorText = r.measurementError
     ? `${t(`errorCode.${r.measurementError.code}`)} — ${r.measurementError.message}`
     : undefined;
@@ -451,8 +459,26 @@ export function RequestDetail({ requestId }: { requestId: string }) {
           />
         ) : tab === 'layout' ? (
           <LayoutTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
+        ) : correcting && canCorrect ? (
+          <CorrectionMode
+            r={{ ...r, measurement: m }}
+            history={corrections}
+            dispatch={dispatchCorrection}
+            onClose={() => setCorrecting(false)}
+            initialFacetId={selected}
+          />
         ) : (
-          <MeasurementTables measurement={m} selectedFacetId={selected} onSelectFacet={select} />
+          <div className="flex flex-col gap-6">
+            {canCorrect && (
+              <div className="flex flex-wrap items-center justify-between gap-4 border-l-2 border-accent bg-accent/5 px-5 py-4">
+                <p className="max-w-2xl text-sm">{tr('openHint')}</p>
+                <Button size="sm" onClick={() => setCorrecting(true)}>
+                  {tr('open')}
+                </Button>
+              </div>
+            )}
+            <MeasurementTables measurement={m} selectedFacetId={selected} onSelectFacet={select} />
+          </div>
         )}
       </section>
     </div>
