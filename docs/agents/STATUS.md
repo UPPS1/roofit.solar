@@ -42,7 +42,7 @@
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-2.1 | Prisma skeem | BE-API | BE-1.4 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-2.2 | Seed | BE-API | ← | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-2.2 | Seed | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | vaba | | |
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
 | BE-3.2 | GET /addresses/search | BE-API | ← | vaba | | |
@@ -273,3 +273,9 @@ Tehtud: init-migratsioon `apps/api/prisma/migrations/20261121144139_init` (6 tab
 Kontroll: `dropdb` → `createdb` → `pnpm db:migrate` loob skeemi puhtale andmebaasile (tehtud kohalikul Postgresil). `pnpm lint`, `typecheck`, `test` (api 36), `format:check`, `build` rohelised.
 Jäi: CI ei jooksuta migratsioone (`.github/**` on Integraatori oma) — **Integraatorile:** kaaluge `pnpm db:migrate` sammu CI-sse, Postgres-service on juba olemas. BE-2.3 testid seadistavad testandmebaasi ise `apps/api` seest, et CI muutmist mitte vajada.
 Järgmisele: andmebaasiklient tuleb `src/db.ts`-st (`createDb(config)`), mitte otse `@prisma/client`-ist; genereeritud klient on `apps/api/src/generated/prisma` (gitis ei ole, `postinstall` loob selle). Pärast `git pull` käivita `pnpm install` ja `pnpm --filter @roofit/contracts build` (muidu api testid ei leia `@roofit/contracts` dist-i).
+
+2026-11-21 · BE-2.2 · BE-API · ülevaatusel
+Tehtud: `pnpm db:seed` (`apps/api/prisma/seed.ts` on õhuke sisend, loogika on `apps/api/src/seed.ts`-is, et see oleks typecheck'itud, lintitud ja testitav). Andmed tulevad lepingu fixture'itest (`packages/contracts/fixtures`), nii et FE mockid ja päris andmebaas näitavad samu numbreid: 2 toodet (`products.json`), 2 töötajat (`staff.json`) + admin env-ist (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, argon2id; kui pole seatud, jääb parool vahele koos hoiatusega), 10 päringut (`requests/*.json`, kõik olekud) koos 6 mõõtmise ja 6 paigutusega. `publicTokenHash = sha256(token)` failist `request-tokens.json` — **FE fixture-tokenid töötavad ka päris API vastu** (kontrollitud: `fixture-token-measured-gable-10x8-30` räsi leiab õige päringu). Nullitavad JSON-veerud kirjutatakse `Prisma.DbNull`-iga (päris SQL NULL, mitte JSON null).
+Kontroll: puhas andmebaas → `pnpm db:migrate` → `pnpm db:seed` kaks korda: read ei kahekordistu (2/3/10/6/6 mõlemal korral), sest iga kirje on `upsert` unikaalse võtme järgi. 7 uut ühiktesti (`test/unit/seed.test.ts`) kontrollivad vastendust ja seda, et iga kirjutus on upsert unikaalse võtme järgi ning et tokenit ennast ei salvestata. `pnpm lint`, `typecheck`, `test` (api 43), `format:check` rohelised.
+Jäi: fixture-töötajatel on parool, millele ükski sisend ei vasta (juhuslik argon2id-räsi) — **BE-7.1-le:** nad ei saa sisse logida enne, kui `SEED_ADMIN_EMAIL` annab ühele neist parooli. `apps/api/tsconfig.json` hõlmab nüüd ka `prisma/**/*.ts`.
+Järgmisele: seemne saab kutsuda koodist (`seed(db, { email, password })` `src/seed.ts`-ist), mis sobib BE-2.3 testandmebaasi täitmiseks.

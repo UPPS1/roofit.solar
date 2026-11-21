@@ -3,11 +3,11 @@
 // Prisma 7 talks to Postgres through a driver adapter, so the connection string comes from
 // `Config.databaseUrl` and not from `schema.prisma`. `prisma.config.ts` configures the CLI.
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client';
+import { Prisma, PrismaClient } from './generated/prisma/client';
 import type { Config } from './config';
 
-export { PrismaClient };
-export type { Prisma } from './generated/prisma/client';
+// `Prisma.DbNull` writes SQL NULL into a nullable JSON column (a plain `null` is not accepted).
+export { Prisma, PrismaClient };
 
 /** Thrown when the database is used although no `DATABASE_URL` is configured (only possible in tests). */
 export class DatabaseNotConfiguredError extends Error {
