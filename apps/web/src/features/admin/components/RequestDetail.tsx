@@ -17,7 +17,9 @@ import { Tabs } from '@/components/ui/Tabs';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
+import { useRecomputeLayout } from '../api/layout';
 import { useRoofRequest } from '../api/request-detail';
+import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-geometry';
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
@@ -165,7 +167,7 @@ function MapTab({
   selected,
   onSelect,
 }: {
-  r: RoofRequestDetail & { measurement: NonNullable<RoofRequestDetail['measurement']> };
+  r: RoofSource;
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
@@ -240,7 +242,7 @@ function View3DTab({
   measures,
   setMeasures,
 }: {
-  r: RoofRequestDetail & { measurement: NonNullable<RoofRequestDetail['measurement']> };
+  r: RoofSource;
   selected: string | null;
   onSelect: (id: string) => void;
   measures: readonly Measure3D[];
@@ -353,11 +355,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
   const t = useTranslations('admin.detail');
   const tc = useTranslations('common');
   const query = useRoofRequest(requestId);
-  const [tab, setTab] = useState<Tab>('map');
-  const [selected, setSelected] = useState<string | null>(null);
-  // 3D measurements live here so they survive switching tabs.
-  const [measures, setMeasures] = useState<Measure3D[]>([]);
-  const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
+  const recompute = useRecomputeLayout(requestId);
 
   if (query.isPending) {
     return (
@@ -389,13 +387,6 @@ export function RequestDetail({ requestId }: { requestId: string }) {
   const errorText = r.measurementError
     ? `${t(`errorCode.${r.measurementError.code}`)} — ${r.measurementError.message}`
     : undefined;
-  const later = (label: string) => (
-    <span className="flex items-baseline gap-2">
-      {label}
-      <span className="font-mono text-[10px] tracking-label text-ink-muted">{t('comingLater')}</span>
-    </span>
-  );
-
   return (
     <div className="flex flex-col gap-8 pt-4" data-testid="request-detail">
       <Header r={r} />
@@ -423,36 +414,79 @@ export function RequestDetail({ requestId }: { requestId: string }) {
         </Banner>
       )}
 
+      <RoofExplorer
+        source={m ? { measurement: m, layout: r.layout } : null}
+        recompute={recompute}
+        showReport
+      />
+    </div>
+  );
+}
+
+/**
+ * The roof tabs Kaart · 3D · Mõõdud · Paigutus (· Aruanne). Used by the admin detail and, through CC-5,
+ * by the customer's building step. One facet selection is shared by all tabs.
+ */
+export function RoofExplorer({
+  source,
+  recompute,
+  showReport = false,
+}: {
+  source: RoofSource | null;
+  recompute: LayoutRecompute;
+  showReport?: boolean;
+}) {
+  const t = useTranslations('admin.detail');
+  const [tab, setTab] = useState<Tab>('map');
+  const [selected, setSelected] = useState<string | null>(null);
+  // 3D measurements live here so they survive switching tabs.
+  const [measures, setMeasures] = useState<Measure3D[]>([]);
+  const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
+  const later = (label: string) => (
+    <span className="flex items-baseline gap-2">
+      {label}
+      <span className="font-mono text-[10px] tracking-label text-ink-muted">{t('comingLater')}</span>
+    </span>
+  );
+
+  return (
+    <div className="flex flex-col gap-8">
       <Tabs
         label={t('tabsLabel')}
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'map', label: t('tabs.map'), disabled: !m },
-          { value: 'view3d', label: t('tabs.view3d'), disabled: !m },
-          { value: 'measurements', label: t('tabs.measurements'), disabled: !m },
-          { value: 'layout', label: t('tabs.layout'), disabled: !m },
-          { value: 'report', label: later(t('tabs.report')), disabled: true },
+          { value: 'map', label: t('tabs.map'), disabled: !source },
+          { value: 'view3d', label: t('tabs.view3d'), disabled: !source },
+          { value: 'measurements', label: t('tabs.measurements'), disabled: !source },
+          { value: 'layout', label: t('tabs.layout'), disabled: !source },
+          ...(showReport
+            ? [{ value: 'report' as const, label: later(t('tabs.report')), disabled: true }]
+            : []),
         ]}
       />
 
       <section role="tabpanel" aria-label={t(`tabs.${tab}`)}>
-        {!m ? (
+        {!source ? (
           <EmptyState title={t('noMeasurement')} />
         ) : tab === 'map' ? (
-          <MapTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
+          <MapTab r={source} selected={selected} onSelect={select} />
         ) : tab === 'view3d' ? (
           <View3DTab
-            r={{ ...r, measurement: m }}
+            r={source}
             selected={selected}
             onSelect={select}
             measures={measures}
             setMeasures={setMeasures}
           />
         ) : tab === 'layout' ? (
-          <LayoutTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
+          <LayoutTab r={source} recompute={recompute} selected={selected} onSelect={select} />
         ) : (
-          <MeasurementTables measurement={m} selectedFacetId={selected} onSelectFacet={select} />
+          <MeasurementTables
+            measurement={source.measurement}
+            selectedFacetId={selected}
+            onSelectFacet={select}
+          />
         )}
       </section>
     </div>

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -128,6 +128,64 @@ paths:
                       $ref: '#/components/schemas/BuildingCandidate'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+
+  /v1/buildings/{buildingId}/roof:
+    get:
+      tags: [public]
+      operationId: getBuildingRoof
+      summary: Hoone katuse eelvaade enne päringut (mõõdud, 3D, vaikepaigutus), midagi ei salvestata (CC-5)
+      parameters:
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        '200':
+          description: Katuse mõõtmine ja vaikepaigutus (esimene aktiivne toode). `id`-d on ajutised.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildingRoof'
+        '404':
+          description: Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+
+  /v1/buildings/{buildingId}/layout:
+    post:
+      tags: [public]
+      operationId: previewBuildingLayout
+      summary: Arvuta hoone paneelide paigutus teiste parameetritega, midagi ei salvestata (CC-5)
+      parameters:
+        - $ref: '#/components/parameters/BuildingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayoutParams'
+      responses:
+        '200':
+          description: Paigutus nende parameetritega. `id` on ajutine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelLayout'
+        '404':
+          description: Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '502':
@@ -412,6 +470,14 @@ components:
       name: rf_session
 
   parameters:
+    BuildingId:
+      name: buildingId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
     RequestId:
       name: requestId
       in: path
@@ -1061,6 +1127,20 @@ components:
           type: string
         facetId:
           type: [string, 'null']
+
+    BuildingRoof:
+      type: object
+      required: [buildingId, measurement, layout]
+      description: Katuse eelvaade hoone kinnitamise sammus (CC-5). Arvutatakse iga kord uuesti, ei salvestata.
+      properties:
+        buildingId:
+          type: string
+        measurement:
+          $ref: '#/components/schemas/RoofMeasurement'
+        layout:
+          oneOf:
+            - $ref: '#/components/schemas/PanelLayout'
+            - type: 'null'
 
     RoofMeasurement:
       type: object

@@ -50,6 +50,12 @@ async function wait(scenario: Scenario) {
 const authed = (cookies: Record<string, string>) =>
   cookies.rf_session === MOCK_SESSION || store.session.loggedIn;
 
+/** Building → fixture roof, like the API's fixture roof data provider (ehr-121388566 is Pilliroo tn 11). */
+function roofIdOf(buildingId: string): string | null {
+  if (buildingId === 'ehr-121388566') return 'pilliroo-11';
+  return buildingId.startsWith('fixture-bld-') ? buildingId.slice('fixture-bld-'.length) : null;
+}
+
 const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function summaryOf(d: RoofRequestDetail): PublicRoofRequest['summary'] {
@@ -132,6 +138,50 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
         : [];
     return HttpResponse.json({ items });
   }),
+
+  // CC-5: roof preview before a request. Same building → roof mapping as the API's fixture provider.
+  getBuildingRoof: http.get('*/v1/buildings/:buildingId/roof', async ({ request, params, cookies }) => {
+    const scenario = scenarioOf(request, cookies);
+    await wait(scenario);
+    if (scenario === 'errors') return problem(502, 'Hoonete teenus ei vastanud', 'UPSTREAM_TIMEOUT');
+    const buildingId = String(params.buildingId);
+    const roofId = roofIdOf(buildingId);
+    const measurement = roofId ? measurements[roofId] : undefined;
+    if (!roofId || !measurement) return problem(404, 'Hoone kohta pole katuse 3D-andmeid', 'NO_ROOF_DATA');
+    const layout = layouts[roofId];
+    return HttpResponse.json({
+      buildingId,
+      measurement: structuredClone(measurement),
+      layout: layout ? structuredClone(layout) : null,
+    });
+  }),
+
+  previewBuildingLayout: http.post(
+    '*/v1/buildings/:buildingId/layout',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const roofId = roofIdOf(String(params.buildingId));
+      const measurement = roofId ? measurements[roofId] : undefined;
+      if (!roofId || !measurement) return problem(404, 'Hoone kohta pole katuse 3D-andmeid', 'NO_ROOF_DATA');
+      const body = (await request.json().catch(() => null)) as Partial<LayoutParams> | null;
+      const product = products.find((p) => p.id === body?.productId);
+      if (!product) return validation([{ field: 'productId', message: 'Tundmatu toode' }]);
+      const params2: LayoutParams = {
+        productId: product.id,
+        setbacks: { ...DEFAULT_SETBACKS, ...(body?.setbacks ?? {}) },
+        mounting: body?.mounting ?? 'along_slope',
+        includeFacetIds: body?.includeFacetIds ?? null,
+        minFacetAreaM2: body?.minFacetAreaM2 ?? 4,
+      };
+      const meta = { id: crypto.randomUUID(), createdAt: new Date(store.now()).toISOString() };
+      const reference = layouts[roofId];
+      return HttpResponse.json(
+        reference && sameParams(reference.params, params2)
+          ? { ...structuredClone(reference), ...meta }
+          : layoutPanels(measurement, product, params2, meta),
+      );
+    },
+  ),
 
   createRoofRequest: http.post('*/v1/roof-requests', async ({ request, cookies }) => {
     const scenario = scenarioOf(request, cookies);

@@ -2,7 +2,8 @@
 
 // Step 2 (FE-2): confirm the building on the map. Candidates come from GET /v1/buildings; the one with
 // the address point inside (else the nearest) is preselected. "Not on the map" continues with
-// buildingId = null, and Roofit measures the roof by hand.
+// buildingId = null, and Roofit measures the roof by hand. Below the map: the selected building's roof
+// (CC-5) with the same tabs as the admin view.
 import type { BuildingCandidate } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
@@ -18,6 +19,7 @@ import { MOCK_ENABLED } from '@/lib/mock/config';
 import { pickDefaultBuilding, useBuildings } from '../api/buildings';
 import { useRequireAddress } from '../use-require-address';
 import { FlowSteps } from './FlowSteps';
+import { RoofPreview } from './RoofPreview';
 
 export const CONTACT_PATH = '/paring/kontakt';
 
@@ -239,6 +241,8 @@ export function BuildingStep() {
           </div>
         </aside>
       </div>
+
+      {selectedId && <RoofPreview key={selectedId} buildingId={selectedId} />}
     </div>
   );
 }

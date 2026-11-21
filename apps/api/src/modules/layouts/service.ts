@@ -11,7 +11,7 @@ import { createRoofRequestRepo } from '../roof-requests/repo';
 import { roofModelFor } from './roof-model';
 
 /** Centre of the building footprint (mean of the ring's positions), for the production estimate. */
-function footprintCentre(footprint: { coordinates: number[][][] }): { lat: number; lng: number } {
+export function footprintCentre(footprint: { coordinates: number[][][] }): { lat: number; lng: number } {
   const ring = (footprint.coordinates[0] ?? []).slice(0, -1);
   const lng = ring.reduce((s, p) => s + p[0]!, 0) / ring.length;
   const lat = ring.reduce((s, p) => s + p[1]!, 0) / ring.length;

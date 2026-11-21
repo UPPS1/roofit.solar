@@ -4,6 +4,7 @@ import type { components } from './schema';
 export type AddressSuggestion = components['schemas']['AddressSuggestion'];
 export type BuildingCandidate = components['schemas']['BuildingCandidate'];
 export type BuildingInfo = components['schemas']['BuildingInfo'];
+export type BuildingRoof = components['schemas']['BuildingRoof'];
 export type Consent = components['schemas']['Consent'];
 export type Contact = components['schemas']['Contact'];
 export type CreateRoofRequest = components['schemas']['CreateRoofRequest'];
