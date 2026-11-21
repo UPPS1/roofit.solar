@@ -13,6 +13,8 @@
     "lint": "turbo run lint && eslint .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "contract:lint": "pnpm --filter @roofit/contracts contract:lint",
+    "contract:gen": "pnpm --filter @roofit/contracts contract:gen",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

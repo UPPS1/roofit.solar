@@ -1,0 +1,9 @@
+extends: ['spectral:oas']
+rules:
+  # Every operation must have an operationId (generated client, contract tests, coverage).
+  operation-operationId: error
+  operation-operationId-unique: error
+  # Every operation already has a `summary`; a separate `description` is optional for us.
+  operation-description: off
+  # Internal API, no public contact object.
+  info-contact: off

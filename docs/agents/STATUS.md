@@ -24,8 +24,8 @@
 |---|---|---|---|---|---|
 | 0.1 | Monorepo skelett | — | valmis | Lead (FE-meeskond) | frontend |
 | 0.2 | Rakenduste karkassid | ← | valmis | Lead (FE-meeskond) | frontend |
-| 0.3 | Leping v0.1, lint, tüübid | ← | töös | Lead (FE-meeskond) | frontend |
-| 0.4 | Fixture'id ja mockid | ← | vaba | | |
+| 0.3 | Leping v0.1, lint, tüübid | ← | valmis | Lead (FE-meeskond) | frontend |
+| 0.4 | Fixture'id ja mockid | ← | töös | Lead (FE-meeskond) | frontend |
 | 0.5 | Infra ja CI | 0.2 | vaba | | |
 | 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | vaba | | |
 
@@ -162,3 +162,8 @@ Järgmisele: backend saab alustada BE-1-ga pärast 0.6; BE-5 (geomeetria) päras
 Tehtud: `apps/web` (Next.js 15 App Router, React 19, Tailwind 3, `src/`, rewrite `/api/:path*` → `${API_URL}/:path*`, avaleht „roofit.solar — tulekul“), `apps/api` (Fastify 5, `GET /health` → `{"status":"ok"}`, port 4000, `tsx watch`), `packages/contracts` ja `packages/roof-geometry` (tsup, roof-geometry'l Vitest + näidistest). Ühine ESLint baas `eslint.base.mjs`, igal paketil oma `eslint.config.mjs`. `pnpm lint/typecheck/test/build` rohelised; `dev:web` ja `dev:api` kontrollitud (ka `/api/health` läbi rewrite'i).
 Jäi: Tailwind teema ja kujundus → FE-0.1; API struktuur (app.ts, config.ts) → BE-1.1.
 Järgmisele: **BE-geomeetria võib alustada BE-5-ga** (harust `frontend` või pärast merge'i). pnpm peab olema PATH-is (`npm i -g pnpm@9.15.0` või `corepack enable`), muidu turbo ei käivitu.
+
+2026-11-21 · 0.3 · Lead (FE-meeskond) · valmis
+Tehtud: `pnpm contract:lint` (Spectral `spectral:oas`, operationId kohustuslik, kukub ka hoiatuste peale; `operation-description` ja `info-contact` välja lülitatud, sest `summary` on igal operatsioonil olemas). `pnpm contract:gen` → `packages/contracts/src/generated/` (`schema.d.ts`, `aliases.ts` 43 skeemi mugavusnimedega, `openapi.json`). `@roofit/contracts` ekspordib `paths`/`components`/`operations`, kõik skeemid nimega (`RoofRequestDetail` jne), `createApiClient(baseUrl)` (openapi-fetch), `openapiDocument`, `CONTRACT_VERSION`. `apps/web` impordib `RoofRequestDetail` (`src/lib/contract-types.ts`). Leping **v0.2.0**: CC-1 `Facet.vertexHeightsM` (lisav, valikuline) 3D-vaate jaoks.
+Jäi: CI kontroll `contract:gen && git diff --exit-code` → 0.5.
+Järgmisele: **BE: CC-1 väli on valikuline**, aga palun täitke see, kui andmeallikas kõrgused annab (EHR LOD2 annab). Pärast pull'i: `pnpm install && pnpm contract:gen`.
