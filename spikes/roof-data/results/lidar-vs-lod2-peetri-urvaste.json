@@ -1,0 +1,78 @@
+{
+ "id": "peetri-urvaste",
+ "laz": "571562_2024_tava.laz",
+ "cropPoints": 1505,
+ "roofPoints": 739,
+ "pointDensityPerM2": 2.5,
+ "gridCellM": 0.89,
+ "classesInRoof": {
+  "1": 59,
+  "5": 1,
+  "6": 679
+ },
+ "unassignedPoints": 46,
+ "lidarPlanes": [
+  {
+   "points": 262,
+   "pitch": 38.0,
+   "azimuth": 267,
+   "planAreaM2": 107.7,
+   "rmsM": 0.037,
+   "zMean": 54.81
+  },
+  {
+   "points": 230,
+   "pitch": 38.9,
+   "azimuth": 87,
+   "planAreaM2": 93.5,
+   "rmsM": 0.038,
+   "zMean": 55.19
+  },
+  {
+   "points": 41,
+   "pitch": 0.3,
+   "azimuth": null,
+   "planAreaM2": 15.8,
+   "rmsM": 0.026,
+   "zMean": 48.7
+  },
+  {
+   "points": 25,
+   "pitch": 35.8,
+   "azimuth": 176,
+   "planAreaM2": 12.7,
+   "rmsM": 0.031,
+   "zMean": 54.75
+  }
+ ],
+ "lod2": {
+  "planAreaM2": 290.3,
+  "facets": [
+   {
+    "pitch": 38.2,
+    "azimuth": 267,
+    "planAreaM2": 123.6
+   },
+   {
+    "pitch": 38.7,
+    "azimuth": 87,
+    "planAreaM2": 113.0
+   },
+   {
+    "pitch": 17.1,
+    "azimuth": 267,
+    "planAreaM2": 29.1
+   },
+   {
+    "pitch": 37.8,
+    "azimuth": 357,
+    "planAreaM2": 12.3
+   },
+   {
+    "pitch": 38.4,
+    "azimuth": 177,
+    "planAreaM2": 12.3
+   }
+  ]
+ }
+}
