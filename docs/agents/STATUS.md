@@ -82,13 +82,13 @@
 | FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
-| FE-1.1 | Avaleht | FE-klient | FE-0.5 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-1.3 | Voo olek | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | vaba | | |
-| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | vaba | | |
-| FE-2.3 | Hoone kinnitamine | FE-klient | ← | vaba | | |
-| FE-2.4 | Mobiil ja testid | FE-klient | ← | vaba | | |
+| FE-1.1 | Avaleht | FE-klient | FE-0.5 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-1.3 | Voo olek | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | töös | FE-klient (FE-meeskond) | frontend |
+| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
+| FE-2.3 | Hoone kinnitamine | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
+| FE-2.4 | Mobiil ja testid | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
 | FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | vaba | | |
 | FE-3.2 | Saatmine | FE-klient | ← | vaba | | |
 | FE-4.1 | Olekupäring | FE-klient | FE-3.2 | vaba | | |
