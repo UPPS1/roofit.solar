@@ -72,6 +72,16 @@ export function createMeasureRoofHandler(deps: MeasureRoofDeps) {
     let data;
     try {
       data = await roofData.measure(request.buildingId);
+      if (data === null) {
+        await manualReview('NO_ROOF_DATA');
+        return;
+      }
+      await repo.saveMeasurement(
+        requestId,
+        { ...data.measurement, measuredAt: data.measurement.measuredAt ?? now().toISOString() },
+        data.layout,
+        data.raw,
+      );
     } catch (err) {
       if (err instanceof GeometryError) {
         await manualReview('GEOMETRY_INVALID', err.message);
@@ -92,17 +102,6 @@ export function createMeasureRoofHandler(deps: MeasureRoofDeps) {
       throw err;
     }
 
-    if (data === null) {
-      await manualReview('NO_ROOF_DATA');
-      return;
-    }
-
-    await repo.saveMeasurement(
-      requestId,
-      { ...data.measurement, measuredAt: data.measurement.measuredAt ?? now().toISOString() },
-      data.layout,
-      data.raw,
-    );
     deps.log?.info({ requestId, source: roofData.name, attempt: ctx.attempt }, 'measure-roof: measured');
   };
 }

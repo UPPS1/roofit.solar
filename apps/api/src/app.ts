@@ -21,6 +21,7 @@ import { queuePlugin } from './plugins/queue';
 
 /** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
 export const LOG_REDACT_PATHS = [
+  'req.url', // Query strings contain public access tokens and address searches.
   'req.headers.authorization',
   'req.headers.cookie',
   'res.headers["set-cookie"]',

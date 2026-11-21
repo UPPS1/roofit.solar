@@ -45,8 +45,10 @@ export function createInlineQueue(opts: { onError?: (job: string, err: unknown) 
         opts.onError?.(job, err);
       });
       running.add(promise);
-      await promise;
-      running.delete(promise);
+      void promise.then(
+        () => running.delete(promise),
+        () => running.delete(promise),
+      );
     },
     start() {
       return Promise.resolve();
