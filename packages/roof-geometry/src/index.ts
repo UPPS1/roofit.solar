@@ -24,6 +24,16 @@ export {
   type RoofEdge,
 } from './edges';
 export {
+  DEFAULT_DRAINAGE_RULES,
+  buildingHeights,
+  computeDrainage,
+  computeTotals,
+  toContractDrainage,
+  type DrainageResult,
+  type DrainageRules,
+  type GutterRunResult,
+} from './drainage';
+export {
   ensureCounterClockwise,
   facetToGeoJson,
   geoJsonToRing,

@@ -202,6 +202,46 @@ const EDGES = {
 };
 EDGES['gable-chimney'] = EDGES['gable-10x8-30'];
 
+// ---------- Drainage (BE-5.4, roof-measurements.md §3.3) ----------
+// Rules: max 10 m of gutter per downpipe, downpipes per run = max(1, ceil(length / 10)),
+// outlets = downpipes, 2 end caps per open run, downpipe length = downpipes × lowest eave
+// height of the run (3 m in every synthetic roof).
+const run = (lengthM, closedLoop, edgeCount) => ({
+  lengthM,
+  closedLoop,
+  edgeCount,
+  downpipes: Math.max(1, Math.ceil(lengthM / 10 - 1e-9)),
+});
+function drainage(runs, insideCorners, outsideCorners) {
+  const downpipes = runs.reduce((s, r) => s + r.downpipes, 0);
+  return {
+    gutterLengthM: runs.reduce((s, r) => s + r.lengthM, 0),
+    gutterRuns: runs,
+    insideCorners,
+    outsideCorners,
+    endCaps: runs.filter((r) => !r.closedLoop).length * 2,
+    outlets: downpipes,
+    downpipes,
+    downpipeLengthM: downpipes * EAVE,
+    rules: { maxGutterPerDownpipeM: 10, defaultEaveHeightM: 3 },
+  };
+}
+const DRAINAGE = {
+  // two separate 10 m eaves (north and south)
+  'gable-10x8-30': drainage([run(10, false, 1), run(10, false, 1)], 0, 0),
+  // one closed 40 m loop around the building, 4 convex corners
+  'hip-12x8-25': drainage([run(40, true, 4)], 0, 4),
+  // runs: F2 + F4 around the inside corner (2 + 6 m), F5 east (6 m), F1 north (10 m)
+  'l-shape-valley': drainage([run(8, false, 2), run(6, false, 1), run(10, false, 1)], 1, 0),
+  // FLAT: all four outer edges are eaves → closed loop 2 × 15 + 2 × hypot(10, 10·tan 2°)
+  'flat-15x10': drainage([run(30 + 2 * Math.hypot(10, 10 * tan(2)), true, 4)], 0, 4),
+};
+DRAINAGE['gable-chimney'] = DRAINAGE['gable-10x8-30'];
+
+for (const s of shapes) {
+  s.drainage = DRAINAGE[s.id];
+}
+
 for (const s of shapes) {
   s.edges = EDGES[s.id];
   s.edgeTotalsM = {};

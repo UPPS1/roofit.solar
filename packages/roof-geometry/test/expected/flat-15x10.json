@@ -26,6 +26,27 @@
   "derived": {
     "expectedWarning": "FLAT_ROOF"
   },
+  "drainage": {
+    "gutterLengthM": 50.01219088597644,
+    "gutterRuns": [
+      {
+        "lengthM": 50.01219088597644,
+        "closedLoop": true,
+        "edgeCount": 4,
+        "downpipes": 6
+      }
+    ],
+    "insideCorners": 0,
+    "outsideCorners": 4,
+    "endCaps": 0,
+    "outlets": 6,
+    "downpipes": 6,
+    "downpipeLengthM": 18,
+    "rules": {
+      "maxGutterPerDownpipeM": 10,
+      "defaultEaveHeightM": 3
+    }
+  },
   "edges": [
     {
       "type": "eave",

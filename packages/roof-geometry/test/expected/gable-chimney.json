@@ -41,6 +41,33 @@
       "clearanceM": 0.3
     }
   },
+  "drainage": {
+    "gutterLengthM": 20,
+    "gutterRuns": [
+      {
+        "lengthM": 10,
+        "closedLoop": false,
+        "edgeCount": 1,
+        "downpipes": 1
+      },
+      {
+        "lengthM": 10,
+        "closedLoop": false,
+        "edgeCount": 1,
+        "downpipes": 1
+      }
+    ],
+    "insideCorners": 0,
+    "outsideCorners": 0,
+    "endCaps": 4,
+    "outlets": 2,
+    "downpipes": 2,
+    "downpipeLengthM": 6,
+    "rules": {
+      "maxGutterPerDownpipeM": 10,
+      "defaultEaveHeightM": 3
+    }
+  },
   "edges": [
     {
       "type": "ridge",

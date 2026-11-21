@@ -55,7 +55,7 @@
 | BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | vaba | | |
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | vaba | | |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | vaba | | |
@@ -206,3 +206,8 @@ Järgmisele: BE-5.3 (servad) — oodatavad serva pikkused on juba `expected/*.js
 Tehtud: `classifyEdges` (ühisservad tolerantsiga 0,05 m, T-ristmike jagamine, kumerus tasandite järgi, §3.2 tüübid, 3D-pikkus), `toContractEdge` (lepingu `Edge`). Kõigi 5 testkatuse servad (tüüp, tahud, pikkus) klapivad analüütiliste väärtustega. Omaduspõhine test: iga tahu iga lõik on täpselt ühes servas. 86 testi.
 Jäi: —
 Järgmisele: BE-5.4 (rennid) — `eave` servad on `classifyEdges` väljundis koos `start`/`end` punktidega. Kokkulepped README-s: liblikkatuse horisontaalne nõgus serv = `valley`; ühe kaldega katuse ülemine horisontaalne serv = `wall`; samatasandilised ühise servaga tahud → `GeometryError` (BE-5.6 adapter peab need enne liitma). Ettepanek Leadile: lisada need kaks juhtu roof-measurements.md §3.2-sse.
+
+2026-11-21 · BE-5.4 · BE-geomeetria · ülevaatusel
+Tehtud: `computeTotals` (lepingu `RoofTotals`), `computeDrainage` (rennilõigud 0,2 m liitmisega, sise- ja välisnurgad pöörde märgi järgi, otsakorgid, lehtrid, torud, torude pikkus), `toContractDrainage`, `buildingHeights`, `DEFAULT_DRAINAGE_RULES`. Kõigi 5 testkatuse vihmaveesüsteem klapib analüütiliste väärtustega. Kontrollitud: gable 20 m / 2 lõiku / 4 korki / 2 toru; hip 1 suletud lõik / 4 välisnurka / 0 korki / 4 toru; L 1 sisenurk. 118 testi.
+Jäi: —
+Järgmisele: BE-5.5 — `measureRoof` paneb kokku `measureFacet` → `classifyEdges` → `computeTotals` + `computeDrainage`. `eaveHeightEstimated` tuleb `DrainageResult`-ist (→ `EAVE_HEIGHT_ESTIMATED`). Oletus: torude pikkus arvutatakse lõigu kaupa lõigu madalaima räästa kõrgusega. Ühel kõrgusel räästastega on tulemus sama mis §3.3-s. Ettepanek Leadile: täpsustada §3.3 vastavalt.
