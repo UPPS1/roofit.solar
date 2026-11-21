@@ -157,7 +157,17 @@ importers:
         version: 2.6.1
 
   packages/roof-geometry:
+    dependencies:
+      '@roofit/contracts':
+        specifier: workspace:^
+        version: link:../contracts
+      proj4:
+        specifier: 2.12.1
+        version: 2.12.1
     devDependencies:
+      '@types/proj4':
+        specifier: 2.5.5
+        version: 2.5.5
       eslint:
         specifier: 9.15.0
         version: 9.15.0(jiti@1.21.7)
@@ -3002,6 +3012,9 @@ packages:
   process-warning@5.1.1:
     resolution: {integrity: sha512-oCkNVj4OKnKEcocVBcDfiIugN1/cE6rgfT3nCtzeqZPA8+rIxMaQ0xXzIkGP8Gj2qUaP1UR7uhJ1VD8lUCpzCg==}
 
+  proj4@2.12.1:
+    resolution: {integrity: sha512-vmhP3hmstjXjzFwg8QXJwpoj4n7GVrXk3ZW3DzNK/Ur4cuwXq7ZiMXaWYvLYLQbX8n4MXgbwTr4lthOUZltBpA==}
+
   proj4@2.15.0:
     resolution: {integrity: sha512-LqCNEcPdI03BrCHxPLj29vsd5afsm+0sV1H/O3nTDKrv8/LA01ea1z4QADDMjUqxSXWnrmmQDjqFm1J/uZ5RLw==}
 
@@ -4087,8 +4100,8 @@ snapshots:
 
   '@fastify/ajv-compiler@4.0.8':
     dependencies:
-      ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv: 8.17.1
+      ajv-formats: 3.0.1(ajv@8.17.1)
       fast-uri: 4.2.3
 
   '@fastify/deepmerge@3.2.4': {}
@@ -4474,7 +4487,7 @@ snapshots:
       dependency-graph: 0.11.0
       fast-memoize: 2.5.2
       immer: 9.0.21
-      lodash: 4.18.1
+      lodash: 4.17.23
       tslib: 2.9.1
       urijs: 1.19.11
 
@@ -4525,7 +4538,7 @@ snapshots:
       '@stoplight/path': 1.3.2
       '@stoplight/types': 13.20.0
       jsonc-parser: 2.2.1
-      lodash: 4.18.1
+      lodash: 4.17.23
       safe-stable-stringify: 1.1.1
 
   '@stoplight/ordered-object-literal@1.0.5': {}
@@ -5102,10 +5115,6 @@ snapshots:
   ajv-formats@3.0.1(ajv@8.17.1):
     optionalDependencies:
       ajv: 8.17.1
-
-  ajv-formats@3.0.1(ajv@8.20.0):
-    optionalDependencies:
-      ajv: 8.20.0
 
   ajv@6.15.0:
     dependencies:
@@ -5778,8 +5787,8 @@ snapshots:
   fast-json-stringify@6.4.0:
     dependencies:
       '@fastify/merge-json-schemas': 0.2.2
-      ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv: 8.17.1
+      ajv-formats: 3.0.1(ajv@8.17.1)
       fast-uri: 3.1.9
       json-schema-ref-resolver: 3.0.1
       rfdc: 1.4.1
@@ -5787,8 +5796,8 @@ snapshots:
   fast-json-stringify@7.3.8:
     dependencies:
       '@fastify/merge-json-schemas': 0.2.2
-      ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv: 8.17.1
+      ajv-formats: 3.0.1(ajv@8.17.1)
       fast-uri: 4.2.3
       json-schema-ref-resolver: 3.0.1
       rfdc: 1.4.1
@@ -6799,6 +6808,11 @@ snapshots:
   process-warning@4.0.1: {}
 
   process-warning@5.1.1: {}
+
+  proj4@2.12.1:
+    dependencies:
+      mgrs: 1.0.0
+      wkt-parser: 1.9.0
 
   proj4@2.15.0:
     dependencies:

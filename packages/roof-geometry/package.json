@@ -21,9 +21,14 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/proj4": "2.5.5",
     "eslint": "9.15.0",
     "tsup": "8.3.5",
     "typescript": "5.6.3",
     "vitest": "2.1.8"
+  },
+  "dependencies": {
+    "@roofit/contracts": "workspace:^",
+    "proj4": "2.12.1"
   }
 }

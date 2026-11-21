@@ -1,0 +1,134 @@
+{
+  "id": "hip-12x8-25",
+  "description": "Kelpkatus 12 × 8 m, kõik tahud 25°, hari y = 4, x = 4…8.",
+  "origin": {
+    "x": 659000,
+    "y": 6473000
+  },
+  "eaveHeightM": 3,
+  "pitchDeg": 25,
+  "facetCount": 4,
+  "totals": {
+    "areaPlanM2": 96,
+    "areaSlopedM2": 105.9242802203992
+  },
+  "facets": [
+    {
+      "id": "F1",
+      "description": "lõunatahk, trapets (12 + 4) / 2 × 4",
+      "pitchDeg": 25,
+      "azimuthDeg": 180,
+      "orientation": "S",
+      "areaPlanM2": 32,
+      "areaSlopedM2": 35.308093406799735
+    },
+    {
+      "id": "F2",
+      "description": "idatahk, kolmnurk 8 × 4 / 2",
+      "pitchDeg": 25,
+      "azimuthDeg": 90,
+      "orientation": "E",
+      "areaPlanM2": 16,
+      "areaSlopedM2": 17.654046703399867
+    },
+    {
+      "id": "F3",
+      "description": "põhjatahk, trapets",
+      "pitchDeg": 25,
+      "azimuthDeg": 0,
+      "orientation": "N",
+      "areaPlanM2": 32,
+      "areaSlopedM2": 35.308093406799735
+    },
+    {
+      "id": "F4",
+      "description": "läänetahk, kolmnurk",
+      "pitchDeg": 25,
+      "azimuthDeg": 270,
+      "orientation": "W",
+      "areaPlanM2": 16,
+      "areaSlopedM2": 17.654046703399867
+    }
+  ],
+  "ridgeHeightM": 4.865230632619994,
+  "derived": {
+    "ridgeM": 4,
+    "eaveM": 40,
+    "hipPlanEachM": 5.656854249492381,
+    "hipEachM": 5.956432263768638,
+    "hipCount": 4
+  },
+  "drainage": {
+    "gutterLengthM": 40,
+    "gutterRuns": [
+      {
+        "lengthM": 40,
+        "closedLoop": true,
+        "edgeCount": 4,
+        "downpipes": 4
+      }
+    ],
+    "insideCorners": 0,
+    "outsideCorners": 4,
+    "endCaps": 0,
+    "outlets": 4,
+    "downpipes": 4,
+    "downpipeLengthM": 12,
+    "rules": {
+      "maxGutterPerDownpipeM": 10,
+      "defaultEaveHeightM": 3
+    }
+  },
+  "edges": [
+    {
+      "type": "ridge",
+      "facetIds": ["F1", "F3"],
+      "lengthM": 4
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F1", "F2"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F2", "F3"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F3", "F4"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F1", "F4"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 12
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F2"],
+      "lengthM": 8
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F3"],
+      "lengthM": 12
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F4"],
+      "lengthM": 8
+    }
+  ],
+  "edgeTotalsM": {
+    "ridge": 4,
+    "hip": 23.825729055074554,
+    "eave": 40
+  }
+}

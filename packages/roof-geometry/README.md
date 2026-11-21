@@ -1,0 +1,138 @@
+# @roofit/roof-geometry
+
+Katuse geomeetria: projektsioon, katusemudel, tahkude mõõdud, servad, vihmaveesüsteem, takistused ja paneelide paigutus. **Puhas TypeScript, ilma I/O-ta, deterministlik.** Omanik on BE-geomeetria (BE-5). BE-API kasutab paketti BE-6-s.
+
+Mõisted ja reeglid: [docs/domain/roof-measurements.md](../../docs/domain/roof-measurements.md). Andmeallikas: [ADR 0001](../../docs/decisions/0001-roof-data-source.md).
+
+## Koordinaadid
+
+- Kõik arvutused toimuvad **EPSG:3301** (L-EST97) meetrites: `x` = ida, `y` = põhi.
+- API kasutab GeoJSON-it WGS84-s `[lon, lat]`.
+- `Vec3.z` on **kõrgus maapinnast** meetrites. Absoluutne maapinna kõrgus (EH2000) on `RoofModel.groundZ`.
+- Rõngad (`vertices`, `footprint`) on **avatud** (esimest tippu lõpus ei korrata) ja ülaltvaates **vastupäeva**. GeoJSON-i väljund on suletud ja samuti vastupäeva (RFC 7946).
+
+## Avalik API
+
+### Tüübid (BE-5.1)
+
+| Tüüp | Tähendus |
+|---|---|
+| `Vec3`, `Vec2` | punkt EPSG:3301 meetrites (`z` maapinnast) |
+| `RoofModel` | ühe hoone katuse sisend: `facets`, `obstacles`, `footprint`, `groundZ`, `source` |
+| `RoofFacetInput` | tahk: `id`, `vertices: Vec3[]` |
+| `RoofObstacleInput` | takistus: `id`, `type` (lepingu `ObstacleType`), `footprint`, `heightM` |
+| `RoofModelSource` | `provider` (nt `fixture`, `lod2-ee`), `quality` (`high` / `medium` / `low`), `capturedAt` |
+| `GeoJsonPolygon`, `Position`, `ObstacleType`, `DataSource` | lepingu tüübid (`@roofit/contracts`), re-eksporditud |
+
+### Projektsioon (BE-5.1)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `toLocal([lon, lat]) → { x, y }` | WGS84 → EPSG:3301 |
+| `toWgs84({ x, y }) → [lon, lat]` | EPSG:3301 → WGS84 |
+| `EPSG_3301` | proj4 definitsioon |
+
+Täpsus: edasi-tagasi teisenduse viga < 1 mm. Tulemus klapib sõltumatu EPSG 9802 (Lambert 2SP) valemiga < 1 mm piires (`test/projection.test.ts`). Mittelõplik sisend (`NaN`, `Infinity`) annab `RangeError`.
+
+### GeoJSON (BE-5.1)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `ringToGeoJson(ring)` | kohalik avatud rõngas → WGS84 `GeoJsonPolygon` (suletud, vastupäeva) |
+| `geoJsonToRing(polygon, z = 0)` | `GeoJsonPolygon` välimine rõngas → kohalik avatud rõngas (augud jäetakse välja) |
+| `facetToGeoJson(vertices)` | tahk → `{ polygon, vertexHeightsM }`. `vertexHeightsM` vastab lepingu väljale `Facet.vertexHeightsM` (CC-1): üks kõrgus suletud rõnga iga positsiooni kohta, samas järjekorras |
+| `signedArea2`, `isCounterClockwise`, `ensureCounterClockwise`, `openRing` | rõnga abifunktsioonid |
+| `polygonAreaM2(points)` | plaanipindala `[x, y]` paaridest (0.2 karkassist) |
+
+### Tahu mõõdud (BE-5.2)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `measureFacet(facet, flatPitchDeg = 5) → FacetMeasurement` | vähimruutude tasand → `pitchDeg`, `azimuthDeg`, `orientation`, `areaPlanM2`, `areaSlopedM2`, `plane`, `planeRmsM` (roof-measurements.md §3.1) |
+| `toContractFacet(facet, measurement) → Facet` | lepingu `Facet` (WGS84 polügoon + `vertexHeightsM`), väärtusi ei ümardata |
+| `fitPlane(vertices) → { a, b, c }` | `z = a·x + b·y + c`. Koordinaadid tsentreeritakse, sest EPSG:3301 väärtused on ~6,5 miljonit |
+| `orientationOf(azimuthDeg, pitchDeg)` | 8 ilmakaart, `FLAT`, kui kalle < 5° |
+| `GeometryError` | vigane sisend: < 3 tippu, tipud plaanis ühel joonel, null-pindala, mittelõplik väärtus, kalle > 89,5° (sein) |
+
+Kokkulepped:
+- `azimuthDeg` on langussuund (vee voolamise suund), 0 = põhi, päripäeva, vahemikus [0, 360). Täiesti horisontaalsel tahul on `azimuthDeg = 0`, sest leping nõuab arvu.
+- `planeRmsM` näitab, kui palju tipud tasandist kõrvale kalduvad. Sünteetilistel katustel on see 0. Päris andmetes on see sisendi kvaliteedi näitaja (BE-5.5, `GEOMETRY_REPAIRED`).
+
+### Sünteetilised testkatused
+
+`test/shapes/index.ts` ehitab roof-measurements.md §6 katused päris koordinaatidel Tartus (alguspunkt `659000, 6473000`, räästas 3 m). Oodatavad väärtused on failides `test/expected/<id>.json`. Need arvutab `test/expected/generate.mjs` suletud kujul valemitest, ilma `src/`-i koodi kasutamata:
+
+```bash
+node packages/roof-geometry/test/expected/generate.mjs && npx prettier --write packages/roof-geometry/test/expected
+```
+
+| ID | Tahke | Plaanis (m²) | Kaldes (m²) |
+|---|---|---|---|
+| `gable-10x8-30` | 2 (S, N) | 80 | 92,376 |
+| `hip-12x8-25` | 4 (S, E, N, W) | 96 | 105,924 |
+| `l-shape-valley` | 5 | 128 | 156,259 |
+| `flat-15x10` | 1 (`FLAT`) | 150 | 150,091 |
+| `gable-chimney` | 2 + korsten `O1` | 80 | 92,376 |
+
+**`l-shape-valley` täpne kuju** (§6 jättis selle BE-5.2 otsustada): põhitiib 10 × 8 m (x 0…10, y 0…8, hari x-teljel y = 4) ja külgtiib 6 × 8 m (x 2…10, y −6…0, idaseinaga ühel joonel, hari y-teljel x = 6). Mõlema kalle on 35° ja harjad on samal kõrgusel. Tekib 2 neelu: sisenurgast (2, 0) ja idanurgast (10, 0) harjapunkti (6, 4). Põhitiiva lõunanõlv jaguneb kaheks samatasandiliseks tahuks: F2 (16 m²) ja F3 (8 m²). Renni sisenurk on (2, 0).
+
+Need failid on mõeldud ka Leadile fixture'ite (0.4) jaoks: tahkude tipud on `test/shapes/index.ts`-is, WGS84 polügooni ja `vertexHeightsM` annab `toContractFacet`.
+
+### Servad (BE-5.3)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `classifyEdges(facets, rules?, measurements?) → RoofEdge[]` | leiab ja liigitab kõik servad: `ridge`, `hip`, `valley`, `eave`, `rake`, `wall` (roof-measurements.md §3.2). `RoofEdge`: `id`, `type`, `start`, `end`, `lengthM` (3D), `facetIds` |
+| `toContractEdge(edge) → Edge` | lepingu `Edge` (WGS84 `LineString`) |
+| `DEFAULT_EDGE_RULES` | `vertexToleranceM` 0,05 · `horizontalToleranceM` 0,15 **[vaikimisi]** · `coplanarToleranceDeg` 1 |
+
+Kuidas see töötab:
+1. Iga tahu rõnga lõik jagatakse nendes kohtades, kus teise tahu tipp on lõigul (T-ristmik). Näiteks `l-shape-valley` põhiharja 10 m lõik jagatakse 6 + 4 m osaks, sest lõunapoolsel küljel on kaks tahku.
+2. Lõigud, mille otspunktid langevad kokku (0,05 m piires), on ühisservad.
+3. **Ühisserv:** kumer, kui teise tahu sisemus jääb esimese tahu tasandist allapoole. Kumer + horisontaalne = `ridge`, kumer + kaldu = `hip`, nõgus = `valley`.
+4. **Välisserv:** `FLAT` tahul alati `eave`. Muidu: kaldu = `rake`, horisontaalne tahu madalaimal kõrgusel = `eave`, horisontaalne kõrgemal = `wall`.
+
+Kokkulepped (domeenidokument ei kata neid otse):
+- **Horisontaalne nõgus ühisserv** (liblikkatus) on `valley`.
+- **Ühe kaldega katuse ülemine horisontaalne serv** on `wall`. `RoofModel` ei tea, kas selle taga on kõrgem hooneosa, aga mõlemal juhul pole seal renni.
+- **Samatasandilised tahud ühise servaga** annavad `GeometryError`: need tuleb enne liita (adapter, BE-5.6). Sama kehtib serva kohta, mida jagab üle kahe tahu.
+
+Testid: kõigi 5 testkatuse servatüübid ja 3D-pikkused klapivad analüütiliste väärtustega (`test/expected/*.json` väljad `edges` ja `edgeTotalsM`). Omaduspõhine test kontrollib, et iga tahu iga lõik on täpselt ühes servas ja et tahu servade summa võrdub tema 3D-ümbermõõduga.
+
+### Kokkuvõtted ja vihmaveesüsteem (BE-5.4)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `computeTotals(measurements, edges) → RoofTotals` | tahkude arv, pindalad, servade pikkused tüübi kaupa (lepingu kuju) |
+| `computeDrainage(facets, edges, rules?, heightsKnown = true) → DrainageResult` | rennilõigud, sise- ja välisnurgad, otsakorgid, lehtrid, torud, torude pikkus (roof-measurements.md §3.3) |
+| `toContractDrainage(result) → Drainage` | lepingu `Drainage` |
+| `buildingHeights(facets, edges)` | räästa kõrgus = madalaim räästaserv, harja kõrgus = kõrgeim tipp (maapinnast) |
+| `DEFAULT_DRAINAGE_RULES` | `maxGutterPerDownpipeM` 10 · `defaultEaveHeightM` 3,0 **[vaikimisi]** · `joinToleranceM` 0,2 · `cornerAngleDeg` 20 |
+
+Kuidas see töötab:
+1. Iga `eave` serv suunatakse nii, et tema tahk jääb vasakule.
+2. Räästaservad liidetakse ahelateks: järgmine serv algab sealt, kus eelmine lõpeb (0,2 m plaanis). Kui ahel sulgub, on tegu suletud lõiguga. Hargnemiskohas ahel katkeb.
+3. Ahela sees on pööre > 20° nurk: **vasakpööre = välisnurk, parempööre = sisenurk**. Hoone polügooni pole selleks vaja.
+4. Torud: `max(1, ceil(lõigu pikkus / 10))` lõigu kohta, lehtrid = torud, otsakorgid = 2 avatud lõigu kohta.
+
+**Erinevus §3.3-st:** torude pikkus = Σ lõikude (torude arv × lõigu madalaim räästa kõrgus). Kui kõik räästad on ühel kõrgusel, on see sama mis §3.3 `downpipes × eaveHeightM`. Kui hoone tiivad on eri kõrgusel, on tulemus täpsem. Kui kõrgusi ei teata (`heightsKnown = false`), kasutatakse `defaultEaveHeightM` ja `eaveHeightEstimated = true` (→ hoiatus `EAVE_HEIGHT_ESTIMATED`, BE-5.5).
+
+| Katus | Renn | Lõigud | Nurgad (sise/välis) | Otsakorgid | Torud |
+|---|---|---|---|---|---|
+| `gable-10x8-30` | 20 m | 2 avatud | 0 / 0 | 4 | 2 (6 m) |
+| `hip-12x8-25` | 40 m | 1 suletud | 0 / 4 | 0 | 4 (12 m) |
+| `l-shape-valley` | 24 m | 3 avatud (8, 6, 10 m) | 1 / 0 | 6 | 3 (9 m) |
+| `flat-15x10` | 50,01 m | 1 suletud | 0 / 4 | 0 | 6 (18 m) |
+
+### Tulekul
+
+Takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
+
+## Käsud
+
+```bash
+pnpm --filter @roofit/roof-geometry test
+pnpm --filter @roofit/roof-geometry lint
+pnpm --filter @roofit/roof-geometry typecheck
+pnpm --filter @roofit/roof-geometry build
+```
