@@ -61,7 +61,7 @@
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
 | BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
@@ -407,6 +407,7 @@ Oletused: `along_slope` = „Piki kallet“, `across_slope` = „Risti kallet“
 Jäi: admin töötab ainult mockidega, kuni BE-7 (admin-API) ja FE-5 on tehtud.
 Järgmisele: **FE-8.2** (prinditav aruanne) saab alustada: vaheleht „Aruanne“ on `RequestDetail.tsx`-is veel välja lülitatud. Aruande jaoks on andmed `RoofRequestDetail`-is (`measurement`, `layout`), tabelid `MeasurementTables.tsx`-is ja paigutuse tabel `LayoutTab.tsx`-is.
 
+<<<<<<< HEAD
 2026-11-21 · BE-6.1 · BE-API (sessioon sweet-davinci) · ülevaatusel → **päris LOD2 mõõtmine töötab**
 Tehtud:
 - `lod2_buildings` tabel (migratsioon `lod2_buildings`; osaline indeks `panel_layouts_one_current` jäi alles) ja import `pnpm --filter @roofit/api data:import-lod2 <file.gml>`. Import loeb CityGML-i voona ja on idempotentne. Võru linn: 4363/4363 hoonet 3,3 s-ga.
@@ -420,3 +421,9 @@ Kontroll:
 Oletused: vaikepaigutus kasutab esimest aktiivset toodet (`powerWp` järgi kasvavalt, praegu NuClick 180). Oleku `measuring` jäänud päringut, mille viimane katse aegus (120 s), ei tuvastata (vajab koristustööd, BE-8). Sõltuvus BE-4.2 on merge'itud, aga STATUS-es on veel `ülevaatusel` (teise sessiooni rida).
 Jäi: 3 Võru hoonet 33-st said vea „coplanar along a shared edge“. Adapter `lod2-ee` peaks need tahud liitma, kuid ei tuvastanud ühisserva (tõenäoliselt T-ristmik / tolerants). See on järelparandus BE-geomeetriale.
 Järgmisele: BE-6.2 (PVGIS) asendab vaikepaigutuse `simple` toodangu. BE-6.3 (`POST …/layout`, `GET /products`) saab kasutada `createLod2RoofDataProvider`-i mustrit: mudel = `lod2ToRoofModel(row.cityGml)`, toorandmed on `RoofMeasurement.raw.cityGml`-is. Käivitamine päris andmetega: `apps/api/HANDOFF.md` §2c.
+=======
+2026-11-21 · demo: vaate lüliti Admin | Klient · kasutaja + Claude · valmis
+Tehtud (kasutaja soov): päises on mock-režiimis lüliti **Admin | Klient** (`apps/web/src/features/demo/ViewSwitcher.tsx`), admin-päises kirja „Admin“ ja kliendi päises „ET“ asemel. Admini detaililehelt viib „Klient“ **sama päringu** kliendi staatuselehele (token fixture'ist `request-tokens.json`, dünaamiline import), kliendi staatuselehelt „Admin“ sama päringu admin-vaatesse. Muudel lehtedel: „Admin“ → Pilliroo demopäring, „Klient“ → avaleht. Väljaspool mock-režiimi lülitit pole (päris klient ei näe admini linki), päised on nagu enne. Tekstid `common.viewSwitcher`.
+Muudetud teiste rollide failid (palun vaadake üle): `src/app/admin/layout.tsx` (FE-admin), `src/features/customer/components/SiteHeader.tsx` (FE-klient), `messages/et/common.json` (FE-alus).
+Kontroll: lint, typecheck, format, build ja kõik testid (web 52, sh 4 uut) rohelised; klõpsitud läbi Chrome'is.
+>>>>>>> origin/main

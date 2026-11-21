@@ -85,5 +85,10 @@
       "empty": "tühi",
       "errors": "vead"
     }
+  },
+  "viewSwitcher": {
+    "label": "Vaade",
+    "admin": "Admin",
+    "customer": "Klient"
   }
 }

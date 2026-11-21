@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { ViewSwitcher } from '@/features/demo/ViewSwitcher';
 
 export async function SiteHeader() {
   const t = await getTranslations('common');
@@ -8,9 +9,14 @@ export async function SiteHeader() {
       <Link href="/" className="text-2xl font-semibold tracking-tight" aria-label={t('brand')}>
         roofit<span className="text-accent">.</span>solar
       </Link>
-      <span className="font-mono text-sm" aria-hidden="true">
-        ET
-      </span>
+      <ViewSwitcher
+        current="customer"
+        fallback={
+          <span className="font-mono text-sm" aria-hidden="true">
+            ET
+          </span>
+        }
+      />
     </header>
   );
 }

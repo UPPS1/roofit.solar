@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { MockSession } from '@/features/admin/MockSession';
+import { ViewSwitcher } from '@/features/demo/ViewSwitcher';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.meta');
@@ -18,7 +19,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <Link href="/" className="text-2xl font-semibold tracking-tight">
           roofit<span className="text-accent">.</span>solar
         </Link>
-        <span className="font-mono text-xs tracking-label text-ink-muted">{t('label')}</span>
+        <ViewSwitcher
+          current="admin"
+          fallback={<span className="font-mono text-xs tracking-label text-ink-muted">{t('label')}</span>}
+        />
       </header>
       <main className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-4 pb-20 sm:px-8">
         <MockSession>{children}</MockSession>
