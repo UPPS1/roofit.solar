@@ -208,9 +208,11 @@ describe('secured operations (requireStaff)', () => {
     const secured = [...operations.values()].filter((op) => op.requiresStaff).map((op) => op.operationId);
     expect(secured.sort()).toEqual(
       [
+        'correctMeasurement',
         'getMe',
         'getRoofRequest',
         'listRoofRequests',
+        'listMeasurements',
         'recomputeLayout',
         'remeasureRoofRequest',
         'updateRoofRequest',
