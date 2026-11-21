@@ -58,7 +58,7 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
     - `replaceFacet { facetId, polygon, vertexHeightsM }`: viimane abinõu, nt täiesti uue tahu jaoks.
   - Pärast operatsioone kontrollitakse geomeetriat: ise lõikuvad tahud või kattuvad tahud annavad `GeometryError` koos `facetId`-ga.
 - **Valmis kui:**
-  - Pilliroo `fillNotches` NW-tahule annab NW-tahk = 107,8 m² ±0,1, kaldkatus 195,5 m², kogu katus 245,2 m²; 1,33 m seinaliide kaob ja räästas pikeneb 1,33 m.
+  - Pilliroo NW-tahule rakendatud `fillNotches` annab tahu pindalaks 107,8 m² ±0,1, kaldkatus 195,5 m², kogu katus 245,2 m²; 1,33 m seinaliide kaob ja räästas pikeneb 1,33 m.
   - `overhang 0,5 / 0,3` Pilliroo kaldkatusel lisab ~24 m² ±1; kalle ja asimuut ei muutu.
   - L-katuse neelu ja kelpkatuse kolmnurktahke `fillNotches` ei muuda (negatiivsed testid).
   - `measurementToRoofModel(measureRoof(x))` ring-test kõigil fixture'itel annab samad mõõdud.
