@@ -115,11 +115,14 @@ importers:
         specifier: 7.0.3
         version: 7.0.3(@standard-schema/spec@1.1.0)(ajv-errors@3.0.0(ajv@8.20.0))(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(fp-ts@2.16.11)(io-ts@2.2.22(fp-ts@2.16.11))(react-hook-form@7.91.0(@types/react@19.0.1)(react@19.0.0))(valibot@1.4.2(typescript@5.6.3))(zod@4.6.7)
       '@roofit/contracts':
-        specifier: workspace:^
-        version: link:../../packages/contracts
+        specifier: file:vendor/roofit-contracts
+        version: file:apps/web/vendor/roofit-contracts(msw@2.6.8(@types/node@22.10.1)(typescript@5.6.3))
       '@tanstack/react-query':
         specifier: 5.62.7
         version: 5.62.7(react@19.0.0)
+      cross-env:
+        specifier: 7.0.3
+        version: 7.0.3
       maplibre-gl:
         specifier: 6.17.0
         version: 6.17.0
@@ -187,9 +190,6 @@ importers:
       autoprefixer:
         specifier: 10.4.20
         version: 10.4.20(postcss@8.4.49)
-      cross-env:
-        specifier: 7.0.3
-        version: 7.0.3
       eslint:
         specifier: 9.15.0
         version: 9.15.0(jiti@2.7.0)
@@ -1944,6 +1944,14 @@ packages:
     resolution: {integrity: sha512-/W1LBsMeQAdiCuH3Z2gkRspl3mlxL+butknhq4vXjmxO45vuT08BqhehxDoE4YS+m6s9lhpq6M9/PjTEAg8PYw==}
     cpu: [x64]
     os: [win32]
+
+  '@roofit/contracts@file:apps/web/vendor/roofit-contracts':
+    resolution: {directory: apps/web/vendor/roofit-contracts, type: directory}
+    peerDependencies:
+      msw: ^2.6.0
+    peerDependenciesMeta:
+      msw:
+        optional: true
 
   '@scarf/scarf@1.4.0':
     resolution: {integrity: sha512-xxeapPiUXdZAE3che6f3xogoJPeZgig6omHEy1rIY5WVsB3H2BHNnZH+gHG6x91SCWyQCzWGsuL2Hh3ClO5/qQ==}
@@ -6791,6 +6799,13 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.68.8':
     optional: true
+
+  '@roofit/contracts@file:apps/web/vendor/roofit-contracts(msw@2.6.8(@types/node@22.10.1)(typescript@5.6.3))':
+    dependencies:
+      openapi-fetch: 0.13.3
+      proj4: 2.15.0
+    optionalDependencies:
+      msw: 2.6.8(@types/node@22.10.1)(typescript@5.6.3)
 
   '@scarf/scarf@1.4.0': {}
 

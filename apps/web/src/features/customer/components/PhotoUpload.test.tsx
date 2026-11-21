@@ -12,6 +12,9 @@ vi.mock('@/lib/api', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@/lib/api')>();
   return { ...mod, api: mod.createClient('http://localhost/api') };
 });
+vi.mock('@/features/customer/components/LayoutOverlay3D', () => ({
+  default: () => <div data-testid="layout-overlay-3d" />,
+}));
 
 const PILLIROO = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // measured, one seeded photo in the mocks
 const token = (tokens as Record<string, string>)[PILLIROO]!;

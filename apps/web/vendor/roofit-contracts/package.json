@@ -1,0 +1,37 @@
+{
+  "name": "@roofit/contracts",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./mocks": {
+      "types": "./lib/mocks/index.d.ts",
+      "import": "./lib/mocks/index.js"
+    },
+    "./fixtures/*": "./fixtures/*",
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "files": [
+    "lib",
+    "fixtures",
+    "openapi.yaml"
+  ],
+  "dependencies": {
+    "openapi-fetch": "0.13.3",
+    "proj4": "2.15.0"
+  },
+  "peerDependencies": {
+    "msw": "^2.6.0"
+  },
+  "peerDependenciesMeta": {
+    "msw": {
+      "optional": true
+    }
+  }
+}
