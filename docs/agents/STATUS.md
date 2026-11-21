@@ -63,7 +63,7 @@
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
 | BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
