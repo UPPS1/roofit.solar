@@ -63,7 +63,7 @@
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
 | BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
@@ -437,3 +437,17 @@ Kontroll: 19 uut testi. PVGIS-i päris vastused on salvestatud (`test/fixtures/p
 Oletused: `mountingplace=building` (Roofiti moodulid on katusesse integreeritud, ~3% vähem kui vabalt seisev). Varjutus on ainult PVGIS-i maastikuhorisondist, mitte puudest ega naabritest. Fixture-paigutused (`BUILDINGS=fixture`) jäävad `simple`-ks.
 Jäi: BE-6.1 PR UPPS1/roofit.solar#23 oli BE-6.2 alustamisel veel avatud (kasutaja palvel jätkatud, sama haru).
 Järgmisele: BE-6.3 ümberarvutus: `layoutPanels(lod2ToRoofModel(raw.cityGml), product, params)` → `withProduction(..., createProductionEstimator(config))`. Asukoht on `lod2_buildings.centerX/centerY` → `toWgs84`.
+
+2026-11-21 · BE-7.1 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud: `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/me` (`src/modules/auth/service.ts`, `routes.ts`) ja `src/plugins/auth.ts` (`app.requireStaff`, `req.staff`, `@fastify/cookie` 11.1.5):
+- argon2id; tundmatu e-posti korral kontrollitakse näiv räsi (sama ajakulu, sama 401);
+- sessioon andmebaasis, salvestatakse ainult tokeni SHA-256;
+- küpsis `rf_session`: HttpOnly, SameSite=Lax, Path=/, 7 päeva, tootmises Secure;
+- 5 katset minutis IP ja e-posti kohta → 429 + Retry-After;
+- logout on idempotentne (alati 204, nagu leping).
+**`requireStaff` lisandub automaatselt** igale operatsioonile, millel on lepingus `cookieAuth` ja 401 (praegu getMe ja kõik 5 admin-operatsiooni). See juhtub enne valideerimist, nii et admin-endpoint ilma küpsiseta → alati 401.
+Kontroll: 19 lepingutesti (`test/contract/auth.test.ts`), sh admin-endpoint ilma küpsiseta → 401 ja aegunud sessioon → 401. `lint`, `typecheck`, `test` (api 163), `build`, `format:check` rohelised.
+Muud: `vitest.config.ts` → `fileParallelism: false`. Uus testifail muutis ajastust ja paljastas võidujooksu: flow-testid kirjutavad päris ridu ja `roof-requests.repo.test.ts` loeb neid kokku. Komplekt võtab nüüd ~16 s (enne ~9 s).
+Oletused: piirangu loendurid on protsessi mälus (üks API protsess MVP-s). Ka õnnestunud sisselogimine loeb katseks.
+Jäi: vigase login-keha (nt e-post tühikutega) vastus 400 pole lepingus dokumenteeritud, see on CC-3 (ootab Leadi).
+Järgmisele: BE-7.2–7.4 ja BE-6.3: lihtsalt `app.operation('listRoofRequests', …)`, autentimine tuleb ise. Töötaja on `req.staff` (nt `updatedBy`). Testis: logi sisse `POST /v1/auth/login`-iga ja saada `set-cookie` edasi (vt `sessionCookie` failis `test/contract/auth.test.ts`).

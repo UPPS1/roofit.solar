@@ -20,7 +20,8 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/backend.md](../.
 | BE-3 aadressid ja hooned, BE-4 päringud ja töösabajärjekord | valmis (sessioon loving-einstein, merge'itud) |
 | BE-6.1 `measure-roof` päris LOD2-ga | **ülevaatusel** (sessioon sweet-davinci): LOD2 import, `BUILDINGS=lod2`, õiged korduskatsed, vt §2c |
 | BE-6.2 toodangu hinnang | **ülevaatusel** (sessioon sweet-davinci): PVGIS koos `simple` varuvariandiga, vt §2c |
-| BE-6.3, BE-7, BE-8 | vaba |
+| BE-7.1 autentimine | **ülevaatusel** (sessioon sweet-davinci): login/logout/me, sessiooniküpsis, `requireStaff` lisandub kaitstud operatsioonidele automaatselt, vt §2d |
+| BE-6.3, BE-7.2–7.4, BE-8 | vaba |
 
 Merge'itud PR-id: #1–#3 (BE-0), #5–#7, #9, #11 (BE-5). FE-meeskonna #4, #8, #10 (Faas 0, M0 valmis).
 
@@ -92,6 +93,16 @@ GEOCODER=inads BUILDINGS=lod2 WORKER_INLINE=true pnpm dev:api
 - ajalõpp 5 s; mis tahes viga → kogu paigutus `simple`-le ja eeldustesse kirjutatakse põhjus.
 
 `src/providers/production/` (`createProductionEstimator`, `withProduction(layout, facets, {lat,lng}, estimator)`, mida saab kasutada ka BE-6.3 ümberarvutuses). Testid kasutavad salvestatud vastuseid (`test/fixtures/pvgis/recordings.json`, taasesitus `test/helpers/pvgis.ts`). Uuesti salvestamine: `NODE_USE_ENV_PROXY=1 npx tsx test/fixtures/pvgis/record.ts` (`apps/api`-s). Elavas API-s Võru tn 70: PVGIS 21 559 kWh vs `simple` 22 541 kWh (−4,4%). Pilvekonteineris vajab Node'i `fetch` proksi jaoks `NODE_USE_ENV_PROXY=1`, muidu läheb PVGIS-i päring alati varuvariandile.
+
+## 2d. Töötajate sisselogimine (BE-7.1)
+
+- `POST /v1/auth/login` → argon2id kontroll. Tundmatu e-posti korral kontrollitakse näiv räsi, et aeg ei reedaks, kas konto on olemas. Vastus on alati sama 401.
+- Sessioon salvestatakse tabelisse `sessions`, kus on ainult tokeni SHA-256 (`src/modules/auth/repo.ts`). Küpsis `rf_session`: `HttpOnly`, `SameSite=Lax`, `Path=/`, 7 päeva, tootmises ka `Secure`.
+- Piirang: 5 katset minutis IP kohta ja e-posti kohta → 429 + `Retry-After`. Loendurid on protsessi mälus, nagu `POST /v1/roof-requests` puhul.
+- `POST /v1/auth/logout` on idempotentne ja vastab alati 204 (lepingus 401 pole), küpsis kustutatakse.
+- **Kaitstud operatsioonid:** kui operatsioonil on lepingus `security: cookieAuth` ja dokumenteeritud 401, lisab `app.operation(...)` ise `onRequest: app.requireStaff`-i (`src/plugins/contract.ts`). Sessioon kontrollitakse enne valideerimist, nii et küpsiseta päring saab alati 401. Handleris on töötaja `req.staff`-is (BE-7.2–7.4, BE-6.3 jaoks: `updatedBy = req.staff.id`). Ilma `authPlugin`-ita (andmebaasita) kaitstud operatsiooni registreerimine ebaõnnestub käivitusel.
+- Kohalik sisselogimine: `.env`-is `SEED_ADMIN_EMAIL` ja `SEED_ADMIN_PASSWORD` → `pnpm db:seed`. Fixture-töötajad sisse logida ei saa (neil on juhuslik räsi).
+- **Testid käivad nüüd failikaupa järjest** (`vitest.config.ts`, `fileParallelism: false`): flow- ja auth-testid kirjutavad päris ridu, repositooriumi testid loevad ridu kokku. Paralleelselt nägid nad üksteise ridu. Kogu komplekt võtab ~16 s.
 
 ## 3. Oluline kood, mida järgmine sessioon kasutab
 
