@@ -25,8 +25,8 @@
 | 0.1 | Monorepo skelett | — | valmis | Lead (FE-meeskond) | frontend |
 | 0.2 | Rakenduste karkassid | ← | valmis | Lead (FE-meeskond) | frontend |
 | 0.3 | Leping v0.1, lint, tüübid | ← | valmis | Lead (FE-meeskond) | frontend |
-| 0.4 | Fixture'id ja mockid | ← | töös | Lead (FE-meeskond) | frontend |
-| 0.5 | Infra ja CI | 0.2 | vaba | | |
+| 0.4 | Fixture'id ja mockid | ← | valmis | Lead (FE-meeskond) | frontend |
+| 0.5 | Infra ja CI | 0.2 | töös | Lead (FE-meeskond) | frontend |
 | 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | vaba | | |
 
 ## Backend
@@ -167,3 +167,8 @@ Järgmisele: **BE-geomeetria võib alustada BE-5-ga** (harust `frontend` või p�
 Tehtud: `pnpm contract:lint` (Spectral `spectral:oas`, operationId kohustuslik, kukub ka hoiatuste peale; `operation-description` ja `info-contact` välja lülitatud, sest `summary` on igal operatsioonil olemas). `pnpm contract:gen` → `packages/contracts/src/generated/` (`schema.d.ts`, `aliases.ts` 43 skeemi mugavusnimedega, `openapi.json`). `@roofit/contracts` ekspordib `paths`/`components`/`operations`, kõik skeemid nimega (`RoofRequestDetail` jne), `createApiClient(baseUrl)` (openapi-fetch), `openapiDocument`, `CONTRACT_VERSION`. `apps/web` impordib `RoofRequestDetail` (`src/lib/contract-types.ts`). Leping **v0.2.0**: CC-1 `Facet.vertexHeightsM` (lisav, valikuline) 3D-vaate jaoks.
 Jäi: CI kontroll `contract:gen && git diff --exit-code` → 0.5.
 Järgmisele: **BE: CC-1 väli on valikuline**, aga palun täitke see, kui andmeallikas kõrgused annab (EHR LOD2 annab). Pärast pull'i: `pnpm install && pnpm contract:gen`.
+
+2026-11-21 · 0.4 · Lead (FE-meeskond) · valmis
+Tehtud: `packages/contracts/fixtures/` (genereeritud, `pnpm --filter @roofit/contracts fixtures:build`): 6 mõõtmist + vaikepaigutust — 5 sünteetilist katust (§6) ja **`pilliroo-11`** (Pilliroo tn 11, päris EHR LOD2 → 4 tahku, 238 m² kaldes) —, 10 päringut kõigis olekutes, 10 aadressi, hoonekandidaadid, 2 toodet (`TODO(product-data)`), 2 töötajat. Fixture'id arvutab väike „fixture engine“ (`src/fixture-engine/`, domeenidokumendi §3 reeglid: tahud, servad, vihmavesi, paigutus, `simple` toodang). `pnpm contract:test`: Ajv valideerib kõik fixture'id lepingu vastu + §6 oodatud väärtused (gable: 92,4 m², hari 10, renn 20 m/2 lõiku/4 korki/2 toru; hip: 105,9 m², 4 nurgaharja, 1 suletud lõik, 4 välisnurka, 4 toru; L: neel + sisenurk; flat: FLAT_ROOF; korsten: vähem paneele). MSW handlerid `@roofit/contracts/mocks` katavad kõik 14 `operationId`-d (test), stsenaariumid `x-mock-scenario`/küpsis `mock_scenario` (happy, needs_manual, failed, slow, empty, errors), olekumasin queued (2 s) → measuring (6 s) → lõplik, mock-login `admin@roofit.test`/`password123`, „Arvuta uuesti“ arvutab paigutuse päriselt. Iga mocki vastus valideeritakse testis lepingu vastu. `pnpm contract:mock` (Prism :4010, kuulab 127.0.0.1).
+Oletused: flat-15x10 servad on 2° kalde tõttu 10,006 m → renn 50,012 m → 6 toru (reegel `ceil(50,012/10)`). L-katuse täpsed väärtused on nüüd fixture'is (BE-5.2 kinnitab). Pilliroo räästa kõrgus = kaldtahkude madalaimate punktide keskmine (5,6 m).
+Järgmisele: **BE-5.8** võrdleb `roof-geometry` tulemust `fixtures/measurements/*.json`-iga; lahknevused → contract-changes.md. FE-0.3 kasutab `@roofit/contracts/mocks` (msw on peerDependency).

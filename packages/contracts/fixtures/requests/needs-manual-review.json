@@ -1,0 +1,31 @@
+{
+  "id": "ba73ac2a-7fc6-4788-a3d9-4b1fb6addbc6",
+  "address": {
+    "id": "fixture-addr-x2",
+    "label": "Tamme pst 10, Tallinn, Harju maakond",
+    "lat": 58.35302527,
+    "lng": 26.72746434
+  },
+  "buildingId": null,
+  "contact": {
+    "name": "Eva Remmel",
+    "email": "eva.remmel@example.ee",
+    "phone": "+372 5555 0109"
+  },
+  "notes": null,
+  "consent": {
+    "acceptedAt": "2026-11-14T09:18:00.000Z",
+    "textVersion": "privacy-2026-11"
+  },
+  "measurementStatus": "needs_manual_review",
+  "measurementError": {
+    "code": "NO_ROOF_DATA",
+    "message": "Hoone kohta puuduvad katuse 3D-andmed."
+  },
+  "salesStatus": "new",
+  "internalNotes": null,
+  "createdAt": "2026-11-14T09:18:00.000Z",
+  "updatedAt": "2026-11-14T09:18:00.000Z",
+  "measurement": null,
+  "layout": null
+}

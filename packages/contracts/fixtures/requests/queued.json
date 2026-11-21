@@ -1,0 +1,28 @@
+{
+  "id": "3f30e55c-9687-414a-8618-4349822445d7",
+  "address": {
+    "id": "fixture-addr-1",
+    "label": "Tamme tn 5, Tartu linn, Tartu maakond",
+    "lat": 58.35060113,
+    "lng": 26.7164225
+  },
+  "buildingId": "fixture-bld-gable-10x8-30",
+  "contact": {
+    "name": "Tiina Paju",
+    "email": "tiina.paju@example.ee",
+    "phone": "+372 5555 0107"
+  },
+  "notes": null,
+  "consent": {
+    "acceptedAt": "2026-11-21T09:16:00.000Z",
+    "textVersion": "privacy-2026-11"
+  },
+  "measurementStatus": "queued",
+  "measurementError": null,
+  "salesStatus": "new",
+  "internalNotes": null,
+  "createdAt": "2026-11-21T09:16:00.000Z",
+  "updatedAt": "2026-11-21T09:16:00.000Z",
+  "measurement": null,
+  "layout": null
+}

@@ -15,6 +15,8 @@
     "test": "turbo run test",
     "contract:lint": "pnpm --filter @roofit/contracts contract:lint",
     "contract:gen": "pnpm --filter @roofit/contracts contract:gen",
+    "contract:test": "pnpm --filter @roofit/contracts contract:test",
+    "contract:mock": "pnpm --filter @roofit/contracts contract:mock",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
