@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -403,6 +403,75 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+
+  /v1/admin/roof-requests/{requestId}/measurement/corrections:
+    post:
+      tags: [admin]
+      operationId: correctMeasurement
+      summary: Paranda kehtivat mõõtmist operatsioonidega (uus versioon) või arvuta eelvaade
+      description: |
+        CC-4, ADR 0003. Operatsioonid rakendatakse kehtivale mõõtmisele (`baseMeasurementId`) antud järjekorras.
+        Server arvutab pindalad, servad, rennid ja paneelide paigutuse uuesti (kehtiva paigutuse parameetritega,
+        selle puudumisel vaikeparameetritega). Ilma `dryRun`-ita salvestatakse uus mõõtmise versioon, mis muutub
+        kehtivaks (ka kliendi kokkuvõttes); vana versioon jääb ajalukku. `dryRun: true` ei salvesta midagi.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeasurementCorrection'
+      responses:
+        '200':
+          description: Parandatud mõõtmine ja selle paigutus (dryRun korral salvestamata)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectionResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            `baseMeasurementId` ei ole enam kehtiv mõõtmine (code MEASUREMENT_CHANGED) või mõõtmist pole
+            või see käib (code NO_MEASUREMENT).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: |
+            Vigane operatsioon (nt tundmatu tahk) või geomeetria, mida ei saa mõõta (code GEOMETRY_INVALID).
+            `errors[].field` osutab operatsioonile, nt `ops[1].facetId`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+
+  /v1/admin/roof-requests/{requestId}/measurements:
+    get:
+      tags: [admin]
+      operationId: listMeasurements
+      summary: Päringu mõõtmise versioonid (uusim enne)
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Versioonid, kehtiv on märgitud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeasurementVersionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   securitySchemes:
@@ -1067,6 +1136,191 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Warning'
+        correction:
+          $ref: '#/components/schemas/MeasurementCorrectionInfo'
+
+    # ---------- Mõõtmise parandus (CC-4, ADR 0003) ----------
+    MeasurementCorrection:
+      type: object
+      required: [baseMeasurementId, ops]
+      properties:
+        baseMeasurementId:
+          type: string
+          format: uuid
+          description: Kehtiva mõõtmise id, mille peale parandus tehakse. Kui see pole enam kehtiv → 409.
+        ops:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CorrectionOp'
+        note:
+          type: [string, 'null']
+          maxLength: 1000
+          description: Töötaja märkus, nt „räästas joonise järgi“
+        dryRun:
+          type: boolean
+          default: false
+          description: true = arvuta ja tagasta, aga ära salvesta (eelvaade)
+
+    CorrectionOp:
+      description: Üks parandusoperatsioon. Liik on väljas `type`.
+      oneOf:
+        - $ref: '#/components/schemas/FillNotchesOp'
+        - $ref: '#/components/schemas/OverhangOp'
+        - $ref: '#/components/schemas/MoveVertexOp'
+        - $ref: '#/components/schemas/RemoveFacetOp'
+        - $ref: '#/components/schemas/ReplaceFacetOp'
+
+    FillNotchesOp:
+      type: object
+      required: [type, facetId]
+      description: |
+        Täidab kaldtahu ristkülikukujulised sisselõiked tahu enda telgedes (hari ja langus) tahu ümbritseva
+        ristkülikuni, kui sisselõiget ei kata teine tahk. Uute tippude kõrgus tuleb tahu tasandilt.
+      properties:
+        type:
+          type: string
+          const: fillNotches
+        facetId:
+          type: string
+
+    OverhangOp:
+      type: object
+      required: [type, eaveM, rakeM]
+      description: |
+        Nihutab tahkude välimised räästad (eave) ja otsaservad (rake) tasapinnas väljapoole: räästas `eaveM`
+        plaanis, otsaserv `rakeM` plaanis. Hari, neel, nurgahari ja seinaliide ei muutu, kalle ja asimuut ka mitte.
+      properties:
+        type:
+          type: string
+          const: overhang
+        eaveM:
+          type: number
+          minimum: 0
+          maximum: 2
+        rakeM:
+          type: number
+          minimum: 0
+          maximum: 2
+        facetIds:
+          type: [array, 'null']
+          items:
+            type: string
+          description: Millistele tahkudele; null või puudub = kõik tahud
+
+    MoveVertexOp:
+      type: object
+      required: [type, facetId, vertexIndex, to]
+      description: |
+        Liigutab tahu tippu plaanis. Kõrgus arvutatakse tahu tasandilt. Kui sama tippu jagavad teised tahud,
+        liigub see ka neis.
+      properties:
+        type:
+          type: string
+          const: moveVertex
+        facetId:
+          type: string
+        vertexIndex:
+          type: integer
+          minimum: 0
+          description: Indeks `polygon.coordinates[0]`-s (sulgevat tippu ei loeta)
+        to:
+          $ref: '#/components/schemas/Position'
+
+    RemoveFacetOp:
+      type: object
+      required: [type, facetId]
+      properties:
+        type:
+          type: string
+          const: removeFacet
+        facetId:
+          type: string
+
+    ReplaceFacetOp:
+      type: object
+      required: [type, facetId, polygon, vertexHeightsM]
+      description: |
+        Asendab tahu kuju (olemasolev `facetId`) või lisab uue tahu (uus `facetId`). Viimane abinõu, kui
+        muud operatsioonid ei sobi. `vertexHeightsM` nagu `Facet.vertexHeightsM` (sama pikkus kui rõngas).
+      properties:
+        type:
+          type: string
+          const: replaceFacet
+        facetId:
+          type: string
+        polygon:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+        vertexHeightsM:
+          type: array
+          items:
+            type: number
+
+    MeasurementCorrectionInfo:
+      type: object
+      required: [baseMeasurementId, ops, note, correctedAt, correctedBy]
+      description: |
+        Olemas ainult siis, kui see mõõtmise versioon on tehtud parandusega (CC-4). Puudub = automaatne mõõtmine.
+      properties:
+        baseMeasurementId:
+          type: string
+          format: uuid
+        ops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CorrectionOp'
+        note:
+          type: [string, 'null']
+        correctedAt:
+          type: string
+          format: date-time
+        correctedBy:
+          type: [string, 'null']
+          description: Töötaja nimi, kui teada
+
+    CorrectionResult:
+      type: object
+      required: [measurement, layout]
+      properties:
+        measurement:
+          $ref: '#/components/schemas/RoofMeasurement'
+        layout:
+          oneOf:
+            - $ref: '#/components/schemas/PanelLayout'
+            - type: 'null'
+
+    MeasurementVersion:
+      type: object
+      required: [id, measuredAt, provider, areaSlopedM2, isCurrent, correction]
+      properties:
+        id:
+          type: string
+          format: uuid
+        measuredAt:
+          type: string
+          format: date-time
+        provider:
+          type: string
+          description: Sama mis `source.provider`
+        areaSlopedM2:
+          type: number
+          description: Sama mis `totals.areaSlopedM2`
+        isCurrent:
+          type: boolean
+        correction:
+          oneOf:
+            - $ref: '#/components/schemas/MeasurementCorrectionInfo'
+            - type: 'null'
+
+    MeasurementVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeasurementVersion'
 
     # ---------- Tooted ja paigutus ----------
     Product:

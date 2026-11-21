@@ -26,6 +26,7 @@ import {
   type RoofModel,
   type Vec2,
 } from '@roofit/roof-geometry';
+import { fillNotches } from './corrections';
 import { fixtureUuid } from './ids';
 import { allRoofs, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT } from './roofs';
 
@@ -133,6 +134,32 @@ for (const roof of roofs) {
   const layout = layoutFor(roof.id, roof.model);
   layouts.set(roof.id, layout);
   write(`layouts/${roof.id}.json`, layout);
+}
+
+// ---------- CC-4: corrected Pilliroo tn 11 (ADR 0003) ----------
+// LOD2 cuts the NW facet at a recess in the registered footprint; the owner confirmed the real roof
+// continues over it. The mocks answer `fillNotches` on that facet with exactly this fixture. It is a
+// correction version: no request or address points to it.
+{
+  const base = roofs.find((r) => r.id === 'pilliroo-11')!;
+  const nw = measurements.get('pilliroo-11')!.facets.find((f) => f.orientation === 'NW')!;
+  const id = 'pilliroo-11-corrected';
+  const model = fillNotches(base.model, nw.id);
+  const at = '2026-11-20T11:00:00.000Z';
+  const m: RoofMeasurement = {
+    id: fixtureUuid(`measurement-${id}`),
+    measuredAt: at,
+    ...measureRoof(model),
+    correction: {
+      baseMeasurementId: measurements.get('pilliroo-11')!.id,
+      ops: [{ type: 'fillNotches', facetId: nw.id }],
+      note: 'Katus jätkub sisselõike kohal (omaniku andmed).',
+      correctedAt: at,
+      correctedBy: staff[0]!.name,
+    },
+  };
+  write(`measurements/${id}.json`, m);
+  write(`layouts/${id}.json`, { ...layoutFor(id, model), createdAt: '2026-11-20T11:00:05.000Z' });
 }
 
 // ---------- Addresses and building candidates ----------

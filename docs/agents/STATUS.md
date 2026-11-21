@@ -137,7 +137,7 @@ Kirjeldused (Tee, Valmis kui): [ADR 0003](../decisions/0003-roof-completion.md).
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| CC-4 | Leping v0.3.0: mõõtmise parandus | Lead | ADR 0003 | töös | Lead (FE-meeskond) | frontend |
+| CC-4 | Leping v0.3.0: mõõtmise parandus | Lead | ADR 0003 | valmis | Lead (FE-meeskond) | frontend |
 | BE-5.9 | Mudeli parandusoperatsioonid | BE-geomeetria | BE-5.8 | vaba | | |
 | BE-9.1 | Paranduse endpoint | BE-API | CC-4, BE-5.9, BE-6.3 | vaba | | |
 | FE-10.1 | Parandusrežiim: tööriistad | FE-admin | CC-4 (mockid) | vaba | | |
@@ -496,3 +496,15 @@ Tehtud: kasutaja kinnitas [ADR 0003](../decisions/0003-roof-completion.md), see 
 Uuendatud: `mvp-plan.md` §2, ADR 0001 märge, rajafailides viited. STATUS.md-s on uus jaotis „Katuse täiendamine (ADR 0003)“ 13 vaheetapiga.
 Jäi: **Pilliroo lahknevus.** LOD2 kaldkatus on ilma räästata 188,6 m² (täidetud sisselõikega 195,5 m²), ehk juba suurem kui joonise 193 m² koos räästastega. Kahtlus: LOD2 NW-räästas on 0,55 m madalamal kui SE oma, nii et NW-kalle on plaanis ~1,3 m pikem. Vaja on joonise mõõte (ADR 0003 „Pilliroo tn 11 lahknevus“).
 Järgmisele: kohe vabad on BE-5.9 (BE-geomeetria) ja BE-0.5 (BE-uurija). FE-10.1 saab alata, kui CC-4 mockid on valmis (Lead teeb praegu).
+
+2026-11-21 · CC-4 · Lead (FE-meeskond) · valmis
+Tehtud: leping **v0.3.0** ([contract-changes.md](contract-changes.md) CC-4):
+- `POST …/measurement/corrections` (`correctMeasurement`): operatsioonid `fillNotches`, `overhang`, `moveVertex`, `removeFacet`, `replaceFacet` ning `dryRun`, 409 ja 422;
+- `GET …/measurements` (`listMeasurements`);
+- `RoofMeasurement.correction`.
+Fixture `pilliroo-11-corrected` (roof-geometry): loodekalle 107,8 m², katus 245,2 m², räästas +1,33 m, seinaliide −1,33 m, paneelid samad (loodekalle on põhjasuunaline).
+Mockid: Pilliroo parandus on täpne, muu ligikaudne (`src/mocks/corrections.ts`). Versioonid on mälus, `recomputeLayout` kasutab versiooni täpset paigutust.
+Kontroll: `contract:lint`, `contract:gen` ja contracts testid (40) rohelised; `fixtures:check` 7/7 ilma erinevusteta; web (60), roof-geometry (179), `typecheck`, `lint`, `format:check` rohelised. Backendi teste ei saanud kohapeal jooksutada (Postgresit pole).
+**BE-API:** `apps/api/test/unit/contract.test.ts:20` `expect(operations.size).toBe(14)` → nüüd 16 (`correctMeasurement`, `listMeasurements`). Kuni see on uuendatud, on api test punane. Endpointid implementeerib BE-9.1.
+Kõrvalekalle: hoiatust `MANUALLY_CORRECTED` ei lisatud (murraks roof-geometry `Record<WarningCode>`), signaal on `measurement.correction`. ADR 0003 on uuendatud.
+Järgmisele: **FE-10.1** saab alata mockidega (Pilliroo: `fillNotches` NW-tahule `F1`, mock-fixture'is → 245,2 m²). BE-9.1 ootab ka BE-5.9. Ajutine `tools/fixtures/src/corrections.ts` asendatakse BE-5.9 `applyCorrections`-iga.

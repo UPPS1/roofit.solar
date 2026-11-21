@@ -2,8 +2,12 @@
 // a simulated state machine (store.ts). Paths start with `*` so any base URL works ('/api', 'http://…').
 import { delay, http, HttpResponse, type HttpHandler } from 'msw';
 import type {
+  CorrectionResult,
   CreateRoofRequest,
   LayoutParams,
+  MeasurementCorrection,
+  MeasurementVersion,
+  RoofMeasurement,
   operations,
   Problem,
   PublicRoofRequest,
@@ -13,8 +17,9 @@ import type {
   ValidationProblem,
 } from '../index';
 import { CONTRACT_VERSION } from '../index';
-import { DEFAULT_SETBACKS, layoutPanels } from '../fixture-engine/layout';
-import { addresses, buildings, layouts, measurements, products, staff } from './data';
+import { DEFAULT_SETBACKS, defaultLayoutParams, layoutPanels } from '../fixture-engine/layout';
+import { applyMockCorrections, CorrectionError } from './corrections';
+import { addresses, buildings, exactCorrections, products, staff } from './data';
 import { scenarioOf, type Scenario } from './scenario';
 import * as store from './store';
 
@@ -34,12 +39,12 @@ const problemJson = (body: Problem | ValidationProblem, headers: Record<string, 
 const problem = (status: number, title: string, code?: string, headers: Record<string, string> = {}) =>
   problemJson({ type: 'about:blank', title, status, ...(code ? { code } : {}) }, headers);
 
-const validation = (errors: ValidationProblem['errors']) =>
+const validation = (errors: ValidationProblem['errors'], code = 'VALIDATION_FAILED') =>
   problemJson({
     type: 'about:blank',
-    title: 'Valideerimise viga',
+    title: code === 'GEOMETRY_INVALID' ? 'Geomeetria viga' : 'Valideerimise viga',
     status: 422,
-    code: 'VALIDATION_FAILED',
+    code,
     errors,
   });
 
@@ -322,9 +327,7 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       const meta = { id: crypto.randomUUID(), createdAt: new Date(store.now()).toISOString() };
       // Same parameters as the fixture layout → return it (computed by roof-geometry, identical to the API).
       // Changed parameters → approximate with the mock layout engine.
-      const measurementId = e.detail.measurement.id;
-      const roofId = Object.keys(measurements).find((k) => measurements[k]!.id === measurementId);
-      const reference = roofId ? layouts[roofId] : undefined;
+      const reference = store.referenceLayout(e.detail.id);
       const layout =
         reference && sameParams(reference.params, params2)
           ? { ...structuredClone(reference), ...meta }
@@ -332,6 +335,93 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       e.detail.layout = layout;
       e.detail.updatedAt = layout.createdAt;
       return HttpResponse.json(layout);
+    },
+  ),
+
+  correctMeasurement: http.post(
+    '*/v1/admin/roof-requests/:requestId/measurement/corrections',
+    async ({ request, params, cookies }) => {
+      const scenario = scenarioOf(request, cookies);
+      await wait(scenario);
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const e = store.current(String(params.requestId));
+      if (!e) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      const base = e.detail.measurement;
+      if (!base || e.detail.measurementStatus !== 'measured')
+        return problem(409, 'Mõõtmist pole või see käib', 'NO_MEASUREMENT');
+      const body = (await request.json().catch(() => null)) as Partial<MeasurementCorrection> | null;
+      const errors: ValidationProblem['errors'] = [];
+      if (typeof body?.baseMeasurementId !== 'string')
+        errors.push({ field: 'baseMeasurementId', message: 'baseMeasurementId on kohustuslik' });
+      if (!Array.isArray(body?.ops) || body.ops.length < 1 || body.ops.length > 50)
+        errors.push({ field: 'ops', message: 'Operatsioone peab olema 1–50' });
+      if (body?.note != null && (typeof body.note !== 'string' || body.note.length > 1000))
+        errors.push({ field: 'note', message: 'Märkus on liiga pikk (max 1000)' });
+      if (errors.length) return validation(errors);
+      if (scenario === 'errors')
+        return validation(
+          [{ field: 'ops[0]', message: 'Tahku ei saa pärast parandust mõõta (mock)' }],
+          'GEOMETRY_INVALID',
+        );
+      if (body!.baseMeasurementId !== base.id)
+        return problem(409, 'Mõõtmine on vahepeal muutunud, laadi uuesti', 'MEASUREMENT_CHANGED');
+
+      let corrected: RoofMeasurement;
+      try {
+        corrected = applyMockCorrections(base, body!.ops!);
+      } catch (err) {
+        if (err instanceof CorrectionError)
+          return validation([{ field: err.field, message: err.message }], err.code);
+        throw err;
+      }
+      // exact roof-geometry answer for a known correction of an uncorrected fixture
+      const exact = exactCorrections.find(
+        (x) =>
+          x.measurement.correction?.baseMeasurementId === base.id &&
+          JSON.stringify(x.measurement.correction.ops) === JSON.stringify(body!.ops),
+      );
+      const at = new Date(store.now()).toISOString();
+      const measurement: RoofMeasurement = {
+        ...structuredClone(exact?.measurement ?? corrected),
+        id: crypto.randomUUID(),
+        measuredAt: at,
+        correction: {
+          baseMeasurementId: base.id,
+          ops: body!.ops!,
+          note: body!.note ?? null,
+          correctedAt: at,
+          correctedBy: staff[0]!.name,
+        },
+      };
+      const current = e.detail.layout?.params;
+      const product = products.find((p) => p.id === current?.productId) ?? products[0]!;
+      const layoutParams = current ?? defaultLayoutParams(product.id);
+      const meta = { id: crypto.randomUUID(), createdAt: at };
+      const layout =
+        exact && sameParams(exact.layout.params, layoutParams)
+          ? { ...structuredClone(exact.layout), ...meta }
+          : layoutPanels(measurement, product, layoutParams, meta);
+      if (!body!.dryRun) store.addVersion(e.detail.id, measurement, layout, exact?.layout);
+      return HttpResponse.json<CorrectionResult>({ measurement, layout });
+    },
+  ),
+
+  listMeasurements: http.get(
+    '*/v1/admin/roof-requests/:requestId/measurements',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const e = store.current(String(params.requestId));
+      if (!e) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      const items: MeasurementVersion[] = store.versions(e.detail.id).map((m) => ({
+        id: m.id,
+        measuredAt: m.measuredAt,
+        provider: m.source.provider,
+        areaSlopedM2: m.totals.areaSlopedM2,
+        isCurrent: m.id === e.detail.measurement?.id,
+        correction: m.correction ?? null,
+      }));
+      return HttpResponse.json({ items });
     },
   ),
 };

@@ -219,6 +219,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/roof-requests/{requestId}/measurement/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paranda kehtivat mõõtmist operatsioonidega (uus versioon) või arvuta eelvaade
+         * @description CC-4, ADR 0003. Operatsioonid rakendatakse kehtivale mõõtmisele (`baseMeasurementId`) antud järjekorras.
+         *     Server arvutab pindalad, servad, rennid ja paneelide paigutuse uuesti (kehtiva paigutuse parameetritega,
+         *     selle puudumisel vaikeparameetritega). Ilma `dryRun`-ita salvestatakse uus mõõtmise versioon, mis muutub
+         *     kehtivaks (ka kliendi kokkuvõttes); vana versioon jääb ajalukku. `dryRun: true` ei salvesta midagi.
+         *
+         */
+        post: operations["correctMeasurement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Päringu mõõtmise versioonid (uusim enne) */
+        get: operations["listMeasurements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -485,6 +526,100 @@ export interface components {
             totals: components["schemas"]["RoofTotals"];
             drainage: components["schemas"]["Drainage"];
             warnings: components["schemas"]["Warning"][];
+            correction?: components["schemas"]["MeasurementCorrectionInfo"];
+        };
+        MeasurementCorrection: {
+            /**
+             * Format: uuid
+             * @description Kehtiva mõõtmise id, mille peale parandus tehakse. Kui see pole enam kehtiv → 409.
+             */
+            baseMeasurementId: string;
+            ops: components["schemas"]["CorrectionOp"][];
+            /** @description Töötaja märkus, nt „räästas joonise järgi“ */
+            note?: string | null;
+            /**
+             * @description true = arvuta ja tagasta, aga ära salvesta (eelvaade)
+             * @default false
+             */
+            dryRun: boolean;
+        };
+        /** @description Üks parandusoperatsioon. Liik on väljas `type`. */
+        CorrectionOp: components["schemas"]["FillNotchesOp"] | components["schemas"]["OverhangOp"] | components["schemas"]["MoveVertexOp"] | components["schemas"]["RemoveFacetOp"] | components["schemas"]["ReplaceFacetOp"];
+        /** @description Täidab kaldtahu ristkülikukujulised sisselõiked tahu enda telgedes (hari ja langus) tahu ümbritseva
+         *     ristkülikuni, kui sisselõiget ei kata teine tahk. Uute tippude kõrgus tuleb tahu tasandilt.
+         *      */
+        FillNotchesOp: {
+            /** @constant */
+            type: "fillNotches";
+            facetId: string;
+        };
+        /** @description Nihutab tahkude välimised räästad (eave) ja otsaservad (rake) tasapinnas väljapoole: räästas `eaveM`
+         *     plaanis, otsaserv `rakeM` plaanis. Hari, neel, nurgahari ja seinaliide ei muutu, kalle ja asimuut ka mitte.
+         *      */
+        OverhangOp: {
+            /** @constant */
+            type: "overhang";
+            eaveM: number;
+            rakeM: number;
+            /** @description Millistele tahkudele; null või puudub = kõik tahud */
+            facetIds?: string[] | null;
+        };
+        /** @description Liigutab tahu tippu plaanis. Kõrgus arvutatakse tahu tasandilt. Kui sama tippu jagavad teised tahud,
+         *     liigub see ka neis.
+         *      */
+        MoveVertexOp: {
+            /** @constant */
+            type: "moveVertex";
+            facetId: string;
+            /** @description Indeks `polygon.coordinates[0]`-s (sulgevat tippu ei loeta) */
+            vertexIndex: number;
+            to: components["schemas"]["Position"];
+        };
+        RemoveFacetOp: {
+            /** @constant */
+            type: "removeFacet";
+            facetId: string;
+        };
+        /** @description Asendab tahu kuju (olemasolev `facetId`) või lisab uue tahu (uus `facetId`). Viimane abinõu, kui
+         *     muud operatsioonid ei sobi. `vertexHeightsM` nagu `Facet.vertexHeightsM` (sama pikkus kui rõngas).
+         *      */
+        ReplaceFacetOp: {
+            /** @constant */
+            type: "replaceFacet";
+            facetId: string;
+            polygon: components["schemas"]["GeoJsonPolygon"];
+            vertexHeightsM: number[];
+        };
+        /** @description Olemas ainult siis, kui see mõõtmise versioon on tehtud parandusega (CC-4). Puudub = automaatne mõõtmine.
+         *      */
+        MeasurementCorrectionInfo: {
+            /** Format: uuid */
+            baseMeasurementId: string;
+            ops: components["schemas"]["CorrectionOp"][];
+            note: string | null;
+            /** Format: date-time */
+            correctedAt: string;
+            /** @description Töötaja nimi, kui teada */
+            correctedBy: string | null;
+        };
+        CorrectionResult: {
+            measurement: components["schemas"]["RoofMeasurement"];
+            layout: components["schemas"]["PanelLayout"] | null;
+        };
+        MeasurementVersion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            measuredAt: string;
+            /** @description Sama mis `source.provider` */
+            provider: string;
+            /** @description Sama mis `totals.areaSlopedM2` */
+            areaSlopedM2: number;
+            isCurrent: boolean;
+            correction: components["schemas"]["MeasurementCorrectionInfo"] | null;
+        };
+        MeasurementVersionList: {
+            items: components["schemas"]["MeasurementVersion"][];
         };
         Product: {
             id: string;
@@ -1002,6 +1137,80 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    correctMeasurement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasurementCorrection"];
+            };
+        };
+        responses: {
+            /** @description Parandatud mõõtmine ja selle paigutus (dryRun korral salvestamata) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `baseMeasurementId` ei ole enam kehtiv mõõtmine (code MEASUREMENT_CHANGED) või mõõtmist pole
+             *     või see käib (code NO_MEASUREMENT).
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Vigane operatsioon (nt tundmatu tahk) või geomeetria, mida ei saa mõõta (code GEOMETRY_INVALID).
+             *     `errors[].field` osutab operatsioonile, nt `ops[1].facetId`.
+             *      */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+        };
+    };
+    listMeasurements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versioonid, kehtiv on märgitud */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasurementVersionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

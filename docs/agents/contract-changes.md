@@ -49,9 +49,27 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
 - Olek: ettepanek
 
+### CC-4: mõõtmise parandus ja versioonid (ADR 0003)
+- Esitaja: Lead (FE-meeskond) · 2026-11-21 · seotud vaheetapp: CC-4, BE-9.1, FE-10.1–10.2
+- Tüüp: lisav (uued endpointid, uus valikuline väljundväli)
+- Muudatus:
+  - `POST /v1/admin/roof-requests/{requestId}/measurement/corrections` (`correctMeasurement`). Keha `MeasurementCorrection`: `baseMeasurementId`, `ops` (1–50 `CorrectionOp`), `note`, `dryRun`. `CorrectionOp` = `oneOf` liigiga `type`: `fillNotches`, `overhang`, `moveVertex`, `removeFacet`, `replaceFacet`.
+  - Vastus 200 `CorrectionResult` `{ measurement, layout }`. Muud vastused: 401; 404; 409 (`MEASUREMENT_CHANGED`, `NO_MEASUREMENT`); 422 `ValidationProblem` (`errors[].field` nt `ops[1].facetId`, geomeetria korral `code: GEOMETRY_INVALID`).
+  - `GET /v1/admin/roof-requests/{requestId}/measurements` (`listMeasurements`): `MeasurementVersionList`, uusim enne, kehtiv märgitud `isCurrent`-iga.
+  - `RoofMeasurement.correction` (valikuline, `MeasurementCorrectionInfo`): olemas ainult parandatud versioonil.
+- Põhjus: LOD2 lõikab katuse põhjajoone järgi (Pilliroo tn 11 loodekaldest puudub 6,9 m²). Töötaja peab saama katust parandada ja server arvutab kõik uuesti (ADR 0003, kinnitatud 21.11.2026).
+- Mõju:
+  - BE: BE-9.1 implementeerib mõlemad endpointid. **`apps/api/test/unit/contract.test.ts` ootab 14 operatsiooni, nüüd on neid 16**, seega see rida tuleb uuendada.
+  - FE: FE-10.1–10.2 kasutavad mocke kohe.
+  - Fixture'id: `measurements/pilliroo-11-corrected.json` ja `layouts/pilliroo-11-corrected.json` (roof-geometry, loodekalde sisselõige täidetud: loodekalle 107,8 m², katus 245,2 m²).
+  - Mockid: `fillNotches` Pilliroo loodekaldele annab selle fixture'i täpselt. Muud operatsioonid arvutatakse ligikaudselt (`src/mocks/corrections.ts`): tahu kuju ja pindala arvutatakse uuesti, servad ja rennid jäävad baasversioonist. 409 tuleb vana `baseMeasurementId`-ga, 422 tundmatu tahu või stsenaariumiga `errors`.
+- Kõrvalekalle ADR-ist: hoiatust `MANUALLY_CORRECTED` ei lisatud. Uus `WarningCode` murraks `roof-geometry` `Record<WarningCode, string>` tüübikontrolli. Käsitsi paranduse signaal on `measurement.correction`.
+- Olek: rakendatud v0.3.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
 |---|---|---|
 | 0.1.0 | 2026-11-21 | Esimene mustand (MVP plaan) |
 | 0.2.0 | 2026-11-21 | CC-1: `Facet.vertexHeightsM` (valikuline) 3D-vaate jaoks |
+| 0.3.0 | 2026-11-21 | CC-4: `correctMeasurement`, `listMeasurements`, `RoofMeasurement.correction` (ADR 0003) |

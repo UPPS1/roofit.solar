@@ -191,4 +191,74 @@ describe('MSW mocks', () => {
     expect((await call('logout', '/v1/auth/logout', { method: 'POST' })).status).toBe(204);
     expect((await call('getMe', '/v1/auth/me')).status).toBe(401);
   });
+
+  it('measurement corrections (CC-4): preview, save, versions, 409, 422', async () => {
+    type F = { id: string; orientation: string; areaSlopedM2: number };
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    const pilliroo = await call('listRoofRequests', '/v1/admin/roof-requests?q=pilliroo');
+    const id = pilliroo.body.items[0].id;
+    const url = `/v1/admin/roof-requests/${id}/measurement/corrections`;
+    const post = (body: unknown, scenario?: string) =>
+      call('correctMeasurement', url, { method: 'POST', body: JSON.stringify(body), scenario });
+
+    const detail = async () => (await call('getRoofRequest', `/v1/admin/roof-requests/${id}`)).body;
+    const base = (await detail()).measurement;
+    const nw = (base.facets as F[]).find((f) => f.orientation === 'NW')!;
+    const fill = { baseMeasurementId: base.id, ops: [{ type: 'fillNotches', facetId: nw.id }] };
+
+    // preview: the exact roof-geometry answer, nothing saved
+    const preview = await post({ ...fill, dryRun: true });
+    expect(preview.status).toBe(200);
+    expect(preview.body.measurement.totals.areaSlopedM2).toBeCloseTo(245.2, 1);
+    expect((preview.body.measurement.facets as F[]).find((f) => f.id === nw.id)!.areaSlopedM2).toBeCloseTo(
+      107.8,
+      1,
+    );
+    expect(preview.body.measurement.correction).toMatchObject({ baseMeasurementId: base.id, ops: fill.ops });
+    expect((await detail()).measurement.id).toBe(base.id);
+
+    // invalid input → 422 pointing at the operation
+    const unknown = await post({ baseMeasurementId: base.id, ops: [{ type: 'fillNotches', facetId: 'X9' }] });
+    expect(unknown.status).toBe(422);
+    expect(unknown.body.errors[0].field).toBe('ops[0].facetId');
+    expect((await post({ baseMeasurementId: base.id, ops: [] })).status).toBe(422);
+    expect((await post(fill, 'errors')).body.code).toBe('GEOMETRY_INVALID');
+
+    // save → new current version with its own layout
+    const saved = await post({ ...fill, note: 'Katus jätkub sisselõike kohal' });
+    const after = await detail();
+    expect(after.measurement.id).toBe(saved.body.measurement.id);
+    expect(after.measurement.totals.areaSlopedM2).toBeCloseTo(245.2, 1);
+    expect(after.layout.id).toBe(saved.body.layout.id);
+
+    // the old base is no longer current → 409
+    const stale = await post(fill);
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe('MEASUREMENT_CHANGED');
+
+    // approximate engine: overhang grows the roof, removeFacet drops one
+    const over = await post({
+      baseMeasurementId: after.measurement.id,
+      ops: [{ type: 'overhang', eaveM: 0.5, rakeM: 0.3 }],
+      dryRun: true,
+    });
+    expect(over.body.measurement.totals.areaSlopedM2).toBeGreaterThan(
+      after.measurement.totals.areaSlopedM2 + 15,
+    );
+    const flat = (after.measurement.facets as F[]).find((f) => f.orientation === 'FLAT')!;
+    const fewer = await post({
+      baseMeasurementId: after.measurement.id,
+      ops: [{ type: 'removeFacet', facetId: flat.id }],
+      dryRun: true,
+    });
+    expect(fewer.body.measurement.totals.facetCount).toBe(3);
+
+    const versions = await call('listMeasurements', `/v1/admin/roof-requests/${id}/measurements`);
+    expect(versions.body.items.map((v: { isCurrent: boolean }) => v.isCurrent)).toEqual([true, false]);
+    expect(versions.body.items[0].correction.note).toBe('Katus jätkub sisselõike kohal');
+    expect(versions.body.items[1].correction).toBeNull();
+
+    await call('logout', '/v1/auth/logout', { method: 'POST' });
+    expect((await post(fill)).status).toBe(401);
+  });
 });

@@ -24,7 +24,7 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
 2. **Server arvutab, klient kirjeldab.** Frontend saadab **operatsioonid** („täida NW-tahu sisselõige“, „räästas 0,5 m“), mitte valmis pindalasid. Pindalad, servad, rennid ja paigutus arvutatakse serveris `measureRoof` ja `layoutPanels` abil. Nii jääb üks tõde.
 3. **Iga parandus on uus mõõtmise versioon.** `roof_measurements` hoiab juba päringu kohta mitut rida; kehtiv on viimane. Vana versioon jääb alles, seega saab parandused tagasi võtta ja auditeerida. Paigutus arvutatakse uue versiooni peale.
 4. **Põhjajoon jääb seinajooneks.** `building.footprint` ei muutu. Muutuvad ainult tahud, mis võivad põhjajoonest välja ulatuda; `measureRoof` toetab seda juba (põhjajoonest väljas olevad servad jäävad räästaks).
-5. **Automaatne lisandus on alati näha.** Iga parandus tekitab hoiatuse (`MANUALLY_CORRECTED` või `ROOF_EXTENDED`), et töötaja teaks, mis ei tulnud otse allikast.
+5. **Lisandus on alati näha.** Käsitsi parandatud versioonil on väli `measurement.correction` (kes, millal, millised operatsioonid, märkus). Lidari automaatne lisandus tekitab hoiatuse `ROOF_EXTENDED` (CC-5).
 
 ## Valikud, mida kaaluti
 
@@ -87,9 +87,9 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
   - Vastus 200 `CorrectionResult`: `{ measurement: RoofMeasurement, layout: PanelLayout | null }`. `dryRun` korral ei salvestata midagi ja `measurement.id` on ajutine.
   - Muud vastused: 401; 404; 409, kui `baseMeasurementId` pole enam kehtiv (keegi teine parandas või mõõdeti uuesti) või mõõtmine käib; 422 `ValidationProblem`, kus `errors[].path` osutab operatsioonile ja tahule (`GEOMETRY_INVALID`).
   - `RoofMeasurement.correction` (valikuline, ainult väljund): `{ baseMeasurementId, ops, note, correctedAt, correctedBy: string | null }`.
-  - `WarningCode` saab väljundis väärtuse `MANUALLY_CORRECTED`.
+  - Hoiatust `MANUALLY_CORRECTED` **ei lisata**: uus `WarningCode` murraks `roof-geometry` `Record<WarningCode, string>` tüübikontrolli. Signaal on `measurement.correction` (rakendatud v0.3.0).
   - Valikuline: `GET /v1/admin/roof-requests/{requestId}/measurements` versioonide nimekirjaks (`id`, `measuredAt`, `source.provider`, `correction.note`, `totals.areaSlopedM2`). Tagasivõtmine = uus parandus vanema versiooni operatsioonidega või `remeasure`.
-  - Mockid: `packages/contracts/src/mocks/` rakendab parandusi **ligikaudselt**: tahu pindala arvutatakse tasandi ja shoelace'i järgi; servad ja rennid jäävad baasversioonist. Pilliroo `fillNotches` NW-tahule vastus on täpne eelgenereeritud fixture `measurements/pilliroo-11-corrected.json`, mille teeb `tools/fixtures` roof-geometry abil. Stsenaariumid: `?mock=correction_conflict` (409) ja `?mock=correction_invalid` (422).
+  - Mockid (`src/mocks/corrections.ts`) rakendavad parandusi **ligikaudselt**: tahu kuju, kalle ja pindala arvutatakse uuesti; servad ja rennid jäävad baasversioonist. Pilliroo `fillNotches` NW-tahule annab täpse eelgenereeritud fixture'i `measurements/pilliroo-11-corrected.json` (`tools/fixtures`, ajutine `fillNotches` kuni BE-5.9). 409: vana `baseMeasurementId`. 422: tundmatu tahk, vigane väli või stsenaarium `?mock=errors` (`GEOMETRY_INVALID`).
   - Ettepanek kirjutatakse faili [contract-changes.md](../agents/contract-changes.md) kui CC-4.
 - **Valmis kui:** `contract:lint`, `contract:gen` ja `contract:test` on rohelised; mock vastab kõigile vastustele; fixture `pilliroo-11-corrected` läbib `fixtures:check`.
 
@@ -99,7 +99,7 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
   1. kontrolli, et `baseMeasurementId` on kehtiv (muidu 409);
   2. `measurementToRoofModel` → `applyCorrections` → `measureRoof`;
   3. paigutus kehtiva paigutuse parameetritega (`layoutPanels` + `withProduction`), muidu vaikeparameetritega;
-  4. ühes transaktsioonis: uus `roof_measurements` rida (`source` sama, `correction` täidetud, `raw` = päringu keha, hoiatus `MANUALLY_CORRECTED`) ja uus paigutus (`isCurrent` vahetus);
+  4. ühes transaktsioonis: uus `roof_measurements` rida (`source` sama, `correction` täidetud, `raw` = päringu keha) ja uus paigutus (`isCurrent` vahetus);
   5. `dryRun` arvutab samamoodi, aga ei salvesta.
   `GeometryError` → 422 koos operatsiooni indeksi ja `facetId`-ga. `remeasure` jääb samaks: see loob uue automaatse versiooni ja parandused jäävad ajalukku.
 - **Valmis kui:** lepingutestid 200 (ka `dryRun`) / 401 / 404 / 409 / 422; integratsioonitest „Pilliroo `fillNotches` → uus versioon, paigutus seotud uue versiooniga, vana versioon alles“; kliendi kokkuvõte (`roofAreaSlopedM2`) näitab parandatud pindala.

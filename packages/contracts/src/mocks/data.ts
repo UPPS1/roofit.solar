@@ -17,12 +17,14 @@ import layoutGable from '../../fixtures/layouts/gable-10x8-30.json';
 import layoutHip from '../../fixtures/layouts/hip-12x8-25.json';
 import layoutL from '../../fixtures/layouts/l-shape-valley.json';
 import layoutPilliroo from '../../fixtures/layouts/pilliroo-11.json';
+import layoutPillirooCorrected from '../../fixtures/layouts/pilliroo-11-corrected.json';
 import mFlat from '../../fixtures/measurements/flat-15x10.json';
 import mGableChimney from '../../fixtures/measurements/gable-chimney.json';
 import mGable from '../../fixtures/measurements/gable-10x8-30.json';
 import mHip from '../../fixtures/measurements/hip-12x8-25.json';
 import mL from '../../fixtures/measurements/l-shape-valley.json';
 import mPilliroo from '../../fixtures/measurements/pilliroo-11.json';
+import mPillirooCorrected from '../../fixtures/measurements/pilliroo-11-corrected.json';
 import productsJson from '../../fixtures/products.json';
 import tokensJson from '../../fixtures/request-tokens.json';
 import rFailed from '../../fixtures/requests/failed.json';
@@ -61,6 +63,14 @@ export const layouts: Record<string, PanelLayout> = {
   'gable-chimney': layoutGableChimney as PanelLayout,
   'pilliroo-11': layoutPilliroo as PanelLayout,
 };
+
+/**
+ * Exact answers for known corrections (CC-4): when the base measurement and the operations match, the mock
+ * returns this roof-geometry result instead of its approximate engine (mocks/corrections.ts).
+ */
+export const exactCorrections: { measurement: RoofMeasurement; layout: PanelLayout }[] = [
+  { measurement: mPillirooCorrected as RoofMeasurement, layout: layoutPillirooCorrected as PanelLayout },
+];
 
 /** Seeded requests in every state (newest first). */
 export const seedRequests = [

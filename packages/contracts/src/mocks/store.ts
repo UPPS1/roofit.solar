@@ -1,5 +1,10 @@
 // In-memory mock backend state: requests, session and a controllable clock.
-import type { MeasurementStatus, RoofRequestDetail } from '../generated/aliases';
+import type {
+  MeasurementStatus,
+  PanelLayout,
+  RoofMeasurement,
+  RoofRequestDetail,
+} from '../generated/aliases';
 import { addressRoofs, layouts, measurements, requestTokens, seedRequests } from './data';
 import type { Scenario } from './scenario';
 
@@ -7,9 +12,17 @@ import type { Scenario } from './scenario';
 export const QUEUED_MS = 2000;
 export const MEASURING_MS = 6000;
 
+/** One measurement version (CC-4). `reference` = its exact default layout, when known (fixtures). */
+interface Version {
+  measurement: RoofMeasurement;
+  reference?: PanelLayout;
+}
+
 interface Entry {
   detail: RoofRequestDetail;
   token: string;
+  /** Measurement versions, oldest first; the current one is `detail.measurement`. */
+  versions: Version[];
   /** Simulated measurement: start time + outcome. Undefined = status is fixed (seed data). */
   sim?: { startedAt: number; outcome: Scenario; roofId: string | null };
 }
@@ -29,9 +42,19 @@ export const session = {
   },
 };
 
+const fixtureRoofId = (m: RoofMeasurement | null) =>
+  Object.keys(measurements).find((k) => measurements[k]!.id === m?.id) ?? null;
+
 function seed() {
   entries = new Map(
-    seedRequests.map((d) => [d.id, { detail: structuredClone(d), token: requestTokens[d.id] ?? '' }]),
+    seedRequests.map((d) => {
+      const detail = structuredClone(d);
+      const roofId = fixtureRoofId(detail.measurement);
+      const versions: Version[] = detail.measurement
+        ? [{ measurement: detail.measurement, reference: roofId ? layouts[roofId] : undefined }]
+        : [];
+      return [d.id, { detail, token: requestTokens[d.id] ?? '', versions }];
+    }),
   );
 }
 seed();
@@ -70,8 +93,12 @@ export function current(id: string): Entry | undefined {
       d.measurementStatus = status;
       d.updatedAt = new Date(e.sim.startedAt + MEASURING_MS).toISOString();
       if (status === 'measured') {
-        d.measurement = structuredClone(measurements[e.sim.roofId!]!);
+        const m = structuredClone(measurements[e.sim.roofId!]!);
+        // a remeasure is a new version: keep version ids unique
+        if (e.versions.some((v) => v.measurement.id === m.id)) m.id = crypto.randomUUID();
+        d.measurement = m;
         d.layout = structuredClone(layouts[e.sim.roofId!]!);
+        e.versions.push({ measurement: m, reference: layouts[e.sim.roofId!] });
         d.measurementError = null;
       } else if (status === 'failed') {
         d.measurementError = {
@@ -101,10 +128,10 @@ export function create(detail: RoofRequestDetail, token: string, outcome: Scenar
       code: 'CUSTOMER_SKIPPED_BUILDING',
       message: 'Klient ei leidnud hoonet kaardilt.',
     };
-    entries.set(detail.id, { detail, token });
+    entries.set(detail.id, { detail, token, versions: [] });
     return;
   }
-  entries.set(detail.id, { detail, token, sim: { startedAt: now(), outcome, roofId } });
+  entries.set(detail.id, { detail, token, versions: [], sim: { startedAt: now(), outcome, roofId } });
 }
 
 /** Restart measurement (remeasure). */
@@ -118,5 +145,30 @@ export function restart(id: string, outcome: Scenario): void {
 }
 
 function findRoofId(d: RoofRequestDetail): string | null {
-  return Object.keys(measurements).find((k) => measurements[k]!.id === d.measurement?.id) ?? null;
+  return fixtureRoofId(d.measurement);
+}
+
+/** Saves a corrected measurement as the new current version (CC-4). */
+export function addVersion(
+  id: string,
+  measurement: RoofMeasurement,
+  layout: PanelLayout | null,
+  reference?: PanelLayout,
+): void {
+  const e = entries.get(id)!;
+  e.versions.push({ measurement, reference });
+  e.detail.measurement = measurement;
+  e.detail.layout = layout;
+  e.detail.updatedAt = measurement.measuredAt;
+}
+
+/** Measurement versions, newest first. */
+export function versions(id: string): RoofMeasurement[] {
+  return [...(entries.get(id)?.versions ?? [])].reverse().map((v) => v.measurement);
+}
+
+/** Exact default layout of the current measurement, if it is a fixture or an exact correction. */
+export function referenceLayout(id: string): PanelLayout | undefined {
+  const e = entries.get(id);
+  return e?.versions.find((v) => v.measurement.id === e.detail.measurement?.id)?.reference;
 }
