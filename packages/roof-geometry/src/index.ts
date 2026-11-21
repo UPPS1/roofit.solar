@@ -45,13 +45,33 @@ export {
 
 export {
   DEFAULT_MEASURE_RULES,
+  analyzeRoof,
+  distanceToRing,
   linkObstacle,
   measureRoof,
   repairRing,
   selfIntersects,
   type MeasureRules,
+  type RoofAnalysis,
   type RoofMeasurementResult,
 } from './measure';
+export {
+  LOD2_PROVIDER,
+  lod2ToRoofModel,
+  parseLod2CityGml,
+  type Lod2Building,
+  type Lod2Options,
+} from './adapters/lod2-ee';
+export {
+  BASE_SPECIFIC_YIELD,
+  DEFAULT_SETBACKS,
+  SIMPLE_PRODUCTION_ASSUMPTIONS,
+  layoutPanels,
+  simpleSpecificYield,
+  type LayoutInput,
+  type LayoutOptions,
+  type PanelLayoutResult,
+} from './layout';
 
 /** Area of a simple polygon in plan view (shoelace formula), square metres. */
 export function polygonAreaM2(points: ReadonlyArray<readonly [number, number]>): number {

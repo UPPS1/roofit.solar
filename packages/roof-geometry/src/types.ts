@@ -50,4 +50,6 @@ export type RoofModel = {
   heightsKnown?: boolean;
   /** False when the source cannot report obstacles at all, e.g. LOD2 (→ OBSTACLES_UNKNOWN). Default true. */
   obstaclesKnown?: boolean;
+  /** True when the adapter already changed the source geometry, e.g. dropped holes (→ GEOMETRY_REPAIRED). */
+  repaired?: boolean;
 };

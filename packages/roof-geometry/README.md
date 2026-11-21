@@ -156,9 +156,73 @@ Lävendite võrdlustes on tolerants `THRESHOLD_EPS = 1e-9`. Täpselt 5° kaldega
 
 **Vead:** kui sisendit ei saa parandada, annab `measureRoof` `GeometryError`-i koos tahu ID-ga (nt `facet F3: ring is self-intersecting`). BE-6 kaardistab selle `GEOMETRY_INVALID` → `needs_manual_review`.
 
+### Adapter `lod2-ee` (BE-5.6)
+
+Maa- ja Ruumiameti LOD2 3D-hoonemudel → `RoofModel` ([ADR 0001](../../docs/decisions/0001-roof-data-source.md)). Puhas funktsioon: sisend on ühe `bldg:Building` CityGML-tekst (string), failidega ei tööta.
+
+| Funktsioon | Tähendus |
+|---|---|
+| `parseLod2CityGml(xml) → Lod2Building` | EHR-kood, ADS-i ID, ETAK-i ID, `als_aasta`, `lod2_muutmisaeg`, `measuredHeight`, pindade välimised rõngad. Nimeruumi prefiksist sõltumatu (`gml:` / `ns1:` jne) |
+| `lod2ToRoofModel(xmlOrBuilding, { asOf }) → RoofModel` | pinnad liigitatakse normaali järgi (kalle > 80° = sein, madalaim horisontaalne = põhi, ülejäänud = katus), z teisendatakse kõrguseks maapinnast, samatasandilised naaberpolügoonid (< 3°) liidetakse üheks tahuks |
+| `LOD2_PROVIDER` | `"lod2-ee"` |
+
+- **Teljed:** LOD2 `posList` on põhi, ida, kõrgus. Adapter teisendab selle `x` = ida, `y` = põhi.
+- **Korduvad tipud:** failides on täpselt korduvad tipud. Need eemaldatakse vaikselt (< 1 mm), see ei ole „parandus“.
+- **Allikas:** `capturedAt` = laserskaneerimise aasta kujul `YYYY-01-01`. `quality` arvutatakse roof-measurements.md §4 järgi: üle 5 aasta vana skaneering on `medium`, muidu `high`. Kuna pakett on deterministlik, on `asOf` kohustuslik.
+- **Lipud:** `obstaclesKnown: false` (alati `OBSTACLES_UNKNOWN`). `repaired: true`, kui auke või liitmisel tekkinud lisasilmuseid jäeti välja (→ `GEOMETRY_REPAIRED`).
+- **Vead:** kasutuskõlbmatu sisend annab `GeometryError`-i (`code: 'GEOMETRY_INVALID'`), mitte crash'i.
+
+**Päris hooned** (`test/fixtures/raw/lod2-ee/`, BE-0.3 toorandmed, `asOf` 2026-11-21):
+
+| Hoone | Tahke | Kalded | Plaanis (m²) | Renn | Märkus |
+|---|---|---|---|---|---|
+| `voru-70-tartu` (kelp) | 4 | 29,0–29,5° | 267,1 | 65,8 m, 1 suletud lõik, 4 välisnurka, 7 toru | LiDAR 2024: 257 m² (−4%) |
+| `peetri-urvaste` (L) | 7 | põhitahud 37,3–38,7°, tiib 17° | 290,3 | 28,3 m, 6 lõiku | räästas on katkendlik (sisselõige), vt piirangud |
+| `sagadi-moisa` (mansard) | 9 | 14–17° ja 37–42° | 1048,8 | 127,8 m | mansardi kaks kaldevööndit |
+| ülejäänud 11 | | | | | 10 mõõdetakse; `mustakivi-tee-13` (kaubanduskeskus, 101 polügooni) annab `GeometryError`-i → käsitsi tee |
+
+Kõik 15 testhoonet kas mõõdetakse või annavad `GeometryError`-i. Muud viga ei teki.
+
+**Muudatused servade ja rennide reeglites (päris andmete tõttu):**
+- Serv on horisontaalne, kui otste kõrguste vahe on < 0,15 m (§3.2) **või** kalle on < 2° (`horizontalSlopeDeg`). LOD2 pikad räästad on sageli 0,2–0,5° viltu: 18,9 m räästa otste vahe võib olla 0,17 m. 2° jääb allapoole 5° katuse nurgaharja kallet (3,5°), seega nurgaharja ei loeta harjaks.
+- `eave` loetakse tahu madalaimal tasemel olevaks, kui tema **madalam** ots on madalaima punkti lähedal.
+- `measureRoof`: räästas, mille keskpunkt on hoone jalajäljest kaugemal kui 1 m (`eaveFootprintToleranceM`), on hoone sees (kõrgem katuseosa, katusel olev pealisehitis) ja muutub `wall`-iks. Renn käib välisseinte ääres. Näiteks `sopruse-pst-200` renn langes 851 m-lt 381 m-le.
+
+**Teadaolevad piirangud:**
+- Väga keerulised katused (kaubanduskeskus) võivad liitmisel anda iseennast puudutava rõnga → käsitsi tee.
+- Kui LOD2 räästajoon on katkendlik (sisselõiked, juurdeehitused), jaguneb renn mitmeks lühikeseks lõiguks. Täpsust tuleb kontrollida käsimõõtmisega (INT-4).
+- Katusekuplid on LOD2-s tahkudena (kui üldse). Nende räästad jäävad jalajäljest kaugemale ja muutuvad `wall`-iks, seega katusekuplite renne ei arvestata.
+
+### Paneelide paigutus (BE-5.7)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `layoutPanels(model, product, input?, options?) → PanelLayoutResult` | lepingu `PanelLayout` ilma `id` ja `createdAt` väljadeta (roof-measurements.md §3.4) |
+| `simpleSpecificYield(azimuthDeg, pitchDeg)` | §3.5 `simple`: kWh/kWp |
+| `DEFAULT_SETBACKS` | kõik 0,3 m (§3.4) |
+| `analyzeRoof(model, rules?)` | `measureRoof`-i ja `layoutPanels`-i ühine kohalik analüüs: parandatud tahud, mõõdud, servad (jalajälje sees olevad räästad on juba `wall`), takistused koos `facetId`-ga |
+
+`input`: `setbacks` (osaliselt), `mounting` (`along_slope` vaikimisi), `includeFacetIds`, `minFacetAreaM2` (vaikimisi 4). `options`: `offsetSteps` (vaikimisi 10), `specificYield`, `measureRules`.
+
+**Algoritm:**
+1. Iga tahk paigutatakse oma tasandil. `u` on horisontaalne piki tahku, `v` on üles mööda kallet tegelikus pikkuses. Lame tahk joondatakse oma pikima serva järgi.
+2. Moodul on ristkülik: `along_slope` korral on toote `lengthM` piki kallet ja `widthM` piki räästast. `across_slope` vahetab need.
+3. Moodul sobib, kui ta on tahu sees ja hoiab iga tahu serva tüübile vastava kauguse (`eave` → `eaveM`, `ridge` → `ridgeM`, `hip`/`valley` → `hipValleyM`, `rake` ja `wall` → `rakeM`) ning iga takistuse kauguse (`obstacleM`). Polügoni sissepoole nihutamist pole vaja, seega töötab see ka mittekumerate tahkudega.
+4. Ruudustik ilma vahedeta. Proovitakse `offsetSteps × offsetSteps` nihet ja valitakse suurima paneelide arvuga variant. Väga suurtel tahkudel (> 5000 ruudustiku lahtrit) proovitakse ainult 3 × 3 nihet.
+5. Väljajätmine (§3.4): `NORTH_FACING` (N, NE, NW), `TOO_STEEP` (> 60°), `TOO_SMALL` (kasutatav pind pärast servakaugusi < `minFacetAreaM2`, mõõdetud 0,2 m võrguga). `includeFacetIds` korral kasutatakse ainult loetletud tahke, reegleid ei rakendata ja ülejäänud on `EXCLUDED_BY_USER`.
+6. `kwp = paneelid × powerWp / 1000`, `usableAreaM2` = paneelidega kaetud pind (§1), `annualKwh = kwp × specificYield(asimuut, kalle)`.
+
+**Toodang (`simple`, §3.5) [vaikimisi, ligikaudne]:** 950 kWh/kWp × suunategur (kõrvalekalle lõunast: 0° 1,00 · 45° 0,95 · 90° 0,80 · 135° 0,62 · 180° 0,55) × kaldetegur (0° 0,87 · 15° 0,95 · 30–40° 1,00 · 50° 0,97 · 60° 0,91 · 90° 0,70). Väärtuste vahel interpoleeritakse lineaarselt. Lamedal tahul (< 5°) suunda ei arvestata. Tegurid on ligikaudsed ja tuleb PVGIS-iga üle kontrollida. BE-6 kasutab vaikimisi PVGIS-i ja annab selle `specificYield`-ina või arvutab `annualKwh` ümber.
+
+**Testid:** `gable-10x8-30` testmooduliga 1,1 × 1,8 m, 400 Wp: lõunatahk ⌊9,4 / 1,1⌋ × ⌊(4 / cos 30° − 0,6) / 1,8⌋ = 8 × 2 = **16 paneeli, 6,4 kWp**. Põhjatahk on `NORTH_FACING`. `flat-15x10`: 13 × 5 = 65. `across_slope`: 15. 1 m servakaugustega: 7. `gable-chimney`: ükski paneel ei ole korstnale lähemal kui 0,3 m.
+
+**Kiirus:** 20 tahuga katus 27 ms, päris eramud 3–60 ms. Suured ärihooned on aeglasemad (ERM 0,9 s, 31 lame tahuga kortermaja 2,7 s), taustatöös on see vastuvõetav.
+
+**MVP piirangud:** moodulite vahel pole vahet (Roofiti valtskatuse moodulid on kõrvuti) **[kinnitada tooteandmetega]**. Kõigil ridadel on sama nihe. Lamekatusele tõstetud (kaldraamiga) paigaldust ei arvestata.
+
 ### Tulekul
 
-Adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
+BE-5.8: fixture'ite kooskõla (pärast Leadi 0.4).
 
 ## Käsud
 

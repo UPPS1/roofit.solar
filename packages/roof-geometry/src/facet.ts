@@ -34,7 +34,9 @@ export type FacetMeasurement = {
   planeRmsM: number;
 };
 
+/** Unusable geometry. BE-6 maps it to the contract error code `GEOMETRY_INVALID` (→ needs_manual_review). */
 export class GeometryError extends Error {
+  readonly code = 'GEOMETRY_INVALID' as const;
   constructor(message: string) {
     super(message);
     this.name = 'GeometryError';
