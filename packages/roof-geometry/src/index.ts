@@ -52,6 +52,13 @@ export {
   type MeasureRules,
   type RoofMeasurementResult,
 } from './measure';
+export {
+  LOD2_PROVIDER,
+  lod2ToRoofModel,
+  parseLod2CityGml,
+  type Lod2Building,
+  type Lod2Options,
+} from './adapters/lod2-ee';
 
 /** Area of a simple polygon in plan view (shoelace formula), square metres. */
 export function polygonAreaM2(points: ReadonlyArray<readonly [number, number]>): number {

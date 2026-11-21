@@ -56,8 +56,8 @@
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | vaba | | |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | vaba | | |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
@@ -216,3 +216,9 @@ Järgmisele: BE-5.5 — `measureRoof` paneb kokku `measureFacet` → `classifyEd
 Tehtud: `measureRoof` (lepingu `RoofMeasurement` ilma `id`/`measuredAt`), `repairRing` (dubleeritud tipud, teravikud → `GEOMETRY_REPAIRED`; iselõikuvus ja < 3 tippu → `GeometryError` tahu ID-ga), `linkObstacle` (suurim kattuvus), hoiatused `LOW_QUALITY_SOURCE`, `FLAT_ROOF`, `STEEP_FACET`, `SMALL_FACET`, `OBSTACLES_UNKNOWN`, `EAVE_HEIGHT_ESTIMATED`, `GEOMETRY_REPAIRED`, igaühe kohta test. `flat-15x10` annab `FLAT_ROOF`. 144 testi.
 Jäi: —
 Järgmisele: BE-5.6 (adapter `lod2-ee`) peab panema `obstaclesKnown: false` ja liitma samatasandilised polügoonid enne `measureRoof`-i. BE-5.7 (`layoutPanels`) võib alata. BE-6 jaoks: `GeometryError` → `GEOMETRY_INVALID`. `RoofModel` sai valikulised väljad `heightsKnown` ja `obstaclesKnown`, mõlemad vaikimisi `true`. `FLAT_ROOF`, `STEEP_FACET` ja `SMALL_FACET` hoiatused tulevad iga tahu kohta eraldi koos `facetId`-ga.
+
+2026-11-21 · BE-5.6 · BE-geomeetria · ülevaatusel
+Tehtud: adapter `lod2-ee` (`parseLod2CityGml`, `lod2ToRoofModel`): telgede vahetus N,E → E,N; pinnad liigitatakse normaali järgi; z maapinnast; samatasandiliste naaberpolügoonide liitmine; `capturedAt`/`quality` ADR-i ja §4 järgi; `obstaclesKnown: false`. Testandmed `test/fixtures/raw/lod2-ee/` (15 hoonet). 3 kohustuslikku hoonet mõõdetakse usutavalt: Võru tn 70 4 tahku / 267 m², Peetri 7 / 290 m², Sagadi 9 / 1049 m². 14/15 mõõdetakse, `mustakivi-tee-13` annab `GeometryError`-i. Vigane sisend → `GeometryError` (`code: GEOMETRY_INVALID`). 159 testi.
+Päris andmete tõttu muudetud reeglid (README): serv on horisontaalne ka siis, kui kalle < 2°; räästas, mis on jalajäljest > 1 m sees, on `wall`; `GeometryError.code`.
+Jäi: katkendlik räästas (Peetri) annab mitu lühikest rennilõiku; keerulised kaubanduskeskused lähevad käsitsi teele. Täpsus kontrollitakse INT-4-s.
+Järgmisele: BE-6.1 päris provider: `lod2ToRoofModel(xml, { asOf: tänane kuupäev })` → `measureRoof` → `GeometryError` kaardistatakse `GEOMETRY_INVALID`-iks. BE-API import peab salvestama hoone `bldg:Building` CityGML-i (või sama sisuga JSON-i). Ettepanek Leadile: roof-measurements.md §3.2 ja §3.3 täiendada (horisontaalsuse kaldereegel, räästas ainult jalajälje ääres).
