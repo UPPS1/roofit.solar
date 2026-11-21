@@ -57,9 +57,9 @@
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | vaba | | |
+| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
