@@ -82,9 +82,9 @@
 | FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
-| FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
-| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
-| FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
+| FE-1.1 | Avaleht | FE-klient | FE-0.5 | töös | FE-klient (FE-meeskond) | frontend |
+| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
+| FE-1.3 | Voo olek | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
 | FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | vaba | | |
 | FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | vaba | | |
 | FE-2.3 | Hoone kinnitamine | FE-klient | ← | vaba | | |
