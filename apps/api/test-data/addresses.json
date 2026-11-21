@@ -1,0 +1,503 @@
+{
+  "$comment": "BE-0.1 testaadresside komplekt. Vt README.md samas kaustas.",
+  "version": 1,
+  "addresses": [
+    {
+      "id": "sagadi-moisa",
+      "label": "Sagadi mõisa peahoone",
+      "lat": 59.536843,
+      "lng": 26.084063,
+      "roofType": "mansard",
+      "roofTypeConfidence": "high",
+      "setting": "rural",
+      "era": "old",
+      "buildingUse": "public",
+      "obstacles": [
+        "dormer",
+        "chimney"
+      ],
+      "tags": [
+        "heritage"
+      ],
+      "notes": "Murdkelpkatus (mansard) paljude katusekuplite ja korstnatega. Hea test takistuste ja mitme kaldega tahu jaoks.",
+      "ads": {
+        "address": "Lääne-Viru maakond, Haljala vald, Sagadi küla, Mõisa",
+        "adsOid": "ME00844557",
+        "ehrCode": "108035014",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 617898.64,
+        "y": 6601751.1
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "kakumae-tee-50",
+      "label": "Kakumäe tee 50, Tallinn",
+      "lat": 59.444759,
+      "lng": 24.592724,
+      "roofType": "complex",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "new",
+      "buildingUse": "detached",
+      "obstacles": [
+        "skylight"
+      ],
+      "tags": [
+        "tree_shading"
+      ],
+      "notes": "Mitmeosaline kelp-/viilkatus neelude ja nurgaharjadega, katuseaknad. Ehitusaasta hinnanguline.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Haabersti linnaosa, Kakumäe tee 50",
+        "adsOid": "EE01083960",
+        "ehrCode": "120218381",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 533627.33,
+        "y": 6589808.72
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "kakumae-tee-37",
+      "label": "Kakumäe tee 37, Tallinn",
+      "lat": 59.444719,
+      "lng": 24.591665,
+      "roofType": "gable",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "new",
+      "buildingUse": "detached",
+      "obstacles": [],
+      "tags": [
+        "existing_pv"
+      ],
+      "notes": "Viilkatus, millel on juba päikesepaneelid. Kontrollib olemasolevate paneelide käsitlemist. Ehitusaasta hinnanguline.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Haabersti linnaosa, Kakumäe tee 37",
+        "adsOid": "ME00655928",
+        "ehrCode": "101039494",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 533567.03,
+        "y": 6589803.84
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "sihi-127",
+      "label": "Sihi tn 127, Tallinn (Nõmme)",
+      "lat": 59.375555,
+      "lng": 24.671742,
+      "roofType": "hip",
+      "roofTypeConfidence": "medium",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "detached",
+      "obstacles": [],
+      "tags": [
+        "tree_shading"
+      ],
+      "notes": "Kelpkatus ristuva osaga, ümber kõrged männid. Puude vari ja takistatud vaade ülalt. Ehitusaasta hinnanguline.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Nõmme linnaosa, Sihi tn 127",
+        "adsOid": "EE00644930",
+        "ehrCode": "101026515",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 538187.07,
+        "y": 6582141.79
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "peetri-urvaste",
+      "label": "Peetri talu, Urvaste küla, Rae vald",
+      "lat": 59.277069,
+      "lng": 25.093884,
+      "roofType": "l_shape",
+      "roofTypeConfidence": "high",
+      "setting": "rural",
+      "era": "old",
+      "buildingUse": "farm",
+      "obstacles": [
+        "skylight"
+      ],
+      "tags": [
+        "outbuildings"
+      ],
+      "notes": "L-kujuline viilkatus ristuva tiivaga (neel), katuseaknad, õues kõrvalhooned. Ehitusaasta hinnanguline.",
+      "ads": {
+        "address": "Harju maakond, Rae vald, Urvaste küla, Peetri",
+        "adsOid": "EE01805418",
+        "ehrCode": "120213740",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 562361.79,
+        "y": 6571487.65
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "puisniidu-tee-4",
+      "label": "Puisniidu tee 4, Tiskre",
+      "lat": 59.416227,
+      "lng": 24.583669,
+      "roofType": "flat",
+      "roofTypeConfidence": "medium",
+      "setting": "suburban",
+      "era": "new",
+      "buildingUse": "row_house",
+      "obstacles": [],
+      "tags": [],
+      "notes": "Ridaelamu, lame või väga madala kaldega katus. Kalle kontrollida LiDAR-ist. Kõrval sama tüüpi teine plokk.",
+      "ads": {
+        "address": "Harju maakond, Harku vald, Tiskre küla, Puisniidu tee 4",
+        "adsOid": "EE01841307",
+        "ehrCode": "120280667",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 533141.14,
+        "y": 6586625.9
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "voru-70-tartu",
+      "label": "Võru tn 70, Tartu",
+      "lat": 58.370206,
+      "lng": 26.721988,
+      "roofType": "hip",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "detached",
+      "obstacles": [
+        "chimney"
+      ],
+      "tags": [],
+      "notes": "Kelpkatus mitme korstnaga. Klassikaline 4 tahuga juhtum, nagu sünteetiline hip-12x8-25.",
+      "ads": {
+        "address": "Tartu maakond, Tartu linn, Tartu linn, Võru tn 70",
+        "adsOid": "EE00770776",
+        "ehrCode": "104038430",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 659242.46,
+        "y": 6473199.48
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "sopruse-pst-200",
+      "label": "Sõpruse pst 200, Tallinn",
+      "lat": 59.407247,
+      "lng": 24.70029,
+      "roofType": "flat",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "apartment",
+      "obstacles": [
+        "vent"
+      ],
+      "tags": [
+        "rooftop_structures"
+      ],
+      "notes": "Nõukogudeaegne paneelkortermaja, lamekatus trepikodade ja masinaruumide pealisehitistega. Korteriühistu juhtum.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Mustamäe linnaosa, Sõpruse pst 200",
+        "adsOid": "EE01655453",
+        "ehrCode": "101015525",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 539772.67,
+        "y": 6585688.6
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "mustakivi-tee-13",
+      "label": "Mustakivi tee 13, Tallinn",
+      "lat": 59.440393,
+      "lng": 24.864302,
+      "roofType": "flat",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "new",
+      "buildingUse": "commercial",
+      "obstacles": [
+        "skylight",
+        "vent"
+      ],
+      "tags": [
+        "very_large"
+      ],
+      "notes": "Kaubanduskeskus, suur lamekatus kümnete ventilatsiooniseadmete ja katuseakende ribaga. Takistuste tuvastamise test.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Lasnamäe linnaosa, Mustakivi tee 13",
+        "adsOid": "ME01113779",
+        "ehrCode": "120248950",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 549039.7,
+        "y": 6589490.05
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "kreutzwaldi-31-voru",
+      "label": "F. R. Kreutzwaldi tn 31, Võru",
+      "lat": 57.843812,
+      "lng": 26.997485,
+      "roofType": "hip",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "public",
+      "obstacles": [],
+      "tags": [
+        "heritage"
+      ],
+      "notes": "Väike kelpkatusega puumaja (Kreutzwaldi muuseum). Krundil on teine hoone, kontrolli, et valitakse õige.",
+      "ads": {
+        "address": "Võru maakond, Võru linn, F. R. Kreutzwaldi tn 31",
+        "adsOid": "ME01646716",
+        "ehrCode": "113026062",
+        "matchQuality": "tapne_nr"
+      },
+      "epsg3301": {
+        "x": 677967.69,
+        "y": 6415315.99
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "koidula-12a",
+      "label": "L. Koidula tn 12a, Tallinn",
+      "lat": 59.437759,
+      "lng": 24.778636,
+      "roofType": "gable",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "public",
+      "obstacles": [],
+      "tags": [
+        "tree_shading",
+        "heritage"
+      ],
+      "notes": "Lihtne viilkatusega puumaja Kadriorus (Tammsaare muuseum), lehtpuude vari.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Kesklinna linnaosa, L. Koidula tn 12a",
+        "adsOid": "ME00635170",
+        "ehrCode": "101013286",
+        "matchQuality": "tapne_nr"
+      },
+      "epsg3301": {
+        "x": 544183.14,
+        "y": 6589136.72
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "muuseumi-tee-2",
+      "label": "Muuseumi tee 2, Tartu (ERM)",
+      "lat": 58.395772,
+      "lng": 26.746283,
+      "roofType": "mono_pitch",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "new",
+      "buildingUse": "public",
+      "obstacles": [
+        "skylight"
+      ],
+      "tags": [
+        "very_large"
+      ],
+      "notes": "Eesti Rahva Muuseum, ühe tõusva kaldega (pult-) katus, ~350 m pikk. Äärmusjuhtum suuruse ja jõudluse jaoks.",
+      "ads": {
+        "address": "Tartu maakond, Tartu linn, Tartu linn, Muuseumi tee 2",
+        "adsOid": "ME01873331",
+        "ehrCode": "120583501",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 660545.95,
+        "y": 6476102.22
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "weizenbergi-37",
+      "label": "A. Weizenbergi tn 37, Tallinn (Kadrioru loss)",
+      "lat": 59.438475,
+      "lng": 24.791007,
+      "roofType": "complex",
+      "roofTypeConfidence": "medium",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "public",
+      "obstacles": [],
+      "tags": [
+        "heritage"
+      ],
+      "notes": "Barokkloss, mitmeosaline kelpkatus ja lame keskosa. Muinsuskaitse: hoiatuse testimiseks, mitte tüüpiline klient.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Kesklinna linnaosa, A. Weizenbergi tn 37",
+        "adsOid": "ME00656845",
+        "ehrCode": "101040644",
+        "matchQuality": "tapne_nr"
+      },
+      "epsg3301": {
+        "x": 544884.39,
+        "y": 6589225.07
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "raekoja-plats-1",
+      "label": "Raekoja plats 1, Tallinn (raekoda)",
+      "lat": 59.437018,
+      "lng": 24.745329,
+      "roofType": "gable",
+      "roofTypeConfidence": "high",
+      "setting": "urban",
+      "era": "old",
+      "buildingUse": "public",
+      "obstacles": [],
+      "tags": [
+        "heritage",
+        "tower",
+        "dense_neighbours"
+      ],
+      "notes": "Järsk keskaegne viilkatus, torn ja tihe naabrus vanalinnas. Kõrguste ja naabrite eraldamise test.",
+      "ads": {
+        "address": "Harju maakond, Tallinn, Kesklinna linnaosa, Raekoja plats 1",
+        "adsOid": "ME00653209",
+        "ehrCode": "101036399",
+        "matchQuality": "tapne_lahiaadress"
+      },
+      "epsg3301": {
+        "x": 542294,
+        "y": 6589033
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    },
+    {
+      "id": "palmse-mois",
+      "label": "Palmse mõisa peahoone",
+      "lat": 59.512776,
+      "lng": 25.95622,
+      "roofType": "hip",
+      "roofTypeConfidence": "medium",
+      "setting": "rural",
+      "era": "old",
+      "buildingUse": "public",
+      "obstacles": [
+        "dormer"
+      ],
+      "tags": [
+        "heritage"
+      ],
+      "notes": "Kelpkatus ristuva tiivaga. Geokodeerija leidis aadressi osalise vastega, kontrolli, et see on peahoone.",
+      "ads": {
+        "address": "Lääne-Viru maakond, Haljala vald, Palmse küla, Palmse mõisakompleks",
+        "adsOid": "ME01643828",
+        "ehrCode": "108019927",
+        "matchQuality": "osaline"
+      },
+      "epsg3301": {
+        "x": 610747.07,
+        "y": 6598852.63
+      },
+      "verified": {
+        "by": "ortofoto + nDSM (Maa- ja Ruumiamet WMS)",
+        "date": "2026-11-21",
+        "human": false
+      },
+      "manual": null
+    }
+  ]
+}
