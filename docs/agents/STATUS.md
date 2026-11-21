@@ -35,7 +35,7 @@
 |---|---|---|---|---|---|---|
 | BE-0.1 | Testaadresside komplekt | BE-uurija | — | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | vaba | | |
+| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | töös | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | vaba | | |
 | BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
