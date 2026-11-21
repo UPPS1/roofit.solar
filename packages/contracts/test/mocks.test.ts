@@ -204,7 +204,8 @@ describe('MSW mocks', () => {
     await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
     const seeded = (await list(id)).body.items;
     expect(seeded).toHaveLength(1);
-    expect(seeded[0]).toMatchObject({ status: 'completed', obstacles: [{ id: 'AI1', type: 'skylight' }] });
+    expect(seeded[0]).toMatchObject({ status: 'completed', obstacles: [] });
+    expect(seeded[0].facetFindings.map((f: { facetId: string }) => f.facetId)).toEqual(['F3', 'F2', 'F4']);
     expect(seeded[0].layoutImpact.panelCountBefore).toBe(74);
 
     const started = await start(id);

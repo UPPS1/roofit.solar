@@ -14,6 +14,8 @@ export type OverlayShape = { id: string; kind: 'facet' | 'obstacle'; ring: reado
 export type RulerFrame = { originPx: number; originPy: number; scale: number };
 
 const FACET = '#ffd400';
+/** On the height map yellow is a height class, so outlines there are dark blue. */
+const FACET_ON_HEIGHTS = '#1d3fbf';
 const OBSTACLE = '#ff3b30';
 const FONT = 'DejaVu Sans, Helvetica, Arial, sans-serif';
 
@@ -83,10 +85,18 @@ function ruler(width: number, height: number, r: RulerFrame): string {
 }
 
 /** The SVG layer for `photo` (exported for tests). */
+export type OverlayOptions = {
+  ruler?: RulerFrame;
+  labels?: boolean;
+  lineWidth?: number;
+  /** `heights`: the nDSM map (AI-1.1): white background, crisp 1 m cells, dark outlines. */
+  base?: 'photo' | 'heights';
+};
+
 export function overlaySvg(
   frame: PixelFrame,
   shapes: readonly OverlayShape[],
-  opts: { ruler?: RulerFrame; labels?: boolean; lineWidth?: number } = {},
+  opts: OverlayOptions = {},
 ): string {
   const { widthPx: w, heightPx: h } = frame;
   const lineWidth = opts.lineWidth ?? 2;
@@ -95,7 +105,7 @@ export function overlaySvg(
   for (const s of shapes) {
     const pts = s.ring.map((p) => toPixel(frame, p));
     if (pts.length < 2) continue;
-    const color = s.kind === 'facet' ? FACET : OBSTACLE;
+    const color = s.kind === 'facet' ? (opts.base === 'heights' ? FACET_ON_HEIGHTS : FACET) : OBSTACLE;
     const dash = s.kind === 'obstacle' ? ` stroke-dasharray="${lineWidth * 3},${lineWidth * 2}"` : '';
     body.push(
       `<polygon points="${pts.map((p) => `${n(p.px)},${n(p.py)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="${lineWidth}" stroke-linejoin="round"${dash}/>`,
@@ -114,11 +124,13 @@ export async function annotate(
   photo: Buffer,
   frame: PixelFrame,
   shapes: readonly OverlayShape[],
-  opts: { ruler?: RulerFrame; labels?: boolean; lineWidth?: number } = {},
+  opts: OverlayOptions = {},
 ): Promise<Buffer> {
   const svg = Buffer.from(overlaySvg(frame, shapes, opts));
+  const heights = opts.base === 'heights';
   return sharp(photo)
-    .resize(frame.widthPx, frame.heightPx, { fit: 'fill' })
+    .flatten({ background: '#ffffff' })
+    .resize(frame.widthPx, frame.heightPx, { fit: 'fill', kernel: heights ? 'nearest' : 'lanczos3' })
     .composite([{ input: svg, top: 0, left: 0 }])
     .jpeg({ quality: 88 })
     .toBuffer();

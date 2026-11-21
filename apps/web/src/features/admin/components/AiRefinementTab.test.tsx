@@ -35,18 +35,79 @@ async function openAiTab(id: string) {
 }
 
 describe('AI tab (AI-1, CC-6)', () => {
-  it('pilliroo-11: the agent review, its suggestion on the plan and the facet notes', async () => {
+  it('pilliroo-11: the real agent review (no obstacles, ground and tree shade from the height map)', async () => {
     const { tab } = await openAiTab(ids['measured-pilliroo-11']!);
-    expect(await within(tab).findByTestId('ai-summary')).toHaveTextContent(/katuseaken/);
+    expect(await within(tab).findByTestId('ai-summary')).toHaveTextContent(/kõrgusmudeli/);
+    expect(
+      within(tab).getByTestId('roof-map').querySelectorAll('[data-testid="roof-suggestion"]'),
+    ).toHaveLength(0);
+    expect(within(tab).getByText('Agent ei leidnud takistusi, mida mõõtmises poleks.')).toBeVisible();
+    expect(within(tab).getAllByText('varjus')).toHaveLength(2);
+    expect(within(tab).getByText('muu')).toBeVisible();
+    expect(within(tab).getByTestId('ai-impact')).toHaveTextContent('Ettepanekud paneelide arvu ei muuda.');
+    expect(within(tab).getByRole('button', { name: 'Käivita uuesti' })).toBeEnabled();
+  });
+
+  it('a suggested chimney is drawn on the plan and its cost in panels is shown', async () => {
+    const gable = measurement as RoofMeasurement;
+    const ring = gable.facets[0]!.polygon.coordinates[0]!.slice(0, -1);
+    const [lon, lat] = [0, 1].map((i) => ring.reduce((sum, p) => sum + p[i]!, 0) / ring.length) as [
+      number,
+      number,
+    ];
+    const d = 0.000006;
+    server.use(
+      http.get('*/v1/admin/roof-requests/:requestId/refinements', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: '11111111-1111-4111-8111-111111111111',
+              measurementId: gable.id,
+              status: 'completed',
+              createdAt: '2026-11-21T10:00:00Z',
+              finishedAt: '2026-11-21T10:01:00Z',
+              model: 'claude-opus-5-5',
+              imagery: 'Testfoto',
+              summary: 'Tahul F1 on korsten.',
+              confidence: 0.8,
+              obstacles: [
+                {
+                  id: 'AI1',
+                  type: 'chimney',
+                  polygon: {
+                    type: 'Polygon',
+                    coordinates: [
+                      [
+                        [lon - d, lat - d],
+                        [lon + d, lat - d],
+                        [lon + d, lat + d],
+                        [lon - d, lat + d],
+                        [lon - d, lat - d],
+                      ],
+                    ],
+                  },
+                  facetId: 'F1',
+                  heightM: 1,
+                  confidence: 0.9,
+                  evidence: 'Korsten, vari loodes.',
+                },
+              ],
+              facetFindings: [],
+              layoutImpact: { panelCountBefore: 120, panelCountAfter: 118, kwpBefore: 21.6, kwpAfter: 21.24 },
+              costUsd: 0.16,
+              error: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const { tab } = await openAiTab(ids['measured-flat-15x10']!);
+    expect(await within(tab).findByTestId('ai-summary')).toHaveTextContent('Tahul F1 on korsten.');
     expect(
       within(tab).getByTestId('roof-map').querySelectorAll('[data-testid="roof-suggestion"]'),
     ).toHaveLength(1);
-    expect(within(tab).getByText('katuseaken')).toBeVisible();
-    expect(within(tab).getByText('tahkudest väljas')).toBeVisible();
-    expect(within(tab).getByText('kuju ei klapi')).toBeVisible();
-    expect(within(tab).getByText('varjus')).toBeVisible();
-    expect(within(tab).getByTestId('ai-impact')).toHaveTextContent('Ettepanekud paneelide arvu ei muuda.');
-    expect(within(tab).getByRole('button', { name: 'Käivita uuesti' })).toBeEnabled();
+    expect(within(tab).getByText('korsten')).toBeVisible();
+    expect(within(tab).getByTestId('ai-impact')).toHaveTextContent('2 paneeli vähem');
   });
 
   it('a request without reviews offers to start one; starting shows progress', async () => {

@@ -44,12 +44,17 @@ const image = (data: Buffer) =>
 const text = (t: string) => ({ type: 'text', text: t }) as const;
 
 export function kickoffContent(ctx: RefinementContext): KickoffContent {
+  const { clean, annotated, heights } = ctx.images;
   return [
     text(
-      'Review this roof. Image 1 is the overview photo with a pixel ruler; image 2 is the same photo with the measured model drawn on it.',
+      'Review this roof. Image 1 is the overview photo with a pixel ruler; image 2 is the same photo with the measured model drawn on it.' +
+        (heights
+          ? ' Image 3 is the height-above-ground map of the same area (legend in the text below).'
+          : ''),
     ),
-    image(ctx.images.clean),
-    image(ctx.images.annotated),
+    image(clean),
+    image(annotated),
+    ...(heights ? [image(heights)] : []),
     text(ctx.text),
   ];
 }

@@ -132,9 +132,15 @@ export function fakeSessions(
   return api;
 }
 
-/** Answers every GetMap with a grey JPEG of the requested size; records the frames. */
-export function fakeImagery(): OrthophotoProvider & { frames: PixelFrame[] } {
+/**
+ * Answers every GetMap with a grey JPEG of the requested size, and the height layer with a
+ * transparent PNG (or fails it with `heights: 'fail'`); records the frames.
+ */
+export function fakeImagery(
+  opts: { heights?: 'ok' | 'fail' | 'none' } = {},
+): OrthophotoProvider & { frames: PixelFrame[] } {
   const frames: PixelFrame[] = [];
+  const heights = opts.heights ?? 'ok';
   return {
     name: 'fake',
     attribution: 'Testfoto',
@@ -147,6 +153,18 @@ export function fakeImagery(): OrthophotoProvider & { frames: PixelFrame[] } {
         .jpeg()
         .toBuffer();
     },
+    ...(heights === 'none'
+      ? {}
+      : {
+          async heights(_frame: PixelFrame) {
+            if (heights === 'fail') throw new Error('nDSM down');
+            return sharp({
+              create: { width: 40, height: 36, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+            })
+              .png()
+              .toBuffer();
+          },
+        }),
   };
 }
 

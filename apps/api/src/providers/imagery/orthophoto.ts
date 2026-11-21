@@ -21,7 +21,20 @@ export type OrthophotoProvider = {
   attribution: string;
   /** JPEG of `frame.bbox`, `frame.widthPx` × `frame.heightPx`. */
   fetch(frame: PixelFrame): Promise<Buffer>;
+  /**
+   * Height above ground of the same area (AI-1.1), PNG, transparent below 2 m. Tells a roof from dark
+   * ground or shadow, and shows tall trees. Coloured in the classes of `HEIGHT_LEGEND`.
+   */
+  heights?(frame: PixelFrame): Promise<Buffer>;
 };
+
+/**
+ * Colour classes of the Maa- ja Ruumiamet nDSM layer (GetLegendGraphic, 2026-11-21). 1 m pixels,
+ * ground = 0, source data 2020–2023.
+ */
+export const HEIGHT_LEGEND =
+  'transparent/none < 2 m (ground, low objects) · dark green 2–6 m · light green 6–9 m · yellow-green 9–11 m · ' +
+  'yellow 11–13 m · pale yellow 13–15 m · light orange 15–17 m · orange 17–20 m · red-orange 20–28 m · red ≥ 28 m';
 
 export class ImageryError extends Error {
   constructor(message: string) {
@@ -83,22 +96,26 @@ export function frameForBbox(bbox: Bbox, opts: { maxPx: number; minMPerPx: numbe
   };
 }
 
-/** WMS GetMap URL for `frame` (exported for tests). */
-export function getMapUrl(baseUrl: string, frame: PixelFrame): string {
+/** WMS GetMap URL for `frame` (exported for tests). `nDSM` is the height layer (AI-1.1). */
+export function getMapUrl(
+  baseUrl: string,
+  frame: PixelFrame,
+  layer: 'EESTIFOTO' | 'nDSM' = 'EESTIFOTO',
+): string {
   const { minX, minY, maxX, maxY } = frame.bbox;
   const url = new URL(baseUrl);
   const params: Record<string, string> = {
     SERVICE: 'WMS',
     VERSION: '1.3.0',
     REQUEST: 'GetMap',
-    LAYERS: 'EESTIFOTO',
+    LAYERS: layer,
     STYLES: '',
     CRS: 'EPSG:3301',
     // EPSG:3301 axis order in WMS 1.3.0: northing, easting
     BBOX: [minY, minX, maxY, maxX].map((v) => v.toFixed(2)).join(','),
     WIDTH: String(frame.widthPx),
     HEIGHT: String(frame.heightPx),
-    FORMAT: 'image/jpeg',
+    FORMAT: layer === 'EESTIFOTO' ? 'image/jpeg' : 'image/png',
   };
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   return url.toString();
@@ -111,30 +128,33 @@ export function createMaaametOrthophoto(
   const doFetch = opts.fetch ?? globalThis.fetch;
   const timeoutMs = opts.timeoutMs ?? ORTHOPHOTO_TIMEOUT_MS;
 
+  const get = async (frame: PixelFrame, layer: 'EESTIFOTO' | 'nDSM'): Promise<Buffer> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+    }, timeoutMs);
+    try {
+      const res = await doFetch(getMapUrl(baseUrl, frame, layer), { signal: controller.signal });
+      const type = res.headers.get('content-type') ?? '';
+      // a WMS error comes back as 200 with an XML service exception
+      if (!res.ok || !type.startsWith('image/')) {
+        throw new ImageryError(`${layer} WMS answered ${res.status} ${type || 'without content type'}`);
+      }
+      return Buffer.from(await res.arrayBuffer());
+    } catch (err) {
+      if (err instanceof ImageryError) throw err;
+      throw new ImageryError(
+        controller.signal.aborted ? `${layer} WMS timed out after ${timeoutMs} ms` : String(err),
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   return {
     name: 'maaamet-eestifoto',
-    attribution: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO)',
-    async fetch(frame) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => {
-        controller.abort();
-      }, timeoutMs);
-      try {
-        const res = await doFetch(getMapUrl(baseUrl, frame), { signal: controller.signal });
-        const type = res.headers.get('content-type') ?? '';
-        // a WMS error comes back as 200 with an XML service exception
-        if (!res.ok || !type.startsWith('image/')) {
-          throw new ImageryError(`orthophoto WMS answered ${res.status} ${type || 'without content type'}`);
-        }
-        return Buffer.from(await res.arrayBuffer());
-      } catch (err) {
-        if (err instanceof ImageryError) throw err;
-        throw new ImageryError(
-          controller.signal.aborted ? `orthophoto WMS timed out after ${timeoutMs} ms` : String(err),
-        );
-      } finally {
-        clearTimeout(timer);
-      }
-    },
+    attribution: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO) ja kõrgusmudel (nDSM)',
+    fetch: (frame) => get(frame, 'EESTIFOTO'),
+    heights: (frame) => get(frame, 'nDSM'),
   };
 }

@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { buildRefinementContext, layoutImpact, overviewFrame } from '../../src/ai/refiner/context';
 import { overlaySvg } from '../../src/ai/refiner/overlay';
-import { MAX_ZOOMS, refineRoof, refinerTools } from '../../src/ai/refiner/refiner';
+import { kickoffContent, MAX_ZOOMS, refineRoof, refinerTools } from '../../src/ai/refiner/refiner';
 import { runAgentSession } from '../../src/ai/refiner/session';
 import { convertSubmission, SubmissionError } from '../../src/ai/refiner/submission';
 import { roofModelFromMeasurement } from '../../src/modules/layouts/roof-model';
@@ -113,6 +113,14 @@ describe('orthophoto frames and the WMS request', () => {
       BBOX: '6469560.00,533467.00,6469596.00,533507.00',
       WIDTH: '500',
       HEIGHT: '450',
+      FORMAT: 'image/jpeg',
+    });
+    // AI-1.1: the height layer, same frame, PNG (transparent below 2 m)
+    const heights = new URL(getMapUrl('https://kaart.maaamet.ee/wms/fotokaart', frame, 'nDSM'));
+    expect(Object.fromEntries(heights.searchParams)).toMatchObject({
+      LAYERS: 'nDSM',
+      FORMAT: 'image/png',
+      BBOX: '6469560.00,533467.00,6469596.00,533507.00',
     });
   });
 
@@ -140,10 +148,10 @@ describe('orthophoto frames and the WMS request', () => {
 });
 
 describe('what the agent sees', () => {
-  it('both images have the overview size; the model text lists every facet in overview pixels', async () => {
+  it('all three images have the overview size; the model text lists every facet in overview pixels', async () => {
     const imagery = fakeImagery();
     const ctx = await buildRefinementContext(input, imagery);
-    for (const img of [ctx.images.clean, ctx.images.annotated]) {
+    for (const img of [ctx.images.clean, ctx.images.annotated, ctx.images.heights!]) {
       const meta = await sharp(img).metadata();
       expect([meta.format, meta.width, meta.height]).toEqual(['jpeg', ctx.frame.widthPx, ctx.frame.heightPx]);
     }
@@ -152,8 +160,19 @@ describe('what the agent sees', () => {
     expect(ctx.text).toContain('58 panels'); // F2
     expect(ctx.text).toContain('no panels (NORTH_FACING)'); // F1
     expect(ctx.text).toContain('Current layout: 74 ×');
+    expect(ctx.text).toContain('Height map (image 3)');
+    expect(ctx.text).toContain('dark green 2–6 m');
     // no personal data in what is sent
     expect(ctx.text).not.toMatch(/Pilliroo|@|Tammiste/);
+  });
+
+  it('without the height layer (failed or not offered) the review goes on with two images', async () => {
+    for (const heights of ['fail', 'none'] as const) {
+      const ctx = await buildRefinementContext(input, fakeImagery({ heights }));
+      expect(ctx.images.heights, heights).toBeNull();
+      expect(ctx.text).toContain('Height map: not available');
+      expect(kickoffContent(ctx).map((c) => c.type)).toEqual(['text', 'image', 'image', 'text']);
+    }
   });
 
   it('the overlay labels facets and obstacles and draws a ruler in overview pixels', () => {
@@ -254,7 +273,7 @@ describe('the session runner (scripted Managed Agents session)', () => {
     });
     const kickoff = api.sent[0] as { type: string; content: { type: string }[] };
     expect(kickoff.type).toBe('user.message');
-    expect(kickoff.content.map((c) => c.type)).toEqual(['text', 'image', 'image', 'text']);
+    expect(kickoff.content.map((c) => c.type)).toEqual(['text', 'image', 'image', 'image', 'text']);
     const results = api.sent.filter((e) => e.type === 'user.custom_tool_result') as {
       content: { type: string }[];
       is_error: boolean;

@@ -116,7 +116,7 @@
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
-| AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | töös | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
+| AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
 | AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | vaba | | |
 
 ## Integratsioon
@@ -568,3 +568,9 @@ Commit `6831c4f` („Update .env.example“) pani `.env.example`-sse päris Anth
 
 2026-11-21 · AI-1.1 · Lead / BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
 Päris agendi esimene jooks Pilliroo tn 11-l (61 s, $0,17) pidas tumedat maapinda ja sinist ristkülikut maapinnal katuseks ja võimalikuks katuseaknaks. Maa- ja Ruumiameti kõrgusmudel (WMS `nDSM`, 1 m) näitab, et seal on maapind. Lisan agendile kolmanda pildi: kõrgusmudel koos legendiga. Parandan ka Pilliroo mocki näidisülevaate. Haru `be/AI-1.1-ndsm-heights`. Muudab faile `src/ai/refiner/*` ja `providers/imagery/*`; AI-2 sessioon peab need sisse merge'ima.
+
+2026-11-21 · AI-1.1 · Lead / BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: agent saab kolmanda pildi, Maa- ja Ruumiameti kõrgusmudeli (WMS `nDSM`, 1 m, PNG), samas raamis ja joonlauaga, mudeli piirjoontega tumesinisena, legend tekstis (`HEIGHT_LEGEND`, GetLegendGraphic 21.11.2026). Kui kiht ei vasta, jätkab agent kahe pildiga. Süsteemiviip: tume või sinine ala, mis kõrgusmudelil on alla 2 m, on maapind, mitte katus ega katuseaken; kõrged ebaühtlased alad on puud (`shaded`). Agent uuendati (`ai:setup` → versioon 2).
+Päris jooks Pilliroo tn 11-l (52 s, $0,16): tumeda ala F4 loodes tundis agent nüüd maapinnaks ja katuseakent ei raporteerinud. Ta leidis idast kõrge puu (15–20 m), mis varjutab F3-e ja F2 idanurka. Mocki näidisülevaade (`fixtures/refinements/pilliroo-11.json`) on nüüd selle jooksu tegelik vastus; eelmine käsitsi tehtud näide pidas maapinnal olevat asja ekslikult katuseaknaks. Mõisted: roof-measurements.md §1 „Kõrgusmudel“, ADR 0003-ai p 3a.
+Kontroll: lint, typecheck (7/7), format, contract:lint, fixtures:check; testid: contracts 39, web 71, api AI-refiner 14 (+ config, queue), api build.
+Järgmisele (AI-2): fotod lisada kickoff'is **pärast** kolme pilti; `RefinementContext.images.heights` võib olla `null`.
