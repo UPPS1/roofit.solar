@@ -32,11 +32,13 @@ import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
 
 const VIEW_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[600px]';
+/** The 3D view is the main tool on its tab: two thirds of the width and most of the screen height. */
+const VIEW3D_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[75vh] lg:min-h-[600px]';
 
 const Roof3D = dynamic(() => import('@/components/roof/Roof3D'), {
   ssr: false,
   loading: () => (
-    <div className={cn(VIEW_HEIGHT, 'flex items-center justify-center')}>
+    <div className={cn(VIEW3D_HEIGHT, 'flex items-center justify-center')}>
       <Spinner />
     </div>
   ),
@@ -272,26 +274,7 @@ function View3DTab({
   if (!hasVertexHeights(m)) return <EmptyState title={t('noHeights')} />;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[16rem_minmax(0,1fr)_minmax(0,24rem)]">
-      <div className="flex flex-col gap-6 self-start">
-        <Card title={t('layers')}>
-          <div className="flex flex-col gap-3">
-            <Checkbox label={t('walls')} checked={layers.walls} onChange={() => toggle('walls')} />
-            <Checkbox label={t('edges')} checked={layers.edges} onChange={() => toggle('edges')} />
-            {r.layout && (
-              <Checkbox label={t('panels')} checked={layers.panels} onChange={() => toggle('panels')} />
-            )}
-            <p className="pt-2 text-sm text-ink-muted">{t('hint')}</p>
-          </div>
-        </Card>
-        <MeasurePanel
-          active={measuring}
-          onToggle={() => setMeasuring((v) => !v)}
-          measures={measures}
-          onRemove={(id) => setMeasures((ms) => ms.filter((x) => x.id !== id))}
-          onClear={() => setMeasures(() => [])}
-        />
-      </div>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
         {r.layout && (
           <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink-muted">
@@ -311,50 +294,71 @@ function View3DTab({
           measurements={measures}
           onMeasure={addMeasure}
           facetTints={facetTints}
-          className={cn(VIEW_HEIGHT, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
+          className={cn(VIEW3D_HEIGHT, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
         />
       </div>
-      <div className="self-start overflow-x-auto">
-        <Table>
-          <THead>
-            <TR>
-              <TH>{tt('facet')}</TH>
-              <TH>{tt('orientation')}</TH>
-              <TH numeric>{tt('pitch')}</TH>
-              <TH numeric>{tt('areaSloped')}</TH>
-              {r.layout && <TH numeric>{t('panels')}</TH>}
-            </TR>
-          </THead>
-          <TBody>
-            {m.facets.map((f) => {
-              const pf = perFacet.get(f.id);
-              return (
-                <TR
-                  key={f.id}
-                  selected={f.id === selected}
-                  onClick={() => onSelect(f.id)}
-                  className="cursor-pointer hover:bg-ink/5"
-                >
-                  <TD className="font-mono">{f.id}</TD>
-                  <TD>{f.orientation === 'FLAT' ? '—' : tc(`orientation.${f.orientation}`)}</TD>
-                  <TD numeric>{formatAngle(f.pitchDeg)}</TD>
-                  <TD numeric>{formatArea(f.areaSlopedM2)}</TD>
-                  {r.layout && (
-                    <TD numeric>
-                      {pf?.included ? (
-                        formatCount(pf.panelCount)
-                      ) : (
-                        <span className="text-ink-muted">
-                          {tc(`excludedReason.${pf?.excludedReason ?? 'EXCLUDED_BY_USER'}`)}
-                        </span>
-                      )}
-                    </TD>
-                  )}
-                </TR>
-              );
-            })}
-          </TBody>
-        </Table>
+      <div className="flex min-w-0 flex-col gap-6 self-start">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <Card title={t('layers')}>
+            <div className="flex flex-col gap-3">
+              <Checkbox label={t('walls')} checked={layers.walls} onChange={() => toggle('walls')} />
+              <Checkbox label={t('edges')} checked={layers.edges} onChange={() => toggle('edges')} />
+              {r.layout && (
+                <Checkbox label={t('panels')} checked={layers.panels} onChange={() => toggle('panels')} />
+              )}
+              <p className="pt-2 text-sm text-ink-muted">{t('hint')}</p>
+            </div>
+          </Card>
+          <MeasurePanel
+            active={measuring}
+            onToggle={() => setMeasuring((v) => !v)}
+            measures={measures}
+            onRemove={(id) => setMeasures((ms) => ms.filter((x) => x.id !== id))}
+            onClear={() => setMeasures(() => [])}
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <THead>
+              <TR>
+                <TH>{tt('facet')}</TH>
+                <TH>{tt('orientation')}</TH>
+                <TH numeric>{tt('pitch')}</TH>
+                <TH numeric>{tt('areaSloped')}</TH>
+                {r.layout && <TH numeric>{t('panels')}</TH>}
+              </TR>
+            </THead>
+            <TBody>
+              {m.facets.map((f) => {
+                const pf = perFacet.get(f.id);
+                return (
+                  <TR
+                    key={f.id}
+                    selected={f.id === selected}
+                    onClick={() => onSelect(f.id)}
+                    className="cursor-pointer hover:bg-ink/5"
+                  >
+                    <TD className="font-mono">{f.id}</TD>
+                    <TD>{f.orientation === 'FLAT' ? '—' : tc(`orientation.${f.orientation}`)}</TD>
+                    <TD numeric>{formatAngle(f.pitchDeg)}</TD>
+                    <TD numeric>{formatArea(f.areaSlopedM2)}</TD>
+                    {r.layout && (
+                      <TD numeric>
+                        {pf?.included ? (
+                          formatCount(pf.panelCount)
+                        ) : (
+                          <span className="text-ink-muted">
+                            {tc(`excludedReason.${pf?.excludedReason ?? 'EXCLUDED_BY_USER'}`)}
+                          </span>
+                        )}
+                      </TD>
+                    )}
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
+        </div>
       </div>
     </div>
   );
