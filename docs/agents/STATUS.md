@@ -406,3 +406,8 @@ Tehtud: FE-6.1–6.3 on `valmis` (PR UPPS1/roofit.solar#21 merge'itud). Vaheleht
 Oletused: `along_slope` = „Piki kallet“, `across_slope` = „Risti kallet“. Mock arvutab muudetud parameetritega paigutuse ligikaudselt (fixture'i paigutus tuleb ainult samade parameetritega). Päris arvutuse teeb BE-6.3.
 Jäi: admin töötab ainult mockidega, kuni BE-7 (admin-API) ja FE-5 on tehtud.
 Järgmisele: **FE-8.2** (prinditav aruanne) saab alustada: vaheleht „Aruanne“ on `RequestDetail.tsx`-is veel välja lülitatud. Aruande jaoks on andmed `RoofRequestDetail`-is (`measurement`, `layout`), tabelid `MeasurementTables.tsx`-is ja paigutuse tabel `LayoutTab.tsx`-is.
+
+2026-11-21 · demo: vaate lüliti Admin | Klient · kasutaja + Claude · valmis
+Tehtud (kasutaja soov): päises on mock-režiimis lüliti **Admin | Klient** (`apps/web/src/features/demo/ViewSwitcher.tsx`), admin-päises kirja „Admin“ ja kliendi päises „ET“ asemel. Admini detaililehelt viib „Klient“ **sama päringu** kliendi staatuselehele (token fixture'ist `request-tokens.json`, dünaamiline import), kliendi staatuselehelt „Admin“ sama päringu admin-vaatesse. Muudel lehtedel: „Admin“ → Pilliroo demopäring, „Klient“ → avaleht. Väljaspool mock-režiimi lülitit pole (päris klient ei näe admini linki), päised on nagu enne. Tekstid `common.viewSwitcher`.
+Muudetud teiste rollide failid (palun vaadake üle): `src/app/admin/layout.tsx` (FE-admin), `src/features/customer/components/SiteHeader.tsx` (FE-klient), `messages/et/common.json` (FE-alus).
+Kontroll: lint, typecheck, format, build ja kõik testid (web 52, sh 4 uut) rohelised; klõpsitud läbi Chrome'is.
