@@ -8,6 +8,8 @@ import { dbPlugin } from './plugins/db';
 import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/errors';
 import { addressRoutes } from './modules/addresses/routes';
+import { authRoutes } from './modules/auth/routes';
+import { authPlugin } from './plugins/auth';
 import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
@@ -70,6 +72,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   if (config.databaseUrl !== null) {
     await app.register(dbPlugin);
     await app.register(queuePlugin, {});
+    await app.register(authPlugin);
   }
   await app.register(contractPlugin, { mode: config.contractValidation });
   if (config.env !== 'production') await app.register(docsPlugin);
@@ -78,7 +81,10 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     await app.register(healthRoutes, { version: CONTRACT_VERSION });
     await app.register(addressRoutes);
     await app.register(buildingRoutes);
-    if (config.databaseUrl !== null) await app.register(roofRequestRoutes, { queue: app.queue });
+    if (config.databaseUrl !== null) {
+      await app.register(roofRequestRoutes, { queue: app.queue });
+      await app.register(authRoutes);
+    }
   }
   return app;
 }

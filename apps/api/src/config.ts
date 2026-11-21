@@ -20,6 +20,8 @@ const schema = z.object({
     .optional(),
   WORKER_INLINE: bool(false),
   GEOCODER: z.enum(['fixture', 'inads']).default('fixture'),
+  BUILDINGS: z.enum(['fixture', 'lod2']).default('fixture'),
+  PRODUCTION_ESTIMATOR: z.enum(['pvgis', 'simple']).default('pvgis'),
   PUBLIC_SUMMARY_ENABLED: bool(true),
   RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
   /** Response validation against the contract: `strict` fails the request (tests), `warn` only logs. */
@@ -36,6 +38,10 @@ export type Config = {
   databaseUrl: string | null;
   workerInline: boolean;
   geocoder: 'fixture' | 'inads';
+  /** Source of building candidates and roof geometry: contract fixtures or imported LOD2 (BE-6.1). */
+  buildings: 'fixture' | 'lod2';
+  /** Annual production: PVGIS with the simple table as fallback, or the simple table only (BE-6.2). */
+  productionEstimator: 'pvgis' | 'simple';
   publicSummaryEnabled: boolean;
   retentionMonths: number;
   contractValidation: 'strict' | 'warn' | 'off';
@@ -70,6 +76,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     databaseUrl: c.DATABASE_URL ?? null,
     workerInline: c.WORKER_INLINE,
     geocoder: c.GEOCODER,
+    buildings: c.BUILDINGS,
+    productionEstimator: c.PRODUCTION_ESTIMATOR,
     publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
     retentionMonths: c.RETENTION_MONTHS,
     contractValidation: c.CONTRACT_VALIDATION ?? (c.NODE_ENV === 'production' ? 'warn' : 'strict'),

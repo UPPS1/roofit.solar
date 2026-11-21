@@ -60,10 +60,10 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
-| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
 | BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
@@ -419,3 +419,42 @@ FE-7.1–7.2 on `valmis` (PR UPPS1/roofit.solar#22 merge'itud). Kasutaja soov: a
 Tehtud: admin-vaate 3D-vahelehel on **mõõtmine punktist punkti** (`Roof3D.tsx`, `MeasurePanel.tsx`). Nupp „Mõõda punktist punkti“ lülitab klõpsud mõõtmisele: esimene klõps paneb alguspunkti, hiire liikumisel on näha joon ja jooksev pikkus, teine klõps lõpetab mõõtmise. Kursor haakub 14 px raadiuses katuse nurkadesse ja nende alla maapinnale (seina jalam), muidu võetakse punkt katuselt, seinalt või maapinnalt. Esc katkestab poolelioleva mõõtmise. Mõõtmised on mudelil nummerdatud siltidena ja nähtavad igast nurgast. Paneelis on iga mõõtmise kogupikkus, horisontaalne osa ja kõrgusvahe, kustutamine ükshaaval ja „Tühjenda“. Mõõtmine väljas → klõps valib jälle tahu. Mõõtmised säilivad vahelehtede vahetamisel. Täpsus: lokaalne projektsioon kasutab nüüd WGS84 ellipsoidi kraadipikkusi (varem sfääri konstant, viga kuni 0,2 %). Test kontrollib, et 3D-raamistikus mõõdetud iga serv klapib API `lengthM`-iga (EPSG:3301) 1 cm + 0,05 % piires (gable, hip, L, pilliroo-11). **Parandatud viga (FE-6):** samas plaanipunktis võib olla kaks kõrgust (madal katus vastu kõrgemat seina). Varem joonistati serv E1 (Pilliroo) 0,77 m valel kõrgusel. Nüüd võetakse serva kõrgused serva enda tahkudelt (`heightLookup`). Brauseris kontrollitud Pilliroo 11 peal: hari 14,6 m (= API), räästanurga kõrgus 5,9 m (= F2 `vertexHeightsM` 5,91), seina jalam 19,3 m; kustutamine, Esc, väljalülitamine, vahelehe vahetus. 8 uut testi (geomeetria 6, paneel 2), kokku 60. `pnpm --filter @roofit/web lint/typecheck/test`, `build` ja `format:check` rohelised.
 Oletused: pikkused on ümardatud 0,1 m-ni (§2). Mõõdetakse mudelil, mis on ehitatud API andmetest (LOD2), mitte ortofotolt.
 Järgmisele: mõõtmised on ainult brauseri mälus (lehe värskendamisel kaovad). Kui neid on vaja salvestada või aruandesse viia (FE-8.2), on vaja lepingu muudatust.
+2026-11-21 · BE-6.1 · BE-API (sessioon sweet-davinci) · ülevaatusel → **päris LOD2 mõõtmine töötab**
+Tehtud:
+- `lod2_buildings` tabel (migratsioon `lod2_buildings`; osaline indeks `panel_layouts_one_current` jäi alles) ja import `pnpm --filter @roofit/api data:import-lod2 <file.gml>`. Import loeb CityGML-i voona ja on idempotentne. Võru linn: 4363/4363 hoonet 3,3 s-ga.
+- `BUILDINGS=fixture|lod2`: `createLod2BuildingProvider` (BE-3.3 päris allikas, kaugus ja `containsAddressPoint` jalajäljest) ja `createLod2RoofDataProvider` (`lod2ToRoofModel` → `measureRoof` → vaikepaigutus esimese aktiivse tootega; toorandmed `raw`-sse).
+- `measure-roof` töö: `JobContext { attempt, lastAttempt }` tuleb pg-bossi `retryCount`-ist. **Parandus:** varem pani esimene tehniline viga kohe `failed` ja korduskatse jättis päringu vahele, seega korduskatseid tegelikult ei toimunud. Nüüd jääb olek `measuring`, järgmine katse jätkab ja ainult viimane katse paneb `failed` + `PROVIDER_ERROR`. `GeometryError` → `needs_manual_review` + `GEOMETRY_INVALID` ilma korduskatseta.
+Kontroll:
+- Kõik 4363 päris Võru hoonet: **4330 (99,2%) mõõdeti automaatselt**, 33 läksid käsitsi teele, ootamatuid vigu 0.
+- Elav API: `GEOCODER=inads BUILDINGS=lod2` → „Kreutzwaldi 31 Võru“ → `ehr-113026062` (`distanceM` 0) → `measured` (306 m², 105 moodulit, 18,9 kWp).
+- 24 uut testi: splitter, import, LOD2 hooned, LOD2 provider, iga lõppolek (measured, NO_ROOF_DATA, GEOMETRY_INVALID, CUSTOMER_SKIPPED_BUILDING, korduskatse → measured, viimane katse → failed) ja 5 testkatust läbi kogu töö.
+- `format:check`, `lint`, `typecheck`, `test` (api 125, roof-geometry 179, web 48, contracts 37), `build`, `fixtures:check` (0 lahknevust) rohelised.
+Oletused: vaikepaigutus kasutab esimest aktiivset toodet (`powerWp` järgi kasvavalt, praegu NuClick 180). Oleku `measuring` jäänud päringut, mille viimane katse aegus (120 s), ei tuvastata (vajab koristustööd, BE-8). Sõltuvus BE-4.2 on merge'itud, aga STATUS-es on veel `ülevaatusel` (teise sessiooni rida).
+Jäi: 3 Võru hoonet 33-st said vea „coplanar along a shared edge“. Adapter `lod2-ee` peaks need tahud liitma, kuid ei tuvastanud ühisserva (tõenäoliselt T-ristmik / tolerants). See on järelparandus BE-geomeetriale.
+Järgmisele: BE-6.2 (PVGIS) asendab vaikepaigutuse `simple` toodangu. BE-6.3 (`POST …/layout`, `GET /products`) saab kasutada `createLod2RoofDataProvider`-i mustrit: mudel = `lod2ToRoofModel(row.cityGml)`, toorandmed on `RoofMeasurement.raw.cityGml`-is. Käivitamine päris andmetega: `apps/api/HANDOFF.md` §2c.
+
+2026-11-21 · BE-6.2 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud: `src/providers/production/`:
+- `ProductionEstimator` liides;
+- `createSimpleEstimator` (§3.5 tabel, sama `simpleSpecificYield` nagu roof-geometry-s);
+- `createPvgisEstimator`: PVGIS 5.3, tahu kaupa, peakpower 1 kWp, `loss=14`, `mountingplace=building`, asimuut → `aspect = asimuut − 180`, vahemälu lat/lon (3 kohta) + kalle/aspect (1°) järgi 24 h, ajalõpp 5 s, mis tahes viga → kogu paigutus `simple`, põhjus eeldustes;
+- `withProduction(layout, facets, location, estimator)` täidab `annualKwh` (tahk ja kokku) ning `production.method`/`assumptions`;
+- LOD2 vaikepaigutus kasutab seda hoone jalajälje keskpunktis. `PRODUCTION_ESTIMATOR=pvgis|simple` (vaikimisi `pvgis`), `.env.example`-s. Keskkonda lisati host `re.jrc.ec.europa.eu`.
+Kontroll: 19 uut testi. PVGIS-i päris vastused on salvestatud (`test/fixtures/pvgis/recordings.json`, 4 vastust) ja taasesitatakse (`test/helpers/pvgis.ts`), testid võrku ei kasuta. Varuvariant on testitud võrguvea, HTTP 400, puuduva `E_y` ja ajalõpu korral. Kontroll: §3.5 tabel on PVGIS-ist < 10% kaugusel (lõuna 30°: 950 vs 908, ida: 760 vs 723). Elav API: Võru tn 70 → PVGIS 21 559 kWh (`simple` oleks 22 541). `format:check`, `lint`, `typecheck`, `test` (api 144), `build` rohelised.
+Oletused: `mountingplace=building` (Roofiti moodulid on katusesse integreeritud, ~3% vähem kui vabalt seisev). Varjutus on ainult PVGIS-i maastikuhorisondist, mitte puudest ega naabritest. Fixture-paigutused (`BUILDINGS=fixture`) jäävad `simple`-ks.
+Jäi: BE-6.1 PR UPPS1/roofit.solar#23 oli BE-6.2 alustamisel veel avatud (kasutaja palvel jätkatud, sama haru).
+Järgmisele: BE-6.3 ümberarvutus: `layoutPanels(lod2ToRoofModel(raw.cityGml), product, params)` → `withProduction(..., createProductionEstimator(config))`. Asukoht on `lod2_buildings.centerX/centerY` → `toWgs84`.
+
+2026-11-21 · BE-7.1 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud: `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/me` (`src/modules/auth/service.ts`, `routes.ts`) ja `src/plugins/auth.ts` (`app.requireStaff`, `req.staff`, `@fastify/cookie` 11.1.5):
+- argon2id; tundmatu e-posti korral kontrollitakse näiv räsi (sama ajakulu, sama 401);
+- sessioon andmebaasis, salvestatakse ainult tokeni SHA-256;
+- küpsis `rf_session`: HttpOnly, SameSite=Lax, Path=/, 7 päeva, tootmises Secure;
+- 5 katset minutis IP ja e-posti kohta → 429 + Retry-After;
+- logout on idempotentne (alati 204, nagu leping).
+**`requireStaff` lisandub automaatselt** igale operatsioonile, millel on lepingus `cookieAuth` ja 401 (praegu getMe ja kõik 5 admin-operatsiooni). See juhtub enne valideerimist, nii et admin-endpoint ilma küpsiseta → alati 401.
+Kontroll: 19 lepingutesti (`test/contract/auth.test.ts`), sh admin-endpoint ilma küpsiseta → 401 ja aegunud sessioon → 401. `lint`, `typecheck`, `test` (api 163), `build`, `format:check` rohelised.
+Muud: `vitest.config.ts` → `fileParallelism: false`. Uus testifail muutis ajastust ja paljastas võidujooksu: flow-testid kirjutavad päris ridu ja `roof-requests.repo.test.ts` loeb neid kokku. Komplekt võtab nüüd ~16 s (enne ~9 s).
+Oletused: piirangu loendurid on protsessi mälus (üks API protsess MVP-s). Ka õnnestunud sisselogimine loeb katseks.
+Jäi: vigase login-keha (nt e-post tühikutega) vastus 400 pole lepingus dokumenteeritud, see on CC-3 (ootab Leadi).
+Järgmisele: BE-7.2–7.4 ja BE-6.3: lihtsalt `app.operation('listRoofRequests', …)`, autentimine tuleb ise. Töötaja on `req.staff` (nt `updatedBy`). Testis: logi sisse `POST /v1/auth/login`-iga ja saada `set-cookie` edasi (vt `sessionCookie` failis `test/contract/auth.test.ts`).

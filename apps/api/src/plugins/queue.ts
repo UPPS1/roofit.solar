@@ -7,7 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import { MEASURE_ROOF_JOB, createMeasureRoofHandler } from '../jobs/measure-roof';
 import { createPgBossQueue } from '../jobs/pg-boss-queue';
 import { createInlineQueue, type Queue } from '../jobs/queue';
-import { createFixtureRoofDataProvider } from '../providers/roof-data/fixture';
+import { createRoofDataProvider } from '../providers/roof-data';
 
 export type QueuePluginOptions = { queue?: Queue };
 
@@ -29,7 +29,7 @@ export const queuePlugin = fp(async (app: FastifyInstance, opts: QueuePluginOpti
       MEASURE_ROOF_JOB,
       createMeasureRoofHandler({
         db: app.db,
-        roofData: createFixtureRoofDataProvider(),
+        roofData: createRoofDataProvider(app.config, app.db),
         log: app.log,
       }),
     );
