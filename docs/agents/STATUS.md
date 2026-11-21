@@ -60,12 +60,12 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
-| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | ülevaatusel | BE-API (Claude, FE-meeskonna sessioon, Alex33196) | be/BE-7.3-admin-detail |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
 | BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
 | BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
@@ -93,7 +93,7 @@
 | FE-3.2 | Saatmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-4.1 | Olekupäring | FE-klient | FE-3.2 | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-4.2 | Olekuvaated | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
+| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | ülevaatusel | kasutaja + Claude (minimaalne, vt logi) | main |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
@@ -458,3 +458,42 @@ Muud: `vitest.config.ts` → `fileParallelism: false`. Uus testifail muutis ajas
 Oletused: piirangu loendurid on protsessi mälus (üks API protsess MVP-s). Ka õnnestunud sisselogimine loeb katseks.
 Jäi: vigase login-keha (nt e-post tühikutega) vastus 400 pole lepingus dokumenteeritud, see on CC-3 (ootab Leadi).
 Järgmisele: BE-7.2–7.4 ja BE-6.3: lihtsalt `app.operation('listRoofRequests', …)`, autentimine tuleb ise. Töötaja on `req.staff` (nt `updatedBy`). Testis: logi sisse `POST /v1/auth/login`-iga ja saada `set-cookie` edasi (vt `sessionCookie` failis `test/contract/auth.test.ts`).
+
+2026-11-21 · BE-6.3 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud:
+- `GET /v1/products`: aktiivsed tooted andmebaasist.
+- `POST /v1/admin/roof-requests/{id}/layout` (`src/modules/layouts/`): `layoutPanels` admini parameetritega → `withProduction` (`PRODUCTION_ESTIMATOR`). Uus paigutus on kehtiv, vana jääb `isCurrent = false`.
+- **Katusemudel:** LOD2-mõõtmisel parsitakse uuesti `raw.cityGml`, muul juhul ehitatakse see salvestatud mõõtmisest (tahud + `vertexHeightsM`, takistused, jalajälg).
+- 409: `MEASUREMENT_RUNNING` (queued/measuring), `NO_MEASUREMENT`, `MEASUREMENT_INCOMPLETE` (tippude kõrgused puuduvad), `LAYOUT_CONFLICT` (samaaegne salvestus).
+- 422: lepinguvead, tundmatu/mitteaktiivne toode, tundmatu tahk.
+Kontroll: 24 uut testi.
+- Lepingutestid 200/401/404/409/422 ja tooted.
+- **Kõigil 6 seed-katusel annavad salvestatud parameetrid salvestatud paigutuse tagasi** (paneelid tahu kaupa, kWp, kWh). Päris LOD2 katusel annavad CityGML-ist ja ainult mõõtmisest ehitatud mudel sama tulemuse.
+- api 187 testi, `lint`, `typecheck`, `build`, `format:check` rohelised.
+Oletused:
+- `GET /v1/products` näitab ainult aktiivseid tooteid.
+- Ümberarvutus ei muuda päringu `updatedById`-d (see on PATCH-i oma, BE-7.3).
+- Toodangu asukoht on jalajälje tippude keskmine (LOD2 vaikepaigutus kasutab `lod2_buildings` keskpunkti; vahe on meetrites, PVGIS ümardab ~100 m peale).
+Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCookie`). Admin-detailis on kehtiv paigutus `withCurrent` kaudu, vana paigutust see ei näita.
+
+2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
+PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
+
+2026-11-21 · BE-6.3 kontroll Windowsis · kasutaja + Claude · valmis
+Kontrollitud päris API vastu: `POST /v1/auth/login` (seed-admin) → `GET /v1/products` (2 toodet) → `POST /v1/admin/roof-requests/{id}/layout` Pilliroo tn 11: NuClick 180 W 74 paneeli / 13,32 kWp / 11 133 kWh (PVGIS), 210 W 66 paneeli / 13,86 kWp / 11 686 kWh; ilma sessioonita 401.
+Parandatud: `apps/api/test/integration/measure-roof.lod2.test.ts` kasutab `fileURLToPath`-i (`URL.pathname` on Windowsis `/C:/...`, 9 testi kukkus `ENOENT`-iga). Kõik 187 API testi rohelised.
+Järgmisele: admin-leht (sh FE-7 „Paigutus“, mis kasutab BE-6.3-t) ei avane päris API vastu enne, kui on olemas `GET /v1/admin/roof-requests/{id}` (BE-7.3).
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja palus teha BE-7.3 (`GET` ja `PATCH /v1/admin/roof-requests/{id}`), et admin-detail (FE-6/FE-7) töötaks päris API vastu. Tabelis sõltub BE-7.3 BE-7.2-st (nimekiri), mis on veel `vaba`. Sisuliselt seda vaja ei ole: detail ja PATCH kasutavad olemasolevat `findById`/`toDetail`-i ja BE-7.1 autentimist. Seepärast alustatakse kasutaja soovil kohe. Haru `be/BE-7.3-admin-detail`. **Teised BE-sessioonid: palun ärge võtke BE-7.3-t.** BE-7.2 ja BE-7.4 on vabad.
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: `src/modules/roof-requests/admin-routes.ts` (`adminRoofRequestRoutes`, registreeritud `app.ts`-is andmebaasiga marsruutide juures). **`GET /v1/admin/roof-requests/{id}`** (`getRoofRequest`) → `toDetail` uusima mõõtmise ja kehtiva paigutusega (`repo.findById`); tundmatu ID → 404. **`PATCH`** (`updateRoofRequest`) → `repo.updateAdmin(id, { salesStatus, internalNotes }, req.staff.id)`: välja jätmata väli jääb samaks, `internalNotes: null` tühjendab, `updatedById` = sisse loginud töötaja, tundmatu ID (Prisma P2025) → 404. Autentimise (401) lisab lepingu plugin ise (`cookieAuth`), keha valideerib leping (`UpdateRoofRequest`: vähemalt 1 väli, enum, märkmed ≤ 5000) → 422 enne käsitlejat. Testid `test/contract/admin-roof-requests.test.ts` (13): GET 200 (mõõdetud Pilliroo koos paigutusega; `queued` ilma mõõtmiseta), 401, 404; PATCH 200 (+ `updatedById` andmebaasis), osaline uuendus ja `null`, 401, 404, 422 × 3 (tühi keha, tundmatu müügiolek, liiga pikad märkmed; andmed ei muutu). Iga vastus kontrollitakse lepingu vastu (`expectMatchesContract`). Pärast iga testi taastatakse seemne väärtused.
+Kontroll: `pnpm --filter @roofit/api lint`, `typecheck`, `build`, `pnpm format:check`, `contract:lint` rohelised. **API teste selles masinas jooksutada ei saanud (Postgresit pole); kasutaja otsusel kontrollib neid GitHubi CI (Postgres 16).**
+Jäi: BE-7.2 (nimekiri) ja BE-7.4 (remeasure) on vabad. Admin-UI päris API vastu vajab veel FE-5-t (sisselogimisleht).
+Järgmisele: admin-detail (FE-6 kaart, 3D, mõõdud; FE-7 paigutus) saab nüüd andmed päris API-st, kui töötaja on sisse logitud (`POST /v1/auth/login`). Müügiolek ja märkmed (FE-8.4) saavad kasutada `PATCH`-i.
+
+2026-11-21 · FE-5.1 (minimaalne) · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: admin-osa päris API vastu, nüüd kui BE-7.3 on olemas): leht `/admin/login` (`src/app/admin/login/page.tsx`, `src/features/admin/components/LoginForm.tsx`): e-post + parool → `POST /v1/auth/login` → tagasi `?next=`-i (ainult `/admin…` teed, muidu Pilliroo demopäring). Vale parool → „Vale e-post või parool.“. Tekstid `admin.login`, `admin.meta.loginTitle`. 4 testi (mocki testkonto, vale parool, tühjad väljad, `safeNext`).
+Kontrollitud päris Chrome'is päris API vastu: admin-leht → 401 → `/admin/login?next=…` → sisselogimine (seed-admin) → `GET /v1/admin/roof-requests/{id}` 200 → „Paigutus“ → `GET /v1/products` → „Arvuta uuesti“ 210 W-ga → `POST …/layout` 200 (66 paneeli, 13,86 kWp, PVGIS). Pärast taastati Pilliroo 180 W paigutus.
+Jäi (FE-5.1 täisulatus): väljalogimine päises ja `GET /v1/auth/me` kontroll layout'is; FE-5.2 nimekiri (vajab BE-7.2). Kontroll: format, lint, typecheck, kõik 470 testi rohelised.

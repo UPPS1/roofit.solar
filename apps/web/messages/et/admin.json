@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Roofit · päringud",
-    "detailTitle": "Päring"
+    "detailTitle": "Päring",
+    "loginTitle": "Sisselogimine"
   },
   "shell": {
     "label": "Admin",
@@ -162,5 +163,15 @@
       "conflict": "Paigutust ei saa praegu arvutada: {message}",
       "generic": "Ümberarvutus ebaõnnestus. Proovi uuesti."
     }
+  },
+  "login": {
+    "title": "Logi sisse",
+    "lead": "Roofiti töötajate vaade: päringud, mõõdud ja paigutus.",
+    "email": "E-post",
+    "password": "Parool",
+    "submit": "Logi sisse",
+    "invalid": "Vale e-post või parool.",
+    "failed": "Sisselogimine ebaõnnestus. Proovi uuesti.",
+    "required": "Sisesta e-post ja parool."
   }
 }

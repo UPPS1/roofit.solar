@@ -21,7 +21,8 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/backend.md](../.
 | BE-6.1 `measure-roof` päris LOD2-ga | **ülevaatusel** (sessioon sweet-davinci): LOD2 import, `BUILDINGS=lod2`, õiged korduskatsed, vt §2c |
 | BE-6.2 toodangu hinnang | **ülevaatusel** (sessioon sweet-davinci): PVGIS koos `simple` varuvariandiga, vt §2c |
 | BE-7.1 autentimine | **ülevaatusel** (sessioon sweet-davinci): login/logout/me, sessiooniküpsis, `requireStaff` lisandub kaitstud operatsioonidele automaatselt, vt §2d |
-| BE-6.3, BE-7.2–7.4, BE-8 | vaba |
+| BE-6.3 paigutuse ümberarvutus, tooted | **ülevaatusel** (sessioon sweet-davinci): vt §2e |
+| BE-7.2–7.4, BE-8 | vaba |
 
 Merge'itud PR-id: #1–#3 (BE-0), #5–#7, #9, #11 (BE-5). FE-meeskonna #4, #8, #10 (Faas 0, M0 valmis).
 
@@ -103,6 +104,17 @@ GEOCODER=inads BUILDINGS=lod2 WORKER_INLINE=true pnpm dev:api
 - **Kaitstud operatsioonid:** kui operatsioonil on lepingus `security: cookieAuth` ja dokumenteeritud 401, lisab `app.operation(...)` ise `onRequest: app.requireStaff`-i (`src/plugins/contract.ts`). Sessioon kontrollitakse enne valideerimist, nii et küpsiseta päring saab alati 401. Handleris on töötaja `req.staff`-is (BE-7.2–7.4, BE-6.3 jaoks: `updatedBy = req.staff.id`). Ilma `authPlugin`-ita (andmebaasita) kaitstud operatsiooni registreerimine ebaõnnestub käivitusel.
 - Kohalik sisselogimine: `.env`-is `SEED_ADMIN_EMAIL` ja `SEED_ADMIN_PASSWORD` → `pnpm db:seed`. Fixture-töötajad sisse logida ei saa (neil on juhuslik räsi).
 - **Testid käivad nüüd failikaupa järjest** (`vitest.config.ts`, `fileParallelism: false`): flow- ja auth-testid kirjutavad päris ridu, repositooriumi testid loevad ridu kokku. Paralleelselt nägid nad üksteise ridu. Kogu komplekt võtab ~16 s.
+
+## 2e. Paigutuse ümberarvutus ja tooted (BE-6.3)
+
+- `GET /v1/products`: aktiivsed tooted andmebaasist (`powerWp` järgi).
+- `POST /v1/admin/roof-requests/{id}/layout` (ainult töötaja): `src/modules/layouts/`.
+  - **Katusemudel:** LOD2-mõõtmisel parsitakse uuesti `raw.cityGml`. Muul juhul (fixture-mõõtmised, seed) ehitatakse mudel lepingu kujust: tahu polügoon + `vertexHeightsM` (CC-1), takistused, jalajälg (`roof-model.ts`). Mõlemad annavad salvestatud paigutuse täpselt tagasi. Seda kontrollib test kõigil 6 seed-katusel ja päris LOD2 katusel.
+  - Toodang tuleb `PRODUCTION_ESTIMATOR` järgi, hoone jalajälje keskpunktis.
+  - Vana paigutus jääb ajalukku (`isCurrent = false`). Samaaegne salvestus (P2002) → 409 `LAYOUT_CONFLICT`.
+  - **409:** `MEASUREMENT_RUNNING` (`queued`/`measuring`), `NO_MEASUREMENT`, `MEASUREMENT_INCOMPLETE` (tippude kõrgused puuduvad).
+  - **422:** lepinguvead, tundmatu või mitteaktiivne `productId`, tundmatu `includeFacetIds`.
+- Testiabi: `test/helpers/auth.ts` (`createTestStaff`, `loginCookie`) admin-endpointide testimiseks.
 
 ## 3. Oluline kood, mida järgmine sessioon kasutab
 

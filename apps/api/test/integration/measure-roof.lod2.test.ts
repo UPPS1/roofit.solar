@@ -2,6 +2,7 @@
 // of the measure-roof job, against the test database (each test rolled back).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RoofMeasurement } from '@roofit/contracts';
 import type { Db, DbConnection } from '../../src/db';
@@ -14,13 +15,16 @@ import { createLod2BuildingProvider } from '../../src/providers/buildings/lod2';
 import { createFixtureRoofDataProvider } from '../../src/providers/roof-data/fixture';
 import { createLod2RoofDataProvider } from '../../src/providers/roof-data/lod2';
 import type { RoofDataProvider } from '../../src/providers/roof-data/types';
-import { createPvgisEstimator } from '../../src/providers/production';
+import { createPvgisEstimator, createSimpleEstimator } from '../../src/providers/production';
+import { createLayoutService } from '../../src/modules/layouts/service';
+import { Prisma } from '../../src/db';
 import { replayFetch } from '../helpers/pvgis';
 import { createTestDb, withRollback } from '../helpers/db';
 
 const require = createRequire(import.meta.url);
 const RAW = new URL('../../test-data/raw/maaamet-lod2/', import.meta.url);
-const raw = (id: string) => new URL(`${id}.gml`, RAW).pathname;
+// fileURLToPath, not .pathname: on Windows the pathname is /C:/... and not a valid file path.
+const raw = (id: string) => fileURLToPath(new URL(`${id}.gml`, RAW));
 const VORU_70 = { id: 'ehr-104038430', lat: 58.370206, lng: 26.721988 };
 
 let db: DbConnection;
@@ -287,3 +291,55 @@ describe('the 5 synthetic test roofs through the whole job (BE-6.1 acceptance)',
 function status(tx: Db, id: string) {
   return tx.roofRequest.findUniqueOrThrow({ where: { id }, include: { measurements: true, layouts: true } });
 }
+
+describe('recomputing the layout of a LOD2 measurement (BE-6.3)', () => {
+  it('from the stored CityGML and from the measurement alone: both give back the stored layout', async () => {
+    await withRollback(db, async (tx) => {
+      await importVoru(tx);
+      const req = await createRequest(tx, VORU_70.id);
+      await createMeasureRoofHandler({ db: tx, roofData: createLod2RoofDataProvider(tx) })({
+        requestId: req.id,
+      });
+      const stored = await tx.panelLayout.findFirstOrThrow({ where: { requestId: req.id, isCurrent: true } });
+      const storedTotals = stored.totals as { panelCount: number };
+      const service = createLayoutService(tx, { production: createSimpleEstimator() });
+
+      // raw.cityGml is there: the CityGML is parsed again
+      const fromGml = await service.recompute(req.id, stored.params as never);
+      expect(fromGml.totals.panelCount).toBe(storedTotals.panelCount);
+
+      // without raw the model is rebuilt from facets + vertexHeightsM: same panels
+      await tx.roofMeasurement.updateMany({ where: { requestId: req.id }, data: { raw: Prisma.DbNull } });
+      const fromMeasurement = await service.recompute(req.id, stored.params as never);
+      expect(fromMeasurement.totals.panelCount).toBe(storedTotals.panelCount);
+      expect(fromMeasurement.perFacet.map((f) => f.panelCount)).toEqual(
+        fromGml.perFacet.map((f) => f.panelCount),
+      );
+
+      // history: the first layout and the first recompute are no longer current
+      const rows = await tx.panelLayout.findMany({ where: { requestId: req.id } });
+      expect(rows).toHaveLength(3);
+      expect(rows.filter((r) => r.isCurrent).map((r) => r.id)).toEqual([fromMeasurement.id]);
+    });
+  });
+
+  it('a measurement without vertex heights → 409 MEASUREMENT_INCOMPLETE (re-measure)', async () => {
+    await withRollback(db, async (tx) => {
+      await importVoru(tx);
+      const req = await createRequest(tx, VORU_70.id);
+      await createMeasureRoofHandler({ db: tx, roofData: createLod2RoofDataProvider(tx) })({
+        requestId: req.id,
+      });
+      const m = await tx.roofMeasurement.findFirstOrThrow({ where: { requestId: req.id } });
+      const facets = (m.facets as { vertexHeightsM?: number[] }[]).map(({ vertexHeightsM: _h, ...f }) => f);
+      await tx.roofMeasurement.update({ where: { id: m.id }, data: { raw: Prisma.DbNull, facets } });
+      const stored = await tx.panelLayout.findFirstOrThrow({ where: { requestId: req.id, isCurrent: true } });
+      await expect(
+        createLayoutService(tx, { production: createSimpleEstimator() }).recompute(
+          req.id,
+          stored.params as never,
+        ),
+      ).rejects.toMatchObject({ status: 409, code: 'MEASUREMENT_INCOMPLETE' });
+    });
+  });
+});
