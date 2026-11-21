@@ -65,7 +65,7 @@
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
-| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | töös | BE-API (Claude, FE-meeskonna sessioon, Alex33196) | be/BE-7.3-admin-detail |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
 | BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
 | BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
@@ -476,3 +476,6 @@ PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merg
 Kontrollitud päris API vastu: `POST /v1/auth/login` (seed-admin) → `GET /v1/products` (2 toodet) → `POST /v1/admin/roof-requests/{id}/layout` Pilliroo tn 11: NuClick 180 W 74 paneeli / 13,32 kWp / 11 133 kWh (PVGIS), 210 W 66 paneeli / 13,86 kWp / 11 686 kWh; ilma sessioonita 401.
 Parandatud: `apps/api/test/integration/measure-roof.lod2.test.ts` kasutab `fileURLToPath`-i (`URL.pathname` on Windowsis `/C:/...`, 9 testi kukkus `ENOENT`-iga). Kõik 187 API testi rohelised.
 Järgmisele: admin-leht (sh FE-7 „Paigutus“, mis kasutab BE-6.3-t) ei avane päris API vastu enne, kui on olemas `GET /v1/admin/roof-requests/{id}` (BE-7.3).
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja palus teha BE-7.3 (`GET` ja `PATCH /v1/admin/roof-requests/{id}`), et admin-detail (FE-6/FE-7) töötaks päris API vastu. Tabelis sõltub BE-7.3 BE-7.2-st (nimekiri), mis on veel `vaba`. Sisuliselt seda vaja ei ole: detail ja PATCH kasutavad olemasolevat `findById`/`toDetail`-i ja BE-7.1 autentimist. Seepärast alustatakse kasutaja soovil kohe. Haru `be/BE-7.3-admin-detail`. **Teised BE-sessioonid: palun ärge võtke BE-7.3-t.** BE-7.2 ja BE-7.4 on vabad.
