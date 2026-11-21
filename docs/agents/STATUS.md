@@ -33,7 +33,7 @@
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| BE-0.1 | Testaadresside komplekt | BE-uurija | — | töös | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.1 | Testaadresside komplekt | BE-uurija | — | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | vaba | | |
 | BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | vaba | | |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | vaba | | |
@@ -151,3 +151,8 @@ Järgmisele: …
 Tehtud: MVP plaan, agentide kontekst, lepingu mustand v0.1.0.
 Jäi: repo pole veel loodud; Faas 0 alustab Lead-agent.
 Järgmisele: Lead alustab 0.1-st; BE-uurija võib samal ajal alustada BE-0.1-ga.
+
+2026-11-21 · BE-0.1 · BE-uurija · ülevaatusel
+Tehtud: `apps/api/test-data/addresses.json`, 15 hoonet (viil, kelp, L, mansard, lame, pult, mitmeosaline; korstnad, katuseaknad, katusekuplid; ridaelamu, kortermaja, talu, kaubanduskeskus; 3 maal, 10 vana / 5 uut). Kõik geokodeeritud In-ADS-iga (hoone aadress, EHR-kood kaasas), katusetüüp kontrollitud Maa- ja Ruumiameti ortofoto ja nDSM-i järgi. Abiskript `spikes/roof-data/inspect-address.mjs`.
+Jäi: inimene peab kirjed üle vaatama ja võimalusel asendama osa avalikke hooneid Roofiti käsitsi mõõdetud objektidega (`manual` väli on kõigil `null`). Ehitusaasta on osal kirjetel hinnanguline.
+Järgmisele: BE-0.2 vt `spikes/roof-data/README.md` tähelepanekud (EHR-kood In-ADS-ist, WMS-i nDSM on ainult pilt, ortofoto pole true-ortho). `roofType` jt liigitused on testandmete sisesed. Kui neid hakatakse kasutama API-s, tuleb ettepanek sõnastikku lisamiseks (Lead).
