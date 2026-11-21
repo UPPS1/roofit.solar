@@ -1,0 +1,6 @@
+# Keep LF everywhere (Prettier enforces LF; Windows checkouts would otherwise get CRLF).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

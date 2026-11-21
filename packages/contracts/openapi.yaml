@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -868,6 +868,15 @@ components:
           type: number
         areaSlopedM2:
           type: number
+        vertexHeightsM:
+          type: array
+          items:
+            type: number
+          description: |
+            Valikuline (CC-1, v0.2.0). Iga `polygon.coordinates[0]` tipu kõrgus maapinnast meetrites,
+            samas järjekorras ja sama pikkusega kui välimine rõngas (ka sulgev tipp). Kasutatakse 3D-vaates.
+            Puudub, kui andmeallikas kõrgusi ei anna; siis joonistab FE katuse `pitchDeg` ja
+            `building.eaveHeightM` põhjal või jätab 3D-vaate välja.
 
     EdgeType:
       type: string
