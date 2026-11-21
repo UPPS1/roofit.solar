@@ -135,10 +135,16 @@ export function createRoofRequestRepo(db: Db) {
       requestId: string,
       measurement: Omit<RoofMeasurement, 'id'>,
       layout: Omit<PanelLayout, 'id' | 'createdAt'> | null,
+      raw?: unknown,
     ): Promise<void> {
       const { measuredAt, ...m } = measurement;
       const stored = await db.roofMeasurement.create({
-        data: { requestId, measuredAt: new Date(measuredAt), ...m, raw: Prisma.DbNull },
+        data: {
+          requestId,
+          measuredAt: new Date(measuredAt),
+          ...m,
+          raw: raw === undefined || raw === null ? Prisma.DbNull : (raw as Prisma.InputJsonValue),
+        },
       });
 
       if (layout !== null) {

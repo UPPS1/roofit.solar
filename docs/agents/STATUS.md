@@ -60,7 +60,7 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
 | BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
@@ -406,3 +406,17 @@ Tehtud: FE-6.1–6.3 on `valmis` (PR UPPS1/roofit.solar#21 merge'itud). Vaheleht
 Oletused: `along_slope` = „Piki kallet“, `across_slope` = „Risti kallet“. Mock arvutab muudetud parameetritega paigutuse ligikaudselt (fixture'i paigutus tuleb ainult samade parameetritega). Päris arvutuse teeb BE-6.3.
 Jäi: admin töötab ainult mockidega, kuni BE-7 (admin-API) ja FE-5 on tehtud.
 Järgmisele: **FE-8.2** (prinditav aruanne) saab alustada: vaheleht „Aruanne“ on `RequestDetail.tsx`-is veel välja lülitatud. Aruande jaoks on andmed `RoofRequestDetail`-is (`measurement`, `layout`), tabelid `MeasurementTables.tsx`-is ja paigutuse tabel `LayoutTab.tsx`-is.
+
+2026-11-21 · BE-6.1 · BE-API (sessioon sweet-davinci) · ülevaatusel → **päris LOD2 mõõtmine töötab**
+Tehtud:
+- `lod2_buildings` tabel (migratsioon `lod2_buildings`; osaline indeks `panel_layouts_one_current` jäi alles) ja import `pnpm --filter @roofit/api data:import-lod2 <file.gml>`. Import loeb CityGML-i voona ja on idempotentne. Võru linn: 4363/4363 hoonet 3,3 s-ga.
+- `BUILDINGS=fixture|lod2`: `createLod2BuildingProvider` (BE-3.3 päris allikas, kaugus ja `containsAddressPoint` jalajäljest) ja `createLod2RoofDataProvider` (`lod2ToRoofModel` → `measureRoof` → vaikepaigutus esimese aktiivse tootega; toorandmed `raw`-sse).
+- `measure-roof` töö: `JobContext { attempt, lastAttempt }` tuleb pg-bossi `retryCount`-ist. **Parandus:** varem pani esimene tehniline viga kohe `failed` ja korduskatse jättis päringu vahele, seega korduskatseid tegelikult ei toimunud. Nüüd jääb olek `measuring`, järgmine katse jätkab ja ainult viimane katse paneb `failed` + `PROVIDER_ERROR`. `GeometryError` → `needs_manual_review` + `GEOMETRY_INVALID` ilma korduskatseta.
+Kontroll:
+- Kõik 4363 päris Võru hoonet: **4330 (99,2%) mõõdeti automaatselt**, 33 läksid käsitsi teele, ootamatuid vigu 0.
+- Elav API: `GEOCODER=inads BUILDINGS=lod2` → „Kreutzwaldi 31 Võru“ → `ehr-113026062` (`distanceM` 0) → `measured` (306 m², 105 moodulit, 18,9 kWp).
+- 24 uut testi: splitter, import, LOD2 hooned, LOD2 provider, iga lõppolek (measured, NO_ROOF_DATA, GEOMETRY_INVALID, CUSTOMER_SKIPPED_BUILDING, korduskatse → measured, viimane katse → failed) ja 5 testkatust läbi kogu töö.
+- `format:check`, `lint`, `typecheck`, `test` (api 125, roof-geometry 179, web 48, contracts 37), `build`, `fixtures:check` (0 lahknevust) rohelised.
+Oletused: vaikepaigutus kasutab esimest aktiivset toodet (`powerWp` järgi kasvavalt, praegu NuClick 180). Oleku `measuring` jäänud päringut, mille viimane katse aegus (120 s), ei tuvastata (vajab koristustööd, BE-8). Sõltuvus BE-4.2 on merge'itud, aga STATUS-es on veel `ülevaatusel` (teise sessiooni rida).
+Jäi: 3 Võru hoonet 33-st said vea „coplanar along a shared edge“. Adapter `lod2-ee` peaks need tahud liitma, kuid ei tuvastanud ühisserva (tõenäoliselt T-ristmik / tolerants). See on järelparandus BE-geomeetriale.
+Järgmisele: BE-6.2 (PVGIS) asendab vaikepaigutuse `simple` toodangu. BE-6.3 (`POST …/layout`, `GET /products`) saab kasutada `createLod2RoofDataProvider`-i mustrit: mudel = `lod2ToRoofModel(row.cityGml)`, toorandmed on `RoofMeasurement.raw.cityGml`-is. Käivitamine päris andmetega: `apps/api/HANDOFF.md` §2c.

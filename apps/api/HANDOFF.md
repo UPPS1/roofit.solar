@@ -17,7 +17,9 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/backend.md](../.
 | BE-5 katusegeomeetria (`packages/roof-geometry`) | **valmis kõik 5.1–5.8** (merge'itud) |
 | BE-1 API karkass | **valmis** (PR [UPPS1/roofit.solar#12](https://github.com/UPPS1/roofit.solar/pull/12) oli veel avatud; selle haru sisaldab seda tööd) |
 | BE-2 andmebaas (2.1 skeem, 2.2 seed, 2.3 repositooriumid) | **valmis kõik 3** (vt §2) |
-| BE-3, BE-4, BE-6, BE-7, BE-8 | vaba |
+| BE-3 aadressid ja hooned, BE-4 päringud ja töösabajärjekord | valmis (sessioon loving-einstein, merge'itud) |
+| BE-6.1 `measure-roof` päris LOD2-ga | **ülevaatusel** (sessioon sweet-davinci): LOD2 import, `BUILDINGS=lod2`, õiged korduskatsed, vt §2c |
+| BE-6.2, BE-6.3, BE-7, BE-8 | vaba |
 
 Merge'itud PR-id: #1–#3 (BE-0), #5–#7, #9, #11 (BE-5). FE-meeskonna #4, #8, #10 (Faas 0, M0 valmis).
 
@@ -62,6 +64,25 @@ Kontrollitud käsitsi kogu ahel **läbi frontendi proksi** (`http://localhost:30
 `GET /api/v1/addresses/search?q=Tamme` → `GET /api/v1/buildings?lat=&lng=` → `POST /api/v1/roof-requests` → `GET /api/v1/roof-requests/{id}?token=` → `measured`, `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`.
 
 **Piirangud, mida demol teada:** mõõtmine tuleb fixture'itest, seega päris katusemõõdud annavad ainult 6 fixture-hoonet (`fixture-bld-*`, `ehr-121388566`); muu hoone → `needs_manual_review` / `NO_ROOF_DATA`. Aadressiotsing on `GEOCODER=fixture` (10 aadressi). `GEOCODER=inads` annab päris aadressid, aga nende juurde ei käi fixture-hooneid, nii et voog katkeb hoone valikul — päris aadresside jaoks on vaja BE-6.1-t (LOD2).
+
+## 2c. Päris LOD2 andmed (BE-6.1)
+
+`BUILDINGS=lod2` korral tulevad hoonekandidaadid ja katuse geomeetria imporditud Maa- ja Ruumiameti LOD2-st (ADR 0001). Mõõtmine: `lod2ToRoofModel` → `measureRoof` → vaikepaigutus (esimene aktiivne toode). Toorandmed salvestatakse `RoofMeasurement.raw`-sse.
+
+```bash
+# 1. import: omavalitsuse CityGML (hooned_lod2-<omavalitsus>-citygml.zip, lahtipakitud) või testhooned
+pnpm --filter @roofit/api data:import-lod2 apps/api/test-data/raw/maaamet-lod2/*.gml
+pnpm --filter @roofit/api data:import-lod2 /path/to/hooned_lod2-Tartu_linn.gml
+# 2. päris aadressid + päris hooned + päris katused
+GEOCODER=inads BUILDINGS=lod2 WORKER_INLINE=true pnpm dev:api
+```
+
+- Allalaadimine: `https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=hooned_lod2&dl=1&f=hooned_lod2-<Omavalitsus>-citygml.zip&page_id=837` (nt `Tartu_linn`, `Tallinn`, `V%C3%B5ru_linn`). Kõik failid on lehel `https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html`.
+- Import loeb faili voona ja on idempotentne (upsert hoone ID järgi). Võru linn (35 MB, 4363 hoonet) võtab 3,3 s; Tallinn (568 MB) võtab hinnanguliselt ~1 min.
+- Hoone ID on `ehr-<EHR-kood>` (ilma EHR-koodita `lod2-<gml id>`).
+- **Kontrollitud:** kõik 4363 Võru linna hoonet läbisid mõõtmise ja paigutuse. **4330 (99,2%) mõõdeti automaatselt**, 33 (0,8%) said `GeometryError`-i ja läksid käsitsi teele (`GEOMETRY_INVALID`), ootamatuid vigu 0. Keskmine aeg 55 ms hoone kohta, aeglaseim 13 s (väga suur hoone, töö ajalõpp on 120 s).
+- Läbi elava API kontrollitud: `GET /v1/buildings` Võru tn 70 → `ehr-104038430`, `distanceM: 0`. `POST` → `measured`: 306 m² kaldes, 157 NuClick 180 moodulit, 28,26 kWp.
+- **Korduskatsed:** `JobContext { attempt, lastAttempt }` tuleb pg-bossi `retryCount`-ist. Tehniline viga jätab oleku `measuring`, järgmine katse jätkab ja alles viimane katse paneb `failed` + `PROVIDER_ERROR`. Puuduv hoone (`NO_ROOF_DATA`), kasutuskõlbmatu geomeetria (`GEOMETRY_INVALID`) ja hoone vahelejätmine (`CUSTOMER_SKIPPED_BUILDING`) lähevad kohe `needs_manual_review`-sse ilma korduskatseta.
 
 ## 3. Oluline kood, mida järgmine sessioon kasutab
 
