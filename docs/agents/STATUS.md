@@ -52,12 +52,12 @@
 | BE-4.3 | Olekumasin | BE-API | ← | vaba | | |
 | BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-4.5 | Rämpspostikaitse | BE-API | ← | vaba | | |
-| BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | vaba | | |
+| BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | vaba | | |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | vaba | | |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
@@ -211,3 +211,8 @@ Järgmisele: BE-5.4 (rennid) — `eave` servad on `classifyEdges` väljundis koo
 Tehtud: `computeTotals` (lepingu `RoofTotals`), `computeDrainage` (rennilõigud 0,2 m liitmisega, sise- ja välisnurgad pöörde märgi järgi, otsakorgid, lehtrid, torud, torude pikkus), `toContractDrainage`, `buildingHeights`, `DEFAULT_DRAINAGE_RULES`. Kõigi 5 testkatuse vihmaveesüsteem klapib analüütiliste väärtustega. Kontrollitud: gable 20 m / 2 lõiku / 4 korki / 2 toru; hip 1 suletud lõik / 4 välisnurka / 0 korki / 4 toru; L 1 sisenurk. 118 testi.
 Jäi: —
 Järgmisele: BE-5.5 — `measureRoof` paneb kokku `measureFacet` → `classifyEdges` → `computeTotals` + `computeDrainage`. `eaveHeightEstimated` tuleb `DrainageResult`-ist (→ `EAVE_HEIGHT_ESTIMATED`). Oletus: torude pikkus arvutatakse lõigu kaupa lõigu madalaima räästa kõrgusega. Ühel kõrgusel räästastega on tulemus sama mis §3.3-s. Ettepanek Leadile: täpsustada §3.3 vastavalt.
+
+2026-11-21 · BE-5.5 · BE-geomeetria · ülevaatusel
+Tehtud: `measureRoof` (lepingu `RoofMeasurement` ilma `id`/`measuredAt`), `repairRing` (dubleeritud tipud, teravikud → `GEOMETRY_REPAIRED`; iselõikuvus ja < 3 tippu → `GeometryError` tahu ID-ga), `linkObstacle` (suurim kattuvus), hoiatused `LOW_QUALITY_SOURCE`, `FLAT_ROOF`, `STEEP_FACET`, `SMALL_FACET`, `OBSTACLES_UNKNOWN`, `EAVE_HEIGHT_ESTIMATED`, `GEOMETRY_REPAIRED`, igaühe kohta test. `flat-15x10` annab `FLAT_ROOF`. 144 testi.
+Jäi: —
+Järgmisele: BE-5.6 (adapter `lod2-ee`) peab panema `obstaclesKnown: false` ja liitma samatasandilised polügoonid enne `measureRoof`-i. BE-5.7 (`layoutPanels`) võib alata. BE-6 jaoks: `GeometryError` → `GEOMETRY_INVALID`. `RoofModel` sai valikulised väljad `heightsKnown` ja `obstaclesKnown`, mõlemad vaikimisi `true`. `FLAT_ROOF`, `STEEP_FACET` ja `SMALL_FACET` hoiatused tulevad iga tahu kohta eraldi koos `facetId`-ga.
