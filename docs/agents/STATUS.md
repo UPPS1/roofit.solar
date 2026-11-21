@@ -142,7 +142,7 @@ Kirjeldused (Tee, Valmis kui): [ADR 0003](../decisions/0003-roof-completion.md).
 | BE-9.1 | Paranduse endpoint | BE-API | CC-4, BE-5.9, BE-6.3 | vaba | | |
 | FE-10.1 | Parandusrežiim: tööriistad | FE-admin | CC-4 (mockid) | töös | FE-admin (Claude, Leadi sessioon, agent) | frontend |
 | FE-10.2 | Salvestamine, võrdlus, ajalugu | FE-admin | FE-10.1 | vaba | | |
-| BE-0.5 | Lidari juurdepääs ja tööriist | BE-uurija | — (võib alata kohe) | ülevaatusel | BE-uurija (Claude, uus sessioon) | be/BE-0.5-lidar-access |
+| BE-0.5 | Lidari juurdepääs ja tööriist | BE-uurija | — (võib alata kohe) | valmis | BE-uurija (Claude, uus sessioon) | be/BE-0.5-lidar-access (PR #35 merge'itud) |
 | BE-5.10 | Lidari tõendid ja ettepanekud | BE-geomeetria | BE-5.9, BE-0.5 | vaba | | |
 | CC-5 | Leping v0.4.0: lidari ettepanekud | Lead | BE-5.10 kuju | vaba | | |
 | BE-9.2 | Lidari ruutude laadimine ja vahemälu | BE-API | BE-0.5 | vaba | | |
@@ -520,3 +520,8 @@ Jäi: **lepingu numbrikonflikt.** Main-is on CC-4 (`roofView`, v0.3.0) ja CC-5 (
 Tehtud: eelmise agendi tööd (lokaalne haru, pushimata) ei saanud üle võtta, seega tehtud nullist. Ruudu leidmine ja nimekirja päring kontrollitud (469533, 19 faili 2008–2024), `laz-perf@0.0.7` dekodeerib LAZ 1.4 formaati 8 (terve ruut 3–15 s), Pilliroo väljalõiked `maaamet-lidar/pilliroo-11.laz` (2024 madal) ja `pilliroo-11-2021-tava.laz`. Tulemused: `apps/api/test-data/raw/README.md` jaotis „Lidar (BE-0.5)“ ja ADR 0003 „Pilliroo tn 11 lahknevus“. Skriptid `spikes/roof-data/lidar_*.py`, `laz-perf/decode-check.mjs`.
 Jäi: räästa hinnang ei klapi fotode 0,3–0,7 m (SE 0 m); NW-räästa madalus on lidariga kinnitatud (LOD2 pole vale); xy-nihet ei mõõdetud. Ülejäänud testhooned (Võru, Sagadi, Peetri) said ainult olemasolevad väljalõiked, mida ma ei analüüsinud.
 Järgmisele: BE-5.10 ei tohi tugineda klassile 6 (2021 tavalennul seda pole; 2024-l on see ka põhjajoone väljas). BE-9.2 laeb ruudu kogu failina mällu (190 MB) ja lõikab pg-bossi töös. Esimene commit harus ehitatud `frontend` peale (ADR 0003 ja STATUS read on seal).
+
+2026-11-21 · BE-0.5 · BE-uurija · valmis
+Tehtud: PR #35 merge'itud `frontend`-i; lisatud lihtsas keeles kokkuvõte `spikes/roof-data/BE-0.5-lidar-kokkuvote.md` (mis tehti, tulemused, vältimise sammud).
+Jäi: sama, mis eelmises kirjes (teised testhooned, xy-nihe, räästa hinnang).
+Järgmisele: BE-5.10 võib alata, kui BE-5.9 on merge'itud.
