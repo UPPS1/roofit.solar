@@ -220,3 +220,7 @@ layoutPanels(m: RoofMeasurementResult, model: RoofModel, product, params): Panel
 ### BE-8.5 Demo
 - **Tee:** `apps/api/requests.http` kogu voo kohta + `scripts/demo-backend.sh` (curl: otsing → hooned → POST → oota `measured` → login → detail → layout). README jaotis „Backendi demo“.
 - **Valmis kui:** **M2b:** demo töötab FixtureProvideriga ja päris allikaga 3 testaadressil; inimene on demo üle vaadanud. STATUS.md logisse `M2b valmis`.
+
+## BE-0.5, BE-5.9–5.10, BE-9 Katuse täiendamine (ADR 0003) — L · BE-uurija, BE-geomeetria, BE-API
+
+Vaheetapid BE-0.5, BE-5.9, BE-5.10, BE-9.1, BE-9.2 ja BE-9.3: kirjeldused (Tee, Valmis kui), sõltuvused ja järjekord on [ADR 0003-s](../decisions/0003-roof-completion.md). Lukusta need [STATUS.md](STATUS.md) jaotises „Katuse täiendamine (ADR 0003)“.

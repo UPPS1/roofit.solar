@@ -1,6 +1,6 @@
 # ADR 0003 — Katuse täiendamine: lidari tõendid ja käsitsi parandus
 
-- **Staatus:** proposed
+- **Staatus:** accepted (kasutaja kinnitas 21.11.2026)
 - **Kuupäev:** 2026-11-21
 - **Seotud vaheetapid:** CC-4, CC-5, BE-0.5, BE-5.9, BE-5.10, BE-9.1–9.3, FE-10.1–10.3, INT-7.1–7.2 (kõik uued, vt allpool)
 - **Muudab:** [mvp-plan.md](../mvp-plan.md) §2 „Väljas“ (katuse käsitsi parandamine) ja [ADR 0001](0001-roof-data-source.md) „Varuallikas: LiDAR pärast MVP-d“
@@ -36,10 +36,19 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
 | **Lidar ainult LOD2 kontrolliks ja laiendamiseks** | väike algoritm; LOD2 kontuurid jäävad alles | vajab lidari ruute (25–330 MB) | **jah** |
 | nDSM 1 m GeoTIFF punktipilve asemel | väike fail | 1 m piksel on 0,5 m räästa jaoks liiga jäme | varuvariant sisselõigete jaoks |
 
-## Otsus (ettepanek)
+## Otsus
+
+### Kasutaja otsused 21.11.2026
+
+1. **Käsitsi parandus ja lidari tõendid tulevad MVP-sse.** `mvp-plan.md` §2 on uuendatud.
+2. **Räästal pole vaikimisi eeldust.** Räästad ja otsaservad tulevad ainult andmetest (lidar) või töötaja parandusest. Kui andmeid pole, jääb üleulatus 0 m ja mõõtmine ütleb seda ausalt. **Hiljem:** fotode üleslaadimine, millest arvutatakse räästad. See on eraldi töö ega kuulu sellesse ADR-i.
+3. **Automaatne lidari parandus muudab kliendile näidatavat pindala.** Lidari tulemus on kehtiv mõõtmise versioon, nii et kliendi kokkuvõte, admin-vaade ja aruanne näitavad sama numbrit.
+4. **Võrdlusväärtus:** Pilliroo tn 11 katus on päris AutoCAD-i joonistel **193 m² koos räästastega**. Seda kasutatakse INT-7.2-s (vt „Valideerimine“, sh lahknevus allpool).
+
+### Mida teeme
 
 1. Teeme **kõigepealt ühise tuuma (BE-5.9) ja D**, sest see annab kohe võimaluse Pilliroo-laadsed vead parandada ja selle tulemus on deterministlik.
-2. **C** tuleb pärast seda ning kasutab D operatsioone ja versioonimist. Esimeses järgus annab C **ettepanekuid**. Automaatselt rakendatakse ainult tugevate tõenditega sisselõike täitmised; räästad ainult tihedas (madallennu) pilves.
+2. **C** tuleb pärast seda ning kasutab D operatsioone ja versioonimist. `LIDAR=auto` korral rakendatakse automaatselt sisselõike täitmised `confidence: high` korral ning räästad ja otsaservad `confidence: high` või `medium` korral **[vaikimisi, INT-7.2 täpsustab]**. Madala usaldusega tulemused jäävad töötajale ettepanekuteks. Kliendile näidatakse alati kehtivat versiooni.
 3. Leping laieneb **ainult lisavalt** (CC-4 → v0.3.0, CC-5 → v0.4.0). Olemasolev kood ei murdu.
 
 ---
@@ -167,12 +176,15 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
 
 ### BE-9.3 Lidari täpsustustöö — M · BE-API · sõltub: BE-5.10, BE-9.1, BE-9.2, CC-5
 
-- **Tee:** pärast `measure-roof`-i edu käivitub töö `refine-roof-lidar`. Mõõtmine ei oota lidarit: klient näeb tulemust kohe ja täpsustus tuleb hiljem.
+- **Tee:** `LIDAR=auto` korral on lidar osa mõõtmisest, sest kasutaja otsuse järgi on lidari tulemus kliendi number. Klient ei tohiks näha kõigepealt üht ja siis teist pindala.
+  - Kui hoone väljalõige on juba olemas või ruudu saab alla laadida ajapiiri `LIDAR_WAIT_S` sees (vaikimisi 90 s **[vaikimisi]**), jääb päring olekusse `measuring`, kuni täpsustus on tehtud. Siis läheb see olekusse `measured` juba lidari versiooniga.
+  - Kui ajapiir ületatakse või lidari andmeid pole, läheb päring olekusse `measured` LOD2 tulemusega. Töö `refine-roof-lidar` jätkab taustal ja uus versioon muutub kehtivaks hiljem. Kliendi oleku leht näitab siis uut numbrit, seega FE-4.2 peab kokkuvõtte uuesti laadima.
+  - `LIDAR=suggest` korral ei oota mõõtmine kunagi ja tulemused on ainult ettepanekud.
   - väljalõige → `lidarEvidence` → `suggestions` salvestatakse kehtivale mõõtmisele;
   - režiimis `auto` rakendatakse `confidence: high` ettepanekud BE-9.1 teenusega uue versioonina (`source.provider` = `lod2-ee+als`, hoiatus `ROOF_EXTENDED`); paigutus arvutatakse uuesti;
   - kui töötaja on vahepeal parandanud (kehtiv versioon on `correction`-iga), siis automaatselt ei rakendata midagi, salvestatakse ainult ettepanekud;
   - viga või andmete puudumine ei muuda mõõtmise olekut.
-- **Valmis kui:** integratsioonitestid režiimidele `off` / `suggest` / `auto`; Pilliroo `auto` režiimis annab uue versiooni, kus NW-tahk on täidetud.
+- **Valmis kui:** integratsioonitestid režiimidele `off` / `suggest` / `auto`; Pilliroo `auto` režiimis annab uue versiooni, kus NW-tahk on täidetud; ajapiiri ületamisel tuleb LOD2 tulemus ja hiljem uus versioon; kliendi kokkuvõte näitab kehtivat versiooni.
 
 ### FE-10.3 Lidari kiht ja ettepanekud — M · FE-admin · sõltub: CC-5, FE-10.1
 
@@ -192,7 +204,18 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
 
 ### INT-7.2 Täpsuse võrdlus — M · Integraator + inimene · sõltub: BE-9.3, INT-4.1
 - **Tee:** võrdlusandmed (INT-4.1 käsimõõtmised, Pilliroo projektjoonis või katusematerjali tellimus) vs kolm varianti: LOD2, LOD2 + lidari ettepanekud, LOD2 + töötaja parandus. Kokkuvõte faili `docs/validation/`.
-- **Valmis kui:** tabel iga hoone kohta (pindala viga %, räästa viga m); otsus, kas `LIDAR=auto` on vaikimisi lubatud.
+- **Valmis kui:** tabel iga hoone kohta (pindala viga %, räästa viga m); otsus, kas `LIDAR=auto` on vaikimisi lubatud ja millised `confidence` lävendid jäävad.
+
+### Pilliroo tn 11 lahknevus (kontrollida joonistelt)
+
+AutoCAD-i joonistel on katus **193 m² koos räästastega**. LOD2 annab kaldkatusele **ilma räästata** 188,6 m², täidetud sisselõikega 195,5 m². Seega on LOD2 kaldkatus juba ilma räästata suurem kui joonise katus koos räästaga, ehk mõni LOD2 mõõt on liiga suur. Kahtlased kohad:
+
+1. **Ebasümmeetrilised räästad:** LOD2-s on NW räästas 5,32–5,40 m ja SE räästas 5,91 m kõrgusel, kalded on mõlemal 22,8–23,0°. Seetõttu on NW-kalle plaanis ~1,3 m pikem (6,95 m vs 5,50 m harjast). Kui päris katus on sümmeetriline, on LOD2 NW-kalle ~20 m² liiga suur. Võimalik põhjus: LOD2 pikendas põhikatust üle madalama juurdeehituse.
+2. **Kalle:** joonise kalle vs LOD2 22,9°.
+3. **Harja pikkus:** joonise mõõt vs LOD2 14,57 m.
+4. **Kas 193 m² on kaldpind või plaanipind:** plaanis oleks kaldpind ~209 m².
+
+Joonistelt on vaja: kalle, harja pikkus, mõlema räästa kõrgus ja üleulatus, otsaserva üleulatus ning kas 193 m² on kaldpindala ja millised katuseosad sinna kuuluvad. Need on INT-7.2 esimene võrdluspunkt ja testivad ka BE-5.10 tasandi kontrolli.
 
 ---
 
@@ -221,13 +244,16 @@ pärast D:   BE-5.10 (geo) <────────┴────────�
 | Puud katuse kohal annavad valepunkte | vale räästas või täitmine | tasandi tolerants ±0,12 m, pidevuse nõue, klass 5 ainult tasandi lähedal, `confidence` |
 | Hõre pilv maal (2,5 p/m²) | räästa täpsus ~±0,3 m | maal ainult ettepanekud, räästa lõpliku väärtuse kinnitab töötaja |
 | Lidar on LOD2-st uuem ja hoone on muutunud | vastuolu | `LIDAR_MISMATCH`, töötaja otsustab |
-| Geoportaali nimekirja HTML muutub või allalaadimine on piiratud | C ei tööta | BE-0.5 kontrollib; `LIDAR=off` vaikimisi kuni INT-7.2 |
+| Geoportaali nimekirja HTML muutub või allalaadimine on piiratud | C ei tööta | BE-0.5 kontrollib; `LIDAR=off` vaikimisi kuni BE-9.3 on valmis |
+| Lidari täpsustus ei jõua ajapiiri sisse | klient näeb kõigepealt LOD2 numbrit, hiljem lidari numbrit | ruutude vahemälu, `LIDAR_WAIT_S`, FE-4.2 laeb kokkuvõtte uuesti |
+| LOD2 ise on mõnes mõõdus liiga suur (Pilliroo NW-kalle) | lidar lisab räästa liiga suurele katusele | BE-5.10 tasandi kontroll ja `LIDAR_MISMATCH`; kontroll joonistega INT-7.2-s |
 | Suured failid (madallend ~300 MB/km²) | ketas, aeg | vahemälu piirang, ühe hoone väljalõige andmebaasi, ruut kustutatakse LRU järgi |
 | Mock arvutab parandusi ligikaudselt | demo numbrid erinevad päris API-st | Pilliroo parandus on täpne eelgenereeritud fixture; mock märgib ligikaudsuse |
 
 ## Avatud küsimused (inimene)
 
-1. Kinnitad, et **käsitsi parandus tuleb MVP-sse** (muudab `mvp-plan.md` §2)?
-2. Mis on **räästa vaikimisi eeldus**, kui lidarit pole: 0 m (praegu), Roofiti tüüpväärtus (nt 0,4 m räästas / 0,3 m otsaserv) või iga kord töötaja otsus?
-3. Kas automaatne lidari parandus (`LIDAR=auto`) võib muuta **kliendile näidatavat** pindala või ainult admin-vaadet, kuni töötaja kinnitab?
-4. Pilliroo **võrdlusväärtus 193 m²**: kust see pärineb ja kas see sisaldab räästaid? Seda on vaja INT-7.2 jaoks.
+1. ~~Kas käsitsi parandus tuleb MVP-sse?~~ Jah (21.11.2026).
+2. ~~Räästa vaikimisi eeldus?~~ Pole, räästad tulevad andmetest; fotodelt arvutamine hiljem (21.11.2026).
+3. ~~Kas lidar võib muuta kliendile näidatavat pindala?~~ Jah (21.11.2026).
+4. ~~Kust pärineb 193 m²?~~ AutoCAD-i joonised, koos räästastega (21.11.2026).
+5. **Pilliroo joonise mõõdud** (kalle, harja pikkus, räästaste kõrgus ja üleulatus, kas 193 m² on kaldpind), vt „Pilliroo tn 11 lahknevus“.

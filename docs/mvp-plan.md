@@ -43,12 +43,14 @@ Mõistete ja arvutusreeglite täpne kirjeldus: [docs/domain/roof-measurements.md
 - Automaatne katusemõõtmine taustatööna (järjekord, korduskatsed, käsitsi mõõtmise järjekord ebaõnnestumisel).
 - Paneelide paigutus vaikeparameetritega, mida admin saab muuta ja uuesti arvutada.
 - Admin: sisselogimine, päringute nimekiri filtritega, päringu detailvaade (kaart koos tahkude, servade ja paneelidega, mõõtmistabelid, hoiatused), aruanne printimiseks, CSV, müügistaatus ja märkmed, uuesti mõõtmine.
+- Katuse täiendamine ([ADR 0003](decisions/0003-roof-completion.md)): töötaja parandab katust admin-vaates (täida sisselõige, räästad ja otsaservad, tipud, tahu kustutamine) ning lidari tõendid täiendavad LOD2 katust automaatselt. Iga parandus on uus mõõtmise versioon ja kliendile näidatakse kehtivat versiooni.
 - GDPR miinimum: nõusolek koos tekstiversiooniga, säilitusaeg, logides isikuandmeid ei ole.
 
 ### Väljas (pärast MVP-d)
 - Hinnad, automaatne hinnapakkumise PDF, materjalide nimekiri (BOM).
 - CRM-i liidestus, e-posti automaatika (v.a lihtne teavitus müügile, kui aega jääb).
-- Katuse käsitsi joonistamine või parandamine redaktoris, 3D-vaade.
+- Katuse joonistamine nullist (hoone, mida LOD2-s pole). Parandamine on MVP-s (ADR 0003).
+- Räästaste arvutamine fotodelt (kasutaja laeb pildid üles).
 - Kliendikontod, mitu keelt (MVP on eesti keeles, aga tekstid on i18n-failides), maksed, BrightHour'i liidestus.
 
 ---

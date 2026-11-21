@@ -131,6 +131,26 @@
 | INT-6.1 | Piloodi ettevalmistus | Integraator + inimene | INT-5.3 | vaba | | |
 | INT-6.2 | Pilootperiood → **M5** | Integraator + inimene | ← | vaba | | |
 
+## Katuse täiendamine (ADR 0003)
+
+Kirjeldused (Tee, Valmis kui): [ADR 0003](../decisions/0003-roof-completion.md). Kinnitatud 21.11.2026, MVP osa.
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| CC-4 | Leping v0.3.0: mõõtmise parandus | Lead | ADR 0003 | töös | Lead (FE-meeskond) | frontend |
+| BE-5.9 | Mudeli parandusoperatsioonid | BE-geomeetria | BE-5.8 | vaba | | |
+| BE-9.1 | Paranduse endpoint | BE-API | CC-4, BE-5.9, BE-6.3 | vaba | | |
+| FE-10.1 | Parandusrežiim: tööriistad | FE-admin | CC-4 (mockid) | vaba | | |
+| FE-10.2 | Salvestamine, võrdlus, ajalugu | FE-admin | FE-10.1 | vaba | | |
+| BE-0.5 | Lidari juurdepääs ja tööriist | BE-uurija | — (võib alata kohe) | vaba | | |
+| BE-5.10 | Lidari tõendid ja ettepanekud | BE-geomeetria | BE-5.9, BE-0.5 | vaba | | |
+| CC-5 | Leping v0.4.0: lidari ettepanekud | Lead | BE-5.10 kuju | vaba | | |
+| BE-9.2 | Lidari ruutude laadimine ja vahemälu | BE-API | BE-0.5 | vaba | | |
+| BE-9.3 | Lidari täpsustustöö (kliendi number) | BE-API | BE-5.10, BE-9.1, BE-9.2, CC-5 | vaba | | |
+| FE-10.3 | Lidari kiht ja ettepanekud | FE-admin | CC-5, FE-10.1 | vaba | | |
+| INT-7.1 | E2E parandusvoog | Integraator | BE-9.1, FE-10.2 | vaba | | |
+| INT-7.2 | Täpsuse võrdlus (sh Pilliroo AutoCAD 193 m²) | Integraator + inimene | BE-9.3, INT-4.1 | vaba | | |
+
 ## Paranduste read (Integratsioon lisab)
 
 | ID | Kirjeldus | Omanik | Olek | Haru |
@@ -466,3 +486,13 @@ Tehtud: [ADR 0003](../decisions/0003-roof-completion.md) (proposed) plaanib, kui
 - valideerimine INT-7.1–7.2.
 Jäi: vaheetappe pole STATUS.md tabelisse lisatud enne, kui inimene ADR-i kinnitab. ADR-i lõpus on 4 avatud küsimust: kas MVP-sse, räästa vaikeeeldus, kas lidar võib muuta kliendile näidatavat pindala, kust pärineb 193 m².
 Järgmisele: pärast kinnitust saavad kohe paralleelselt alata CC-4 (Lead), BE-5.9 (BE-geomeetria) ja BE-0.5 (BE-uurija). FE-10.1 algab CC-4 mockidega. Päris API-s on Pilliroo loodekalle F3, mock-fixture'is F1.
+
+2026-11-21 · ADR 0003 · Lead (FE-meeskond) · kinnitatud, CC-4 töös
+Tehtud: kasutaja kinnitas [ADR 0003](../decisions/0003-roof-completion.md), see kuulub MVP-sse. Otsused:
+1. käsitsi parandus ja lidar on MVP-s;
+2. räästal pole vaikimisi eeldust, räästad tulevad andmetest (fotodelt arvutamine hiljem);
+3. lidari automaatne parandus muudab kliendile näidatavat pindala (BE-9.3: `LIDAR=auto` korral jääb päring olekusse `measuring` kuni `LIDAR_WAIT_S`);
+4. Pilliroo võrdlus: AutoCAD 193 m² koos räästastega.
+Uuendatud: `mvp-plan.md` §2, ADR 0001 märge, rajafailides viited. STATUS.md-s on uus jaotis „Katuse täiendamine (ADR 0003)“ 13 vaheetapiga.
+Jäi: **Pilliroo lahknevus.** LOD2 kaldkatus on ilma räästata 188,6 m² (täidetud sisselõikega 195,5 m²), ehk juba suurem kui joonise 193 m² koos räästastega. Kahtlus: LOD2 NW-räästas on 0,55 m madalamal kui SE oma, nii et NW-kalle on plaanis ~1,3 m pikem. Vaja on joonise mõõte (ADR 0003 „Pilliroo tn 11 lahknevus“).
+Järgmisele: kohe vabad on BE-5.9 (BE-geomeetria) ja BE-0.5 (BE-uurija). FE-10.1 saab alata, kui CC-4 mockid on valmis (Lead teeb praegu).

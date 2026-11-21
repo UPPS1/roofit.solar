@@ -117,3 +117,7 @@ Faas 0 tehakse **järjestikku** ja **ühe agendiga**. Kõik vaheetapid on väike
 - Vaata [contract-changes.md](contract-changes.md) vähemalt iga vaheetapi vahel.
 - Lisavad muudatused: rakenda, tõsta `info.version` minor-versiooni, käivita `contract:gen`, uuenda fixture'id ja mockid **samas PR-is**, kirjuta logisse.
 - Murdvad muudatused: ainult mõlema raja nõusolekul (logis kirjas). Pärast M2a/M2b-d enne integratsiooni need põhimõtteliselt keelatud.
+
+## CC-4 ja CC-5 Lepingu laiendused (ADR 0003) — S · Lead
+
+Vaheetapid CC-4 (v0.3.0) ja CC-5 (v0.4.0): kirjeldused (Tee, Valmis kui), sõltuvused ja järjekord on [ADR 0003-s](../decisions/0003-roof-completion.md). Lukusta need [STATUS.md](STATUS.md) jaotises „Katuse täiendamine (ADR 0003)“.

@@ -11,7 +11,7 @@ Siia kaust kirjutatakse otsused, mis muudavad [mvp-plan.md](../mvp-plan.md) põh
 |---|---|---|
 | [0001](0001-roof-data-source.md) | Katuse 3D-andmete allikas | accepted |
 | 0002 | Majutus (INT-5.1) | — |
-| [0003](0003-roof-completion.md) | Katuse täiendamine: lidari tõendid ja käsitsi parandus | proposed |
+| [0003](0003-roof-completion.md) | Katuse täiendamine: lidari tõendid ja käsitsi parandus | accepted |
 
 ## Mall
 

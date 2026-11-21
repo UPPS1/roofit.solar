@@ -84,3 +84,7 @@
 ### INT-6.2 Pilootperiood
 - **Tee:** päris päringud 2–4 nädalat. Tagasiside logi `docs/validation/pilot-feedback.md` (kuupäev, päring, probleem, raskusaste). Kord nädalas kokkuvõte: automaatselt mõõdetute osakaal, `needs_manual_review` põhjused, vead.
 - **Valmis kui:** **M5:** go/no-go otsus logis, pärast MVP-d tehtavate tööde nimekiri (nt käsitsi redaktor, hinnad, CRM) on mvp-plan.md-sse lisatud.
+
+## INT-7 Katuse täiendamise valideerimine (ADR 0003) — M
+
+Vaheetapid INT-7.1 ja INT-7.2: kirjeldused (Tee, Valmis kui), sõltuvused ja järjekord on [ADR 0003-s](../decisions/0003-roof-completion.md). Lukusta need [STATUS.md](STATUS.md) jaotises „Katuse täiendamine (ADR 0003)“.

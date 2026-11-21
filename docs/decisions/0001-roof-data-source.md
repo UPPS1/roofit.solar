@@ -1,6 +1,7 @@
 # ADR 0001 — Katuse 3D-andmete allikas
 
 - **Staatus:** accepted (kinnitas kasutaja 21.11.2026)
+- **Osaliselt muudetud:** [ADR 0003](0003-roof-completion.md) (21.11.2026): lidarit kasutatakse MVP-s LOD2 kontrolliks ja laiendamiseks (räästad, sisselõiked), mitte uue katuse allikana.
 - **Kuupäev:** 2026-11-21
 - **Autor:** BE-uurija
 
@@ -174,6 +175,8 @@ _Kinnitatud 21.11.2026 (kasutaja, BE-0.4)._
 - **Toodangu hinnang** jääb plaani järgi: PVGIS (tasuta), varuks tabel (`simple`).
 
 ### Varuallikas: Maa- ja Ruumiameti ALS-i punktipilv (LiDAR), **pärast MVP-d**
+
+> **Muudetud ADR 0003-ga (21.11.2026):** lidar tuleb MVP-sse LOD2 kontrolliks ja laiendamiseks (BE-0.5, BE-5.10, BE-9.2–9.3). Uusehitiste katus ainult lidarist jääb pärast MVP-d.
 
 - MVP-s (M2b) ei kasutata. Hiljem kaks rakendust: (1) LOD2 kontroll värskema punktipilve vastu (muutunud hooned, nagu Peetri talu), (2) katus hoonetele, mida LOD2-s veel pole (uusehitised), kvaliteediga `medium`.
 - Põhjus: 1 km² ruut on 25–330 MB, nii et päringu ajal allalaadimine on aeglane. Pindala on hõredas punktipilves 10–20% vale (BE-0.3). Tasandite leidmine on eraldi algoritm, mis vajab testimist.

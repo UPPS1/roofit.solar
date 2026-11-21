@@ -180,6 +180,10 @@ Frontendi rada jaguneb pärast FE-0-i **kaheks paralleelseks agendiks**. Kui age
 
 ---
 
+## FE-10 Admin: katuse parandus ja lidari ettepanekud (ADR 0003) — L · FE-admin · sõltub: CC-4
+
+Vaheetapid FE-10.1, FE-10.2 ja FE-10.3: kirjeldused (Tee, Valmis kui), sõltuvused ja järjekord on [ADR 0003-s](../decisions/0003-roof-completion.md). Lukusta need [STATUS.md](STATUS.md) jaotises „Katuse täiendamine (ADR 0003)“.
+
 ## Häkatoni plaan (3 päeva)
 
 Otsus 2026-11-21 (FE-meeskond): häkatoni ajal teeme frontendist ainult demo jaoks vajaliku osa. Ülejäänud vaheetapid jäävad plaani ja STATUS.md-sse alles, märkega „pärast häkatoni“.
