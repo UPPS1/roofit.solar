@@ -6,6 +6,7 @@ import type { DbConnection } from '../../src/db';
 import { createAuthRepo, hashToken } from '../../src/modules/auth/repo';
 import { createAuthService, SESSION_COOKIE } from '../../src/modules/auth/service';
 import { buildTestApp, type TestApp } from '../helpers/app';
+import { sessionCookie } from '../helpers/auth';
 import { expectMatchesContract } from '../helpers/contract';
 import { createTestDb } from '../helpers/db';
 
@@ -40,13 +41,6 @@ const withAdminRoute = async (app: FastifyInstance) => {
 
 const login = (app: FastifyInstance, body: object, remoteAddress = '127.0.0.1') =>
   app.inject({ method: 'POST', url: '/v1/auth/login', payload: body, remoteAddress });
-
-/** `name=value` of the Set-Cookie header, for the next request. */
-function sessionCookie(res: { headers: Record<string, unknown> }): string {
-  const raw = [res.headers['set-cookie']].flat().find((c) => String(c).startsWith(`${SESSION_COOKIE}=`));
-  if (!raw) throw new Error('no session cookie');
-  return String(raw).split(';')[0]!;
-}
 
 describe('POST /v1/auth/login (login)', () => {
   it('200 StaffUser and an httpOnly, SameSite=Lax session cookie for 7 days', async () => {
