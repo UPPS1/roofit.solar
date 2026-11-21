@@ -33,11 +33,20 @@ const toolRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(toolRoot, '../..');
 const out = resolve(repoRoot, 'packages/contracts/fixtures');
 
-// Measured values get at most 3 decimals (roof-measurements.md §2). Array items (coordinates, vertex heights)
-// stay at full precision: rounding them even to ~1 mm can flip knife-edge panel fits (e.g. pilliroo-11 F4),
-// and fixtures:check rebuilds the model from these coordinates.
-const replacer = (key: string, value: unknown) =>
-  typeof value === 'number' && !Number.isInteger(value) && !/^\d+$/.test(key) ? round(value, 3) : value;
+// Measured values get at most 3 decimals (roof-measurements.md §2). Array items (coordinates, vertex
+// heights) keep effectively full precision: rounding them even to ~1 mm can flip knife-edge panel fits
+// (e.g. pilliroo-11 F4), and fixtures:check rebuilds the model from these coordinates.
+//
+// They are still normalised to ARRAY_DECIMALS places, because the last 1-2 digits of a double are not
+// reproducible across machines: the EPSG:3301 -> WGS84 inverse projection (proj4) answers e.g.
+// 58.36546840856875 here and 58.36546840856874 on the CI runner, which made `fixtures:build` produce a
+// diff with no code change and turned CI red. 1e-11 degrees is about 1 um - a thousand times finer than
+// the ~1 mm that matters for panel fits, and far coarser than the ~1e-14 noise.
+const ARRAY_DECIMALS = 11;
+const replacer = (key: string, value: unknown) => {
+  if (typeof value !== 'number' || Number.isInteger(value)) return value;
+  return /^\d+$/.test(key) ? round(value, ARRAY_DECIMALS) : round(value, 3);
+};
 const write = (rel: string, data: unknown) => {
   const file = resolve(out, rel);
   mkdirSync(dirname(file), { recursive: true });

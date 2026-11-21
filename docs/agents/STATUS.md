@@ -44,9 +44,9 @@
 | BE-2.1 | Prisma skeem | BE-API | BE-1.4 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.2 | Seed | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
-| BE-3.2 | GET /addresses/search | BE-API | ← | vaba | | |
-| BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | vaba | | |
+| BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-3.2 | GET /addresses/search | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | vaba | | |
 | BE-4.2 | Järjekord ja worker | BE-API | ← | vaba | | |
 | BE-4.3 | Olekumasin | BE-API | ← | vaba | | |
@@ -311,3 +311,18 @@ Järgmisele: BE-3.1 (geokodeerija) ja BE-7.1 (autentimine) saavad alata — mõl
 2026-11-21 · BE-2 · BE-API · main merge'itud harusse
 Tehtud: `origin/main` (PR #12 BE-1 ja PR #13 FE-0 + CC-2) merge'itud harusse `claude/loving-einstein-kpzo3e`; STATUS.md logi konflikt lahendatud (mõlemad pooled alles). BE-1.1–1.4 märgitud `valmis` (PR #12 on merge'itud). Uute CC-2 fixture'ite vastu kontrollitud: fixture'ite kuju, ID-d ja tokenid ei muutunud (ainult väärtused), nii et seed ja BE-2.3 testid töötavad muutmata kujul — puhas andmebaas → `pnpm db:migrate` → `pnpm db:seed` kaks korda → 2/3/10/6/6. `pnpm lint`, `typecheck`, `test` (contracts 37, roof-geometry 179, web 16, api 57), `format:check`, `build`, `pnpm fixtures:check` rohelised.
 Jäi (**Leadile, `packages/contracts` ja `tools/fixtures` on Teie omad — ma ei muutnud neid**): `pnpm fixtures:build` **ei ole selles keskkonnas determinismne**. Ilma ühegi koodimuudatuseta tekib 13 failis diff: laius- ja pikkuskraadi viimased 1–2 kohta erinevad (nt `58.350518754139266` → `58.35051875413928`), see on EPSG:3301 → WGS84 teisenduse (`proj4` 2.12.1) ujukomatulemus. Kontrollitud, et minu haru `packages/contracts`, `tools/fixtures` ja `packages/roof-geometry` on `origin/main`-iga baidihaaval identsed, seega on see juba `main`-is olemas ja sõltub keskkonnast (siin Node v22.23.5; CI `.nvmrc` ütleb ainult `22`). CI-s samm praegu läbib, sest fixture'id on genereeritud GitHubi runneril. **Risk:** kui runneri Node'i või CPU versioon muutub, läheb CI samm „Fixtures are up to date“ punaseks ilma ühegi sisulise muudatuseta. Ettepanek: ümarda genereeritud koordinaadid (nt 9 kohta, mis on ~0,1 mm) või kinnita Node'i täisversioon `.nvmrc`-s. `pnpm fixtures:check` ise on roheline (sellel on 1 cm tolerants).
+
+2026-11-21 · BE-3.1–3.3 · BE-API · ülevaatusel
+Tehtud: **GET /v1/addresses/search** ja **GET /v1/buildings** töötavad.
+- `src/providers/geocoding/`: `GeocodingProvider`, `FixtureGeocoder` (`addresses.json`, diakriitikat eirav alamstringi otsing) ja päris `InAdsGeocoder` (In-ADS gazetteer, ajalõpp 3 s → `UPSTREAM_TIMEOUT`, vigane vastus → `UPSTREAM_ERROR`). Valik `GEOCODER=fixture|inads`.
+- `src/providers/buildings/`: `BuildingProvider`, `FixtureBuildingProvider`. `distanceM` ja `containsAddressPoint` **arvutatakse päringupunkti suhtes** (ei kopeerita fixture'ist), EPSG:3301 meetrites `@roofit/roof-geometry` `toLocal`-iga; punkt hoone sees → `distanceM = 0`; sorteeritud kauguse järgi, raadiusest väljas kukub välja.
+- `src/lib/cache.ts` (LRU + TTL 5 min) ja `src/lib/rate-limit.ts` (30/min/IP, `Retry-After`) — mõlemad protsessisisesed, sõltuvusi ei lisandunud. `apps/api` sõltub nüüd ka `@roofit/roof-geometry`-st (BE-6 vajab seda samuti).
+- `buildApp`-il on uus valik `featureRoutes: false`: pluginate testid registreerivad oma käsitleja lepingu operatsioonile ja põrkaksid muidu päris marsruudiga.
+Kontroll: 18 uut testi (9 provideritele, 9 endpointidele) — 200, tühi tulemus, 400 (puuduv/vigane parameeter), 429 koos `Retry-After`-iga, 502, vahemälu (korduv otsing kutsub allikat üks kord). `pnpm lint`, `typecheck`, `test` (api 75), `format:check`, `build` rohelised.
+Jäi: päris `BuildingProvider` (LOD2) tuleb BE-6-ga koos CityGML impordiga; praegu tagastab `createBuildingProvider` alati fixture-allika. In-ADS-i pole päris võrgu vastu proovitud (ühiktestid kasutavad salvestatud vastust).
+
+2026-11-21 · CI · BE-API · **main oli punane, parandatud** (PR #15)
+Tehtud: kaks eraldi põhjust.
+1. CI samm „Fixtures are up to date“ käivitas `pnpm --filter @roofit/roof-geometry build` enne, kui `@roofit/contracts` dist oli olemas → `TS2307: Cannot find module '@roofit/contracts'`. Lisatud `pnpm --filter @roofit/contracts build` ette.
+2. Pärast seda jõudis CI `git diff --exit-code`-ni ja kukkus seal: `pnpm fixtures:build` **ei olnud determinismne** — EPSG:3301 → WGS84 pöördteisendus (`proj4`) annab eri masinatel doubli viimases 1–2 kohas erineva tulemuse (`58.36546840856875` siin, `...874` CI runneril). Parandus `tools/fixtures/src/build.ts`-is: massiivisisesed arvud (koordinaadid, tippude kõrgused) normaliseeritakse 11 kohani (`ARRAY_DECIMALS`). 1e-11 kraadi ≈ 1 µm — tuhat korda peenem kui ~1 mm, mille pärast kommentaar hoiatas (paneelide mahtumine), ja tuhat korda jämedam kui ~1e-14 müra. `fixtures:build` kaks korda järjest annab nüüd baidihaaval sama tulemuse; `pnpm fixtures:check` — 6 fixture'it, **0 lahknevust**; paneelide arvud ei muutunud (74 pilliroo-11, 16 gable-chimney).
+Jäi: **Leadile ja Integraatorile:** puudutasin teie faile (`tools/fixtures/src/build.ts` + genereeritud `packages/contracts/fixtures`, 19 faili; `.github/workflows/ci.yml`) ainult sellepärast, et `main` oli punane ja blokeeris kõike — kasutaja andis selleks loa. Vaadake palun üle. Fixture'ite diff on puhtalt täpsuse normaliseerimine (nt `58.350567061031704` → `58.35056706103`), sisulisi väärtusi ei muudetud.
