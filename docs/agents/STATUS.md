@@ -60,10 +60,10 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
 | BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
@@ -468,3 +468,6 @@ Oletused:
 - Ümberarvutus ei muuda päringu `updatedById`-d (see on PATCH-i oma, BE-7.3).
 - Toodangu asukoht on jalajälje tippude keskmine (LOD2 vaikepaigutus kasutab `lod2_buildings` keskpunkti; vahe on meetrites, PVGIS ümardab ~100 m peale).
 Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCookie`). Admin-detailis on kehtiv paigutus `withCurrent` kaudu, vana paigutust see ei näita.
+
+2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
+PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
