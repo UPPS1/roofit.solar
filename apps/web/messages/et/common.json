@@ -90,5 +90,9 @@
     "label": "Vaade",
     "admin": "Admin",
     "customer": "Klient"
+  },
+  "roof3d": {
+    "label": "Katuse 3D-mudel",
+    "unavailable": "3D-vaadet ei saanud kuvada (brauser ei toeta WebGL-i)."
   }
 }

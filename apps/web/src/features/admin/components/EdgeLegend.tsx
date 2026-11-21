@@ -2,7 +2,7 @@
 
 import type { EdgeType } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
-import { EDGE_ORDER, EDGE_STYLE } from '../plan-geometry';
+import { EDGE_ORDER, EDGE_STYLE } from '@/components/roof/plan-geometry';
 
 /** Short sample of an edge's line style (same colour and dash as on the map). */
 export function EdgeSwatch({ type }: { type: EdgeType }) {

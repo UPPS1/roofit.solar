@@ -77,7 +77,7 @@ export interface paths {
         };
         /**
          * Päringu olek ja kokkuvõte kliendile
-         * @description Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.
+         * @description Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.
          */
         get: operations["getRoofRequestPublic"];
         put?: never;
@@ -318,6 +318,16 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             summary: components["schemas"]["RoofSummary"] | null;
+            /** @description Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes. */
+            roofView?: components["schemas"]["PublicRoofView"] | null;
+        };
+        /** @description Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale). */
+        PublicRoofView: {
+            footprint: components["schemas"]["GeoJsonPolygon"];
+            facets: components["schemas"]["Facet"][];
+            edges: components["schemas"]["Edge"][];
+            panels: components["schemas"]["PlacedPanel"][];
+            perFacet: components["schemas"]["FacetLayout"][];
         };
         RoofSummary: {
             roofAreaSlopedM2: number;

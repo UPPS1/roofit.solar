@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -161,7 +161,7 @@ paths:
       tags: [public]
       operationId: getRoofRequestPublic
       summary: Päringu olek ja kokkuvõte kliendile
-      description: Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.
+      description: Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.
       parameters:
         - $ref: '#/components/parameters/RequestId'
         - name: token
@@ -671,6 +671,35 @@ components:
           oneOf:
             - $ref: '#/components/schemas/RoofSummary'
             - type: 'null'
+        roofView:
+          description: Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes.
+          oneOf:
+            - $ref: '#/components/schemas/PublicRoofView'
+            - type: 'null'
+
+    PublicRoofView:
+      type: object
+      description: Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale).
+      required: [footprint, facets, edges, panels, perFacet]
+      properties:
+        footprint:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+        facets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Facet'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Edge'
+        panels:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlacedPanel'
+        perFacet:
+          type: array
+          items:
+            $ref: '#/components/schemas/FacetLayout'
 
     RoofSummary:
       type: object

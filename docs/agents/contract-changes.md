@@ -49,9 +49,18 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
 - Olek: ettepanek
 
+### CC-4: katuse 3D-vaade ja paigutus kliendi staatuse lehel
+- Esitaja: Lead (FE-meeskond) · 2026-11-21 · seotud vaheetapp: FE-4.2, BE-4.4
+- Tüüp: lisav (uus valikuline väli ainult väljundis)
+- Muudatus: `PublicRoofRequest.roofView` (valikuline, `PublicRoofView | null`). Uus skeem `PublicRoofView` (`footprint`, `facets`, `edges`, `panels`, `perFacet`) kasutab olemasolevaid skeeme `GeoJsonPolygon`, `Facet` (koos `vertexHeightsM`-iga), `Edge`, `PlacedPanel` ja `FacetLayout`. `null` samadel tingimustel kui `summary` (mõõtmine pole valmis või `PUBLIC_SUMMARY_ENABLED=false`).
+- Põhjus: kasutaja otsus 2026-11-21: klient peab staatuse lehel alati nägema oma maja 3D-mudelit koos paneelidega ja paigutust, mitte ainult numbreid. Avalik vastus andis seni ainult kokkuvõtte. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad endiselt ainult töötajale.
+- Mõju: FE: staatuse lehel 3D-vaade ja paigutuse tabel, kui `roofView` on olemas. BE: `toPublic` täidab välja kehtivast mõõtmisest ja paigutusest. Kuni seda pole, väli puudub ja klient näeb ainult kokkuvõtet. Mockid: `getRoofRequestPublic` annab `roofView`. Fixture'id ei muutu.
+- Olek: rakendatud v0.3.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
 |---|---|---|
 | 0.1.0 | 2026-11-21 | Esimene mustand (MVP plaan) |
 | 0.2.0 | 2026-11-21 | CC-1: `Facet.vertexHeightsM` (valikuline) 3D-vaate jaoks |
+| 0.3.0 | 2026-11-21 | CC-4: `PublicRoofRequest.roofView` (valikuline) kliendi 3D-vaate ja paigutuse jaoks |

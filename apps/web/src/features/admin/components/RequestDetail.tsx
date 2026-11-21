@@ -5,7 +5,7 @@
 import type { MeasurementStatus, RoofRequestDetail, SalesStatus } from '@roofit/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -18,16 +18,17 @@ import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRoofRequest } from '../api/request-detail';
-import { EDGE_ORDER, hasVertexHeights } from '../plan-geometry';
+import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-geometry';
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
-import type { Roof3DLayers } from './Roof3D';
+import { MeasurePanel } from './MeasurePanel';
+import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
 
 const VIEW_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[600px]';
 
-const Roof3D = dynamic(() => import('./Roof3D'), {
+const Roof3D = dynamic(() => import('@/components/roof/Roof3D'), {
   ssr: false,
   loading: () => (
     <div className={cn(VIEW_HEIGHT, 'flex items-center justify-center')}>
@@ -236,16 +237,25 @@ function View3DTab({
   r,
   selected,
   onSelect,
+  measures,
+  setMeasures,
 }: {
   r: RoofRequestDetail & { measurement: NonNullable<RoofRequestDetail['measurement']> };
   selected: string | null;
   onSelect: (id: string) => void;
+  measures: readonly Measure3D[];
+  setMeasures: (update: (ms: Measure3D[]) => Measure3D[]) => void;
 }) {
   const t = useTranslations('admin.view3d');
   const tt = useTranslations('admin.tables');
   const tc = useTranslations('common');
   const [layers, setLayers] = useState<Roof3DLayers>({ walls: true, panels: true, edges: true });
   const toggle = (k: keyof Roof3DLayers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
+  const [measuring, setMeasuring] = useState(false);
+  const addMeasure = useCallback(
+    (a: Vec3, b: Vec3) => setMeasures((ms) => [...ms, { id: `${Date.now()}-${ms.length}`, a, b }]),
+    [setMeasures],
+  );
   const m = r.measurement;
   const perFacet = new Map(r.layout?.perFacet.map((p) => [p.facetId, p]) ?? []);
 
@@ -253,16 +263,25 @@ function View3DTab({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[16rem_minmax(0,1fr)_minmax(0,24rem)]">
-      <Card title={t('layers')} className="self-start">
-        <div className="flex flex-col gap-3">
-          <Checkbox label={t('walls')} checked={layers.walls} onChange={() => toggle('walls')} />
-          <Checkbox label={t('edges')} checked={layers.edges} onChange={() => toggle('edges')} />
-          {r.layout && (
-            <Checkbox label={t('panels')} checked={layers.panels} onChange={() => toggle('panels')} />
-          )}
-          <p className="pt-2 text-sm text-ink-muted">{t('hint')}</p>
-        </div>
-      </Card>
+      <div className="flex flex-col gap-6 self-start">
+        <Card title={t('layers')}>
+          <div className="flex flex-col gap-3">
+            <Checkbox label={t('walls')} checked={layers.walls} onChange={() => toggle('walls')} />
+            <Checkbox label={t('edges')} checked={layers.edges} onChange={() => toggle('edges')} />
+            {r.layout && (
+              <Checkbox label={t('panels')} checked={layers.panels} onChange={() => toggle('panels')} />
+            )}
+            <p className="pt-2 text-sm text-ink-muted">{t('hint')}</p>
+          </div>
+        </Card>
+        <MeasurePanel
+          active={measuring}
+          onToggle={() => setMeasuring((v) => !v)}
+          measures={measures}
+          onRemove={(id) => setMeasures((ms) => ms.filter((x) => x.id !== id))}
+          onClear={() => setMeasures(() => [])}
+        />
+      </div>
       <div className="flex flex-col gap-3">
         {r.layout && (
           <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink-muted">
@@ -278,6 +297,9 @@ function View3DTab({
           selectedFacetId={selected}
           onSelectFacet={onSelect}
           layers={layers}
+          measureMode={measuring}
+          measurements={measures}
+          onMeasure={addMeasure}
           className={cn(VIEW_HEIGHT, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
         />
       </div>
@@ -333,6 +355,8 @@ export function RequestDetail({ requestId }: { requestId: string }) {
   const query = useRoofRequest(requestId);
   const [tab, setTab] = useState<Tab>('map');
   const [selected, setSelected] = useState<string | null>(null);
+  // 3D measurements live here so they survive switching tabs.
+  const [measures, setMeasures] = useState<Measure3D[]>([]);
   const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
 
   if (query.isPending) {
@@ -418,7 +442,13 @@ export function RequestDetail({ requestId }: { requestId: string }) {
         ) : tab === 'map' ? (
           <MapTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
         ) : tab === 'view3d' ? (
-          <View3DTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
+          <View3DTab
+            r={{ ...r, measurement: m }}
+            selected={selected}
+            onSelect={select}
+            measures={measures}
+            setMeasures={setMeasures}
+          />
         ) : tab === 'layout' ? (
           <LayoutTab r={{ ...r, measurement: m }} selected={selected} onSelect={select} />
         ) : (
