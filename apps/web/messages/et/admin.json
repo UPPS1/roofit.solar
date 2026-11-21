@@ -50,7 +50,9 @@
     },
     "aiToggle": "AI-parandustega",
     "aiToggleHint": "{count, plural, =0 {AI ei leidnud lisatakistusi} one {AI lisas # takistuse} other {AI lisas # takistust}} · {panels, plural, one {# paneel} other {# paneeli}}, {kwp}",
-    "aiToggleRunning": "AI vaatab katust üle, parandused ilmuvad siia ise"
+    "aiToggleRunning": "AI vaatab katust üle, parandused ilmuvad siia ise",
+    "aiNotes": "AI märkused 3D-mudelil",
+    "aiNotesLegend": "Varjus tahud on sinised, fotoga mittesobivad oranžikaspunased, AI leitud takistused oranžid."
   },
   "map": {
     "label": "Katuse plaan",

@@ -5,7 +5,7 @@
 import type { MeasurementStatus, RoofRefinement, RoofRequestDetail, SalesStatus } from '@roofit/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -243,12 +243,15 @@ function View3DTab({
   onSelect,
   measures,
   setMeasures,
+  facetTints,
 }: {
   r: RoofSource;
   selected: string | null;
   onSelect: (id: string) => void;
   measures: readonly Measure3D[];
   setMeasures: (update: (ms: Measure3D[]) => Measure3D[]) => void;
+  /** CC-9: facet colours for the AI review's remarks. */
+  facetTints?: Readonly<Record<string, number>>;
 }) {
   const t = useTranslations('admin.view3d');
   const tt = useTranslations('admin.tables');
@@ -304,6 +307,7 @@ function View3DTab({
           measureMode={measuring}
           measurements={measures}
           onMeasure={addMeasure}
+          facetTints={facetTints}
           className={cn(VIEW_HEIGHT, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
         />
       </div>
@@ -456,7 +460,17 @@ export function RoofExplorer({
   const aiRunning = latest?.status === 'queued' || latest?.status === 'running';
   const ai = refinements.data?.find((r) => r.status === 'completed') ?? null;
   const [withAi, setWithAi] = useState(true);
-  const view = source && ai && withAi ? withCorrections(source, ai) : source;
+  const view = useMemo(
+    () => (source && ai && withAi ? withCorrections(source, ai) : source),
+    [source, ai, withAi],
+  );
+  // the AI's remarks as facet colours in 3D (shaded blue, not matching the photo orange-red)
+  const notes = useMemo(() => (ai && withAi ? ai.facetFindings : []), [ai, withAi]);
+  const facetTints = useMemo(
+    () => Object.fromEntries(notes.map((n) => [n.facetId, NOTE_TINT[n.kind] ?? NOTE_TINT.other!])),
+    [notes],
+  );
+  const ta = useTranslations('admin.ai');
   const aiLayout = ai && source ? (ai.refinedLayout ?? source.layout) : null;
   const later = (label: string) => (
     <span className="flex items-baseline gap-2">
@@ -486,6 +500,35 @@ export function RoofExplorer({
                 })
               : t('aiToggleRunning')}
           </span>
+          {notes.length > 0 && (
+            <div className="flex w-full flex-col gap-2 border-t border-line pt-3" data-testid="ai-notes">
+              <p className="font-mono text-xs tracking-label text-ink-muted">
+                {t('aiNotes')} · <span className="normal-case">{t('aiNotesLegend')}</span>
+              </p>
+              <ul className="flex flex-col gap-1.5">
+                {notes.map((n, i) => (
+                  <li key={`${n.facetId}-${i}`}>
+                    <button
+                      type="button"
+                      onClick={() => select(n.facetId)}
+                      className="flex w-full items-start gap-3 text-left text-sm hover:text-ink"
+                    >
+                      <span
+                        aria-hidden
+                        className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm"
+                        style={{
+                          background: `#${(NOTE_TINT[n.kind] ?? NOTE_TINT.other!).toString(16).padStart(6, '0')}`,
+                        }}
+                      />
+                      <span className="font-mono">{n.facetId}</span>
+                      <span className="text-ink-muted">{ta(`findingKind.${n.kind}`)}</span>
+                      <span>{n.evidence}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
       <Tabs
@@ -516,6 +559,7 @@ export function RoofExplorer({
             onSelect={select}
             measures={measures}
             setMeasures={setMeasures}
+            facetTints={facetTints}
           />
         ) : tab === 'layout' ? (
           <LayoutTab r={view} recompute={recompute} selected={selected} onSelect={select} />
@@ -552,3 +596,12 @@ function withCorrections(source: RoofSource, ai: RoofRefinement): RoofSource {
     layout: ai.refinedLayout ?? source.layout,
   };
 }
+
+/** CC-9: facet colour per AI remark kind in 3D. */
+const NOTE_TINT: Record<string, number> = {
+  shaded: 0x4a6f93,
+  shape_mismatch: 0xc0583a,
+  not_visible: 0xc0583a,
+  existing_panels: 0x2b3038,
+  other: 0x9a8a4f,
+};

@@ -12,6 +12,8 @@ export type XY = [number, number];
  */
 export type RoofShape = Pick<RoofMeasurement, 'facets' | 'edges'> & {
   building: Pick<RoofMeasurement['building'], 'footprint'>;
+  /** Drawn as boxes on their facet in 3D (CC-9: the AI's obstacles too). */
+  obstacles?: RoofMeasurement['obstacles'];
 };
 
 /** Metres per degree of latitude and longitude on the WGS84 ellipsoid at latitude `latDeg`. */

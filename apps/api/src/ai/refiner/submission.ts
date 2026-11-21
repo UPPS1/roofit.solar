@@ -123,6 +123,44 @@ export class SubmissionError extends Error {
 const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits;
 
 /**
+ * The agent draws obstacles as boxes in the north-up photo grid, so on a roof turned away from north
+ * they sit crooked. Chimneys, roof windows and vents are built square to the roof: turn the box to
+ * the facet's longest plan edge (eave or ridge) and recover the object's own width and length from
+ * the box, which is the bounding box of the turned object (near 45° the split is ambiguous, so the
+ * object becomes a square that fits inside the box).
+ */
+export function alignToFacet(box: Vec2[], facet: RoofFacetInput): Vec2[] {
+  const xs = box.map((p) => p.x);
+  const ys = box.map((p) => p.y);
+  const W = Math.max(...xs) - Math.min(...xs);
+  const H = Math.max(...ys) - Math.min(...ys);
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+  const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  let best = { len: 0, ux: 1, uy: 0 };
+  const v = facet.vertices;
+  for (let i = 0; i < v.length; i++) {
+    const a = v[i]!;
+    const b = v[(i + 1) % v.length]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len > best.len) best = { len, ux: (b.x - a.x) / len, uy: (b.y - a.y) / len };
+  }
+  const c = Math.abs(best.ux);
+  const sn = Math.abs(best.uy);
+  const det = c * c - sn * sn;
+  let a = Math.abs(det) > 0.2 ? (W * c - H * sn) / det : 0;
+  let b = Math.abs(det) > 0.2 ? (H * c - W * sn) / det : 0;
+  if (!(a > 0.05 && b > 0.05)) a = b = Math.min(W, H) / (c + sn);
+  const [ux, uy] = [best.ux, best.uy];
+  const [vx, vy] = [-uy, ux];
+  return [
+    [-a / 2, -b / 2],
+    [a / 2, -b / 2],
+    [a / 2, b / 2],
+    [-a / 2, b / 2],
+  ].map(([p, q]) => ({ x: cx + p! * ux + q! * vx, y: cy + p! * uy + q! * vy }));
+}
+
+/**
  * Validates the tool input and converts it. Throws `SubmissionError` with messages the agent can
  * act on (sent back as the tool error).
  */
@@ -160,13 +198,17 @@ export function convertSubmission(
       [right, bottom],
       [left, bottom],
     ];
-    const ring = corners.map(([px, py]) => fromPixel(ctx.frame, px - dx, py - dy));
+    const boxRing = corners.map(([px, py]) => fromPixel(ctx.frame, px - dx, py - dy));
+    const facetId = o.facetId ?? linkObstacle(boxRing, ctx.facets);
+    // the box follows the photo's north-up grid; turn it to the roof's own direction
+    const facet = facetId ? ctx.facets.find((f) => f.id === facetId) : undefined;
+    const ring = facet ? alignToFacet(boxRing, facet) : boxRing;
     localRings.push(ring);
     obstacles.push({
       id: `AI${i + 1}`,
       type: o.type,
       polygon: ringToGeoJson(ring),
-      facetId: o.facetId ?? linkObstacle(ring, ctx.facets),
+      facetId,
       heightM: o.heightM ?? null,
       confidence: round(o.confidence, 2),
       evidence: o.evidence,

@@ -51,6 +51,8 @@ export interface Roof3DProps {
   measureMode?: boolean;
   measurements?: readonly Measure3D[];
   onMeasure?: (a: Vec3, b: Vec3) => void;
+  /** CC-9: facet colours for the AI review's remarks (shaded, does not match the photo). */
+  facetTints?: Readonly<Record<string, number>>;
   className?: string;
 }
 
@@ -59,6 +61,8 @@ const COLORS = {
   flat: 0x8e9297,
   wall: 0xdedbd2,
   panel: 0x1d2126,
+  obstacle: 0xa7aaa8,
+  chimney: 0x8a4f3d,
   panelEdge: 0xc9ccd1,
   ground: 0xc4c9b4,
 };
@@ -95,6 +99,7 @@ interface Built {
   walls: THREE.Group;
   panels: THREE.Group;
   edges: THREE.Group;
+  obstacles: THREE.Group;
   /** Roof corners and the wall foot under each, for snapping measuring points. */
   snapPoints: THREE.Vector3[];
 }
@@ -232,6 +237,55 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
   }
   scene.add(panels);
 
+  // Obstacles as boxes standing on their facet (CC-9): chimneys tall, roof windows nearly flush. The
+  // AI review's obstacles (ids AI…) are drawn in the accent colour so they stand out.
+  const obstacles = new THREE.Group();
+  const accentHex = tokenHex('accent', 0xee7623);
+  const DEFAULT_HEIGHT: Record<string, number> = {
+    chimney: 1.0,
+    vent: 0.5,
+    antenna: 1.2,
+    roof_window: 0.15,
+    skylight: 0.2,
+    dormer: 1.2,
+    other: 0.4,
+  };
+  for (const o of m.obstacles ?? []) {
+    const ring = outerRing(o.polygon);
+    const base2 = ring.slice(0, ring.length - 1).map(project);
+    if (base2.length < 3) continue;
+    const plane =
+      (o.facetId ? facetPlanes.get(o.facetId) : undefined) ??
+      [...facetPlanes.values()].sort((a, b) => b.point.y - a.point.y)[0];
+    const heightOn = ([x, y]: XY) => {
+      if (!plane) return 0;
+      const { normal: nv, point: p0 } = plane;
+      return Math.abs(nv.y) < 1e-6 ? p0.y : p0.y - (nv.x * (x - p0.x) + nv.z * (-y - p0.z)) / nv.y;
+    };
+    const rise = o.heightM ?? DEFAULT_HEIGHT[o.type] ?? 0.4;
+    const bottom = base2.map((p) => toWorld(p, heightOn(p) - 0.05));
+    // chimneys and dormers stand upright; roof windows, vents etc. follow the roof plane
+    const upright = o.type === 'chimney' || o.type === 'dormer' || !plane;
+    const topY = Math.max(...bottom.map((v) => v.y)) + rise;
+    const top = upright
+      ? base2.map((p) => toWorld(p, topY))
+      : bottom.map((v) => v.clone().addScaledVector(plane.normal, rise + 0.05));
+    const color = o.id.startsWith('AI') ? accentHex : o.type === 'chimney' ? COLORS.chimney : COLORS.obstacle;
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, side: THREE.DoubleSide });
+    const verts: THREE.Vector3[] = [];
+    for (let i = 0; i < base2.length; i++) {
+      const j = (i + 1) % base2.length;
+      verts.push(bottom[i]!, bottom[j]!, top[j]!, bottom[i]!, top[j]!, top[i]!);
+    }
+    for (let i = 1; i < top.length - 1; i++) verts.push(top[0]!, top[i]!, top[i + 1]!);
+    const g = new THREE.BufferGeometry().setFromPoints(verts);
+    g.computeVertexNormals();
+    const box = new THREE.Mesh(g, mat);
+    box.castShadow = true;
+    obstacles.add(box);
+  }
+  scene.add(obstacles);
+
   // Contract edges, coloured by type (dashed types dashed). Heights from the edge's own facets: the same
   // plan position can sit at two heights where a low roof meets a higher wall.
   const edges = new THREE.Group();
@@ -253,7 +307,7 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
   }
   scene.add(edges);
 
-  return { facetMeshes, walls, panels, edges, snapPoints: [...snap.values()] };
+  return { facetMeshes, walls, panels, edges, obstacles, snapPoints: [...snap.values()] };
 }
 
 function disposeObject(root: THREE.Object3D) {
@@ -297,6 +351,7 @@ export default function Roof3D({
   measurement,
   layout,
   selectedFacetId,
+  facetTints,
   onSelectFacet,
   layers,
   measureMode = false,
@@ -577,10 +632,10 @@ export default function Roof3D({
     const accent = tokenHex('accent', 0xee7623);
     for (const [id, mesh] of built.facetMeshes) {
       (mesh.material as THREE.MeshStandardMaterial).color.setHex(
-        id === selectedFacetId ? accent : (mesh.userData.baseColor as number),
+        id === selectedFacetId ? accent : (facetTints?.[id] ?? (mesh.userData.baseColor as number)),
       );
     }
-  }, [selectedFacetId, ready]);
+  }, [selectedFacetId, ready, facetTints]);
 
   // Layer visibility.
   useEffect(() => {
