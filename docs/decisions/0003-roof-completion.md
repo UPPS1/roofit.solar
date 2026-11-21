@@ -215,6 +215,14 @@ AutoCAD-i joonistel on katus **193 m² koos räästastega**. LOD2 annab kaldkatu
 3. **Harja pikkus:** joonise mõõt vs LOD2 14,57 m.
 4. **Kas 193 m² on kaldpind või plaanipind:** plaanis oleks kaldpind ~209 m².
 
+**BE-0.5 lidari tulemus (2024 madallend, 10,7–12,5 p/m² katusel; skript `spikes/roof-data/lidar_pilliroo_analysis.py`):**
+
+- **Kahtlus 1 (LOD2 NW räästas liiga madal) on lidariga ümber lükatud.** Iga LOD2 tipu kõrgus erineb lidarist sobitatud tasandist täpselt sama konstandi võrra (−3,75 m = maapinna kõrgus EH2000-s) ±0,01 m, kõigil 20 tipul. NW räästas on lidari järgi samuti 0,55 m madalam kui SE räästas (lidari tasand 9,07–9,15 m vs 9,66 m) ja kalded on 22,8° (NW) ja 22,9° (SE). LOD2 NW-kalle on seega päris, mitte LOD2 viga. Kui joonisel on katus sümmeetriline, tuleb põhjust otsida mujalt (joonise mõõdud, mida 193 m² sisaldab).
+- **Sisselõige on lidariga tõestatud.** Pilliroo NW-tahu (mock-fixture F1) ümbritseva ristküliku ja polügooni vahe on 8,35 m² (hõlmab sisselõike 6,9 m² pluss ristküliku nurgad): selles on 108 punkti (kõik klass 6), neist 91 sama tasandi peal (±0,15 m), tihedus 10,9 p/m² vs tahu enda 10,7 p/m² ehk 100%. BE-5.10 künnis (≥ 50% ja ≥ 8 punkti) on kaugelt ületatud. Püstsein, mida LOD2 on seal, on lidari järgi katus.
+- **Räästa üleulatus ei kinnita fotode 0,3–0,7 m.** Tasandil olevaid punkte põhjajoonest väljas (pidev rida, 0,3 m vahega): SE pikk räästas (19,3 m) **0 m** (null punkti), SW otsaserv ~0,6 m (p90 0,49 m), teine pikk sein ~0,26 m (p90 0,17 m). Lühikesed sisselõike servad on segatud ja pole tõlgendatavad. Seega ei ole Pilliroo SE räästast lidari järgi olemas (või on see alla punktivahe), mis ei lahenda 193 vs 188,6 m² lahknevust üleulatusega. Üks hoone ja ainult kolm seina on liiga vähe üldistuseks. BE-5.10 peab võtma räästa üleulatuse ainult tõendist ja jätma 0 m, kui punkte pole.
+- **Klass 6 väljaspool põhjajoont:** 761 punkti (2024), seega klass 6 pole ainult ETAK-i põhjajoone sees; 2021 tavalennul klassi 6 pole, katus on klassis 1. Vt `apps/api/test-data/raw/README.md`.
+- **Nihe:** xy-nihet ei mõõdetud (kõrgused ja kalded klapivad, kuid polügooni nihe ~1 m ei mõjuta tasandi sobitust suurel tahul). Selle mõõdab BE-5.10 joondus (±1,5 m, samm 0,1 m).
+
 Joonistelt on vaja: kalle, harja pikkus, mõlema räästa kõrgus ja üleulatus, otsaserva üleulatus ning kas 193 m² on kaldpindala ja millised katuseosad sinna kuuluvad. Need on INT-7.2 esimene võrdluspunkt ja testivad ka BE-5.10 tasandi kontrolli.
 
 ---
