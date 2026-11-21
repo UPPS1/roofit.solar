@@ -262,3 +262,8 @@ Tehtud: `apps/api`:
 - `test/helpers/app.ts` (`buildTestApp` koos logide püüdmisega) ja `test/helpers/contract.ts` (`expectMatchesContract(res, operationId, status)`); `/health` lepingutest. 33 testi.
 Jäi: CC-3 (login ja admin-nimekiri vajavad valideerimisvea vastust). `requests.http` lisatakse koos endpointidega (BE-3+).
 Järgmisele: BE-2 (Prisma) — `DATABASE_URL` on configis valikuline, BE-2.1 teeb selle kohustuslikuks. Uus endpoint: `app.operation('<operationId>', handler)` mooduli `routes.ts`-is, registreeri see `app.ts`-is. Lepingutest: `expectMatchesContract`. Vigade valideerimisstaatus valitakse automaatselt: 422 → 400 → 404.
+
+2026-11-21 · BE-2.1 · BE-API · töös (sessioon lõpeb, üleandmine)
+Tehtud: `apps/api/prisma/schema.prisma` (6 mudelit, enumid, indeksid, JSONB lepingu kujul), `apps/api/prisma.config.ts` (Prisma 7), sõltuvused Prisma 7.10.1 + `@prisma/adapter-pg` + `@node-rs/argon2`. `prisma validate` ja `prisma generate` töötavad.
+Jäi: init-migratsioon (`prisma migrate dev --name init` + osaline unikaalne indeks „üks kehtiv paigutus päringu kohta“), `db:*` skriptid, `src/db.ts`, `DATABASE_URL` kohustuslikuks. PR #12 (BE-1) on veel avatud.
+Järgmisele: **loe `apps/api/HANDOFF.md`**: täpsed sammud, keskkonna seadistus (kohalik Postgres, `pnpm install`), lõksud ja avatud küsimused.
