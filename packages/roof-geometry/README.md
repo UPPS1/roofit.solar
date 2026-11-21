@@ -99,9 +99,34 @@ Kokkulepped (domeenidokument ei kata neid otse):
 
 Testid: kõigi 5 testkatuse servatüübid ja 3D-pikkused klapivad analüütiliste väärtustega (`test/expected/*.json` väljad `edges` ja `edgeTotalsM`). Omaduspõhine test kontrollib, et iga tahu iga lõik on täpselt ühes servas ja et tahu servade summa võrdub tema 3D-ümbermõõduga.
 
+### Kokkuvõtted ja vihmaveesüsteem (BE-5.4)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `computeTotals(measurements, edges) → RoofTotals` | tahkude arv, pindalad, servade pikkused tüübi kaupa (lepingu kuju) |
+| `computeDrainage(facets, edges, rules?, heightsKnown = true) → DrainageResult` | rennilõigud, sise- ja välisnurgad, otsakorgid, lehtrid, torud, torude pikkus (roof-measurements.md §3.3) |
+| `toContractDrainage(result) → Drainage` | lepingu `Drainage` |
+| `buildingHeights(facets, edges)` | räästa kõrgus = madalaim räästaserv, harja kõrgus = kõrgeim tipp (maapinnast) |
+| `DEFAULT_DRAINAGE_RULES` | `maxGutterPerDownpipeM` 10 · `defaultEaveHeightM` 3,0 **[vaikimisi]** · `joinToleranceM` 0,2 · `cornerAngleDeg` 20 |
+
+Kuidas see töötab:
+1. Iga `eave` serv suunatakse nii, et tema tahk jääb vasakule.
+2. Räästaservad liidetakse ahelateks: järgmine serv algab sealt, kus eelmine lõpeb (0,2 m plaanis). Kui ahel sulgub, on tegu suletud lõiguga. Hargnemiskohas ahel katkeb.
+3. Ahela sees on pööre > 20° nurk: **vasakpööre = välisnurk, parempööre = sisenurk**. Hoone polügooni pole selleks vaja.
+4. Torud: `max(1, ceil(lõigu pikkus / 10))` lõigu kohta, lehtrid = torud, otsakorgid = 2 avatud lõigu kohta.
+
+**Erinevus §3.3-st:** torude pikkus = Σ lõikude (torude arv × lõigu madalaim räästa kõrgus). Kui kõik räästad on ühel kõrgusel, on see sama mis §3.3 `downpipes × eaveHeightM`. Kui hoone tiivad on eri kõrgusel, on tulemus täpsem. Kui kõrgusi ei teata (`heightsKnown = false`), kasutatakse `defaultEaveHeightM` ja `eaveHeightEstimated = true` (→ hoiatus `EAVE_HEIGHT_ESTIMATED`, BE-5.5).
+
+| Katus | Renn | Lõigud | Nurgad (sise/välis) | Otsakorgid | Torud |
+|---|---|---|---|---|---|
+| `gable-10x8-30` | 20 m | 2 avatud | 0 / 0 | 4 | 2 (6 m) |
+| `hip-12x8-25` | 40 m | 1 suletud | 0 / 4 | 0 | 4 (12 m) |
+| `l-shape-valley` | 24 m | 3 avatud (8, 6, 10 m) | 1 / 0 | 6 | 3 (9 m) |
+| `flat-15x10` | 50,01 m | 1 suletud | 0 / 4 | 0 | 6 (18 m) |
+
 ### Tulekul
 
-Kokkuvõtted ja vihmaveesüsteem (BE-5.4), takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
+Takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
 
 ## Käsud
 

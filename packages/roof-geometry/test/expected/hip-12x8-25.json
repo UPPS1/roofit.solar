@@ -58,6 +58,27 @@
     "hipEachM": 5.956432263768638,
     "hipCount": 4
   },
+  "drainage": {
+    "gutterLengthM": 40,
+    "gutterRuns": [
+      {
+        "lengthM": 40,
+        "closedLoop": true,
+        "edgeCount": 4,
+        "downpipes": 4
+      }
+    ],
+    "insideCorners": 0,
+    "outsideCorners": 4,
+    "endCaps": 0,
+    "outlets": 4,
+    "downpipes": 4,
+    "downpipeLengthM": 12,
+    "rules": {
+      "maxGutterPerDownpipeM": 10,
+      "defaultEaveHeightM": 3
+    }
+  },
   "edges": [
     {
       "type": "ridge",

@@ -68,6 +68,39 @@
     "insideGutterCorners": 1,
     "note": "Neelud: sisenurgast (2, 0) harjani (6, 4) ja idaseina nurgast (10, 0) harjani (6, 4). Külgtiib jagab põhitiiva lõunatahu kaheks samatasandiliseks tahuks (F2, F3)."
   },
+  "drainage": {
+    "gutterLengthM": 24,
+    "gutterRuns": [
+      {
+        "lengthM": 8,
+        "closedLoop": false,
+        "edgeCount": 2,
+        "downpipes": 1
+      },
+      {
+        "lengthM": 6,
+        "closedLoop": false,
+        "edgeCount": 1,
+        "downpipes": 1
+      },
+      {
+        "lengthM": 10,
+        "closedLoop": false,
+        "edgeCount": 1,
+        "downpipes": 1
+      }
+    ],
+    "insideCorners": 1,
+    "outsideCorners": 0,
+    "endCaps": 6,
+    "outlets": 3,
+    "downpipes": 3,
+    "downpipeLengthM": 9,
+    "rules": {
+      "maxGutterPerDownpipeM": 10,
+      "defaultEaveHeightM": 3
+    }
+  },
   "edges": [
     {
       "type": "ridge",
