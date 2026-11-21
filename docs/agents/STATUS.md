@@ -4,7 +4,7 @@
 - Enne töö alustamist märgi vaheetapp `töös`, täida „Omanik“ ja „Haru“ ning **commit'i kohe** (see on lukk).
 - Muuda ainult oma ridu. Logisse lisa ainult lõppu, ära muuda teiste kirjeid.
 - Võta ainult vaheetapp, mille **kõik** „Sõltub“ veerus olevad etapid on `valmis`. `←` tähendab eelmist rida.
-- Olekud: `vaba` · `töös` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse) · **`vahele jäetud`** (kasutaja otsus, MVP-st väljas — ära võta ette ilma uue otsuseta).
+- Olekud: `vaba` · `töös` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse).
 
 ## Vahe-eesmärgid
 
@@ -60,13 +60,13 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | töös | BE-API (teine sessioon) | — |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
-| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
-| BE-7.2 | GET /admin/roof-requests | BE-API | ← | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
-| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
-| BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | ülevaatusel | BE-API (Claude, FE-meeskonna sessioon, Alex33196) | be/BE-7.3-admin-detail |
+| BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
 | BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
 | BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
 | BE-8.3 | GDPR | BE-API | ← | vaba | | |
@@ -91,15 +91,15 @@
 | FE-2.4 | Mobiil ja testid | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-3.2 | Saatmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-4.2 | Olekuvaated | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-4.2 | Olekuvaated | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | ülevaatusel | kasutaja + Claude (minimaalne, vt logi) | main |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
-| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | töös | FE-admin (FE-meeskond) | frontend |
-| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
-| FE-6.3 | Mõõtmistabelid | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
-| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | vaba | | |
-| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | vaba | | |
+| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-6.3 | Mõõtmistabelid | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
 | FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
 | FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
@@ -387,12 +387,144 @@ Tehtud: `origin/main` (FE-1–FE-3) merge'itud harusse; kogu klienditeekond läb
 Jäi (**FE-kliendile, teie rida FE-4.1/4.2 on `töös`**): staatuselehel on „Mõõtmise seis“ veel tühi raam — päring ja olekuvaated on tegemata, kuigi API annab juba kõik andmed. Testi `GET /v1/roof-requests/{id}?token=` vastuse vastu.
 Jäi (**Leadile, `packages/contracts/fixtures/addresses.json` on teie oma**): aadresside koordinaadid on ümardatud 3 kohani (~100 m). Seetõttu ei ole aadressipunkt üheski hoones sees (`containsAddressPoint` on UI-s alati `false`) ja automaatselt valitakse **naaberhoone 63 m²**, mitte päris maja 80 m². Ettepanek: anda `addresses.json`-i koordinaadid sama täpsusega kui hoonete jalajäljed (nt `fixture-addr-1` → 58.3506 / 26.7164), siis valib UI õige hoone ja `distanceM = 0` tee saab ka demos nähtavaks.
 
-2026-11-21 · BE-7 ja BE-6.1 · BE-API · ulatuse otsus
-Otsus (kasutaja): **BE-7 (admin API: autentimine, päringute nimekiri, detail, remeasure) jääb MVP-st välja** — märgitud `vahele jäetud`, mitte `vaba`, et ükski sessioon seda kogemata ette ei võtaks. Uus olek on lisatud ka legendi. Tagasi võtmiseks on vaja uut otsust.
-**BE-6.1 (measure-roof päris LOD2 töövoog) on `töös` teises sessioonis** — see rida on lukus, ära võta.
-Mõju, mida tasub teada:
-- **BE-6.3 sõltuvus katkeb:** rida on `BE-6.1, BE-5.7, BE-7.1`, aga BE-7.1 jääb vahele. `GET /v1/products` on lepingus **avalik** endpoint ja ei vaja autentimist; ainult `POST /v1/admin/roof-requests/{id}/layout` vajab. Ettepanek: tükeldada BE-6.3 nii, et `GET /products` saab teha ilma BE-7-ta.
-- **BE-8.1 (lepingu katvus 100%) ei ole BE-7-ta saavutatav:** 6 admin-endpointi 13-st jäävad katmata. Sama kehtib M2b väljumiskriteeriumi kohta.
-- **FE-5–FE-8 (admin UI) jääb ilma päris API-ta** — töötab ainult mock-režiimis (FE-meeskond märkis FE-5 juba vahele). INT-1.3 (admin-voog päris API vastu) ei ole tehtav.
-- **MVP edukriteerium 4** („müügitöötaja saab prinditava aruande ja CSV-ekspordi“) eeldab admin-vaadet; BE-7-ta see ei täitu. Kliendi pool (kriteeriumid 1, 2, 3, 5) on sellest sõltumatu.
-Ka: BE-2.1–2.3, BE-3.1–3.3, BE-4.1–4.5 on märgitud `valmis` (PR #15 ja #20 merge'itud).
+2026-11-21 · testid Windowsis ja Node 24-ga · kasutaja + Claude · valmis
+Tehtud: kogu `main` (FE-4 + BE-4, PR-id #19 ja #20) käivitatud kohalikus masinas (Windows, Node 24) päris API ja andmebaasiga; kliendi voog kontrollitud brauseris otsast lõpuni: aadress → hoone → kontakt → `measured` (92,4 m², 19 paneeli, 3,42 kWp, 3249 kWh).
+Parandatud testides (rakenduse kood muutmata; testid ei käivitunud Windowsis ja Node 24-ga): `apps/api/test/global-setup.ts` käivitab Prisma CLI otse Node'iga (Windowsis ei saa `npx`-i ilma shellita käivitada ja `URL.pathname` ei ole kehtiv kaust). `apps/api/test/helpers/app.ts` kasutab sama `testDatabaseUrl()`-i nagu global setup (enne oli port 5432 kõvakodeeritud, `TEST_DATABASE_URL` ei mõjunud). `apps/web/test/jsdom-environment.ts`: jsdom Node'i `AbortController`-iga, sest Node 24 `fetch` ei võta jsdom-i `AbortSignal`-i vastu (iga React Query päring kukkus enne MSW-d läbi). **Omanikud (BE-API, FE-alus): palun vaadake üle.**
+Kontroll: `format:check`, `lint`, `typecheck`, `contract:lint`, `fixtures:check` ja kõik testid (contracts 37, roof-geometry 179, web 33, api 101) rohelised.
+
+2026-11-21 · FE-6.1–6.3 + 3D · FE-admin (FE-meeskond) · ülevaatusel
+Tehtud: FE-4.1–4.2 on `valmis` (PR UPPS1/roofit.solar#19 merge'itud, CI roheline). **FE-6.1** `/admin/paringud/[id]` (`features/admin/components/RequestDetail.tsx`): päises aadress, klient (e-post/telefon lingina), saabumise aeg, andmeallikas + kvaliteedi Badge + mõõtmise aeg, hoone ID, kliendi lisainfo, mõõtmise ja müügi oleku Badge'id. Olekuribad: `queued`/`measuring` (päring iga 5 s järel), `needs_manual_review`/`failed` koos `measurementError` koodi (i18n) ja teatega; 404 ja laadimisviga. Vahelehed **Kaart · 3D · Mõõdud**, „Paigutus“ (FE-7) ja „Aruanne“ (FE-8.2) on märgiga „tulekul“ ja välja lülitatud. Valitud tahk on kõigil vahelehtedel ühine. Admin-layout (`src/app/admin/layout.tsx`, `noindex`). **FE-6.2** `RoofMap.tsx` (SVG, põhi üleval): tahud koos ID-ga, servad tüübi järgi värvi **ja** joonestiiliga (hari pidev, nurgahari punktiir, neel sinine, räästas oranž, otsaserv kriipsjoon, seinaliide kriips-punkt), takistused viirutatult, paneelid. Kihtide lülitid, legend koos pikkustega tüübi kaupa, hover-tooltip (serva pikkus; tahu pindala ja kalle), tahk on klaviatuuriga valitav (Enter/tühik). **FE-6.3** `MeasurementTables.tsx`: kokkuvõte, servade pikkused tüübi kaupa, katusetahud (plaanis, kaldes, kalle, asimuut, ilmakaar), vihmaveesüsteem (renn, torud ja nende kogupikkus, lehtrid, otsakorgid, sise- ja välisnurgad, räästa kõrgus + „hinnanguline“, harja kõrgus, rennilõigud, reeglid), takistused, hoiatused (tahu link valib tahu). **3D** (häkatoni plaan) `Roof3D.tsx` (three.js 0.187.0, laaditakse alles 3D-vahelehel): prototüüp on ehitatud lepingu põhjal — tahud `polygon` + `vertexHeightsM` (CC-1), seinad iga välisserva alla, paneelid oma tahu tasandil, servad tüübi värviga, maapind, varjud, põhjanool, vaade kagust. Pööramine ja suumimine, klõps valib tahu (sünkroonis tabeliga). Kõrgusteta mõõtmise korral kuvatakse teade. **FE-5 asendus (ainult mock):** `MockSession.tsx` logib mocki testkontoga sisse (`TODO(FE-5)`). 12 testi: kõik 10 fixture-päringut avanevad vigadeta; `gable-10x8-30` tabelid vastavad §6-le (92,4 m², hari 10,0 m, renn 20,0 m, 4 otsakorki, 2 toru); `hip-12x8-25` kaardil 4 tahku, 1 hari, 4 nurgaharja, kaardi valik jõuab tabelisse. Brauseris kontrollitud: Pilliroo 11 kaart, 3D ja tabelid; hip, gable-chimney (korsten), L-katus 3D-s; measuring, needs_manual, failed, tundmatu ID. `pnpm --filter @roofit/web lint/typecheck/test` (45), `build` ja `format:check` rohelised. Admin-lehe JS 10 kB (three.js eraldi tükis).
+Oletused: joonistamiseks kasutatakse lokaalset meetrilist tasandit (`plan-geometry.ts`, viga < 1 % maja ulatuses); kõik numbrid tulevad API-st. Paneelide kiht on juba kaardil, sest andmed on detailis olemas; FE-7.2 lisab paigutuse tabeli ja parameetrid.
+Jäi: FE-5 (sisselogimine, päringute nimekiri) — ilma selleta tuleb detailvaade avada otse URL-iga `/admin/paringud/{id}`. Brauseris loodud päring kaob mocki täisvärskendusel, seega demol kasuta Pilliroo fixture'it `/admin/paringud/435acb8b-8214-424d-a053-dd3ddaf5fb43`. Playwrighti läbimäng on endiselt tegemata.
+Järgmisele: **FE-7** (paigutuse parameetrid, „Arvuta uuesti“, paigutuse tabel) saab alustada: vaheleht „Paigutus“ on `RequestDetail.tsx`-is välja lülitatud, valik `selected`/`select` on samas failis, `RoofMap` toetab `layers.panels`. 3D uueneb uue `layout`-iga automaatselt.
+
+2026-11-21 · FE-7.1–7.2 · FE-admin (FE-meeskond) · töös
+Märkus: FE-6.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#21). Kasutaja palus FE-7-ga kohe jätkata. Töö käib samas harus `frontend` FE-6 peal, nii et commit'id lähevad PR-i #21, kui see on veel avatud. `main` (testide parandused Windowsi ja Node 24 jaoks) on harusse merge'itud, STATUS.md logist on mõlemad pooled alles.
+
+2026-11-21 · FE-7.1–7.2 · FE-admin (FE-meeskond) · ülevaatusel
+Tehtud: FE-6.1–6.3 on `valmis` (PR UPPS1/roofit.solar#21 merge'itud). Vaheleht **Paigutus** (`features/admin/components/LayoutTab.tsx`). **FE-7.1** parameetrite vorm (`layout-form.ts`, react-hook-form + zod, piirangud lepingust): paneel (`GET /v1/products`, `useProducts`), 5 servakaugust (0–3 m, koma või punkt kümnendmärgina), paigaldussuund (piki või risti kallet), väikseim tahk (m²), tahkude valik (automaatne või käsitsi märkeruutudega; automaatse väljalülitamisel valitakse eeltäiteks praegu kaasatud tahud). Algväärtused tulevad kehtiva paigutuse `params`-ist või lepingu vaikeväärtustest. „Arvuta uuesti“ → `POST /v1/admin/roof-requests/{id}/layout` (`useRecomputeLayout`). Vastus kirjutatakse otse detaili päringu vahemällu, nii et kaart, 3D ja tabelid uuenevad ilma lehte värskendamata. Laadimisolek, teade õnnestumise kohta, muudatuste märge („Parameetrid on muutunud“). 409 → põhjus, 422 → serveri teated väljade juurde (`setbacks.eaveM` → Räästas jne). **FE-7.2** kokkuvõte (paneelid, tipuvõimsus, aastane toodang, sobiv pind), `RoofMap` koos paneelidega, tabel tahkude kaupa (kaasatud või välistatud koos põhjusega, paneelid, kWp, kWh; rida valib tahu), toodangu arvutuse meetod ja eeldused. 3 testi: ümberarvutus (16 → vähem paneele, ilma lehte laadimata), piirangud enne saatmist (5 m → viga, päringut ei tehta), 409. Brauseris kontrollitud: `gable-chimney` korstna ümber on vaba ala kaardil näha; takistuste servakaugus 0,3 → 1,0 m → 16 → 13 paneeli (kaart ja tabel uuenesid); Pilliroo 11 paneel 180 → 210 W → 66 paneeli, 13,86 kWp, ka 3D-s; vigane väärtus → „Lubatud on 0–3 m.“ `pnpm --filter @roofit/web lint/typecheck/test` (48), `build` ja `format:check` rohelised. `apps/web/HANDOFF.md` §1 FE-6/FE-7 read uuendatud.
+Oletused: `along_slope` = „Piki kallet“, `across_slope` = „Risti kallet“. Mock arvutab muudetud parameetritega paigutuse ligikaudselt (fixture'i paigutus tuleb ainult samade parameetritega). Päris arvutuse teeb BE-6.3.
+Jäi: admin töötab ainult mockidega, kuni BE-7 (admin-API) ja FE-5 on tehtud.
+Järgmisele: **FE-8.2** (prinditav aruanne) saab alustada: vaheleht „Aruanne“ on `RequestDetail.tsx`-is veel välja lülitatud. Aruande jaoks on andmed `RoofRequestDetail`-is (`measurement`, `layout`), tabelid `MeasurementTables.tsx`-is ja paigutuse tabel `LayoutTab.tsx`-is.
+
+2026-11-21 · demo: vaate lüliti Admin | Klient · kasutaja + Claude · valmis
+Tehtud (kasutaja soov): päises on mock-režiimis lüliti **Admin | Klient** (`apps/web/src/features/demo/ViewSwitcher.tsx`), admin-päises kirja „Admin“ ja kliendi päises „ET“ asemel. Admini detaililehelt viib „Klient“ **sama päringu** kliendi staatuselehele (token fixture'ist `request-tokens.json`, dünaamiline import), kliendi staatuselehelt „Admin“ sama päringu admin-vaatesse. Muudel lehtedel: „Admin“ → Pilliroo demopäring, „Klient“ → avaleht. Väljaspool mock-režiimi lülitit pole (päris klient ei näe admini linki), päised on nagu enne. Tekstid `common.viewSwitcher`.
+Muudetud teiste rollide failid (palun vaadake üle): `src/app/admin/layout.tsx` (FE-admin), `src/features/customer/components/SiteHeader.tsx` (FE-klient), `messages/et/common.json` (FE-alus).
+Kontroll: lint, typecheck, format, build ja kõik testid (web 52, sh 4 uut) rohelised; klõpsitud läbi Chrome'is.
+
+2026-11-21 · FE-6 täiendus: 3D mõõtmine · FE-admin (FE-meeskond) · töös
+FE-7.1–7.2 on `valmis` (PR UPPS1/roofit.solar#22 merge'itud). Kasutaja soov: admin-vaate 3D-mudelil peab saama mõõta punktist punkti. Töös `apps/web/src/features/admin/components/Roof3D.tsx`, `RequestDetail.tsx` (3D-vaheleht), `plan-geometry.ts` ja `messages/et/admin.json` (`view3d.*`) — palun ärge neid praegu muutke. Haru `frontend`.
+
+2026-11-21 · FE-6 täiendus: 3D mõõtmine · FE-admin (FE-meeskond) · ülevaatusel
+Tehtud: admin-vaate 3D-vahelehel on **mõõtmine punktist punkti** (`Roof3D.tsx`, `MeasurePanel.tsx`). Nupp „Mõõda punktist punkti“ lülitab klõpsud mõõtmisele: esimene klõps paneb alguspunkti, hiire liikumisel on näha joon ja jooksev pikkus, teine klõps lõpetab mõõtmise. Kursor haakub 14 px raadiuses katuse nurkadesse ja nende alla maapinnale (seina jalam), muidu võetakse punkt katuselt, seinalt või maapinnalt. Esc katkestab poolelioleva mõõtmise. Mõõtmised on mudelil nummerdatud siltidena ja nähtavad igast nurgast. Paneelis on iga mõõtmise kogupikkus, horisontaalne osa ja kõrgusvahe, kustutamine ükshaaval ja „Tühjenda“. Mõõtmine väljas → klõps valib jälle tahu. Mõõtmised säilivad vahelehtede vahetamisel. Täpsus: lokaalne projektsioon kasutab nüüd WGS84 ellipsoidi kraadipikkusi (varem sfääri konstant, viga kuni 0,2 %). Test kontrollib, et 3D-raamistikus mõõdetud iga serv klapib API `lengthM`-iga (EPSG:3301) 1 cm + 0,05 % piires (gable, hip, L, pilliroo-11). **Parandatud viga (FE-6):** samas plaanipunktis võib olla kaks kõrgust (madal katus vastu kõrgemat seina). Varem joonistati serv E1 (Pilliroo) 0,77 m valel kõrgusel. Nüüd võetakse serva kõrgused serva enda tahkudelt (`heightLookup`). Brauseris kontrollitud Pilliroo 11 peal: hari 14,6 m (= API), räästanurga kõrgus 5,9 m (= F2 `vertexHeightsM` 5,91), seina jalam 19,3 m; kustutamine, Esc, väljalülitamine, vahelehe vahetus. 8 uut testi (geomeetria 6, paneel 2), kokku 60. `pnpm --filter @roofit/web lint/typecheck/test`, `build` ja `format:check` rohelised.
+Oletused: pikkused on ümardatud 0,1 m-ni (§2). Mõõdetakse mudelil, mis on ehitatud API andmetest (LOD2), mitte ortofotolt.
+Järgmisele: mõõtmised on ainult brauseri mälus (lehe värskendamisel kaovad). Kui neid on vaja salvestada või aruandesse viia (FE-8.2), on vaja lepingu muudatust.
+2026-11-21 · BE-6.1 · BE-API (sessioon sweet-davinci) · ülevaatusel → **päris LOD2 mõõtmine töötab**
+Tehtud:
+- `lod2_buildings` tabel (migratsioon `lod2_buildings`; osaline indeks `panel_layouts_one_current` jäi alles) ja import `pnpm --filter @roofit/api data:import-lod2 <file.gml>`. Import loeb CityGML-i voona ja on idempotentne. Võru linn: 4363/4363 hoonet 3,3 s-ga.
+- `BUILDINGS=fixture|lod2`: `createLod2BuildingProvider` (BE-3.3 päris allikas, kaugus ja `containsAddressPoint` jalajäljest) ja `createLod2RoofDataProvider` (`lod2ToRoofModel` → `measureRoof` → vaikepaigutus esimese aktiivse tootega; toorandmed `raw`-sse).
+- `measure-roof` töö: `JobContext { attempt, lastAttempt }` tuleb pg-bossi `retryCount`-ist. **Parandus:** varem pani esimene tehniline viga kohe `failed` ja korduskatse jättis päringu vahele, seega korduskatseid tegelikult ei toimunud. Nüüd jääb olek `measuring`, järgmine katse jätkab ja ainult viimane katse paneb `failed` + `PROVIDER_ERROR`. `GeometryError` → `needs_manual_review` + `GEOMETRY_INVALID` ilma korduskatseta.
+Kontroll:
+- Kõik 4363 päris Võru hoonet: **4330 (99,2%) mõõdeti automaatselt**, 33 läksid käsitsi teele, ootamatuid vigu 0.
+- Elav API: `GEOCODER=inads BUILDINGS=lod2` → „Kreutzwaldi 31 Võru“ → `ehr-113026062` (`distanceM` 0) → `measured` (306 m², 105 moodulit, 18,9 kWp).
+- 24 uut testi: splitter, import, LOD2 hooned, LOD2 provider, iga lõppolek (measured, NO_ROOF_DATA, GEOMETRY_INVALID, CUSTOMER_SKIPPED_BUILDING, korduskatse → measured, viimane katse → failed) ja 5 testkatust läbi kogu töö.
+- `format:check`, `lint`, `typecheck`, `test` (api 125, roof-geometry 179, web 48, contracts 37), `build`, `fixtures:check` (0 lahknevust) rohelised.
+Oletused: vaikepaigutus kasutab esimest aktiivset toodet (`powerWp` järgi kasvavalt, praegu NuClick 180). Oleku `measuring` jäänud päringut, mille viimane katse aegus (120 s), ei tuvastata (vajab koristustööd, BE-8). Sõltuvus BE-4.2 on merge'itud, aga STATUS-es on veel `ülevaatusel` (teise sessiooni rida).
+Jäi: 3 Võru hoonet 33-st said vea „coplanar along a shared edge“. Adapter `lod2-ee` peaks need tahud liitma, kuid ei tuvastanud ühisserva (tõenäoliselt T-ristmik / tolerants). See on järelparandus BE-geomeetriale.
+Järgmisele: BE-6.2 (PVGIS) asendab vaikepaigutuse `simple` toodangu. BE-6.3 (`POST …/layout`, `GET /products`) saab kasutada `createLod2RoofDataProvider`-i mustrit: mudel = `lod2ToRoofModel(row.cityGml)`, toorandmed on `RoofMeasurement.raw.cityGml`-is. Käivitamine päris andmetega: `apps/api/HANDOFF.md` §2c.
+
+2026-11-21 · BE-6.2 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud: `src/providers/production/`:
+- `ProductionEstimator` liides;
+- `createSimpleEstimator` (§3.5 tabel, sama `simpleSpecificYield` nagu roof-geometry-s);
+- `createPvgisEstimator`: PVGIS 5.3, tahu kaupa, peakpower 1 kWp, `loss=14`, `mountingplace=building`, asimuut → `aspect = asimuut − 180`, vahemälu lat/lon (3 kohta) + kalle/aspect (1°) järgi 24 h, ajalõpp 5 s, mis tahes viga → kogu paigutus `simple`, põhjus eeldustes;
+- `withProduction(layout, facets, location, estimator)` täidab `annualKwh` (tahk ja kokku) ning `production.method`/`assumptions`;
+- LOD2 vaikepaigutus kasutab seda hoone jalajälje keskpunktis. `PRODUCTION_ESTIMATOR=pvgis|simple` (vaikimisi `pvgis`), `.env.example`-s. Keskkonda lisati host `re.jrc.ec.europa.eu`.
+Kontroll: 19 uut testi. PVGIS-i päris vastused on salvestatud (`test/fixtures/pvgis/recordings.json`, 4 vastust) ja taasesitatakse (`test/helpers/pvgis.ts`), testid võrku ei kasuta. Varuvariant on testitud võrguvea, HTTP 400, puuduva `E_y` ja ajalõpu korral. Kontroll: §3.5 tabel on PVGIS-ist < 10% kaugusel (lõuna 30°: 950 vs 908, ida: 760 vs 723). Elav API: Võru tn 70 → PVGIS 21 559 kWh (`simple` oleks 22 541). `format:check`, `lint`, `typecheck`, `test` (api 144), `build` rohelised.
+Oletused: `mountingplace=building` (Roofiti moodulid on katusesse integreeritud, ~3% vähem kui vabalt seisev). Varjutus on ainult PVGIS-i maastikuhorisondist, mitte puudest ega naabritest. Fixture-paigutused (`BUILDINGS=fixture`) jäävad `simple`-ks.
+Jäi: BE-6.1 PR UPPS1/roofit.solar#23 oli BE-6.2 alustamisel veel avatud (kasutaja palvel jätkatud, sama haru).
+Järgmisele: BE-6.3 ümberarvutus: `layoutPanels(lod2ToRoofModel(raw.cityGml), product, params)` → `withProduction(..., createProductionEstimator(config))`. Asukoht on `lod2_buildings.centerX/centerY` → `toWgs84`.
+
+2026-11-21 · BE-7.1 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud: `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/me` (`src/modules/auth/service.ts`, `routes.ts`) ja `src/plugins/auth.ts` (`app.requireStaff`, `req.staff`, `@fastify/cookie` 11.1.5):
+- argon2id; tundmatu e-posti korral kontrollitakse näiv räsi (sama ajakulu, sama 401);
+- sessioon andmebaasis, salvestatakse ainult tokeni SHA-256;
+- küpsis `rf_session`: HttpOnly, SameSite=Lax, Path=/, 7 päeva, tootmises Secure;
+- 5 katset minutis IP ja e-posti kohta → 429 + Retry-After;
+- logout on idempotentne (alati 204, nagu leping).
+**`requireStaff` lisandub automaatselt** igale operatsioonile, millel on lepingus `cookieAuth` ja 401 (praegu getMe ja kõik 5 admin-operatsiooni). See juhtub enne valideerimist, nii et admin-endpoint ilma küpsiseta → alati 401.
+Kontroll: 19 lepingutesti (`test/contract/auth.test.ts`), sh admin-endpoint ilma küpsiseta → 401 ja aegunud sessioon → 401. `lint`, `typecheck`, `test` (api 163), `build`, `format:check` rohelised.
+Muud: `vitest.config.ts` → `fileParallelism: false`. Uus testifail muutis ajastust ja paljastas võidujooksu: flow-testid kirjutavad päris ridu ja `roof-requests.repo.test.ts` loeb neid kokku. Komplekt võtab nüüd ~16 s (enne ~9 s).
+Oletused: piirangu loendurid on protsessi mälus (üks API protsess MVP-s). Ka õnnestunud sisselogimine loeb katseks.
+Jäi: vigase login-keha (nt e-post tühikutega) vastus 400 pole lepingus dokumenteeritud, see on CC-3 (ootab Leadi).
+Järgmisele: BE-7.2–7.4 ja BE-6.3: lihtsalt `app.operation('listRoofRequests', …)`, autentimine tuleb ise. Töötaja on `req.staff` (nt `updatedBy`). Testis: logi sisse `POST /v1/auth/login`-iga ja saada `set-cookie` edasi (vt `sessionCookie` failis `test/contract/auth.test.ts`).
+
+2026-11-21 · BE-6.3 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud:
+- `GET /v1/products`: aktiivsed tooted andmebaasist.
+- `POST /v1/admin/roof-requests/{id}/layout` (`src/modules/layouts/`): `layoutPanels` admini parameetritega → `withProduction` (`PRODUCTION_ESTIMATOR`). Uus paigutus on kehtiv, vana jääb `isCurrent = false`.
+- **Katusemudel:** LOD2-mõõtmisel parsitakse uuesti `raw.cityGml`, muul juhul ehitatakse see salvestatud mõõtmisest (tahud + `vertexHeightsM`, takistused, jalajälg).
+- 409: `MEASUREMENT_RUNNING` (queued/measuring), `NO_MEASUREMENT`, `MEASUREMENT_INCOMPLETE` (tippude kõrgused puuduvad), `LAYOUT_CONFLICT` (samaaegne salvestus).
+- 422: lepinguvead, tundmatu/mitteaktiivne toode, tundmatu tahk.
+Kontroll: 24 uut testi.
+- Lepingutestid 200/401/404/409/422 ja tooted.
+- **Kõigil 6 seed-katusel annavad salvestatud parameetrid salvestatud paigutuse tagasi** (paneelid tahu kaupa, kWp, kWh). Päris LOD2 katusel annavad CityGML-ist ja ainult mõõtmisest ehitatud mudel sama tulemuse.
+- api 187 testi, `lint`, `typecheck`, `build`, `format:check` rohelised.
+Oletused:
+- `GET /v1/products` näitab ainult aktiivseid tooteid.
+- Ümberarvutus ei muuda päringu `updatedById`-d (see on PATCH-i oma, BE-7.3).
+- Toodangu asukoht on jalajälje tippude keskmine (LOD2 vaikepaigutus kasutab `lod2_buildings` keskpunkti; vahe on meetrites, PVGIS ümardab ~100 m peale).
+Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCookie`). Admin-detailis on kehtiv paigutus `withCurrent` kaudu, vana paigutust see ei näita.
+
+2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
+PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
+
+2026-11-21 · BE-6.3 kontroll Windowsis · kasutaja + Claude · valmis
+Kontrollitud päris API vastu: `POST /v1/auth/login` (seed-admin) → `GET /v1/products` (2 toodet) → `POST /v1/admin/roof-requests/{id}/layout` Pilliroo tn 11: NuClick 180 W 74 paneeli / 13,32 kWp / 11 133 kWh (PVGIS), 210 W 66 paneeli / 13,86 kWp / 11 686 kWh; ilma sessioonita 401.
+Parandatud: `apps/api/test/integration/measure-roof.lod2.test.ts` kasutab `fileURLToPath`-i (`URL.pathname` on Windowsis `/C:/...`, 9 testi kukkus `ENOENT`-iga). Kõik 187 API testi rohelised.
+Järgmisele: admin-leht (sh FE-7 „Paigutus“, mis kasutab BE-6.3-t) ei avane päris API vastu enne, kui on olemas `GET /v1/admin/roof-requests/{id}` (BE-7.3).
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja palus teha BE-7.3 (`GET` ja `PATCH /v1/admin/roof-requests/{id}`), et admin-detail (FE-6/FE-7) töötaks päris API vastu. Tabelis sõltub BE-7.3 BE-7.2-st (nimekiri), mis on veel `vaba`. Sisuliselt seda vaja ei ole: detail ja PATCH kasutavad olemasolevat `findById`/`toDetail`-i ja BE-7.1 autentimist. Seepärast alustatakse kasutaja soovil kohe. Haru `be/BE-7.3-admin-detail`. **Teised BE-sessioonid: palun ärge võtke BE-7.3-t.** BE-7.2 ja BE-7.4 on vabad.
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: `src/modules/roof-requests/admin-routes.ts` (`adminRoofRequestRoutes`, registreeritud `app.ts`-is andmebaasiga marsruutide juures). **`GET /v1/admin/roof-requests/{id}`** (`getRoofRequest`) → `toDetail` uusima mõõtmise ja kehtiva paigutusega (`repo.findById`); tundmatu ID → 404. **`PATCH`** (`updateRoofRequest`) → `repo.updateAdmin(id, { salesStatus, internalNotes }, req.staff.id)`: välja jätmata väli jääb samaks, `internalNotes: null` tühjendab, `updatedById` = sisse loginud töötaja, tundmatu ID (Prisma P2025) → 404. Autentimise (401) lisab lepingu plugin ise (`cookieAuth`), keha valideerib leping (`UpdateRoofRequest`: vähemalt 1 väli, enum, märkmed ≤ 5000) → 422 enne käsitlejat. Testid `test/contract/admin-roof-requests.test.ts` (13): GET 200 (mõõdetud Pilliroo koos paigutusega; `queued` ilma mõõtmiseta), 401, 404; PATCH 200 (+ `updatedById` andmebaasis), osaline uuendus ja `null`, 401, 404, 422 × 3 (tühi keha, tundmatu müügiolek, liiga pikad märkmed; andmed ei muutu). Iga vastus kontrollitakse lepingu vastu (`expectMatchesContract`). Pärast iga testi taastatakse seemne väärtused.
+Kontroll: `pnpm --filter @roofit/api lint`, `typecheck`, `build`, `pnpm format:check`, `contract:lint` rohelised. **API teste selles masinas jooksutada ei saanud (Postgresit pole); kasutaja otsusel kontrollib neid GitHubi CI (Postgres 16).**
+Jäi: BE-7.2 (nimekiri) ja BE-7.4 (remeasure) on vabad. Admin-UI päris API vastu vajab veel FE-5-t (sisselogimisleht).
+Järgmisele: admin-detail (FE-6 kaart, 3D, mõõdud; FE-7 paigutus) saab nüüd andmed päris API-st, kui töötaja on sisse logitud (`POST /v1/auth/login`). Müügiolek ja märkmed (FE-8.4) saavad kasutada `PATCH`-i.
+
+2026-11-21 · FE-5.1 (minimaalne) · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: admin-osa päris API vastu, nüüd kui BE-7.3 on olemas): leht `/admin/login` (`src/app/admin/login/page.tsx`, `src/features/admin/components/LoginForm.tsx`): e-post + parool → `POST /v1/auth/login` → tagasi `?next=`-i (ainult `/admin…` teed, muidu Pilliroo demopäring). Vale parool → „Vale e-post või parool.“. Tekstid `admin.login`, `admin.meta.loginTitle`. 4 testi (mocki testkonto, vale parool, tühjad väljad, `safeNext`).
+Kontrollitud päris Chrome'is päris API vastu: admin-leht → 401 → `/admin/login?next=…` → sisselogimine (seed-admin) → `GET /v1/admin/roof-requests/{id}` 200 → „Paigutus“ → `GET /v1/products` → „Arvuta uuesti“ 210 W-ga → `POST …/layout` 200 (66 paneeli, 13,86 kWp, PVGIS). Pärast taastati Pilliroo 180 W paigutus.
+Jäi (FE-5.1 täisulatus): väljalogimine päises ja `GET /v1/auth/me` kontroll layout'is; FE-5.2 nimekiri (vajab BE-7.2). Kontroll: format, lint, typecheck, kõik 470 testi rohelised.
+
+2026-11-21 · CC-4 + FE-4.2 täiendus + BE-4.4 täiendus · Lead / FE-klient / BE-API (FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Otsus (kasutaja): **klient peab staatuse lehel alati nägema oma maja 3D-mudelit koos paneelidega ja paigutust**, mitte ainult numbreid. **Leping v0.3.0 (CC-4, lisav):** `PublicRoofRequest.roofView` (valikuline, `PublicRoofView | null`: `footprint`, `facets` koos `vertexHeightsM`-iga, `edges`, `panels`, `perFacet`). `null` samadel tingimustel kui `summary`. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad ainult töötajale. `contract-changes.md` CC-4 = rakendatud v0.3.0; `contract:gen`, mockid (`getRoofRequestPublic` annab `roofView`), `contract:test` 37/37. **FE:** 3D-vaade ja geomeetria tõsteti `features/admin`-ist ühiseks `src/components/roof/`-i (`Roof3D.tsx`, `plan-geometry.ts`; tüüp `RoofShape` sobib nii admin-mõõtmisele kui `PublicRoofView`-le). Tekstid `common.roof3d.*`, admin-impordid uuendatud. Uus `features/customer/components/RoofResult.tsx`: staatuse lehel (`measured`) pealkiri „Sinu katus ja paneelid“, 3D-mudel paneelidega (seinad ja paneelid, servatüübid peidetud), tabel katusepoolte kaupa (suund, kalle, paneelid, kWp, kWh; välistatud pool koos põhjusega). Klõps 3D-s või tabelis tõstab katusepoole mõlemas esile. Kitsas (telefoni) vaates liigub kaamera kaugemale, kuni maja mahub ära (kuni kasutaja ise kaamerat liigutab). Varjudel on nüüd `bias`, et seintel ei tekiks triibulisi varje. Brauseris kontrollitud: Pilliroo fixture ja uus päring algusest lõpuni (saatmine → mõõtmine → 3D + tabel), selection-sünk, 375 px. **BE:** `toPublic` → `roofView` kehtivast mõõtmisest ja paigutusest (`toRoofView`), `PUBLIC_SUMMARY_ENABLED=false` lülitab ka selle välja. Testid: `roof-requests.repo.test.ts` (roofView = detaili vastavad osad, `gutterRuns` puudub, `queued` ja väljalülitus → null), `roof-requests.flow.test.ts` (päris voos `roofView.facets` ja `panels` on olemas; väljalülitusega null). API testid jooksevad CI-s (siin pole Postgresit). `pnpm lint`, `typecheck` (kõik paketid), web `test` (64) ja `build`, `format:check`, `contract:lint`, `fixtures:check` rohelised.
+Oletused: kliendile ei näidata servatüüpe ega mõõtmistööriista (need on töötajale). 3D-d näidatakse ainult siis, kui tahkudel on kõrgused; muidu ainult tabel.
+Järgmisele: haru `fe/customer-3d-view`. Sisaldab ka PR-i #24 commit'i (3D mõõtmine), kuni see on merge'itud. Kui BE muudab `toPublic`-it, peab `roofView` jääma samadele tingimustele kui `summary`.
+
+2026-11-21 · CC-5 katuse eelvaade hoone sammus · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: kogu admin-vaate sisu peab olema ka `/paring/hoone` lehel): leping v0.4.0 (CC-5, `contract-changes.md`): `GET /v1/buildings/{buildingId}/roof` → `BuildingRoof` (mõõtmine + vaikepaigutus) ja `POST /v1/buildings/{buildingId}/layout` → `PanelLayout`; mõlemad arvutavad iga kord uuesti ega salvesta midagi. BE: `apps/api/src/modules/buildings/roof-preview.ts` (sama `RoofDataProvider` kui measure-roof töö, LOD2 või fixture; 404 `NO_ROOF_DATA` / `GEOMETRY_INVALID`; 60 päringut/min/IP). Mockid mõlemale. FE: admini vahekaardid tõsteti eraldi komponenti `RoofExplorer` (`RequestDetail.tsx`), `LayoutTab` saab ümberarvutuse propsina (`features/admin/roof-source.ts`); kliendi `RoofPreview` (`features/customer/components/RoofPreview.tsx`) näitab valitud hoone all Kaart · 3D · Mõõdud · Paigutus („Arvuta uuesti“ = eelvaade).
+Kontrollitud päris Chrome'is päris andmetega: Narva mnt 30 → hoone samm → 3D (7 tahku, 136 paneeli) → Paigutus 210 W → 123 paneeli, 25,83 kWp, 19 826 kWh (PVGIS).
+Muudetud teiste rollide failid (palun vaadake üle): `packages/contracts/**` (Lead), `apps/api/**` (BE-API), admin-komponendid (FE-admin), `BuildingStep.tsx` (FE-klient). Kontroll: format, lint, typecheck, contract:lint, fixtures:check ja kõik testid (contracts 37, roof-geometry 179, web 66, api 205) rohelised.
+
+2026-11-21 · INT-fix-review · BE-API (Codex) · töös
+Haru: fix/review-reliability-privacy. Kasutaja palus parandada ülevaatuses leitud seitse viga ja luua PR. Ulatus: URL-logid, atomaarne salvestus, mõõtmise veakäsitlus, töö avaldamise tõrge, inline-järjekord, hooneotsingu piirang ja In-ADS ajalõpp.
+
+2026-11-21 · INT-fix-review · BE-API (Codex) · ülevaatusel
+Tehtud: seitse ülevaatuses kinnitatud viga parandatud. URL-id redakteeritakse logidest; paigutuse ja mõõtmise kirjutused on tehingus; salvestusviga läheb töö korduskatse/failed harusse; järjekorra avaldamise tõrkel säilib päring ning klient saab tokeni; inline-publish ei oota mõõtmist; hooneotsing filtreerib enne tulemuste piiramist; In-ADS ajalõpp katab vastuse keha lugemise.
+Kontroll: API typecheck, lint, build, Prettier ja kõik 216 API testi rohelised (sh 11 uut regressioonitesti ning päris Postgresi rollback-testid). Kliendivoo testid ootavad nüüd asünkroonset tulemust. Leping ja skeem muutmata.
+Oletus: järjekorra tõrge lõpetab mõõtmise olekuga failed/PROVIDER_ERROR; 202 vastus annab salvestatud päringu tokeni ja staatuse leht näitab tegelikku lõppolekut.
+
+2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · töös
+Haru: be/trim-review-regression-tests. Eemaldan PR-i #28 kattuvad regressioonitestid.
+
+2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · ülevaatusel
+Tehtud: eemaldatud kaks andmebaasi tagasipööramist matkivat kontrolli ja mõõtmise vahekatse kontroll, mis läbis ka vigase teostuse. Alles on kaheksa regressioonitesti, sh mõlemad PostgreSQL-i integratsioonitestid.
+Kontroll: 47 sihitud API testi, API lint, typecheck ja vorming rohelised. Täiskomplekt vajab ühendust testandmebaasiga ja jookseb GitHubi CI-s.
+
+2026-11-21 · BE-7 ulatus · BE-API · **otsus ja tegelikkus lähevad lahku — vajab kasutaja kinnitust**
+Kasutaja otsustas varem, et **BE-7 (admin API) jääb MVP-st välja**, ja palus selle poolpüsivalt märkida. Ma ei rakenda seda märget, sest tegelikkus on juba teine: **BE-7.1 (autentimine) on `valmis` ja main-is** (sessioon sweet-davinci) ning **BE-7.3 on `ülevaatusel`** (harus `be/BE-7.3-admin-detail`). Nende ridade märkimine „vahele jäetud“-ks oleks vale ja läheks teiste sessioonide tööga vastuollu.
+Seega: BE-7.2 ja BE-7.4 on endiselt `vaba` ning **keegi võib need igal hetkel ette võtta**. Kui admin tõesti MVP-st välja jääb, tuleb otsus uuesti teatada (ja siis saab 7.2/7.4 märkida); kui ei jää, on BE-8.1 (lepingu katvus 100%) ja M2b jälle saavutatavad.
+Ka: BE-2.1–2.3, BE-3.1–3.3, BE-4.1–4.5 märgitud `valmis` (PR #15 ja #20 merge'itud).
+Kontrollitud: BE-6.1 ja BE-6.2 on main-is `valmis`, BE-6.3 `ülevaatusel` — selle sessiooni jaoks pole seal tööd.

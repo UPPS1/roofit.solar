@@ -3,6 +3,7 @@ import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { LOG_REDACT_PATHS, buildApp } from '../../src/app';
 import { loadConfig } from '../../src/config';
+import { testDatabaseUrl } from './db';
 
 export type TestApp = { app: FastifyInstance; logs: Record<string, unknown>[] };
 
@@ -10,8 +11,10 @@ export type TestApp = { app: FastifyInstance; logs: Record<string, unknown>[] };
  * The database of the test configuration (BE-2.1). Tests that need no database never connect, and
  * `DATABASE_URL` is required outside `NODE_ENV=test`, so tests that override `NODE_ENV` need a value.
  * The name differs from the development database so that an accidental query cannot touch dev data.
+ * Same URL as the global setup (`TEST_DATABASE_URL`, else `DATABASE_URL` + `_test`), so a Postgres on
+ * another port works too; without either variable it is `localhost:5432/roofit_test`.
  */
-export const TEST_DATABASE_URL = 'postgresql://roofit:roofit@localhost:5432/roofit_test';
+export const TEST_DATABASE_URL = testDatabaseUrl();
 
 /**
  * Builds the app with NODE_ENV=test (contract validation `strict`: a response that does not match

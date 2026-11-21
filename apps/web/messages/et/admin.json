@@ -1,5 +1,175 @@
 {
   "meta": {
-    "title": "Roofit · päringud"
+    "title": "Roofit · päringud",
+    "detailTitle": "Päring",
+    "loginTitle": "Sisselogimine"
+  },
+  "shell": {
+    "label": "Admin",
+    "mockSession": "Mock-režiim: logime testkontoga sisse…"
+  },
+  "detail": {
+    "contact": "Klient",
+    "notes": "Kliendi lisainfo",
+    "created": "Saabus",
+    "measuredAt": "Mõõdetud",
+    "source": "Andmeallikas",
+    "quality": {
+      "high": "kõrge kvaliteet",
+      "medium": "keskmine kvaliteet",
+      "low": "madal kvaliteet"
+    },
+    "building": "Hoone",
+    "buildingNone": "klient ei leidnud kaardilt",
+    "measurementStatus": "Mõõtmine",
+    "salesStatus": "Müük",
+    "tabsLabel": "Päringu vaated",
+    "tabs": {
+      "map": "Kaart",
+      "view3d": "3D",
+      "measurements": "Mõõdud",
+      "layout": "Paigutus",
+      "report": "Aruanne"
+    },
+    "comingLater": "tulekul",
+    "measuringTitle": "Mõõtmine käib",
+    "measuringText": "Leht uueneb iga 5 sekundi järel.",
+    "manualTitle": "Vajab käsitsi mõõtmist",
+    "failedTitle": "Mõõtmine ebaõnnestus",
+    "noMeasurement": "Mõõtmisandmeid pole.",
+    "notFound": "Päringut ei leitud",
+    "loadError": "Päringu laadimine ebaõnnestus.",
+    "errorCode": {
+      "BUILDING_NOT_FOUND": "Hoonet ei leitud",
+      "NO_ROOF_DATA": "Katuse andmed puuduvad",
+      "PROVIDER_ERROR": "Andmeallika viga",
+      "GEOMETRY_INVALID": "Vigane geomeetria",
+      "CUSTOMER_SKIPPED_BUILDING": "Klient ei leidnud hoonet kaardilt",
+      "INTERNAL_ERROR": "Sisemine viga"
+    }
+  },
+  "map": {
+    "label": "Katuse plaan",
+    "layers": "Kihid",
+    "facetLabels": "Tahkude ID-d",
+    "edges": "Servad",
+    "obstacles": "Takistused",
+    "panels": "Paneelid",
+    "legend": "Servade tüübid",
+    "north": "P",
+    "selectHint": "Klõpsa tahul, et see tabelis esile tõsta.",
+    "facetTip": "{id} · {area} · kalle {pitch}",
+    "edgeTip": "{type} · {length}",
+    "selectedTitle": "Valitud tahk"
+  },
+  "tables": {
+    "summary": "Kokkuvõte",
+    "facetCount": "Katusetahke",
+    "areaPlan": "Pindala plaanis",
+    "areaSloped": "Pindala kaldes",
+    "edgeLengths": "Servade pikkused",
+    "facets": "Katusetahud",
+    "facet": "Tahk",
+    "pitch": "Kalle",
+    "azimuth": "Asimuut",
+    "orientation": "Ilmakaar",
+    "drainage": "Vihmaveesüsteem",
+    "gutterLength": "Vihmaveerenn kokku",
+    "gutterRuns": "Rennilõigud",
+    "run": "Lõik",
+    "length": "Pikkus",
+    "loop": "Kuju",
+    "closed": "suletud",
+    "open": "avatud",
+    "downpipes": "Vihmaveetorud",
+    "insideCorners": "Renni sisenurgad",
+    "outsideCorners": "Renni välisnurgad",
+    "endCaps": "Otsakorgid",
+    "outlets": "Lehtrid",
+    "downpipeLength": "Torude kogupikkus",
+    "eaveHeight": "Räästa kõrgus",
+    "ridgeHeight": "Harja kõrgus",
+    "estimated": "hinnanguline",
+    "rules": "Reeglid: 1 toru kuni {max} renni kohta, vaikimisi räästa kõrgus {height}.",
+    "obstacles": "Takistused",
+    "type": "Tüüp",
+    "height": "Kõrgus",
+    "size": "Mõõdud",
+    "noObstacles": "Takistusi pole.",
+    "warnings": "Hoiatused",
+    "noWarnings": "Hoiatusi pole."
+  },
+  "view3d": {
+    "layers": "Kihid",
+    "walls": "Seinad",
+    "panels": "Paneelid",
+    "edges": "Servad",
+    "hint": "Lohista pööramiseks, keri suumimiseks. Klõpsa tahul, et see valida.",
+    "noHeights": "Selle mõõtmise tahkudel pole kõrgusi, 3D-vaadet ei saa kuvada.",
+    "panelCount": "{count, plural, one {# paneel} other {# paneeli}}",
+    "measureTitle": "Mõõtmine",
+    "measure": "Mõõda punktist punkti",
+    "measureStop": "Lõpeta mõõtmine",
+    "measureHint": "Klõpsa mudelil kahele punktile. Katuse nurkades ja nende all maapinnal haakub kursor punkti külge. Esc katkestab.",
+    "noMeasures": "Mõõtmisi pole.",
+    "horizontal": "horisontaalselt {length}",
+    "vertical": "kõrgusvahe {length}",
+    "remove": "Kustuta mõõtmine {n}",
+    "clear": "Tühjenda"
+  },
+  "layout": {
+    "params": "Paigutuse parameetrid",
+    "product": "Paneel",
+    "setbacks": "Servakaugused",
+    "setback": {
+      "eaveM": "Räästas",
+      "ridgeM": "Hari",
+      "rakeM": "Otsaserv",
+      "hipValleyM": "Nurgahari ja neel",
+      "obstacleM": "Takistused"
+    },
+    "mounting": "Paigaldussuund",
+    "mountingOption": {
+      "along_slope": "Piki kallet",
+      "across_slope": "Risti kallet"
+    },
+    "minFacetArea": "Väikseim tahk",
+    "facets": "Tahud",
+    "auto": "Automaatne valik (reeglite järgi)",
+    "recalculate": "Arvuta uuesti",
+    "dirty": "Parameetrid on muutunud. Uus paigutus tekib pärast ümberarvutust.",
+    "done": "Paigutus arvutati uuesti: {panels} · {kwp}.",
+    "noLayout": "Paigutust pole veel arvutatud. Vali parameetrid ja arvuta.",
+    "summary": "Paigutus",
+    "panels": "Paneele",
+    "power": "Tipuvõimsus",
+    "production": "Aastane toodang",
+    "usableArea": "Sobiv pind",
+    "perFacet": "Tahkude kaupa",
+    "included": "Kaasatud",
+    "yes": "jah",
+    "method": "Toodangu arvutus",
+    "methodName": {
+      "simple": "lihtne hinnang",
+      "pvgis": "PVGIS"
+    },
+    "errors": {
+      "product": "Vali paneel.",
+      "number": "Sisesta arv, nt 0,3.",
+      "range": "Lubatud on 0–3 m.",
+      "noFacets": "Vali vähemalt üks tahk või automaatne valik.",
+      "conflict": "Paigutust ei saa praegu arvutada: {message}",
+      "generic": "Ümberarvutus ebaõnnestus. Proovi uuesti."
+    }
+  },
+  "login": {
+    "title": "Logi sisse",
+    "lead": "Roofiti töötajate vaade: päringud, mõõdud ja paigutus.",
+    "email": "E-post",
+    "password": "Parool",
+    "submit": "Logi sisse",
+    "invalid": "Vale e-post või parool.",
+    "failed": "Sisselogimine ebaõnnestus. Proovi uuesti.",
+    "required": "Sisesta e-post ja parool."
   }
 }

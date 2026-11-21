@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.2.0",
+    "version": "0.4.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -205,6 +205,103 @@
         }
       }
     },
+    "/v1/buildings/{buildingId}/roof": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "getBuildingRoof",
+        "summary": "Hoone katuse eelvaade enne päringut (mõõdud, 3D, vaikepaigutus), midagi ei salvestata (CC-5)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Katuse mõõtmine ja vaikepaigutus (esimene aktiivne toode). `id`-d on ajutised.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingRoof"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          }
+        }
+      }
+    },
+    "/v1/buildings/{buildingId}/layout": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "previewBuildingLayout",
+        "summary": "Arvuta hoone paneelide paigutus teiste parameetritega, midagi ei salvestata (CC-5)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Paigutus nende parameetritega. `id` on ajutine.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelLayout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          }
+        }
+      }
+    },
     "/v1/roof-requests": {
       "post": {
         "tags": [
@@ -249,7 +346,7 @@
         ],
         "operationId": "getRoofRequestPublic",
         "summary": "Päringu olek ja kokkuvõte kliendile",
-        "description": "Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.",
+        "description": "Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RequestId"
@@ -673,6 +770,16 @@
       }
     },
     "parameters": {
+      "BuildingId": {
+        "name": "buildingId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
       "RequestId": {
         "name": "requestId",
         "in": "path",
@@ -1090,6 +1197,57 @@
                 "type": "null"
               }
             ]
+          },
+          "roofView": {
+            "description": "Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicRoofView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PublicRoofView": {
+        "type": "object",
+        "description": "Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale).",
+        "required": [
+          "footprint",
+          "facets",
+          "edges",
+          "panels",
+          "perFacet"
+        ],
+        "properties": {
+          "footprint": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            }
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedPanel"
+            }
+          },
+          "perFacet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetLayout"
+            }
           }
         }
       },
@@ -1714,6 +1872,33 @@
             "type": [
               "string",
               "null"
+            ]
+          }
+        }
+      },
+      "BuildingRoof": {
+        "type": "object",
+        "required": [
+          "buildingId",
+          "measurement",
+          "layout"
+        ],
+        "description": "Katuse eelvaade hoone kinnitamise sammus (CC-5). Arvutatakse iga kord uuesti, ei salvestata.",
+        "properties": {
+          "buildingId": {
+            "type": "string"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/RoofMeasurement"
+          },
+          "layout": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PanelLayout"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         }

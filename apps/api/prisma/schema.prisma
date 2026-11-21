@@ -160,3 +160,33 @@ model PanelLayout {
   @@index([requestId, isCurrent])
   @@map("panel_layouts")
 }
+
+/// LOD2 building model from the Land and Spatial Development Board (ADR 0001, BE-6.1),
+/// imported with `pnpm --filter @roofit/api data:import-lod2`. Source of the building candidates and
+/// of the roof geometry when BUILDINGS=lod2.
+model Lod2Building {
+  /// API building id: `ehr-<EHR code>`, or `lod2-<gml id>` for a building without an EHR code
+  id           String   @id
+  ehrCode      String?
+  adsOid       String?
+  etakId       String?
+  gmlId        String?
+  /// laser scan the model was built from, e.g. "2020 madal"
+  alsYear      String?
+  lod2Modified String?
+  /// building footprint, GeoJSON Polygon in WGS84 (BuildingCandidate.footprint)
+  footprint    Json
+  areaM2       Float
+  /// footprint centre in EPSG:3301 metres, for the radius search
+  centerX      Float
+  centerY      Float
+  /// the bldg:Building CityGML element as imported: the input of the lod2-ee adapter
+  cityGml      String
+  /// file the building was imported from
+  source       String
+  importedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([centerX, centerY])
+  @@index([ehrCode])
+  @@map("lod2_buildings")
+}

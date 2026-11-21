@@ -42,6 +42,16 @@ describe('loadConfig (BE-1.1)', () => {
     expect(c.retentionMonths).toBe(12);
   });
 
+  it('production estimate: PVGIS by default, the simple table on request (BE-6.2)', () => {
+    expect(loadConfig({ NODE_ENV: 'test' }).productionEstimator).toBe('pvgis');
+    expect(loadConfig({ NODE_ENV: 'test', PRODUCTION_ESTIMATOR: 'simple' }).productionEstimator).toBe(
+      'simple',
+    );
+    expect(() => loadConfig({ NODE_ENV: 'test', PRODUCTION_ESTIMATOR: 'google' })).toThrow(
+      /PRODUCTION_ESTIMATOR/,
+    );
+  });
+
   it('treats empty values as not set', () => {
     expect(loadConfig({ NODE_ENV: 'test', PORT: '', GEOCODER: '' }).port).toBe(4000);
   });

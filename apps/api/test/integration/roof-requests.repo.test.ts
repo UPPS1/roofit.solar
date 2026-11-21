@@ -93,6 +93,25 @@ describe('roof request repository and mappers (BE-2.3)', () => {
     expect(toPublic((await repo.findById(MEASURED.id))!, { summaryEnabled: false }).summary).toBeNull();
   });
 
+  it('builds the public roof view (CC-4) under the same conditions as the summary', async () => {
+    const repo = createRoofRequestRepo(db);
+    const row = (await repo.findById(MEASURED.id))!;
+    const view = toPublic(row, { summaryEnabled: true }).roofView;
+    const detail = toDetail(row);
+    expect(view).toEqual({
+      footprint: detail.measurement!.building.footprint,
+      facets: detail.measurement!.facets,
+      edges: detail.measurement!.edges,
+      panels: detail.layout!.panels,
+      perFacet: detail.layout!.perFacet,
+    });
+    // only what the drawing needs: no drainage, warnings or source
+    expect(JSON.stringify(view)).not.toContain('gutterRuns');
+
+    expect(toPublic((await repo.findById(QUEUED.id))!, { summaryEnabled: true }).roofView).toBeNull();
+    expect(toPublic(row, { summaryEnabled: false }).roofView).toBeNull();
+  });
+
   it('lists newest first, filters and pages', async () => {
     const repo = createRoofRequestRepo(db);
 

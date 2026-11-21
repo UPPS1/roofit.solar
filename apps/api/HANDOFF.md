@@ -17,7 +17,12 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/backend.md](../.
 | BE-5 katusegeomeetria (`packages/roof-geometry`) | **valmis kõik 5.1–5.8** (merge'itud) |
 | BE-1 API karkass | **valmis** (PR [UPPS1/roofit.solar#12](https://github.com/UPPS1/roofit.solar/pull/12) oli veel avatud; selle haru sisaldab seda tööd) |
 | BE-2 andmebaas (2.1 skeem, 2.2 seed, 2.3 repositooriumid) | **valmis kõik 3** (vt §2) |
-| BE-3, BE-4, BE-6, BE-7, BE-8 | vaba |
+| BE-3 aadressid ja hooned, BE-4 päringud ja töösabajärjekord | valmis (sessioon loving-einstein, merge'itud) |
+| BE-6.1 `measure-roof` päris LOD2-ga | **ülevaatusel** (sessioon sweet-davinci): LOD2 import, `BUILDINGS=lod2`, õiged korduskatsed, vt §2c |
+| BE-6.2 toodangu hinnang | **ülevaatusel** (sessioon sweet-davinci): PVGIS koos `simple` varuvariandiga, vt §2c |
+| BE-7.1 autentimine | **ülevaatusel** (sessioon sweet-davinci): login/logout/me, sessiooniküpsis, `requireStaff` lisandub kaitstud operatsioonidele automaatselt, vt §2d |
+| BE-6.3 paigutuse ümberarvutus, tooted | **ülevaatusel** (sessioon sweet-davinci): vt §2e |
+| BE-7.2–7.4, BE-8 | vaba |
 
 Merge'itud PR-id: #1–#3 (BE-0), #5–#7, #9, #11 (BE-5). FE-meeskonna #4, #8, #10 (Faas 0, M0 valmis).
 
@@ -62,6 +67,54 @@ Kontrollitud käsitsi kogu ahel **läbi frontendi proksi** (`http://localhost:30
 `GET /api/v1/addresses/search?q=Tamme` → `GET /api/v1/buildings?lat=&lng=` → `POST /api/v1/roof-requests` → `GET /api/v1/roof-requests/{id}?token=` → `measured`, `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`.
 
 **Piirangud, mida demol teada:** mõõtmine tuleb fixture'itest, seega päris katusemõõdud annavad ainult 6 fixture-hoonet (`fixture-bld-*`, `ehr-121388566`); muu hoone → `needs_manual_review` / `NO_ROOF_DATA`. Aadressiotsing on `GEOCODER=fixture` (10 aadressi). `GEOCODER=inads` annab päris aadressid, aga nende juurde ei käi fixture-hooneid, nii et voog katkeb hoone valikul — päris aadresside jaoks on vaja BE-6.1-t (LOD2).
+
+## 2c. Päris LOD2 andmed (BE-6.1)
+
+`BUILDINGS=lod2` korral tulevad hoonekandidaadid ja katuse geomeetria imporditud Maa- ja Ruumiameti LOD2-st (ADR 0001). Mõõtmine: `lod2ToRoofModel` → `measureRoof` → vaikepaigutus (esimene aktiivne toode). Toorandmed salvestatakse `RoofMeasurement.raw`-sse.
+
+```bash
+# 1. import: omavalitsuse CityGML (hooned_lod2-<omavalitsus>-citygml.zip, lahtipakitud) või testhooned
+pnpm --filter @roofit/api data:import-lod2 apps/api/test-data/raw/maaamet-lod2/*.gml
+pnpm --filter @roofit/api data:import-lod2 /path/to/hooned_lod2-Tartu_linn.gml
+# 2. päris aadressid + päris hooned + päris katused
+GEOCODER=inads BUILDINGS=lod2 WORKER_INLINE=true pnpm dev:api
+```
+
+- Allalaadimine: `https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=hooned_lod2&dl=1&f=hooned_lod2-<Omavalitsus>-citygml.zip&page_id=837` (nt `Tartu_linn`, `Tallinn`, `V%C3%B5ru_linn`). Kõik failid on lehel `https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html`.
+- Import loeb faili voona ja on idempotentne (upsert hoone ID järgi). Võru linn (35 MB, 4363 hoonet) võtab 3,3 s; Tallinn (568 MB) võtab hinnanguliselt ~1 min.
+- Hoone ID on `ehr-<EHR-kood>` (ilma EHR-koodita `lod2-<gml id>`).
+- **Kontrollitud:** kõik 4363 Võru linna hoonet läbisid mõõtmise ja paigutuse. **4330 (99,2%) mõõdeti automaatselt**, 33 (0,8%) said `GeometryError`-i ja läksid käsitsi teele (`GEOMETRY_INVALID`), ootamatuid vigu 0. Keskmine aeg 55 ms hoone kohta, aeglaseim 13 s (väga suur hoone, töö ajalõpp on 120 s).
+- Läbi elava API kontrollitud: `GET /v1/buildings` Võru tn 70 → `ehr-104038430`, `distanceM: 0`. `POST` → `measured`: 306 m² kaldes, 157 NuClick 180 moodulit, 28,26 kWp.
+- **Korduskatsed:** `JobContext { attempt, lastAttempt }` tuleb pg-bossi `retryCount`-ist. Tehniline viga jätab oleku `measuring`, järgmine katse jätkab ja alles viimane katse paneb `failed` + `PROVIDER_ERROR`. Puuduv hoone (`NO_ROOF_DATA`), kasutuskõlbmatu geomeetria (`GEOMETRY_INVALID`) ja hoone vahelejätmine (`CUSTOMER_SKIPPED_BUILDING`) lähevad kohe `needs_manual_review`-sse ilma korduskatseta.
+
+**Toodang (BE-6.2):** `PRODUCTION_ESTIMATOR=pvgis` (vaikimisi) | `simple`. PVGIS 5.3 (`re.jrc.ec.europa.eu`, tasuta, võtit pole):
+- päring tahu kaupa peakpower = 1 kWp, `loss=14`, `mountingplace=building` (Roofiti integreeritud moodulid);
+- asimuut teisendatakse `aspect = asimuut − 180` (PVGIS: 0 = lõuna, −90 = ida);
+- vahemälu võti on (lat/lon 3 kohta, kalle ja aspect 1°), TTL 24 h;
+- ajalõpp 5 s; mis tahes viga → kogu paigutus `simple`-le ja eeldustesse kirjutatakse põhjus.
+
+`src/providers/production/` (`createProductionEstimator`, `withProduction(layout, facets, {lat,lng}, estimator)`, mida saab kasutada ka BE-6.3 ümberarvutuses). Testid kasutavad salvestatud vastuseid (`test/fixtures/pvgis/recordings.json`, taasesitus `test/helpers/pvgis.ts`). Uuesti salvestamine: `NODE_USE_ENV_PROXY=1 npx tsx test/fixtures/pvgis/record.ts` (`apps/api`-s). Elavas API-s Võru tn 70: PVGIS 21 559 kWh vs `simple` 22 541 kWh (−4,4%). Pilvekonteineris vajab Node'i `fetch` proksi jaoks `NODE_USE_ENV_PROXY=1`, muidu läheb PVGIS-i päring alati varuvariandile.
+
+## 2d. Töötajate sisselogimine (BE-7.1)
+
+- `POST /v1/auth/login` → argon2id kontroll. Tundmatu e-posti korral kontrollitakse näiv räsi, et aeg ei reedaks, kas konto on olemas. Vastus on alati sama 401.
+- Sessioon salvestatakse tabelisse `sessions`, kus on ainult tokeni SHA-256 (`src/modules/auth/repo.ts`). Küpsis `rf_session`: `HttpOnly`, `SameSite=Lax`, `Path=/`, 7 päeva, tootmises ka `Secure`.
+- Piirang: 5 katset minutis IP kohta ja e-posti kohta → 429 + `Retry-After`. Loendurid on protsessi mälus, nagu `POST /v1/roof-requests` puhul.
+- `POST /v1/auth/logout` on idempotentne ja vastab alati 204 (lepingus 401 pole), küpsis kustutatakse.
+- **Kaitstud operatsioonid:** kui operatsioonil on lepingus `security: cookieAuth` ja dokumenteeritud 401, lisab `app.operation(...)` ise `onRequest: app.requireStaff`-i (`src/plugins/contract.ts`). Sessioon kontrollitakse enne valideerimist, nii et küpsiseta päring saab alati 401. Handleris on töötaja `req.staff`-is (BE-7.2–7.4, BE-6.3 jaoks: `updatedBy = req.staff.id`). Ilma `authPlugin`-ita (andmebaasita) kaitstud operatsiooni registreerimine ebaõnnestub käivitusel.
+- Kohalik sisselogimine: `.env`-is `SEED_ADMIN_EMAIL` ja `SEED_ADMIN_PASSWORD` → `pnpm db:seed`. Fixture-töötajad sisse logida ei saa (neil on juhuslik räsi).
+- **Testid käivad nüüd failikaupa järjest** (`vitest.config.ts`, `fileParallelism: false`): flow- ja auth-testid kirjutavad päris ridu, repositooriumi testid loevad ridu kokku. Paralleelselt nägid nad üksteise ridu. Kogu komplekt võtab ~16 s.
+
+## 2e. Paigutuse ümberarvutus ja tooted (BE-6.3)
+
+- `GET /v1/products`: aktiivsed tooted andmebaasist (`powerWp` järgi).
+- `POST /v1/admin/roof-requests/{id}/layout` (ainult töötaja): `src/modules/layouts/`.
+  - **Katusemudel:** LOD2-mõõtmisel parsitakse uuesti `raw.cityGml`. Muul juhul (fixture-mõõtmised, seed) ehitatakse mudel lepingu kujust: tahu polügoon + `vertexHeightsM` (CC-1), takistused, jalajälg (`roof-model.ts`). Mõlemad annavad salvestatud paigutuse täpselt tagasi. Seda kontrollib test kõigil 6 seed-katusel ja päris LOD2 katusel.
+  - Toodang tuleb `PRODUCTION_ESTIMATOR` järgi, hoone jalajälje keskpunktis.
+  - Vana paigutus jääb ajalukku (`isCurrent = false`). Samaaegne salvestus (P2002) → 409 `LAYOUT_CONFLICT`.
+  - **409:** `MEASUREMENT_RUNNING` (`queued`/`measuring`), `NO_MEASUREMENT`, `MEASUREMENT_INCOMPLETE` (tippude kõrgused puuduvad).
+  - **422:** lepinguvead, tundmatu või mitteaktiivne `productId`, tundmatu `includeFacetIds`.
+- Testiabi: `test/helpers/auth.ts` (`createTestStaff`, `loginCookie`) admin-endpointide testimiseks.
 
 ## 3. Oluline kood, mida järgmine sessioon kasutab
 

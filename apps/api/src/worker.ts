@@ -4,7 +4,7 @@ import { ConfigError, loadConfig } from './config';
 import { createDb } from './db';
 import { MEASURE_ROOF_JOB, createMeasureRoofHandler } from './jobs/measure-roof';
 import { createPgBossQueue } from './jobs/pg-boss-queue';
-import { createFixtureRoofDataProvider } from './providers/roof-data/fixture';
+import { createRoofDataProvider } from './providers/roof-data';
 
 // The repo root .env is for local development; in CI and production the environment is already set.
 // Values that are already in the environment win, so `DATABASE_URL=... pnpm dev:api` still works.
@@ -41,7 +41,7 @@ queue.work(
   MEASURE_ROOF_JOB,
   createMeasureRoofHandler({
     db,
-    roofData: createFixtureRoofDataProvider(),
+    roofData: createRoofDataProvider(config, db),
     log: { info: (o, m) => console.log(m, o), warn: (o, m) => console.warn(m, o) },
   }),
 );

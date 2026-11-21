@@ -61,6 +61,13 @@ describe('StatusStep (FE-4)', () => {
     expect(within(cards).getByText('Võimsus').nextSibling).toHaveTextContent(/^\d+,\d{2} kWp$/);
     expect(within(cards).getByText('Katuse pindala').nextSibling).toHaveTextContent(/^\d+,\d m²$/);
     expect(screen.getByText(/Roofiti meeskond võtab sinuga ühendust/)).toBeVisible();
+
+    // CC-4: the customer also sees the roof in 3D and the layout per roof side
+    expect(screen.getByRole('heading', { name: 'Sinu katus ja paneelid' })).toBeVisible();
+    const rows = within(screen.getByTestId('customer-layout-table')).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('paneele ei paigutata (põhjasuunaline)');
+    expect(rows[1]).toHaveTextContent(/kagu.*58.*kWp.*kWh/);
   });
 
   it('needs_manual_review and failed have their own messages', async () => {

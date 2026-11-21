@@ -1,5 +1,5 @@
 // BE-4.1/4.2/4.4/4.5: the whole customer flow against the real database and the inline queue.
-import { afterEach, beforeAll, afterAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { DbConnection } from '../../src/db';
 import { createMeasureRoofHandler, MEASURE_ROOF_JOB } from '../../src/jobs/measure-roof';
@@ -49,8 +49,21 @@ async function buildFlowApp(): Promise<TestApp> {
   );
 }
 
-const post = async (app: FastifyInstance, payload: object) =>
-  app.inject({ method: 'POST', url: '/v1/roof-requests', payload });
+const post = async (app: FastifyInstance, payload: object) => {
+  const res = await app.inject({ method: 'POST', url: '/v1/roof-requests', payload });
+  // The inline publisher acknowledges before processing finishes, just like the durable queue.
+  if (res.statusCode === 202) {
+    const { id } = res.json() as { id: string };
+    await vi.waitFor(
+      async () => {
+        const row = await db.roofRequest.findUnique({ where: { id } });
+        if (row) expect(['queued', 'measuring']).not.toContain(row.measurementStatus);
+      },
+      { timeout: 5000 },
+    );
+  }
+  return res;
+};
 
 describe('POST /v1/roof-requests (BE-4.1)', () => {
   it('202 with a token, and only the hash reaches the database', async () => {
@@ -111,9 +124,16 @@ describe('measure-roof worker (BE-4.2)', () => {
       url: `/v1/roof-requests/${id}?token=${encodeURIComponent(publicToken)}`,
     });
     expectMatchesContract(status, 'getRoofRequestPublic', 200);
-    const published = status.json() as { measurementStatus: string; summary: { kwp: number } | null };
+    const published = status.json() as {
+      measurementStatus: string;
+      summary: { kwp: number } | null;
+      roofView: { facets: unknown[]; panels: unknown[] } | null;
+    };
     expect(published.measurementStatus).toBe('measured');
     expect(published.summary?.kwp).toBeGreaterThan(0);
+    // CC-4: the customer gets the roof and the panels for the 3D view
+    expect(published.roofView?.facets.length).toBeGreaterThan(0);
+    expect(published.roofView?.panels.length).toBeGreaterThan(0);
   });
 
   it('no building → needs_manual_review with CUSTOMER_SKIPPED_BUILDING', async () => {
@@ -194,6 +214,7 @@ describe('GET /v1/roof-requests/{id} (BE-4.4)', () => {
 
     expectMatchesContract(status, 'getRoofRequestPublic', 200);
     expect((status.json() as { summary: unknown }).summary).toBeNull();
+    expect((status.json() as { roofView: unknown }).roofView).toBeNull();
     // the customer's own data never appears in the public answer
     expect(status.body).not.toContain('jaan@flow.test');
   });

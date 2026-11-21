@@ -51,6 +51,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/buildings/{buildingId}/roof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hoone katuse eelvaade enne päringut (mõõdud, 3D, vaikepaigutus), midagi ei salvestata (CC-5) */
+        get: operations["getBuildingRoof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/buildings/{buildingId}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arvuta hoone paneelide paigutus teiste parameetritega, midagi ei salvestata (CC-5) */
+        post: operations["previewBuildingLayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roof-requests": {
         parameters: {
             query?: never;
@@ -77,7 +111,7 @@ export interface paths {
         };
         /**
          * Päringu olek ja kokkuvõte kliendile
-         * @description Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.
+         * @description Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.
          */
         get: operations["getRoofRequestPublic"];
         put?: never;
@@ -318,6 +352,16 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             summary: components["schemas"]["RoofSummary"] | null;
+            /** @description Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes. */
+            roofView?: components["schemas"]["PublicRoofView"] | null;
+        };
+        /** @description Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale). */
+        PublicRoofView: {
+            footprint: components["schemas"]["GeoJsonPolygon"];
+            facets: components["schemas"]["Facet"][];
+            edges: components["schemas"]["Edge"][];
+            panels: components["schemas"]["PlacedPanel"][];
+            perFacet: components["schemas"]["FacetLayout"][];
         };
         RoofSummary: {
             roofAreaSlopedM2: number;
@@ -471,6 +515,12 @@ export interface components {
             code: components["schemas"]["WarningCode"];
             message: string;
             facetId?: string | null;
+        };
+        /** @description Katuse eelvaade hoone kinnitamise sammus (CC-5). Arvutatakse iga kord uuesti, ei salvestata. */
+        BuildingRoof: {
+            buildingId: string;
+            measurement: components["schemas"]["RoofMeasurement"];
+            layout: components["schemas"]["PanelLayout"] | null;
         };
         RoofMeasurement: {
             /** Format: uuid */
@@ -638,6 +688,7 @@ export interface components {
         };
     };
     parameters: {
+        BuildingId: string;
         RequestId: string;
     };
     requestBodies: never;
@@ -723,6 +774,77 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+            502: components["responses"]["UpstreamError"];
+        };
+    };
+    getBuildingRoof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Katuse mõõtmine ja vaikepaigutus (esimene aktiivne toode). `id`-d on ajutised. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingRoof"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            502: components["responses"]["UpstreamError"];
+        };
+    };
+    previewBuildingLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutParams"];
+            };
+        };
+        responses: {
+            /** @description Paigutus nende parameetritega. `id` on ajutine. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelLayout"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["TooManyRequests"];
             502: components["responses"]["UpstreamError"];
         };

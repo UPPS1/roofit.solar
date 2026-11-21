@@ -56,7 +56,17 @@ export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestR
     });
 
     // measuring runs in the background; the customer gets the token straight away
-    await queue?.publish<MeasureRoofJob>(MEASURE_ROOF_JOB, { requestId: created.id });
+    try {
+      if (!queue) throw new Error('Measurement queue is not configured');
+      await queue.publish<MeasureRoofJob>(MEASURE_ROOF_JOB, { requestId: created.id });
+    } catch {
+      // Keep the enquiry and return its access token. A late queue delivery skips this final state.
+      await repo.setStatus(created.id, 'failed', {
+        code: 'PROVIDER_ERROR',
+        message: 'Mõõtmistööd ei õnnestunud järjekorda lisada. Päring on salvestatud.',
+      });
+      req.log.warn({ requestId: created.id }, 'measure-roof: queue publication failed');
+    }
 
     return reply.status(202).send({
       id: created.id,

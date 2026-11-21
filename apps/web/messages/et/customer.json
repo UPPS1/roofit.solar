@@ -77,6 +77,14 @@
       "gestureWindows": "Kaardi suumimiseks hoia all Ctrl-klahvi ja keri.",
       "gestureMac": "Kaardi suumimiseks hoia all ⌘-klahvi ja keri.",
       "gestureMobile": "Kaardi liigutamiseks kasuta kahte sõrme."
+    },
+    "roof": {
+      "title": "Sinu katus",
+      "lead": "Mõõtsime valitud hoone katuse Maa- ja Ruumiameti 3D-hooneandmetest. Vaata katust kaardil ja 3D-s, mõõte ja paneelide paigutust. Paigutust saad parameetritega muuta.",
+      "loading": "Mõõdame katust…",
+      "noDataTitle": "Selle hoone katust ei saa automaatselt mõõta",
+      "noData": "Hoone kohta pole sobivaid 3D-andmeid. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",
+      "error": "Katuse mõõtmine ebaõnnestus."
     }
   },
   "contact": {
@@ -150,6 +158,14 @@
     "notFoundTitle": "Päringut ei leitud",
     "notFoundText": "Link võib olla vigane või aegunud. Kontrolli linki või alusta uuesti.",
     "startOver": "Alusta uuesti",
-    "errorTitle": "Päringu seisu ei saanud laadida."
+    "errorTitle": "Päringu seisu ei saanud laadida.",
+    "roofViewTitle": "Sinu katus ja paneelid",
+    "roofViewLead": "Nii paigutaksime Roofiti päikesepaneelid sinu katusele. Mudel on tehtud Maa- ja Ruumiameti 3D-hooneandmetest.",
+    "roofViewHint": "Lohista pööramiseks, keri või näpista suumimiseks. Klõpsa katusepoolel, et see tabelis esile tõsta.",
+    "layoutTitle": "Paneelid katusepoolte kaupa",
+    "roofSide": "Katusepool",
+    "pitch": "Kalle",
+    "perYear": "Toodang aastas",
+    "noPanels": "paneele ei paigutata ({reason})"
   }
 }

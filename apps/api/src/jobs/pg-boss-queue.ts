@@ -30,7 +30,12 @@ export function createPgBossQueue(connectionString: string): Queue {
   const register = async (job: string, handler: JobHandler<unknown>) => {
     await ensureQueue(job);
     await boss.work(job, { batchSize: 1, ...JOB_DEFAULTS }, async ([item]) => {
-      if (item !== undefined) await handler(item.data);
+      if (item === undefined) return;
+      // retryCount: 0 on the first run, retryLimit on the last one (BE-6.1)
+      await handler(item.data, {
+        attempt: item.retryCount + 1,
+        lastAttempt: item.retryCount >= JOB_DEFAULTS.retryLimit,
+      });
     });
   };
 

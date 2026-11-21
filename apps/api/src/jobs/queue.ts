@@ -2,7 +2,18 @@
 //
 // Two implementations behind one interface: pg-boss against Postgres (the API and `pnpm dev:worker`),
 // and an inline queue that runs the handler in-process (WORKER_INLINE=true and tests).
-export type JobHandler<T> = (data: T) => Promise<void>;
+/** Which attempt a job is on. A handler uses it to tell a retry from a first run (BE-6.1). */
+export type JobContext = {
+  /** 1 for the first run, 2 for the first retry, … */
+  attempt: number;
+  /** No retry follows if this attempt fails. */
+  lastAttempt: boolean;
+};
+
+export type JobHandler<T> = (data: T, ctx: JobContext) => Promise<void>;
+
+/** The context of a queue without retries: one attempt, which is also the last. */
+export const SINGLE_ATTEMPT: JobContext = { attempt: 1, lastAttempt: true };
 
 export type Queue = {
   readonly name: string;
@@ -30,12 +41,14 @@ export function createInlineQueue(opts: { onError?: (job: string, err: unknown) 
     async publish(job, data) {
       const handler = handlers.get(job);
       if (handler === undefined) return;
-      const promise = handler(data).catch((err: unknown) => {
+      const promise = handler(data, SINGLE_ATTEMPT).catch((err: unknown) => {
         opts.onError?.(job, err);
       });
       running.add(promise);
-      await promise;
-      running.delete(promise);
+      void promise.then(
+        () => running.delete(promise),
+        () => running.delete(promise),
+      );
     },
     start() {
       return Promise.resolve();
