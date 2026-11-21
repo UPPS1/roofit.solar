@@ -1,7 +1,7 @@
 'use client';
 
 // Customer status page polling (FE-4.1): GET /v1/roof-requests/{id}?token= every 3 s until the status is
-// final or 2 minutes have passed since the page opened. After that the page says the result comes by e-mail.
+// final or 2 minutes have passed since the page opened. The customer can reopen the status link.
 import type { MeasurementStatus } from '@roofit/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -60,7 +60,7 @@ export function useRequestStatus(
 
   return {
     ...query,
-    /** Still not final after the polling window: stop and promise an e-mail. */
+    /** Still not final after the polling window: leave the status link available. */
     timedOut: timedOut && !final,
     notFound: !token || isNotFound(query.error),
   };

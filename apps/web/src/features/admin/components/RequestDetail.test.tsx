@@ -1,10 +1,14 @@
+import type { RoofMeasurement } from '@roofit/contracts';
+import measurementFixture from '@roofit/contracts/fixtures/measurements/pilliroo-11.json';
 import tokens from '@roofit/contracts/fixtures/request-tokens.json';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { metresPerDegree } from '@/components/roof/plan-geometry';
 import { api } from '@/lib/api';
 import { renderWithProviders } from '../../../../test/render';
 import { RequestDetail } from './RequestDetail';
+import { MeasurementTables } from './MeasurementTables';
 
 // jsdom has no origin for relative fetch URLs: point the shared client at an absolute base.
 vi.mock('@/lib/api', async (importOriginal) => {
@@ -58,5 +62,38 @@ describe('RequestDetail (FE-6)', () => {
     await user.click(screen.getByRole('tab', { name: 'Mõõdud' }));
     const row = within(screen.getByTestId('facet-table')).getByRole('row', { name: /^F2/ });
     expect(row).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('reports the footprint dimensions of a rotated rectangular obstacle', () => {
+    const measurement = measurementFixture as RoofMeasurement;
+    const [lon, lat] = measurement.building.footprint.coordinates[0]![0]!;
+    const scale = metresPerDegree(lat!);
+    const sin45 = Math.SQRT1_2;
+    const ring = [
+      [0, 0],
+      [2, 0],
+      [2, 1],
+      [0, 1],
+      [0, 0],
+    ].map(([x = 0, y = 0]) => [lon! + ((x - y) * sin45) / scale.lon, lat! + ((x + y) * sin45) / scale.lat]);
+    renderWithProviders(
+      <MeasurementTables
+        measurement={{
+          ...measurement,
+          obstacles: [
+            {
+              id: 'AI1',
+              type: 'skylight',
+              facetId: 'F2',
+              polygon: { type: 'Polygon', coordinates: [ring] },
+              heightM: null,
+            },
+          ],
+        }}
+        selectedFacetId={null}
+        onSelectFacet={() => {}}
+      />,
+    );
+    expect(screen.getByText('1,0 m × 2,0 m')).toBeVisible();
   });
 });

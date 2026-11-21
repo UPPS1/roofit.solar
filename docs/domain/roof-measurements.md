@@ -34,7 +34,7 @@
 | Servakaugus | setback | `setbacks` | Vaba riba serva või takistuse ümber, kuhu paneele ei panda |
 | Räästa kõrgus | eave height | `eaveHeightM` | **Madalaima** räästa kõrgus maapinnast (sealt algab vihmaveetoru). Rennilõigul on oma räästa kõrgus: lõigu madalaim punkt (CC-2) |
 | Harja kõrgus | ridge height | `ridgeHeightM` | Harja kõrgus maapinnast |
-| Sobiv pind | usable area | `usableAreaM2` | Paneelidega kaetud pind |
+| Paneelidega kaetud pind | panel coverage area | `usableAreaM2` | Paigutatud paneelide pindalade summa katuse tasandil |
 | Tipuvõimsus | peak power | `kwp` | Paneelide nimivõimsuse summa kW-des |
 | Ortofoto | orthophoto | `imagery` | Maa- ja Ruumiameti õhufoto, põhi üleval, mõõtkavas (WMS `EESTIFOTO`, EPSG:3301). AI-agent võrdleb mõõtmist sellega (AI-1) |
 | Kõrgusmudel | height map (nDSM) | — | Maa- ja Ruumiameti maakatte kõrgus maapinnast, 1 m piksel (WMS `nDSM`). AI-agent eristab sellega katust maapinnast ja leiab kõrged puud (AI-1.1) |
