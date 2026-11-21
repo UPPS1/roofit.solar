@@ -163,11 +163,90 @@ Skript [`spikes/roof-data/lidar_roof.py`](../../spikes/roof-data/lidar_roof.py) 
 
 ## Otsus
 
-_BE-0.4._
+_Ettepanek (BE-0.4), kinnitab inimene._
+
+### Esmane allikas: Maa- ja Ruumiameti LOD2 3D-hoonemudelid (`provider: "lod2-ee"`)
+
+- Katuse tahud võetakse LOD2 mudeli katusepolügoonidest. Hoone leitakse **ehitisregistri koodi** (EHR) järgi, mille annab aadressiotsing.
+- Andmestik **imporditakse meie andmebaasi** (omavalitsuste CityGML-failid). Me ei sõltu päringu ajal Maa- ja Ruumiameti teenusest, sest see ei garanteeri teenuse kättesaadavust (litsents, „Responsibility“). Import korratakse **kord kvartalis** **[vaikimisi]**, et saada aastased uuendused.
+- Samast andmestikust tulevad ka **hoonete jalajäljed** hoone valimiseks (`GET /v1/buildings`, BE-3.3). Need on LOD2 mudeli põhjapinnad.
+- **Aadressiotsing** (BE-3.1): Maa- ja Ruumiameti In-ADS gazetteer (`inaadress.maaamet.ee`). See on tasuta, tagastab hoone aadressi korral EHR-koodi ja toetab pöördotsingut.
+- **Toodangu hinnang** jääb plaani järgi: PVGIS (tasuta), varuks tabel (`simple`).
+
+### Varuallikas: Maa- ja Ruumiameti ALS-i punktipilv (LiDAR), **pärast MVP-d**
+
+- MVP-s (M2b) ei kasutata. Hiljem kaks rakendust: (1) LOD2 kontroll värskema punktipilve vastu (muutunud hooned, nagu Peetri talu), (2) katus hoonetele, mida LOD2-s veel pole (uusehitised), kvaliteediga `medium`.
+- Põhjus: 1 km² ruut on 25–330 MB, nii et päringu ajal allalaadimine on aeglane. Pindala on hõredas punktipilves 10–20% vale (BE-0.3). Tasandite leidmine on eraldi algoritm, mis vajab testimist.
+
+### Käsitsi tee
+
+Kui automaatne mõõtmine ei õnnestu, läheb päring olekusse `needs_manual_review` (olemasolev olekumasin). Roofiti töötaja mõõdab katuse ortofoto järgi, droonilt või kohapeal ja sisestab tulemuse admin-vaates. Juhtumid:
+
+| Juhtum | Viga / hoiatus |
+|---|---|
+| hoonet pole LOD2-s (uus hoone, EHR-kood puudub) | `NO_ROOF_DATA` |
+| LOD2 geomeetria on vigane ja seda ei saa parandada | `GEOMETRY_INVALID` |
+| klient ei valinud hoonet | `CUSTOMER_SKIPPED_BUILDING` |
+| mõõdetud, aga kvaliteet `low` | olek `measured` + `LOW_QUALITY_SOURCE`, admin kontrollib |
+
+### Mida ei kasutata
+
+- **Google Solar API**: tasuline, ei anna tahkude kontuure ega servi, salvestamine on piiratud 30 päevaga (valik C). Kasutaja otsus 21.11.2026.
+- **Kommertsteenused**: ei kata Eestit või ei anna tahke (valik D).
 
 ## Tagajärjed
 
-_BE-0.4._
+### BE-5.6 adapter `packages/roof-geometry/src/adapters/lod2-ee.ts`
+
+Sisend on ühe hoone LOD2 geomeetria (CityGML `bldg:Building` või sellest imporditud JSON), väljund `RoofModel`. Testandmed: `apps/api/test-data/raw/maaamet-lod2/*.gml` (15 hoonet, `voru-70-tartu`, `peetri-urvaste` ja `sagadi-moisa` on 3 kohustuslikku).
+
+Adapter peab:
+1. **Vahetama teljed:** `posList` on põhi, ida, kõrgus → `Vec3 { x: ida, y: põhi, z }`.
+2. **Eraldama pinnad normaali järgi**, sest tüüpe pole: kalle > 80° = sein, madalaim horisontaalne pind = põhi (jalajälg), ülejäänud = katus.
+3. **Teisendama kõrgused:** `groundZ` = põhjapinna kõrgus (EH2000). `RoofModel` z = kõrgus maapinnast = z − `groundZ`.
+4. **Liitma samatasandilised naaberpolügoonid üheks tahuks.** LOD2 jagab tahu sageli mitmeks polügooniks (`koidula-12a`: 19 polügooni → 4 suunda, `sopruse-pst-200`: 33 → 2). Ilma liitmiseta tekiksid tahu sisse vale-servad.
+5. **Orienteerima** tahud ülaltvaates vastupäeva ja eemaldama dubleeritud tipud.
+6. Vigase geomeetria parandama (`GEOMETRY_REPAIRED`) või andma vea `GEOMETRY_INVALID`, mitte crash'ima.
+7. Täitma `source`: `provider: "lod2-ee"`, `capturedAt` = atribuudi `als_aasta` aasta kujul `YYYY-01-01` **[oletus: allikas annab ainult aasta]**, `quality` §4 järgi (allpool).
+8. `obstacles: []`, sest LOD2 takistusi ei anna.
+
+### Oodatavad hoiatused
+
+| Hoiatus | Millal LOD2 puhul | Sagedus |
+|---|---|---|
+| `OBSTACLES_UNKNOWN` | alati (LOD2-s pole korstnaid ega katuseaknaid) | igal mõõtmisel |
+| `FLAT_ROOF` | lame- ja madala kaldega katused | kortermajad, ärihooned, ridaelamud |
+| `SMALL_FACET` | väikesed müra-polügoonid keerulistel katustel | sage suurtel katustel (`mustakivi-tee-13`) |
+| `STEEP_FACET` | vanalinna ja mansardi alumised osad (> 60°) | harv |
+| `GEOMETRY_REPAIRED` | iselõikuvad või dubleeritud tippudega polügoonid | teadmata, mõõta BE-5.6-s |
+| `EAVE_HEIGHT_ESTIMATED` | ei teki: räästa kõrgus tuleb geomeetriast | — |
+
+**Kvaliteet (`source.quality`):** roof-measurements.md §4 järgi on andmed, mis on **vanemad kui 5 aastat**, `medium`. Enamik LOD2 mudeleid on tehtud 2019–2020 skaneeringutest, seega on 2026. aastal **enamik mõõtmisi `medium`**. `high` saavad hooned, mis on 2022+ skaneeringu järgi uuendatud. See on õige käitumine. Kui see tundub Roofitile liiga range, muudetakse §4 reeglit (Lead), mitte adapterit.
+
+### BE-3 (aadressid ja hooned)
+
+- BE-3.1 `GEOCODER=inads`: `GET https://inaadress.maaamet.ee/inaadress/gazetteer?address=<q>&results=<n>`, ajalõpp 3 s. Vastusest `viitepunkt_b`/`viitepunkt_l` (WGS84), `pikkaadress`, `ads_oid` ja hoone aadressi korral `tunnus` (EHR-kood).
+- BE-3.3 `BuildingProvider`: ruumipäring imporditud LOD2 jalajälgedest (lähimad hooned raadiuses), igal hoonel EHR-kood.
+- BE-API vajab importi: käsk (nt `pnpm --filter @roofit/api data:import-lod2`), mis laadib omavalitsuste CityGML-failid lehelt `geoportaal.maaruum.ee`, parsib need voona ja salvestab hoone kaupa (EHR-kood, ADS-i ID, jalajälg, katusepolügoonid, `als_aasta`, `lod2_muutmisaeg`). Maht: kogu Eesti 321 MB zip, lahtipakituna ~6 GB XML (testitud omavalitsustes 17–20 korda zip-ist suurem), andmebaasis hinnanguliselt 2–4 GB **[mõõtmata]**. Kui see on piloodi jaoks liiga palju, impordi esialgu ainult piloodi omavalitsused.
+
+### Litsentsikohustus
+
+Igal pool, kus mõõtmist näidatakse või edasi antakse (admin-vaade, pakkumine, kliendi kokkuvõte), peab olema viide: **„Ehitiste 3D-mudelid: Maa- ja Ruumiamet, <andmete aasta>“** ja viide litsentsile `https://geoportaal.maaruum.ee/opendata-licence`. See on ülesanne FE-le (admin-vaade, `source`) ja pakkumise mallile.
+
+### Kulu
+
+| | Kulu |
+|---|---|
+| Andmed (LOD2, In-ADS, LiDAR, PVGIS) | 0 € |
+| Andmebaas | lisaks hinnanguliselt 2–4 GB |
+| Import | kord kvartalis, alla 1 tunni **[hinnang]** |
+| Väljuv võrk tootmises | `inaadress.maaamet.ee`, `geoportaal.maaruum.ee`, PVGIS |
+
+### Riskid
+
+- LOD2 täpsus on dokumenteerimata ja mudelid on automaatsed. Mõõta INT-4-s käsimõõtmisega. Kui pindala viga on üle ±5%, kaaluda LiDAR-iga täpsustamist.
+- Hooned, mis on ehitatud või ümber ehitatud pärast viimast skaneerimist, puuduvad või on vananenud. Leevendus: `medium` kvaliteet, käsitsi tee, hiljem LiDAR-i kontroll.
+- Maa- ja Ruumiamet võib andmestiku vormingut muuta („arenduses“). Leevendus: import on eraldi samm, adapteri testid on salvestatud toorandmetega.
 
 ## Allikad
 
