@@ -53,6 +53,9 @@ importers:
       '@roofit/contracts':
         specifier: workspace:^
         version: link:../../packages/contracts
+      '@roofit/roof-geometry':
+        specifier: workspace:^
+        version: link:../../packages/roof-geometry
       ajv:
         specifier: 8.17.1
         version: 8.17.1

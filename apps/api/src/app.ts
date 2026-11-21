@@ -4,8 +4,11 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { CONTRACT_VERSION } from '@roofit/contracts';
 import type { Config } from './config';
 import { contractPlugin } from './plugins/contract';
+import { dbPlugin } from './plugins/db';
 import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/errors';
+import { addressRoutes } from './modules/addresses/routes';
+import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
 
 /** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
@@ -30,6 +33,11 @@ const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
 export type BuildAppOptions = {
   /** Extra Fastify logger options, e.g. a stream in tests. */
   logger?: FastifyServerOptions['logger'];
+  /**
+   * Register the feature routes. Tests of the plugins themselves set this to false and register
+   * their own handler for a contract operation, which would otherwise collide with the real route.
+   */
+  featureRoutes?: boolean;
 };
 
 export async function buildApp(config: Config, opts: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -54,10 +62,16 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   });
 
   await app.register(errorHandlerPlugin);
+  // No database in a test that does not need one (`DATABASE_URL` unset); `app.db` is then absent.
+  if (config.databaseUrl !== null) await app.register(dbPlugin);
   await app.register(contractPlugin, { mode: config.contractValidation });
   if (config.env !== 'production') await app.register(docsPlugin);
 
-  await app.register(healthRoutes, { version: CONTRACT_VERSION });
+  if (opts.featureRoutes !== false) {
+    await app.register(healthRoutes, { version: CONTRACT_VERSION });
+    await app.register(addressRoutes);
+    await app.register(buildingRoutes);
+  }
   return app;
 }
 

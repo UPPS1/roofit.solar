@@ -13,7 +13,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
-  // Required from BE-2 on; optional while the API has no database.
+  // Required outside tests (BE-2.1). Tests that do not touch the database may leave it unset.
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// or postgresql:// URL')
@@ -32,6 +32,7 @@ export type Config = {
   port: number;
   logLevel: z.infer<typeof schema>['LOG_LEVEL'];
   webOrigin: string;
+  /** Always set outside tests; `null` only when `NODE_ENV=test` and the test needs no database. */
   databaseUrl: string | null;
   workerInline: boolean;
   geocoder: 'fixture' | 'inads';
@@ -56,6 +57,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new ConfigError(parsed.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`));
   }
   const c = parsed.data;
+  // The API needs a database from BE-2 on. Tests opt out so that they do not need Postgres.
+  if (c.DATABASE_URL === undefined && c.NODE_ENV !== 'test') {
+    throw new ConfigError(['DATABASE_URL: is required (see .env.example)']);
+  }
   return {
     env: c.NODE_ENV,
     host: c.HOST,

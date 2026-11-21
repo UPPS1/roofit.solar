@@ -54,6 +54,7 @@ jobs:
 
       - name: Fixtures are up to date (built with roof-geometry, CC-2)
         run: |
+          pnpm --filter @roofit/contracts build
           pnpm --filter @roofit/roof-geometry build
           pnpm fixtures:build
           git diff --exit-code -- packages/contracts/fixtures

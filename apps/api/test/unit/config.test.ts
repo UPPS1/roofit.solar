@@ -4,15 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../../src/config';
 
 describe('loadConfig (BE-1.1)', () => {
+  const DB_URL = 'postgresql://roofit:roofit@localhost:5432/roofit';
+
   it('has working defaults for local development', () => {
-    const c = loadConfig({});
+    const c = loadConfig({ DATABASE_URL: DB_URL });
     expect(c).toEqual(
       expect.objectContaining({
         env: 'development',
         port: 4000,
         host: '0.0.0.0',
         geocoder: 'fixture',
-        databaseUrl: null,
+        databaseUrl: DB_URL,
         workerInline: false,
         publicSummaryEnabled: true,
         retentionMonths: 24,
@@ -41,13 +43,31 @@ describe('loadConfig (BE-1.1)', () => {
   });
 
   it('treats empty values as not set', () => {
-    expect(loadConfig({ PORT: '', GEOCODER: '' }).port).toBe(4000);
+    expect(loadConfig({ NODE_ENV: 'test', PORT: '', GEOCODER: '' }).port).toBe(4000);
+  });
+
+  it('requires DATABASE_URL outside tests (BE-2.1)', () => {
+    for (const env of ['development', 'production'] as const) {
+      let error: ConfigError | undefined;
+      try {
+        loadConfig({ NODE_ENV: env });
+      } catch (e) {
+        error = e as ConfigError;
+      }
+      expect(error, env).toBeInstanceOf(ConfigError);
+      expect(error!.issues).toEqual(['DATABASE_URL: is required (see .env.example)']);
+    }
+    // tests that do not touch the database may leave it unset
+    expect(loadConfig({ NODE_ENV: 'test' }).databaseUrl).toBeNull();
   });
 
   it('only warns about contract violations in production', () => {
-    expect(loadConfig({ NODE_ENV: 'production' }).contractValidation).toBe('warn');
+    expect(loadConfig({ NODE_ENV: 'production', DATABASE_URL: DB_URL }).contractValidation).toBe('warn');
     expect(loadConfig({ NODE_ENV: 'test' }).contractValidation).toBe('strict');
-    expect(loadConfig({ NODE_ENV: 'production', CONTRACT_VALIDATION: 'off' }).contractValidation).toBe('off');
+    expect(
+      loadConfig({ NODE_ENV: 'production', DATABASE_URL: DB_URL, CONTRACT_VALIDATION: 'off' })
+        .contractValidation,
+    ).toBe('off');
   });
 
   it('rejects an invalid environment with every problem listed', () => {
