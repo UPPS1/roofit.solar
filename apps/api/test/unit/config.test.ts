@@ -78,6 +78,7 @@ describe('loadConfig (BE-1.1)', () => {
       environmentId: 'env_1',
       budgetCents: 300,
       timeoutMs: 120_000,
+      publicDailyLimit: 20,
     });
     // the key itself is not kept in the config (it could end up in a log)
     expect(JSON.stringify(c)).not.toContain('sk-test');

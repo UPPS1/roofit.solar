@@ -49,6 +49,15 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
 - Olek: ettepanek
 
+### CC-7: AI-ülevaatus katuse eelvaates (hoone kinnitamise samm)
+- Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: AI-1, CC-5
+- Tüüp: lisav (kaks uut avalikku endpointi, olemasolevad skeemid)
+- Muudatus: `GET /v1/buildings/{buildingId}/refinements` (`listBuildingRefinements`) → `RoofRefinementList`; `POST /v1/buildings/{buildingId}/refinements` (`startBuildingRefinement`) → 202 `RoofRefinement`. Hoone ülevaatusel on `measurementId` = ülevaatuse enda id (eelvaate mõõtmist ei salvestata). 409 `AI_DISABLED` / `AI_DAILY_LIMIT`, 404 `NO_ROOF_DATA` / `GEOMETRY_INVALID`.
+- Põhjus: kasutaja otsus 2026-11-21: kõik admin-vaate vahekaardid, ka „AI“, peavad olema ka lehel `/paring/hoone`.
+- Kulukaitse (avalik endpoint, iga ülevaatus maksab kuni `AI_BUDGET_CENTS`): sama hoone lõpetatud või käiv ülevaatus (30 päeva) tagastatakse uue asemel; 3 käivitust/h/IP; päevas kokku `AI_PUBLIC_DAILY_LIMIT` (vaikimisi 20).
+- Mõju: FE: „AI“ vahekaart ühises katusevaates (`RoofExplorer`) nii adminis kui kliendil. BE: `roof_refinements.buildingId`, `requestId`/`measurementId` valikuliseks; refine-roof töö mõõdab hoone ise, kui päringut pole. Mockid mõlemale.
+- Olek: rakendatud v0.6.0
+
 ### CC-5: katuse eelvaade hoone kinnitamise sammus (mõõdud, 3D, paigutus enne päringut)
 - Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: FE-2.3, BE-6.3
 - Tüüp: lisav (kaks uut avalikku endpointi, uus skeem `BuildingRoof`, uus parameeter `BuildingId`)
@@ -82,3 +91,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.3.0 | 2026-11-21 | CC-4: `PublicRoofRequest.roofView` (valikuline) kliendi 3D-vaate ja paigutuse jaoks |
 | 0.4.0 | 2026-11-21 | CC-5: `GET /v1/buildings/{buildingId}/roof`, `POST /v1/buildings/{buildingId}/layout` (katuse eelvaade enne päringut) |
 | 0.5.0 | 2026-11-21 | CC-6: `GET`/`POST /v1/admin/roof-requests/{requestId}/refinements` (AI-agendi täpsustused, varjurežiim) |
+| 0.6.0 | 2026-11-21 | CC-7: `GET`/`POST /v1/buildings/{buildingId}/refinements` (AI-ülevaatus katuse eelvaates) |

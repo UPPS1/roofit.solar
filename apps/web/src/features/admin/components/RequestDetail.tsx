@@ -18,6 +18,7 @@ import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRecomputeLayout } from '../api/layout';
+import type { RefinementTarget } from '../api/refinements';
 import { useRoofRequest } from '../api/request-detail';
 import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { AiRefinementTab } from './AiRefinementTab';
@@ -418,7 +419,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
       <RoofExplorer
         source={m ? { measurement: m, layout: r.layout } : null}
         recompute={recompute}
-        requestId={r.id}
+        aiTarget={{ kind: 'request', id: r.id }}
         showReport
       />
     </div>
@@ -428,17 +429,18 @@ export function RequestDetail({ requestId }: { requestId: string }) {
 /**
  * The roof tabs Kaart · 3D · Mõõdud · Paigutus (· AI · Aruanne). Used by the admin detail and, through
  * CC-5, by the customer's building step. One facet selection is shared by all tabs. The AI tab (AI-1)
- * needs a stored request (`requestId`), so the customer never sees it.
+ * shows the reviews of `aiTarget`: a stored request (admin) or a building (building step, CC-7).
  */
 export function RoofExplorer({
   source,
   recompute,
-  requestId,
+  aiTarget,
   showReport = false,
 }: {
   source: RoofSource | null;
   recompute: LayoutRecompute;
-  requestId?: string;
+  /** Whose AI reviews the "AI" tab shows (CC-6 request, CC-7 building); no tab without it. */
+  aiTarget?: RefinementTarget;
   showReport?: boolean;
 }) {
   const t = useTranslations('admin.detail');
@@ -465,7 +467,7 @@ export function RoofExplorer({
           { value: 'view3d', label: t('tabs.view3d'), disabled: !source },
           { value: 'measurements', label: t('tabs.measurements'), disabled: !source },
           { value: 'layout', label: t('tabs.layout'), disabled: !source },
-          ...(requestId ? [{ value: 'ai' as const, label: t('tabs.ai'), disabled: !source }] : []),
+          ...(aiTarget ? [{ value: 'ai' as const, label: t('tabs.ai'), disabled: !source }] : []),
           ...(showReport
             ? [{ value: 'report' as const, label: later(t('tabs.report')), disabled: true }]
             : []),
@@ -487,8 +489,8 @@ export function RoofExplorer({
           />
         ) : tab === 'layout' ? (
           <LayoutTab r={source} recompute={recompute} selected={selected} onSelect={select} />
-        ) : tab === 'ai' && requestId ? (
-          <AiRefinementTab requestId={requestId} source={source} selected={selected} onSelect={select} />
+        ) : tab === 'ai' && aiTarget ? (
+          <AiRefinementTab target={aiTarget} source={source} selected={selected} onSelect={select} />
         ) : (
           <MeasurementTables
             measurement={source.measurement}

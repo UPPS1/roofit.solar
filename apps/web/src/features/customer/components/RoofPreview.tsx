@@ -55,6 +55,7 @@ export function RoofPreview({ buildingId }: { buildingId: string }) {
       <RoofExplorer
         source={{ measurement: roof.data.measurement, layout: layout ?? roof.data.layout }}
         recompute={recompute}
+        aiTarget={{ kind: 'building', id: buildingId }}
       />
     );
   }

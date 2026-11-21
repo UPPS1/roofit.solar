@@ -85,6 +85,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/buildings/{buildingId}/refinements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hoone AI-ülevaatused katuse eelvaates (CC-7), uusim esimesena
+         * @description Sama AI-agent kui CC-6, aga hoone kinnitamise sammus enne päringut. Varjurežiim: ettepanekud ei
+         *     muuda mõõtmist ega paigutust. `measurementId` on siin ülevaatuse enda id (mõõtmine arvutati
+         *     eelvaate jaoks ega ole salvestatud).
+         *
+         */
+        get: operations["listBuildingRefinements"];
+        put?: never;
+        /**
+         * Käivita hoone AI-ülevaatus katuse eelvaates (CC-7)
+         * @description Kui hoonel on viimase 30 päeva jooksul lõpetatud või praegu käiv ülevaatus, tagastatakse see ja uut
+         *     ei alustata (iga ülevaatus maksab). Piirangud: käivitusi IP kohta tunnis ja päevas kokku.
+         *
+         */
+        post: operations["startBuildingRefinement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roof-requests": {
         parameters: {
             query?: never;
@@ -927,6 +956,70 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["TooManyRequests"];
             502: components["responses"]["UpstreamError"];
+        };
+    };
+    listBuildingRefinements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hoone ülevaatused, uusim esimesena */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinementList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startBuildingRefinement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ülevaatus järjekorras (või olemasolev ülevaatus) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinement"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `AI_DISABLED` (AI-agent pole seadistatud) või `AI_DAILY_LIMIT` (päevane ülevaatuste piir täis) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     createRoofRequest: {

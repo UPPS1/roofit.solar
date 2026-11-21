@@ -186,6 +186,7 @@ describe('AI refinements, AI_REFINEMENT=manual (CC-6)', () => {
       environmentId: 'e',
       budgetCents: 300,
       timeoutMs: 60_000,
+      publicDailyLimit: 20,
     };
     const onMeasured = autoRefine(db, { queue, ai });
     await onMeasured(PILLIROO);

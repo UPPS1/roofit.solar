@@ -3,6 +3,7 @@
 //
 // queued → running → completed | failed. One attempt only: a second run would cost as much as the
 // first, and an employee can start a new refinement from the admin view.
+import { randomUUID } from 'node:crypto';
 import type { Config } from '../config';
 import type { Db } from '../db';
 import { buildRefinementContext } from '../ai/refiner/context';
@@ -13,6 +14,10 @@ import { toProduct } from '../modules/products/mapper';
 import { createRefinementRepo } from '../modules/refinements/repo';
 import { toLayout, toMeasurement } from '../modules/roof-requests/mapper';
 import type { OrthophotoProvider } from '../providers/imagery/orthophoto';
+import type { RoofDataProvider } from '../providers/roof-data';
+import { measureBuilding, roofModelOf } from '../modules/buildings/roof-preview';
+import { createProductRepo } from '../modules/products/repo';
+import type { RefinementInput } from '../ai/refiner/context';
 import type { JobContext } from './queue';
 
 export const REFINE_ROOF_JOB = 'refine-roof';
@@ -23,6 +28,8 @@ export type RefineRoofDeps = {
   ai: NonNullable<Config['ai']>;
   imagery: OrthophotoProvider;
   sessions: SessionsApi;
+  /** CC-7: measures a building-step review (no stored measurement). */
+  roofData?: RoofDataProvider;
   log?: { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
   now?: () => Date;
 };
@@ -41,6 +48,40 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
   const repo = createRefinementRepo(db);
   const now = deps.now ?? (() => new Date());
 
+  /** What the agent reviews: the stored measurement, or for a building-step review (CC-7) a fresh one. */
+  async function inputOf(refinement: {
+    measurementId: string | null;
+    buildingId: string | null;
+  }): Promise<RefinementInput> {
+    if (refinement.measurementId !== null) {
+      const measurementRow = await db.roofMeasurement.findUnique({ where: { id: refinement.measurementId } });
+      if (measurementRow === null) throw new Error('measurement no longer exists');
+      const layoutRow = await db.panelLayout.findFirst({
+        where: { measurementId: measurementRow.id, isCurrent: true },
+        include: { product: true },
+      });
+      return {
+        measurement: toMeasurement(measurementRow),
+        model: roofModelFor(measurementRow),
+        layout: layoutRow ? { layout: toLayout(layoutRow), product: toProduct(layoutRow.product) } : null,
+      };
+    }
+    if (refinement.buildingId === null || deps.roofData === undefined) {
+      throw new Error('refinement has neither a measurement nor a building');
+    }
+    const data = await measureBuilding(deps.roofData, refinement.buildingId);
+    const at = now().toISOString();
+    const product = data.layout ? await createProductRepo(db).findById(data.layout.productId) : null;
+    return {
+      measurement: { ...data.measurement, id: randomUUID(), measuredAt: data.measurement.measuredAt ?? at },
+      model: roofModelOf(data, at.slice(0, 10)),
+      layout:
+        data.layout && product
+          ? { layout: { ...data.layout, id: randomUUID(), createdAt: at }, product: toProduct(product) }
+          : null,
+    };
+  }
+
   return async function refineRoofJob({ refinementId }: RefineRoofJob, _ctx?: JobContext): Promise<void> {
     if (!(await repo.start(refinementId))) {
       deps.log?.info({ refinementId }, 'refine-roof: not queued, skipped');
@@ -50,20 +91,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
     let sessionId: string | null = null;
     let imagery: string | null = null;
     try {
-      const measurementRow = await db.roofMeasurement.findUnique({ where: { id: refinement.measurementId } });
-      if (measurementRow === null) throw new Error('measurement no longer exists');
-      const layoutRow = await db.panelLayout.findFirst({
-        where: { measurementId: measurementRow.id, isCurrent: true },
-        include: { product: true },
-      });
-      const ctx = await buildRefinementContext(
-        {
-          measurement: toMeasurement(measurementRow),
-          model: roofModelFor(measurementRow),
-          layout: layoutRow ? { layout: toLayout(layoutRow), product: toProduct(layoutRow.product) } : null,
-        },
-        deps.imagery,
-      );
+      const ctx = await buildRefinementContext(await inputOf(refinement), deps.imagery);
       imagery = ctx.imagery;
       const result = await refineRoof(deps.sessions, ctx, deps.imagery, {
         agentId: deps.ai.agentId,
@@ -71,8 +99,10 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
         budgetCents: deps.ai.budgetCents,
         timeoutMs: deps.ai.timeoutMs,
         // ids only: no address or contact details leave the API
-        title: `roof refinement ${refinement.requestId}`,
-        metadata: { requestId: refinement.requestId, refinementId },
+        title: `roof refinement ${refinement.requestId ?? refinement.buildingId}`,
+        metadata: refinement.requestId
+          ? { requestId: refinement.requestId, refinementId }
+          : { buildingId: refinement.buildingId ?? '', refinementId },
         log: deps.log,
       });
       sessionId = result.sessionId;

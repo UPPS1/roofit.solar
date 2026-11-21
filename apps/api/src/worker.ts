@@ -66,6 +66,7 @@ if (ai !== null) {
       ai,
       imagery: createMaaametOrthophoto(),
       sessions: sdkSessions(new Anthropic()),
+      roofData: createRoofDataProvider(config, db),
       log,
     }),
   );

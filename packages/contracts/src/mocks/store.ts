@@ -23,6 +23,8 @@ let entries = new Map<string, Entry>();
 let loggedIn = false;
 /** AI refinements by request id, newest first; `startedAt` marks simulated ones. */
 let refinementsByRequest = new Map<string, { r: RoofRefinement; startedAt?: number }[]>();
+/** AI reviews on the building step (CC-7) by building id, newest first. */
+let refinementsByBuilding = new Map<string, { r: RoofRefinement; startedAt?: number }[]>();
 
 export const session = {
   get loggedIn() {
@@ -38,6 +40,7 @@ function seed() {
     seedRequests.map((d) => [d.id, { detail: structuredClone(d), token: requestTokens[d.id] ?? '' }]),
   );
   refinementsByRequest = new Map();
+  refinementsByBuilding = new Map();
   for (const d of seedRequests) {
     const roofId = d.measurement ? findRoofId(d) : null;
     const seeded = roofId ? refinements[roofId] : undefined;
@@ -204,5 +207,45 @@ export function startRefinement(id: string): RoofRefinement {
     error: null,
   };
   refinementsByRequest.set(id, [{ r, startedAt: now() }, ...(refinementsByRequest.get(id) ?? [])]);
+  return structuredClone(r);
+}
+
+/** The fixture roof of a building as a request-like detail, so building reviews advance like request ones. */
+function buildingDetail(roofId: string): RoofRequestDetail {
+  return { measurement: measurements[roofId] ?? null, layout: layouts[roofId] ?? null } as RoofRequestDetail;
+}
+
+/** CC-7: AI reviews of a building on the building step, newest first. */
+export function buildingRefinementsOf(buildingId: string, roofId: string): RoofRefinement[] {
+  const list = refinementsByBuilding.get(buildingId) ?? [];
+  for (const item of list) advanceRefinement(item, buildingDetail(roofId));
+  return list.map((i) => ({ ...structuredClone(i.r), measurementId: i.r.id }));
+}
+
+/** CC-7: a running or earlier review of the building is returned instead of starting a new one. */
+export function startBuildingRefinement(buildingId: string, roofId: string): RoofRefinement {
+  const existing = buildingRefinementsOf(buildingId, roofId)[0];
+  if (existing && existing.status !== 'failed') return existing;
+  const id = crypto.randomUUID();
+  const r: RoofRefinement = {
+    id,
+    measurementId: id,
+    status: 'queued',
+    createdAt: new Date(now()).toISOString(),
+    finishedAt: null,
+    model: 'claude-opus-5-5',
+    imagery: null,
+    summary: null,
+    confidence: null,
+    obstacles: [],
+    facetFindings: [],
+    layoutImpact: null,
+    costUsd: null,
+    error: null,
+  };
+  refinementsByBuilding.set(buildingId, [
+    { r, startedAt: now() },
+    ...(refinementsByBuilding.get(buildingId) ?? []),
+  ]);
   return structuredClone(r);
 }

@@ -24,6 +24,26 @@ const isLod2Raw = (raw: unknown): raw is Lod2Raw =>
   (raw as { provider?: unknown }).provider === 'lod2-ee' &&
   typeof (raw as { cityGml?: unknown }).cityGml === 'string';
 
+/** The building's roof data, or 404 when there is none or it cannot be measured automatically. */
+export async function measureBuilding(roofData: RoofDataProvider, buildingId: string): Promise<RoofData> {
+  let data: RoofData | null;
+  try {
+    data = await roofData.measure(buildingId);
+  } catch (err) {
+    if (err instanceof GeometryError) throw new NotFoundError(GEOMETRY_INVALID, 'GEOMETRY_INVALID');
+    throw err;
+  }
+  if (data === null) throw new NotFoundError(NO_ROOF_DATA, 'NO_ROOF_DATA');
+  return data;
+}
+
+/** The model that was measured: parsed again from LOD2, or rebuilt from the measurement (fixtures). */
+export function roofModelOf(data: RoofData, asOf: string): RoofModel {
+  return isLod2Raw(data.raw)
+    ? lod2ToRoofModel(data.raw.cityGml, { asOf })
+    : roofModelFromMeasurement({ ...data.measurement, measuredAt: data.measurement.measuredAt ?? asOf });
+}
+
 export type RoofPreviewDeps = {
   db: Db;
   roofData: RoofDataProvider;
@@ -35,25 +55,8 @@ export function createRoofPreviewService(deps: RoofPreviewDeps) {
   const products = createProductRepo(deps.db);
   const now = deps.now ?? (() => new Date());
 
-  /** The building's roof data, or 404 when there is none or it cannot be measured automatically. */
-  async function measure(buildingId: string): Promise<RoofData> {
-    let data: RoofData | null;
-    try {
-      data = await deps.roofData.measure(buildingId);
-    } catch (err) {
-      if (err instanceof GeometryError) throw new NotFoundError(GEOMETRY_INVALID, 'GEOMETRY_INVALID');
-      throw err;
-    }
-    if (data === null) throw new NotFoundError(NO_ROOF_DATA, 'NO_ROOF_DATA');
-    return data;
-  }
-
-  /** The model that was measured: parsed again from LOD2, or rebuilt from the measurement (fixtures). */
-  function modelOf(data: RoofData, asOf: string): RoofModel {
-    return isLod2Raw(data.raw)
-      ? lod2ToRoofModel(data.raw.cityGml, { asOf })
-      : roofModelFromMeasurement({ ...data.measurement, measuredAt: data.measurement.measuredAt ?? asOf });
-  }
+  const measure = (buildingId: string) => measureBuilding(deps.roofData, buildingId);
+  const modelOf = roofModelOf;
 
   return {
     async roof(buildingId: string): Promise<BuildingRoof> {

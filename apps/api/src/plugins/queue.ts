@@ -52,6 +52,7 @@ export const queuePlugin = fp(async (app: FastifyInstance, opts: QueuePluginOpti
           ai,
           imagery: opts.refiner?.imagery ?? createMaaametOrthophoto(),
           sessions: opts.refiner?.sessions ?? sdkSessions(new Anthropic()),
+          roofData: createRoofDataProvider(app.config, app.db),
           log: app.log,
         }),
       );

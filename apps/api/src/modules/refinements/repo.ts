@@ -20,8 +20,39 @@ export type RefinementRunInfo = {
 
 export function createRefinementRepo(db: Db) {
   return {
-    create(input: { requestId: string; measurementId: string; model: string }) {
+    create(
+      input:
+        | { requestId: string; measurementId: string; model: string }
+        | { buildingId: string; model: string },
+    ) {
       return db.roofRefinement.create({ data: input });
+    },
+
+    /** CC-7: reviews of a building on the building step, newest first. */
+    listByBuilding(buildingId: string) {
+      return db.roofRefinement.findMany({
+        where: { buildingId, requestId: null },
+        orderBy: { createdAt: 'desc' },
+      });
+    },
+
+    /** CC-7: a running review, or one completed since `since`, that a new start reuses. */
+    findReusableForBuilding(buildingId: string, since: Date) {
+      return db.roofRefinement.findFirst({
+        where: {
+          buildingId,
+          requestId: null,
+          OR: [{ status: { in: ['queued', 'running'] } }, { status: 'completed', createdAt: { gte: since } }],
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+    },
+
+    /** CC-7: building-step reviews started since `since` (the public daily limit). */
+    countBuildingSince(since: Date) {
+      return db.roofRefinement.count({
+        where: { requestId: null, buildingId: { not: null }, createdAt: { gte: since } },
+      });
     },
 
     findById(id: string) {

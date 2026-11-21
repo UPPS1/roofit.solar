@@ -15,7 +15,7 @@ import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatCount, formatKwp, formatNumber } from '@/lib/format';
-import { useRefinements, useStartRefinement } from '../api/refinements';
+import { useRefinements, useStartRefinement, type RefinementTarget } from '../api/refinements';
 import type { RoofSource } from '../roof-source';
 import { RoofMap } from './RoofMap';
 
@@ -248,12 +248,12 @@ function RefinementView({
 }
 
 export function AiRefinementTab({
-  requestId,
+  target,
   source,
   selected,
   onSelect,
 }: {
-  requestId: string;
+  target: RefinementTarget;
   source: RoofSource;
   selected: string | null;
   onSelect: (id: string) => void;
@@ -261,8 +261,8 @@ export function AiRefinementTab({
   const t = useTranslations('admin.ai');
   const tc = useTranslations('common');
   const format = useFormatter();
-  const query = useRefinements(requestId);
-  const start = useStartRefinement(requestId);
+  const query = useRefinements(target);
+  const start = useStartRefinement(target);
   const [shownId, setShownId] = useState<string | null>(null);
 
   const items = query.data ?? [];

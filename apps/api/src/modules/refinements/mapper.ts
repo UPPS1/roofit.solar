@@ -5,7 +5,8 @@ import type { RoofRefinement } from '../../generated/prisma/client';
 export function toRefinement(r: RoofRefinement): RoofRefinementDto {
   return {
     id: r.id,
-    measurementId: r.measurementId,
+    // a building-step review (CC-7) has no stored measurement: its own id stands in
+    measurementId: r.measurementId ?? r.id,
     status: r.status,
     createdAt: r.createdAt.toISOString(),
     finishedAt: r.finishedAt?.toISOString() ?? null,

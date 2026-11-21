@@ -33,6 +33,8 @@ const schema = z.object({
   AI_ENVIRONMENT_ID: z.string().optional(),
   AI_BUDGET_CENTS: z.coerce.number().int().min(10).max(5000).default(300),
   AI_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
+  /** CC-7: AI reviews started from the public building step, per day in total (each one costs). */
+  AI_PUBLIC_DAILY_LIMIT: z.coerce.number().int().min(0).max(1000).default(20),
 });
 
 export type Config = {
@@ -62,6 +64,8 @@ export type Config = {
     environmentId: string;
     budgetCents: number;
     timeoutMs: number;
+    /** CC-7: reviews from the public building step per day, in total. */
+    publicDailyLimit: number;
   } | null;
 };
 
@@ -118,6 +122,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
             environmentId: c.AI_ENVIRONMENT_ID!,
             budgetCents: c.AI_BUDGET_CENTS,
             timeoutMs: c.AI_TIMEOUT_SECONDS * 1000,
+            publicDailyLimit: c.AI_PUBLIC_DAILY_LIMIT,
           },
   };
 }

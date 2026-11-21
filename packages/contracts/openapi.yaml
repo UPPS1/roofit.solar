@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -190,6 +190,57 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '502':
           $ref: '#/components/responses/UpstreamError'
+
+  /v1/buildings/{buildingId}/refinements:
+    get:
+      tags: [public]
+      operationId: listBuildingRefinements
+      summary: Hoone AI-ülevaatused katuse eelvaates (CC-7), uusim esimesena
+      description: |
+        Sama AI-agent kui CC-6, aga hoone kinnitamise sammus enne päringut. Varjurežiim: ettepanekud ei
+        muuda mõõtmist ega paigutust. `measurementId` on siin ülevaatuse enda id (mõõtmine arvutati
+        eelvaate jaoks ega ole salvestatud).
+      parameters:
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        '200':
+          description: Hoone ülevaatused, uusim esimesena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofRefinementList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [public]
+      operationId: startBuildingRefinement
+      summary: Käivita hoone AI-ülevaatus katuse eelvaates (CC-7)
+      description: |
+        Kui hoonel on viimase 30 päeva jooksul lõpetatud või praegu käiv ülevaatus, tagastatakse see ja uut
+        ei alustata (iga ülevaatus maksab). Piirangud: käivitusi IP kohta tunnis ja päevas kokku.
+      parameters:
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        '202':
+          description: Ülevaatus järjekorras (või olemasolev ülevaatus)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofRefinement'
+        '404':
+          description: Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: '`AI_DISABLED` (AI-agent pole seadistatud) või `AI_DAILY_LIMIT` (päevane ülevaatuste piir täis)'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /v1/roof-requests:
     post:

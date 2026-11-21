@@ -424,6 +424,29 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       return HttpResponse.json(store.startRefinement(id), { status: 202 });
     },
   ),
+
+  // CC-7: AI review on the building step (public). Same simulated run as the admin review.
+  listBuildingRefinements: http.get(
+    '*/v1/buildings/:buildingId/refinements',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const buildingId = String(params.buildingId);
+      const roofId = roofIdOf(buildingId);
+      return HttpResponse.json({ items: roofId ? store.buildingRefinementsOf(buildingId, roofId) : [] });
+    },
+  ),
+
+  startBuildingRefinement: http.post(
+    '*/v1/buildings/:buildingId/refinements',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const buildingId = String(params.buildingId);
+      const roofId = roofIdOf(buildingId);
+      if (!roofId || !measurements[roofId])
+        return problem(404, 'Hoone kohta pole katuse 3D-andmeid', 'NO_ROOF_DATA');
+      return HttpResponse.json(store.startBuildingRefinement(buildingId, roofId), { status: 202 });
+    },
+  ),
 };
 
 export const handlers: HttpHandler[] = Object.values(handlersByOperation);

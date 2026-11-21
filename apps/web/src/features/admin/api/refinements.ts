@@ -7,34 +7,60 @@ import { api, unwrap } from '@/lib/api';
 export const REFINEMENT_POLL_MS = 3_000;
 const active = (r: RoofRefinement | undefined) => r?.status === 'queued' || r?.status === 'running';
 
-/** GET /v1/admin/roof-requests/{id}/refinements (AI-1, CC-6), newest first. Polls while one runs. */
-export function useRefinements(requestId: string) {
-  return useQuery({
-    queryKey: ['admin', 'refinements', requestId],
-    queryFn: async ({ signal }) =>
-      (
-        await unwrap(
+/** Whose AI reviews: a stored request (admin, CC-6) or a building on the building step (CC-7). */
+export type RefinementTarget = { kind: 'request'; id: string } | { kind: 'building'; id: string };
+
+const keyOf = (t: RefinementTarget) => ['refinements', t.kind, t.id] as const;
+
+async function fetchList(t: RefinementTarget, signal?: AbortSignal): Promise<RoofRefinement[]> {
+  const res =
+    t.kind === 'request'
+      ? await unwrap(
           api.GET('/v1/admin/roof-requests/{requestId}/refinements', {
-            params: { path: { requestId } },
+            params: { path: { requestId: t.id } },
             signal,
           }),
         )
-      ).items,
+      : await unwrap(
+          api.GET('/v1/buildings/{buildingId}/refinements', {
+            params: { path: { buildingId: t.id } },
+            signal,
+          }),
+        );
+  return res.items;
+}
+
+/** The AI reviews, newest first. Polls while one runs. */
+export function useRefinements(target: RefinementTarget) {
+  return useQuery({
+    queryKey: keyOf(target),
+    queryFn: ({ signal }) => fetchList(target, signal),
     refetchInterval: (q) => (active(q.state.data?.[0]) ? REFINEMENT_POLL_MS : false),
   });
 }
 
-/** POST /v1/admin/roof-requests/{id}/refinements: queues a new AI review; it appears on top of the list. */
-export function useStartRefinement(requestId: string) {
+/** Starts a new AI review (the building step may get an earlier one back); it goes on top of the list. */
+export function useStartRefinement(target: RefinementTarget) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      unwrap(
-        api.POST('/v1/admin/roof-requests/{requestId}/refinements', { params: { path: { requestId } } }),
-      ),
+      target.kind === 'request'
+        ? unwrap(
+            api.POST('/v1/admin/roof-requests/{requestId}/refinements', {
+              params: { path: { requestId: target.id } },
+            }),
+          )
+        : unwrap(
+            api.POST('/v1/buildings/{buildingId}/refinements', {
+              params: { path: { buildingId: target.id } },
+            }),
+          ),
     onSuccess: (r: RoofRefinement) => {
-      qc.setQueryData<RoofRefinement[]>(['admin', 'refinements', requestId], (old) => [r, ...(old ?? [])]);
-      void qc.invalidateQueries({ queryKey: ['admin', 'refinements', requestId] });
+      qc.setQueryData<RoofRefinement[]>(keyOf(target), (old) => [
+        r,
+        ...(old ?? []).filter((x) => x.id !== r.id),
+      ]);
+      void qc.invalidateQueries({ queryKey: keyOf(target) });
     },
   });
 }
