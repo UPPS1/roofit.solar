@@ -46,4 +46,8 @@ export type RoofModel = {
   /** Absolute ground height of the building in the source height system (EH2000), metres. */
   groundZ: number;
   source: RoofModelSource;
+  /** False when vertex heights are not measured (→ default eave height, EAVE_HEIGHT_ESTIMATED). Default true. */
+  heightsKnown?: boolean;
+  /** False when the source cannot report obstacles at all, e.g. LOD2 (→ OBSTACLES_UNKNOWN). Default true. */
+  obstaclesKnown?: boolean;
 };

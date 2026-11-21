@@ -124,9 +124,41 @@ Kuidas see töötab:
 | `l-shape-valley` | 24 m | 3 avatud (8, 6, 10 m) | 1 / 0 | 6 | 3 (9 m) |
 | `flat-15x10` | 50,01 m | 1 suletud | 0 / 4 | 0 | 6 (18 m) |
 
+### Terve katuse mõõtmine (BE-5.5)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `measureRoof(model, rules?) → RoofMeasurementResult` | lepingu `RoofMeasurement` ilma `id` ja `measuredAt` väljadeta (need lisab API). Järjekord: sisendi parandamine → `measureFacet` → `classifyEdges` → `computeTotals` + `computeDrainage` → takistused → hoiatused |
+| `repairRing(ring, tol = 0,05)` | eemaldab dubleeritud tipud ja teravikud (A → B → A), orienteerib vastupäeva. Iselõikuva või < 3 tipuga rõnga korral `GeometryError` |
+| `linkObstacle(footprint, facets)` | takistus seotakse tahuga, millega on plaanis suurim kattuvus (20 × 20 punkti võrk). Kattuvuse puudumisel `null` |
+| `selfIntersects(ring)` | kas rõnga mittenaaberservad lõikuvad plaanis |
+| `DEFAULT_MEASURE_RULES` | `flatPitchDeg` 5 · `steepFacetDeg` 60 · `smallFacetM2` 2 · `duplicateVertexM` 0,05 · `edges` · `drainage` |
+
+`RoofModel` sai kaks valikulist lippu (vaikimisi `true`):
+- `heightsKnown: false` → räästa kõrgus on `defaultEaveHeightM`, `ridgeHeightM = null`, `vertexHeightsM` jäetakse välja (CC-1), hoiatus `EAVE_HEIGHT_ESTIMATED`.
+- `obstaclesKnown: false` → hoiatus `OBSTACLES_UNKNOWN`. LOD2 adapter (BE-5.6) paneb selle alati, sest LOD2 takistusi ei anna.
+
+Hoiatused (roof-measurements.md §5):
+
+| Kood | Millal | `facetId` |
+|---|---|---|
+| `LOW_QUALITY_SOURCE` | `source.quality = low` | — |
+| `FLAT_ROOF` | tahu kalle < 5° | jah, iga tahu kohta |
+| `STEEP_FACET` | tahu kalle > 60° | jah |
+| `SMALL_FACET` | tahu kaldpindala < 2 m² | jah |
+| `OBSTACLES_UNKNOWN` | `obstaclesKnown = false` | — |
+| `EAVE_HEIGHT_ESTIMATED` | `heightsKnown = false` või räästaservi pole | — |
+| `GEOMETRY_REPAIRED` | tahu, jalajälje või takistuse rõngast parandati | — |
+
+`BUILDING_AMBIGUOUS` ja `PARTIAL_COVERAGE` ei ole geomeetria hoiatused. Need lisab BE-API (hoone valik) või adapter.
+
+Lävendite võrdlustes on tolerants `THRESHOLD_EPS = 1e-9`. Täpselt 5° kaldega ehitatud tahk ei muutu ujukoma-müra tõttu `FLAT`-iks.
+
+**Vead:** kui sisendit ei saa parandada, annab `measureRoof` `GeometryError`-i koos tahu ID-ga (nt `facet F3: ring is self-intersecting`). BE-6 kaardistab selle `GEOMETRY_INVALID` → `needs_manual_review`.
+
 ### Tulekul
 
-Takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
+Adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
 
 ## Käsud
 
