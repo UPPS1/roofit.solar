@@ -41,7 +41,7 @@
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.2 | Seed | BE-API | ← | vaba | | |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | vaba | | |
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
@@ -267,3 +267,9 @@ Järgmisele: BE-2 (Prisma) — `DATABASE_URL` on configis valikuline, BE-2.1 tee
 Tehtud: `apps/api/prisma/schema.prisma` (6 mudelit, enumid, indeksid, JSONB lepingu kujul), `apps/api/prisma.config.ts` (Prisma 7), sõltuvused Prisma 7.10.1 + `@prisma/adapter-pg` + `@node-rs/argon2`. `prisma validate` ja `prisma generate` töötavad.
 Jäi: init-migratsioon (`prisma migrate dev --name init` + osaline unikaalne indeks „üks kehtiv paigutus päringu kohta“), `db:*` skriptid, `src/db.ts`, `DATABASE_URL` kohustuslikuks. PR #12 (BE-1) on veel avatud.
 Järgmisele: **loe `apps/api/HANDOFF.md`**: täpsed sammud, keskkonna seadistus (kohalik Postgres, `pnpm install`), lõksud ja avatud küsimused.
+
+2026-11-21 · BE-2.1 · BE-API · ülevaatusel
+Tehtud: init-migratsioon `apps/api/prisma/migrations/20261121144139_init` (6 tabelit, enumid, indeksid) koos käsitsi lisatud osalise unikaalse indeksiga `panel_layouts_one_current` („üks kehtiv paigutus päringu kohta“, Prisma ei oska seda skeemis väljendada; `prisma migrate dev` ei näe selles triivi). Skriptid: `apps/api` `db:migrate` (`migrate deploy`), `db:migrate:dev`, `db:generate`, `db:seed`, `postinstall: prisma generate`; juurest `pnpm db:migrate` ja `pnpm db:seed`. `src/db.ts`: `createDb(config)` → `PrismaClient` koos `PrismaPg` adapteriga, `DatabaseNotConfiguredError`. `DATABASE_URL` on nüüd kohustuslik, kui `NODE_ENV !== 'test'` (testid, mis andmebaasi ei kasuta, võivad selle jätta seadmata); `buildTestApp` annab vaikimisi `TEST_DATABASE_URL`-i (`roofit_test`, et kogemata päring ei satuks arenduse andmebaasi).
+Kontroll: `dropdb` → `createdb` → `pnpm db:migrate` loob skeemi puhtale andmebaasile (tehtud kohalikul Postgresil). `pnpm lint`, `typecheck`, `test` (api 36), `format:check`, `build` rohelised.
+Jäi: CI ei jooksuta migratsioone (`.github/**` on Integraatori oma) — **Integraatorile:** kaaluge `pnpm db:migrate` sammu CI-sse, Postgres-service on juba olemas. BE-2.3 testid seadistavad testandmebaasi ise `apps/api` seest, et CI muutmist mitte vajada.
+Järgmisele: andmebaasiklient tuleb `src/db.ts`-st (`createDb(config)`), mitte otse `@prisma/client`-ist; genereeritud klient on `apps/api/src/generated/prisma` (gitis ei ole, `postinstall` loob selle). Pärast `git pull` käivita `pnpm install` ja `pnpm --filter @roofit/contracts build` (muidu api testid ei leia `@roofit/contracts` dist-i).
