@@ -56,7 +56,7 @@
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | vaba | | |
+| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | vaba | | |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | vaba | | |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | vaba | | |
