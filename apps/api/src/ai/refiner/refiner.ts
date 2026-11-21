@@ -44,28 +44,35 @@ const image = (data: Buffer) =>
 const text = (t: string) => ({ type: 'text', text: t }) as const;
 
 /**
- * The first user message. Customer photos (CC-7) follow the model text as images 3…; they carry no
- * address or other details, only the pixels (metadata was stripped on upload).
+ * The first user message: orthophoto, model overlay, height map (when there is one), model text.
+ * Customer photos (CC-7) follow the model text; they carry no address or other details, only the
+ * pixels (metadata was stripped on upload).
  */
 export function kickoffContent(
   ctx: RefinementContext,
   customerPhotos: readonly Buffer[] = [],
 ): KickoffContent {
+  const { clean, annotated, heights } = ctx.images;
   const n = customerPhotos.length;
+  const first = heights ? 4 : 3; // image number of the first customer photo
   return [
     text(
-      'Review this roof. Image 1 is the overview photo with a pixel ruler; image 2 is the same photo with the measured model drawn on it.',
+      'Review this roof. Image 1 is the overview photo with a pixel ruler; image 2 is the same photo with the measured model drawn on it.' +
+        (heights
+          ? ' Image 3 is the height-above-ground map of the same area (legend in the text below).'
+          : ''),
     ),
-    image(ctx.images.clean),
-    image(ctx.images.annotated),
+    image(clean),
+    image(annotated),
+    ...(heights ? [image(heights)] : []),
     text(ctx.text),
     ...(n === 0
       ? []
       : [
           text(
             n === 1
-              ? 'Image 3 is a photo the customer took of their own roof (not to scale, not north-up). Refer to it as "kliendi foto 1".'
-              : `Images 3–${n + 2} are photos the customer took of their own roof (not to scale, not north-up), newest first. Refer to them as "kliendi foto 1" … "kliendi foto ${n}".`,
+              ? `Image ${first} is a photo the customer took of their own roof (not to scale, not north-up). Refer to it as "kliendi foto 1".`
+              : `Images ${first}–${first + n - 1} are photos the customer took of their own roof (not to scale, not north-up), newest first. Refer to them as "kliendi foto 1" … "kliendi foto ${n}".`,
           ),
           ...customerPhotos.map((p) => image(p)),
         ]),

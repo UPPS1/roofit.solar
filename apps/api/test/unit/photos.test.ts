@@ -153,23 +153,37 @@ describe('the agent and customer photos (CC-7)', () => {
   const product = fixture<Product[]>('products.json').find((p) => p.id === layout.productId)!;
   const input = { measurement, model: roofModelFromMeasurement(measurement), layout: { layout, product } };
 
-  it('without photos the kickoff is unchanged; with photos they follow as images 3… with a note', async () => {
+  it('without photos the kickoff is unchanged; with photos they follow the model text, numbered after the height map', async () => {
     const ctx = await buildRefinementContext(input, fakeImagery());
-    expect(kickoffContent(ctx).map((c) => c.type)).toEqual(['text', 'image', 'image', 'text']);
+    // AI-1.1: orthophoto, model overlay, height map, model text
+    expect(kickoffContent(ctx).map((c) => c.type)).toEqual(['text', 'image', 'image', 'image', 'text']);
 
     const photos = [Buffer.from('photo-1'), Buffer.from('photo-2')];
     const content = kickoffContent(ctx, photos);
-    expect(content.map((c) => c.type)).toEqual(['text', 'image', 'image', 'text', 'text', 'image', 'image']);
-    const note = content[4] as { text: string };
-    expect(note.text).toContain('Images 3–4 are photos the customer took');
+    expect(content.map((c) => c.type)).toEqual([
+      'text',
+      'image',
+      'image',
+      'image',
+      'text',
+      'text',
+      'image',
+      'image',
+    ]);
+    const note = content[5] as { text: string };
+    expect(note.text).toContain('Images 4–5 are photos the customer took');
     expect(note.text).toContain('kliendi foto 2');
-    const img = content[5] as { source: { media_type: string; data: string } };
+    const img = content[6] as { source: { media_type: string; data: string } };
     expect(img.source.media_type).toBe('image/jpeg');
     expect(Buffer.from(img.source.data, 'base64').toString()).toBe('photo-1');
     // nothing about the customer goes with the photos
     for (const c of content) if (c.type === 'text') expect(c.text).not.toMatch(/Pilliroo|@|Tammiste/);
 
-    expect((kickoffContent(ctx, [photos[0]!])[4] as { text: string }).text).toContain('Image 3 is a photo');
+    // without a height map the first customer photo is image 3
+    const noHeights = await buildRefinementContext(input, fakeImagery({ heights: 'none' }));
+    const one = kickoffContent(noHeights, [photos[0]!]);
+    expect(one.map((c) => c.type)).toEqual(['text', 'image', 'image', 'text', 'text', 'image']);
+    expect((one[4] as { text: string }).text).toContain('Image 3 is a photo');
   });
 
   it('the system prompt explains customer photos and forbids describing people', () => {

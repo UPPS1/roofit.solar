@@ -1,5 +1,6 @@
 // What the AI refiner gets to see (AI-1): the orthophoto around the building, the same photo with
-// the measured model drawn on it, and the model as text in overview-image pixels.
+// the measured model drawn on it, the height-above-ground map of the same area (AI-1.1) and the model
+// as text in overview-image pixels.
 //
 // Only public data leaves the API: the Maa- ja Ruumiamet orthophoto and the roof geometry (from
 // public LOD2 data). No address, name or contact details are sent to the model.
@@ -12,6 +13,7 @@ import type {
 import { geoJsonToRing, layoutPanels, type RoofModel, type Vec2 } from '@roofit/roof-geometry';
 import {
   frameAround,
+  HEIGHT_LEGEND,
   toPixel,
   type OrthophotoProvider,
   type PixelFrame,
@@ -32,7 +34,8 @@ export type RefinementInput = {
 export type RefinementContext = RefinementInput & {
   frame: PixelFrame;
   shapes: OverlayShape[];
-  images: { clean: Buffer; annotated: Buffer };
+  /** `heights` is null when the height layer could not be fetched (the review goes on without it). */
+  images: { clean: Buffer; annotated: Buffer; heights: Buffer | null };
   imagery: string;
   text: string;
 };
@@ -60,12 +63,20 @@ const px = (frame: PixelFrame, ring: readonly Vec2[]) =>
   });
 
 /** The model as the agent reads it: one line per facet and obstacle, outlines in overview pixels. */
-export function describeModel(input: RefinementInput, frame: PixelFrame, imagery: string): string {
+export function describeModel(
+  input: RefinementInput,
+  frame: PixelFrame,
+  imagery: string,
+  hasHeights = false,
+): string {
   const { measurement: m, layout } = input;
   const perFacet = new Map(layout?.layout.perFacet.map((f) => [f.facetId, f]) ?? []);
   const lines: string[] = [];
   lines.push(
     `Overview image: ${frame.widthPx}×${frame.heightPx} px, north up, ${frame.mPerPx.toFixed(3)} m per pixel (${(1 / frame.mPerPx).toFixed(0)} px = 1 m). Source: ${imagery}.`,
+    hasHeights
+      ? `Height map (image 3): height above ground, 1 m cells, same frame and ruler, model outlines in dark blue. Colours: ${HEIGHT_LEGEND}.`
+      : 'Height map: not available for this review.',
     `Roof model source: ${m.source.provider} (quality ${m.source.quality}${m.source.capturedAt ? `, captured ${m.source.capturedAt}` : ''}).`,
     `Model warnings: ${m.warnings.map((w) => w.code).join(', ') || 'none'}.`,
     '',
@@ -104,18 +115,23 @@ export async function buildRefinementContext(
 ): Promise<RefinementContext> {
   const shapes = shapesOf(input.measurement);
   const frame = overviewFrame(input.measurement, shapes);
-  const photo = await imagery.fetch(frame);
-  const [clean, annotated] = await Promise.all([
+  const [photo, rawHeights] = await Promise.all([
+    imagery.fetch(frame),
+    // the height map helps but is not required: a failure leaves it out
+    imagery.heights ? imagery.heights(frame).catch(() => null) : Promise.resolve(null),
+  ]);
+  const [clean, annotated, heights] = await Promise.all([
     withRuler(photo, frame, OVERVIEW_RULER),
     annotate(photo, frame, shapes, { ruler: OVERVIEW_RULER }),
+    rawHeights ? annotate(rawHeights, frame, shapes, { ruler: OVERVIEW_RULER, base: 'heights' }) : null,
   ]);
   return {
     ...input,
     frame,
     shapes,
-    images: { clean, annotated },
+    images: { clean, annotated, heights },
     imagery: imagery.attribution,
-    text: describeModel(input, frame, imagery.attribution),
+    text: describeModel(input, frame, imagery.attribution, heights !== null),
   };
 }
 

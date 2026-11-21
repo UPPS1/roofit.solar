@@ -116,6 +116,7 @@
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
+| AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
 | AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
 
 ## Integratsioon
@@ -565,6 +566,15 @@ Järgmisele: agendi käitumine on `src/ai/refiner/agent-config.ts`-is. Pärast m
 2026-11-21 · turvaviga: API-võti gitis · kasutaja + Claude · **vajab tegevust**
 Commit `6831c4f` („Update .env.example“) pani `.env.example`-sse päris Anthropicu API-võtme. Väärtus eemaldati failist, aga see jääb git-ajalukku: **võti tuleb Anthropicu konsoolis (platform.claude.com → API keys) kohe tühistada**. Commit `6f21d0b` („Create .env“) lisas reposse ka faili `.env` **teise päris võtmega**: fail võeti gitist välja (see on `.gitignore`-s), aga ka see võti tuleb tühistada. Kes `6f21d0b` tõmbas, peab oma `.env`-i `.env.example`-st uuesti looma ja uus panna ainult kohalikku `.env`-i (AGENTS.md reegel 8). Lisaks parandatud AI-1 järel aegunud testid: `auth.test.ts` (kaitstud operatsioonid + `listRoofRefinements`, `startRoofRefinement`) ja `app.test.ts` (16 teed pärast CC-5 + CC-6). Kõik testid rohelised (api 232, web 70, contracts 39, roof-geometry 179).
 
+2026-11-21 · AI-1.1 · Lead / BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Päris agendi esimene jooks Pilliroo tn 11-l (61 s, $0,17) pidas tumedat maapinda ja sinist ristkülikut maapinnal katuseks ja võimalikuks katuseaknaks. Maa- ja Ruumiameti kõrgusmudel (WMS `nDSM`, 1 m) näitab, et seal on maapind. Lisan agendile kolmanda pildi: kõrgusmudel koos legendiga. Parandan ka Pilliroo mocki näidisülevaate. Haru `be/AI-1.1-ndsm-heights`. Muudab faile `src/ai/refiner/*` ja `providers/imagery/*`; AI-2 sessioon peab need sisse merge'ima.
+
+2026-11-21 · AI-1.1 · Lead / BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: agent saab kolmanda pildi, Maa- ja Ruumiameti kõrgusmudeli (WMS `nDSM`, 1 m, PNG), samas raamis ja joonlauaga, mudeli piirjoontega tumesinisena, legend tekstis (`HEIGHT_LEGEND`, GetLegendGraphic 21.11.2026). Kui kiht ei vasta, jätkab agent kahe pildiga. Süsteemiviip: tume või sinine ala, mis kõrgusmudelil on alla 2 m, on maapind, mitte katus ega katuseaken; kõrged ebaühtlased alad on puud (`shaded`). Agent uuendati (`ai:setup` → versioon 2).
+Päris jooks Pilliroo tn 11-l (52 s, $0,16): tumeda ala F4 loodes tundis agent nüüd maapinnaks ja katuseakent ei raporteerinud. Ta leidis idast kõrge puu (15–20 m), mis varjutab F3-e ja F2 idanurka. Mocki näidisülevaade (`fixtures/refinements/pilliroo-11.json`) on nüüd selle jooksu tegelik vastus; eelmine käsitsi tehtud näide pidas maapinnal olevat asja ekslikult katuseaknaks. Mõisted: roof-measurements.md §1 „Kõrgusmudel“, ADR 0003-ai p 3a.
+Kontroll: lint, typecheck (7/7), format, contract:lint, fixtures:check; testid: contracts 39, web 71, api AI-refiner 14 (+ config, queue), api build.
+Järgmisele (AI-2): fotod lisada kickoff'is **pärast** kolme pilti; `RefinementContext.images.heights` võib olla `null`.
+
 2026-11-21 · AI-2 · Lead / BE-API / FE-klient / FE-admin (Claude, AI-2 sessioon, Alex33196) · töös
 Kasutaja soov: klient saab staatuse lehel vabatahtlikult üles laadida fotosid oma katusest. AI-agent (AI-1) kasutab neid lisatõendina, töötaja mitte. Haru `be/AI-2-customer-photos`. Leping CC-7 (lisav, v0.6.0). **Teised sessioonid: palun ärge võtke AI-2-te.** NB: harul `frontend` on CC-4 ja ADR 0003 teise sisuga; `main`-is on need juba kasutusel, nii et nende numbrid tuleb merge'imisel muuta.
 
@@ -582,7 +592,7 @@ Tehtud: klient saab staatuse lehel vabatahtlikult lisada kuni 10 fotot oma katus
     - sharp eemaldab EXIF/GPS/XMP/ICC, pöörab foto õigetpidi ja vähendab ≤ 1568 px JPEG-iks;
     - kõik või mitte midagi; 10 üleslaadimist IP kohta tunnis.
   - Tabel `roof_photos` + `roof_refinements.photoIds` (migratsioon `20261121230000_roof_photos`, SQL `prisma migrate diff`-iga).
-  - `refine-roof` saadab agendile kuni 4 uusimat fotot (pildid 3…; `kickoffContent`); ilma fotodeta on kickoff sama mis AI-1-s. Süsteemiviip (`agent-config.ts`) selgitab fotosid, keelab inimeste ja numbrimärkide kirjeldamise.
+  - `refine-roof` saadab agendile kuni 4 uusimat fotot pärast mudeli teksti (`kickoffContent`; AI-1.1 kõrgusmudeli korral pildid 4…, muidu 3…); ilma fotodeta on kickoff sama mis enne. `main` (AI-1.1) on sisse merge'itud. Süsteemiviip (`agent-config.ts`) selgitab fotosid, keelab inimeste ja numbrimärkide kirjeldamise.
   - `AI_REFINEMENT=auto`: üleslaadimine käivitab täpsustuse (kui mõõtmine on valmis). Agendi töö ajal tulnud fotod käivitavad lõpus uue täpsustuse.
   - Hoidmine: foto aegub `RETENTION_MONTHS` pärast päringu loomist. API kustutab aegunud fotod käivitudes ja kord päevas (`schedulePhotoRetention`).
   - `ai:try … --photos a.jpg,b.jpg`.
@@ -601,7 +611,7 @@ Tehtud: klient saab staatuse lehel vabatahtlikult lisada kuni 10 fotot oma katus
   - Marsruudid (multipart, 201/404/422/413/415/409/429, admin-pilt) on läbi proovitud ajutise mäluandmebaasiga.
   - **Andmebaasiga testid** `test/contract/photos.test.ts` (üleslaadimine ja metaandmete eemaldus, piirangud, admin, agent näeb 4 uusimat, auto-režiim, hoidmine) **jooksevad CI-s**.
 Jäi:
-- **`pnpm --filter @roofit/api ai:setup` tuleb pärast merge'i uuesti käivitada** (põhikaustas, kus on `.env`), et agent saaks uue süsteemiviiba. Selles sessioonis jäi see käivitamata, sest õiguste kontroll ei lubanud päris agenti muuta.
+- **`pnpm --filter @roofit/api ai:setup` tuleb pärast merge'i uuesti käivitada** (põhikaustas, kus on `.env`), et agent saaks uue süsteemiviiba (versioon 3; AI-1.1 tegi versiooni 2). Selles sessioonis jäi see käivitamata, sest õiguste kontroll ei lubanud päris agenti muuta.
 - Privaatsustingimustesse on vaja fotode punkti (`NEXT_PUBLIC_PRIVACY_URL`).
 - Dockeris/tootmises vajab `PHOTO_STORAGE_DIR` püsivat köidet, mis on API-l ja workeril ühine (Integraator, INT-1.1).
 - HEVC-HEIC-i server ei ava (valmis-sharp); brauser teisendab tavaliselt ise, muidu 415 koos juhisega.

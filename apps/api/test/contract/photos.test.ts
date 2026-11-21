@@ -304,10 +304,10 @@ describe('the AI agent and customer photos (CC-7)', () => {
       content: { type: string; text?: string; source?: { data: string } }[];
     };
     const images = kickoff.content.filter((c) => c.type === 'image');
-    expect(images).toHaveLength(2 + 4);
+    expect(images).toHaveLength(3 + 4); // orthophoto, overlay, height map (AI-1.1), four photos
     // the customer photos are exactly the stored, metadata-free JPEGs
     expect(
-      Buffer.from(images[2]!.source!.data, 'base64').equals(storage.files.get(photos[0]!.storageKey)!),
+      Buffer.from(images[3]!.source!.data, 'base64').equals(storage.files.get(photos[0]!.storageKey)!),
     ).toBe(true);
     expect(JSON.stringify(sessions.sent)).not.toMatch(/Pilliroo|Tammiste|@|TestPhone/);
   });

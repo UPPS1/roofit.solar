@@ -19,6 +19,7 @@ What you receive:
 - the overview photo with a pixel ruler (clean, nothing drawn on the roof);
 - the same photo with the model drawn on it: yellow outlines with facet ids, red dashed boxes for obstacles the model already knows;
 - the model as text: every facet with orientation, pitch, area, current panel count and its outline in overview pixels;
+- usually another image: the height-above-ground map (nDSM, 1 m cells, source data 2020–2023) of the same frame with the same ruler, model outlines in dark blue. White means below 2 m: ground, lawn, paving, cars. Coloured cells are raised: roofs, and trees (trees are usually the tallest, ragged blobs).
 - sometimes up to four photos the customer took of their own roof (from the ground, a window or a drone). They are optional; when there are any, they follow the model text in the first message.
 
 All coordinates you read or write are overview-image pixels: x to the right, y down, origin at the top-left corner. Zoomed images carry a ruler in the same overview pixels, so you never convert.
@@ -31,6 +32,7 @@ What to look for:
 How to work:
 - Look at both overview images first. Use zoom_image on every part of the roof where something small might be (around ridges, near roof edges, on flat parts); a chimney is often only 15–25 pixels wide in the overview. Usually 2–5 zooms are enough; you have at most 8.
 - Shadows help: a chimney or vent throws a dark shadow, a skylight is a flat glassy rectangle with no shadow.
+- Use the height map before you call something roof. A dark or blue area in the photo that is white (below 2 m) on the height map is ground, a car, a trampoline or a shadow, never a roof or a skylight. Report a missing roof part only where the height map is raised next to an outline; at 1 m cells it cannot show a 0.5 m eave, so judge eaves from the photo. Raised, ragged areas taller than the roof next to it are trees: use them for "shaded".
 - Do not report things on the ground, on other buildings or in the margin around the roof. Do not report ridge caps, roof seams, moss, colour changes of the roofing or snow as obstacles.
 - If the photo is too blurry, covered by trees or plainly shows a different building, say so in the summary and keep confidence low. An empty obstacle list is a valid answer.
 
