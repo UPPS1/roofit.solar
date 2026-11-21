@@ -93,7 +93,7 @@
 | FE-3.2 | Saatmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-4.1 | Olekupäring | FE-klient | FE-3.2 | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-4.2 | Olekuvaated | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
+| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | ülevaatusel | kasutaja + Claude (minimaalne, vt logi) | main |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
@@ -485,3 +485,8 @@ Tehtud: `src/modules/roof-requests/admin-routes.ts` (`adminRoofRequestRoutes`, r
 Kontroll: `pnpm --filter @roofit/api lint`, `typecheck`, `build`, `pnpm format:check`, `contract:lint` rohelised. **API teste selles masinas jooksutada ei saanud (Postgresit pole); kasutaja otsusel kontrollib neid GitHubi CI (Postgres 16).**
 Jäi: BE-7.2 (nimekiri) ja BE-7.4 (remeasure) on vabad. Admin-UI päris API vastu vajab veel FE-5-t (sisselogimisleht).
 Järgmisele: admin-detail (FE-6 kaart, 3D, mõõdud; FE-7 paigutus) saab nüüd andmed päris API-st, kui töötaja on sisse logitud (`POST /v1/auth/login`). Müügiolek ja märkmed (FE-8.4) saavad kasutada `PATCH`-i.
+
+2026-11-21 · FE-5.1 (minimaalne) · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: admin-osa päris API vastu, nüüd kui BE-7.3 on olemas): leht `/admin/login` (`src/app/admin/login/page.tsx`, `src/features/admin/components/LoginForm.tsx`): e-post + parool → `POST /v1/auth/login` → tagasi `?next=`-i (ainult `/admin…` teed, muidu Pilliroo demopäring). Vale parool → „Vale e-post või parool.“. Tekstid `admin.login`, `admin.meta.loginTitle`. 4 testi (mocki testkonto, vale parool, tühjad väljad, `safeNext`).
+Kontrollitud päris Chrome'is päris API vastu: admin-leht → 401 → `/admin/login?next=…` → sisselogimine (seed-admin) → `GET /v1/admin/roof-requests/{id}` 200 → „Paigutus“ → `GET /v1/products` → „Arvuta uuesti“ 210 W-ga → `POST …/layout` 200 (66 paneeli, 13,86 kWp, PVGIS). Pärast taastati Pilliroo 180 W paigutus.
+Jäi (FE-5.1 täisulatus): väljalogimine päises ja `GET /v1/auth/me` kontroll layout'is; FE-5.2 nimekiri (vajab BE-7.2). Kontroll: format, lint, typecheck, kõik 470 testi rohelised.
