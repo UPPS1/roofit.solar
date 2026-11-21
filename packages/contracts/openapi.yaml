@@ -1,0 +1,1233 @@
+openapi: 3.1.0
+info:
+  title: roofit.solar MVP API
+  version: 0.1.0
+  description: |
+    Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
+
+    - Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → "Lepingu muutmise protsess".
+    - Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].
+    - Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.
+    - Vead: application/problem+json (RFC 9457), skeem `Problem`.
+    - Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).
+servers:
+  - url: http://localhost:4000
+    description: Kohalik backend
+  - url: http://localhost:4010
+    description: Prism mock (pnpm contract:mock)
+tags:
+  - name: system
+  - name: public
+    description: Avalikud endpointid kliendi voo jaoks
+  - name: auth
+  - name: admin
+    description: Roofiti töötajate endpointid (vajavad sisselogimist)
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Elutukse
+      responses:
+        '200':
+          description: Teenus töötab
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  version:
+                    type: string
+
+  /v1/addresses/search:
+    get:
+      tags: [public]
+      operationId: searchAddresses
+      summary: Aadressi automaatne täitmine
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 200
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 8
+      responses:
+        '200':
+          description: Aadressisoovitused
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AddressSuggestion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+
+  /v1/buildings:
+    get:
+      tags: [public]
+      operationId: findBuildings
+      summary: Hooned punkti lähedal (hoone kinnitamiseks kaardil)
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: radiusM
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 5
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Hoonekandidaadid, sorteeritud kauguse järgi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BuildingCandidate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+
+  /v1/roof-requests:
+    post:
+      tags: [public]
+      operationId: createRoofRequest
+      summary: Kliendi päring (käivitab asünkroonse mõõtmise)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoofRequest'
+      responses:
+        '202':
+          description: Päring vastu võetud, mõõtmine järjekorras
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRoofRequestResponse'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /v1/roof-requests/{requestId}:
+    get:
+      tags: [public]
+      operationId: getRoofRequestPublic
+      summary: Päringu olek ja kokkuvõte kliendile
+      description: Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 20
+      responses:
+        '200':
+          description: Päringu olek
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRoofRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/products:
+    get:
+      tags: [public]
+      operationId: listProducts
+      summary: Paneelitooted
+      responses:
+        '200':
+          description: Tooted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sisse logitud. Vastus seab httpOnly küpsise `rf_session`.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Välja logitud
+
+  /v1/auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Sisse logitud kasutaja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/admin/roof-requests:
+    get:
+      tags: [admin]
+      operationId: listRoofRequests
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: measurementStatus
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/MeasurementStatus'
+        - name: salesStatus
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SalesStatus'
+        - name: q
+          in: query
+          required: false
+          description: Otsing aadressi, kliendi nime või e-posti järgi
+          schema:
+            type: string
+            maxLength: 200
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        '200':
+          description: Päringute nimekiri, uusimad eespool
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofRequestList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/admin/roof-requests/{requestId}:
+    get:
+      tags: [admin]
+      operationId: getRoofRequest
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Päring koos mõõtmise ja kehtiva paigutusega
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofRequestDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [admin]
+      operationId: updateRoofRequest
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoofRequest'
+      responses:
+        '200':
+          description: Uuendatud päring
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofRequestDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /v1/admin/roof-requests/{requestId}/remeasure:
+    post:
+      tags: [admin]
+      operationId: remeasureRoofRequest
+      summary: Käivita mõõtmine uuesti
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '202':
+          description: Mõõtmine järjekorras
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [measurementStatus]
+                properties:
+                  measurementStatus:
+                    $ref: '#/components/schemas/MeasurementStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/admin/roof-requests/{requestId}/layout:
+    post:
+      tags: [admin]
+      operationId: recomputeLayout
+      summary: Arvuta paneelide paigutus uute parameetritega (salvestatakse kehtivaks)
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayoutParams'
+      responses:
+        '200':
+          description: Uus kehtiv paigutus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelLayout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: rf_session
+
+  parameters:
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Vigane päring
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Pole sisse logitud või vale parool
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Ei leitud (ka vale token)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Olek ei luba toimingut (nt mõõtmine käib või puudub)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationFailed:
+      description: Valideerimise viga väljade kaupa
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+    TooManyRequests:
+      description: Liiga palju päringuid
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UpstreamError:
+      description: Väline teenus (geokodeerija, andmeallikas) ei vastanud
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    # ---------- Üldised ----------
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: URI või 'about:blank'
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Masinloetav veakood, nt RATE_LIMITED, UPSTREAM_TIMEOUT, MEASUREMENT_IN_PROGRESS
+        instance:
+          type: string
+
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field:
+                    type: string
+                    description: JSON-tee, nt contact.email
+                  message:
+                    type: string
+
+    # ---------- GeoJSON ----------
+    Position:
+      type: array
+      description: '[lon, lat] WGS84'
+      minItems: 2
+      maxItems: 2
+      items:
+        type: number
+
+    GeoJsonPolygon:
+      type: object
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          const: Polygon
+        coordinates:
+          type: array
+          minItems: 1
+          items:
+            type: array
+            minItems: 4
+            items:
+              $ref: '#/components/schemas/Position'
+
+    GeoJsonLineString:
+      type: object
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          const: LineString
+        coordinates:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/Position'
+
+    # ---------- Olekud ----------
+    MeasurementStatus:
+      type: string
+      enum: [queued, measuring, measured, needs_manual_review, failed]
+      description: |
+        queued → measuring → measured | needs_manual_review | failed.
+        needs_manual_review: automaatika ei saanud usaldusväärset tulemust, päring läheb käsitsi mõõtmisse.
+        failed: tehniline viga pärast korduskatseid (admin saab käivitada remeasure).
+
+    SalesStatus:
+      type: string
+      enum: [new, in_progress, quoted, closed]
+
+    # ---------- Aadress ja hoone ----------
+    AddressSuggestion:
+      type: object
+      required: [id, label, lat, lng]
+      properties:
+        id:
+          type: string
+          description: Allika aadressi ID (stabiilne)
+        label:
+          type: string
+          example: Tamme tn 5, Tartu linn, Tartumaa
+        lat:
+          type: number
+        lng:
+          type: number
+
+    BuildingCandidate:
+      type: object
+      required: [id, footprint, areaM2, distanceM, containsAddressPoint]
+      properties:
+        id:
+          type: string
+        footprint:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+        areaM2:
+          type: number
+        distanceM:
+          type: number
+          description: Kaugus aadressipunktist (0, kui punkt on hoone sees)
+        containsAddressPoint:
+          type: boolean
+
+    # ---------- Päring ----------
+    Contact:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 200
+        phone:
+          type: [string, 'null']
+          maxLength: 40
+
+    Consent:
+      type: object
+      required: [accepted, textVersion]
+      properties:
+        accepted:
+          type: boolean
+          const: true
+        textVersion:
+          type: string
+          description: Nõusolekuteksti versioon, mida klient nägi, nt privacy-2026-11
+          example: privacy-2026-11
+
+    CreateRoofRequest:
+      type: object
+      required: [address, buildingId, contact, consent]
+      properties:
+        address:
+          $ref: '#/components/schemas/AddressSuggestion'
+        buildingId:
+          type: [string, 'null']
+          description: Kliendi kinnitatud hoone. null = klient ei leidnud hoonet kaardilt (läheb käsitsi mõõtmisse).
+        contact:
+          $ref: '#/components/schemas/Contact'
+        notes:
+          type: [string, 'null']
+          maxLength: 2000
+        consent:
+          $ref: '#/components/schemas/Consent'
+        website:
+          type: string
+          maxLength: 200
+          description: Honeypot (UI-s peidetud). Inimene jätab tühjaks. Kui väli on täidetud, vastab server 202 võltsitud ID-ga ja ei salvesta midagi (vt BE-4.1).
+
+    CreateRoofRequestResponse:
+      type: object
+      required: [id, publicToken, measurementStatus]
+      properties:
+        id:
+          type: string
+          format: uuid
+        publicToken:
+          type: string
+          description: Kliendi ligipääsutõend staatuse lehe jaoks. Näidatakse ainult üks kord.
+        measurementStatus:
+          $ref: '#/components/schemas/MeasurementStatus'
+
+    PublicRoofRequest:
+      type: object
+      required: [id, addressLabel, measurementStatus, createdAt, summary]
+      properties:
+        id:
+          type: string
+          format: uuid
+        addressLabel:
+          type: string
+        measurementStatus:
+          $ref: '#/components/schemas/MeasurementStatus'
+        createdAt:
+          type: string
+          format: date-time
+        summary:
+          oneOf:
+            - $ref: '#/components/schemas/RoofSummary'
+            - type: 'null'
+
+    RoofSummary:
+      type: object
+      required: [roofAreaSlopedM2, usableAreaM2, panelCount, kwp, annualKwh]
+      properties:
+        roofAreaSlopedM2:
+          type: number
+        usableAreaM2:
+          type: number
+        panelCount:
+          type: integer
+        kwp:
+          type: number
+        annualKwh:
+          type: number
+
+    RoofRequestListItem:
+      type: object
+      required: [id, addressLabel, contactName, createdAt, measurementStatus, salesStatus, kwp]
+      properties:
+        id:
+          type: string
+          format: uuid
+        addressLabel:
+          type: string
+        contactName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        measurementStatus:
+          $ref: '#/components/schemas/MeasurementStatus'
+        salesStatus:
+          $ref: '#/components/schemas/SalesStatus'
+        kwp:
+          type: [number, 'null']
+
+    RoofRequestList:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoofRequestListItem'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+
+    MeasurementError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - BUILDING_NOT_FOUND
+            - NO_ROOF_DATA
+            - PROVIDER_ERROR
+            - GEOMETRY_INVALID
+            - CUSTOMER_SKIPPED_BUILDING
+            - INTERNAL_ERROR
+        message:
+          type: string
+
+    RoofRequestDetail:
+      type: object
+      required:
+        - id
+        - address
+        - buildingId
+        - contact
+        - notes
+        - consent
+        - measurementStatus
+        - measurementError
+        - salesStatus
+        - internalNotes
+        - createdAt
+        - updatedAt
+        - measurement
+        - layout
+      properties:
+        id:
+          type: string
+          format: uuid
+        address:
+          $ref: '#/components/schemas/AddressSuggestion'
+        buildingId:
+          type: [string, 'null']
+        contact:
+          $ref: '#/components/schemas/Contact'
+        notes:
+          type: [string, 'null']
+        consent:
+          type: object
+          required: [acceptedAt, textVersion]
+          properties:
+            acceptedAt:
+              type: string
+              format: date-time
+            textVersion:
+              type: string
+        measurementStatus:
+          $ref: '#/components/schemas/MeasurementStatus'
+        measurementError:
+          oneOf:
+            - $ref: '#/components/schemas/MeasurementError'
+            - type: 'null'
+        salesStatus:
+          $ref: '#/components/schemas/SalesStatus'
+        internalNotes:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        measurement:
+          oneOf:
+            - $ref: '#/components/schemas/RoofMeasurement'
+            - type: 'null'
+        layout:
+          oneOf:
+            - $ref: '#/components/schemas/PanelLayout'
+            - type: 'null'
+
+    UpdateRoofRequest:
+      type: object
+      minProperties: 1
+      properties:
+        salesStatus:
+          $ref: '#/components/schemas/SalesStatus'
+        internalNotes:
+          type: [string, 'null']
+          maxLength: 5000
+
+    # ---------- Mõõtmine ----------
+    DataSource:
+      type: object
+      required: [provider, quality]
+      properties:
+        provider:
+          type: string
+          description: Allika ID, nt fixture, lod2-ee, google-solar
+        quality:
+          type: string
+          enum: [high, medium, low]
+        capturedAt:
+          type: [string, 'null']
+          format: date
+          description: Allika andmete kogumise kuupäev, kui teada
+
+    BuildingInfo:
+      type: object
+      required: [footprint, eaveHeightM, ridgeHeightM, eaveHeightEstimated]
+      properties:
+        footprint:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+        eaveHeightM:
+          type: [number, 'null']
+        ridgeHeightM:
+          type: [number, 'null']
+        eaveHeightEstimated:
+          type: boolean
+
+    Orientation:
+      type: string
+      enum: [N, NE, E, SE, S, SW, W, NW, FLAT]
+
+    Facet:
+      type: object
+      required: [id, polygon, pitchDeg, azimuthDeg, orientation, areaPlanM2, areaSlopedM2]
+      properties:
+        id:
+          type: string
+          example: F1
+        polygon:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+        pitchDeg:
+          type: number
+          minimum: 0
+          maximum: 90
+        azimuthDeg:
+          type: number
+          minimum: 0
+          exclusiveMaximum: 360
+        orientation:
+          $ref: '#/components/schemas/Orientation'
+        areaPlanM2:
+          type: number
+        areaSlopedM2:
+          type: number
+
+    EdgeType:
+      type: string
+      enum: [ridge, hip, valley, eave, rake, wall]
+
+    Edge:
+      type: object
+      required: [id, type, line, lengthM, facetIds]
+      properties:
+        id:
+          type: string
+          example: E1
+        type:
+          $ref: '#/components/schemas/EdgeType'
+        line:
+          $ref: '#/components/schemas/GeoJsonLineString'
+        lengthM:
+          type: number
+          description: 3D-pikkus (kaldserva korral tegelik, mitte plaaniprojektsioon)
+        facetIds:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: string
+
+    ObstacleType:
+      type: string
+      enum: [chimney, skylight, vent, dormer, other]
+
+    Obstacle:
+      type: object
+      required: [id, type, polygon, facetId, heightM]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/ObstacleType'
+        polygon:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+        facetId:
+          type: [string, 'null']
+        heightM:
+          type: [number, 'null']
+
+    EdgeLengths:
+      type: object
+      required: [ridge, hip, valley, eave, rake, wall]
+      properties:
+        ridge:
+          type: number
+        hip:
+          type: number
+        valley:
+          type: number
+        eave:
+          type: number
+        rake:
+          type: number
+        wall:
+          type: number
+
+    RoofTotals:
+      type: object
+      required: [facetCount, areaPlanM2, areaSlopedM2, edgeLengthsM]
+      properties:
+        facetCount:
+          type: integer
+        areaPlanM2:
+          type: number
+        areaSlopedM2:
+          type: number
+        edgeLengthsM:
+          $ref: '#/components/schemas/EdgeLengths'
+
+    GutterRun:
+      type: object
+      required: [id, edgeIds, lengthM, closedLoop, downpipes]
+      properties:
+        id:
+          type: string
+        edgeIds:
+          type: array
+          items:
+            type: string
+        lengthM:
+          type: number
+        closedLoop:
+          type: boolean
+        downpipes:
+          type: integer
+
+    Drainage:
+      type: object
+      required:
+        - gutterLengthM
+        - gutterRuns
+        - insideCorners
+        - outsideCorners
+        - endCaps
+        - outlets
+        - downpipes
+        - downpipeLengthM
+        - rules
+      properties:
+        gutterLengthM:
+          type: number
+        gutterRuns:
+          type: array
+          items:
+            $ref: '#/components/schemas/GutterRun'
+        insideCorners:
+          type: integer
+        outsideCorners:
+          type: integer
+        endCaps:
+          type: integer
+        outlets:
+          type: integer
+        downpipes:
+          type: integer
+        downpipeLengthM:
+          type: number
+        rules:
+          type: object
+          required: [maxGutterPerDownpipeM, defaultEaveHeightM]
+          properties:
+            maxGutterPerDownpipeM:
+              type: number
+            defaultEaveHeightM:
+              type: number
+
+    WarningCode:
+      type: string
+      enum:
+        - LOW_QUALITY_SOURCE
+        - BUILDING_AMBIGUOUS
+        - FLAT_ROOF
+        - STEEP_FACET
+        - SMALL_FACET
+        - OBSTACLES_UNKNOWN
+        - EAVE_HEIGHT_ESTIMATED
+        - PARTIAL_COVERAGE
+        - GEOMETRY_REPAIRED
+
+    Warning:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          $ref: '#/components/schemas/WarningCode'
+        message:
+          type: string
+        facetId:
+          type: [string, 'null']
+
+    RoofMeasurement:
+      type: object
+      required: [id, measuredAt, source, building, facets, edges, obstacles, totals, drainage, warnings]
+      properties:
+        id:
+          type: string
+          format: uuid
+        measuredAt:
+          type: string
+          format: date-time
+        source:
+          $ref: '#/components/schemas/DataSource'
+        building:
+          $ref: '#/components/schemas/BuildingInfo'
+        facets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Facet'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Edge'
+        obstacles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Obstacle'
+        totals:
+          $ref: '#/components/schemas/RoofTotals'
+        drainage:
+          $ref: '#/components/schemas/Drainage'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+
+    # ---------- Tooted ja paigutus ----------
+    Product:
+      type: object
+      required: [id, name, widthM, lengthM, powerWp]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        widthM:
+          type: number
+          description: Mooduli laius (risti langussuunaga)
+        lengthM:
+          type: number
+          description: Mooduli pikkus (piki langussuunda)
+        powerWp:
+          type: number
+
+    Setbacks:
+      type: object
+      required: [eaveM, ridgeM, rakeM, hipValleyM, obstacleM]
+      properties:
+        eaveM:
+          type: number
+          minimum: 0
+          maximum: 3
+          default: 0.3
+        ridgeM:
+          type: number
+          minimum: 0
+          maximum: 3
+          default: 0.3
+        rakeM:
+          type: number
+          minimum: 0
+          maximum: 3
+          default: 0.3
+        hipValleyM:
+          type: number
+          minimum: 0
+          maximum: 3
+          default: 0.3
+        obstacleM:
+          type: number
+          minimum: 0
+          maximum: 3
+          default: 0.3
+
+    LayoutParams:
+      type: object
+      required: [productId, setbacks]
+      properties:
+        productId:
+          type: string
+        setbacks:
+          $ref: '#/components/schemas/Setbacks'
+        mounting:
+          type: string
+          enum: [along_slope, across_slope]
+          default: along_slope
+        includeFacetIds:
+          type: [array, 'null']
+          description: null = automaatne valik reeglite järgi (vt domeenidokument 3.4)
+          items:
+            type: string
+        minFacetAreaM2:
+          type: number
+          minimum: 0
+          default: 4
+
+    PlacedPanel:
+      type: object
+      required: [id, facetId, polygon]
+      properties:
+        id:
+          type: string
+        facetId:
+          type: string
+        polygon:
+          $ref: '#/components/schemas/GeoJsonPolygon'
+
+    FacetLayout:
+      type: object
+      required: [facetId, included, panelCount, kwp, annualKwh, excludedReason]
+      properties:
+        facetId:
+          type: string
+        included:
+          type: boolean
+        panelCount:
+          type: integer
+        kwp:
+          type: number
+        annualKwh:
+          type: number
+        excludedReason:
+          type: [string, 'null']
+          enum: [NORTH_FACING, TOO_SMALL, TOO_STEEP, EXCLUDED_BY_USER, null]
+
+    PanelLayout:
+      type: object
+      required: [id, createdAt, productId, params, panels, perFacet, totals, production]
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        productId:
+          type: string
+        params:
+          $ref: '#/components/schemas/LayoutParams'
+        panels:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlacedPanel'
+        perFacet:
+          type: array
+          items:
+            $ref: '#/components/schemas/FacetLayout'
+        totals:
+          type: object
+          required: [panelCount, kwp, annualKwh, usableAreaM2]
+          properties:
+            panelCount:
+              type: integer
+            kwp:
+              type: number
+            annualKwh:
+              type: number
+            usableAreaM2:
+              type: number
+        production:
+          type: object
+          required: [method, assumptions]
+          properties:
+            method:
+              type: string
+              enum: [pvgis, simple]
+            assumptions:
+              type: string
+              description: Inimloetav kokkuvõte eeldustest (kaod, aastate vahemik jne)
+
+    # ---------- Autentimine ----------
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 200
+
+    StaffUser:
+      type: object
+      required: [id, email, name, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, sales]

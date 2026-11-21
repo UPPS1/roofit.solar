@@ -1,0 +1,153 @@
+# STATUS — vaheetappide tahvel ja üleandmislogi
+
+**Reeglid**
+- Enne töö alustamist märgi vaheetapp `töös`, täida „Omanik“ ja „Haru“ ning **commit'i kohe** (see on lukk).
+- Muuda ainult oma ridu. Logisse lisa ainult lõppu, ära muuda teiste kirjeid.
+- Võta ainult vaheetapp, mille **kõik** „Sõltub“ veerus olevad etapid on `valmis`. `←` tähendab eelmist rida.
+- Olekud: `vaba` · `töös` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse).
+
+## Vahe-eesmärgid
+
+| # | Nimi | Olek | Kuupäev |
+|---|---|---|---|
+| M0 | Vundament valmis | vaba | |
+| M1 | Andmeallikas otsustatud | vaba | |
+| M2a | FE MVP (mockidega) | vaba | |
+| M2b | BE MVP | vaba | |
+| M3 | Integreeritud MVP | vaba | |
+| M4 | Valideeritud, staging'us | vaba | |
+| M5 | Pilot | vaba | |
+
+## Faas 0 — vundament (Lead)
+
+| ID | Vaheetapp | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|
+| 0.1 | Monorepo skelett | — | vaba | | |
+| 0.2 | Rakenduste karkassid | ← | vaba | | |
+| 0.3 | Leping v0.1, lint, tüübid | ← | vaba | | |
+| 0.4 | Fixture'id ja mockid | ← | vaba | | |
+| 0.5 | Infra ja CI | 0.2 | vaba | | |
+| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | vaba | | |
+
+## Backend
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| BE-0.1 | Testaadresside komplekt | BE-uurija | — | vaba | | |
+| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | vaba | | |
+| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | vaba | | |
+| BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | vaba | | |
+| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
+| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
+| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | vaba | | |
+| BE-1.4 | Testiraamistik | BE-API | ← | vaba | | |
+| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | vaba | | |
+| BE-2.2 | Seed | BE-API | ← | vaba | | |
+| BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | vaba | | |
+| BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
+| BE-3.2 | GET /addresses/search | BE-API | ← | vaba | | |
+| BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | vaba | | |
+| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | vaba | | |
+| BE-4.2 | Järjekord ja worker | BE-API | ← | vaba | | |
+| BE-4.3 | Olekumasin | BE-API | ← | vaba | | |
+| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | vaba | | |
+| BE-4.5 | Rämpspostikaitse | BE-API | ← | vaba | | |
+| BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | vaba | | |
+| BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | vaba | | |
+| BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | vaba | | |
+| BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | vaba | | |
+| BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | vaba | | |
+| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | vaba | | |
+| BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | vaba | | |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | vaba | | |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
+| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
+| BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
+| BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
+| BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
+| BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
+| BE-8.3 | GDPR | BE-API | ← | vaba | | |
+| BE-8.4 | Docker | BE-API | ← | vaba | | |
+| BE-8.5 | Demo → **M2b** | BE-API | ←, BE-5.6 | vaba | | |
+
+## Frontend
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| FE-0.1 | Struktuur ja kujundus | FE-alus | 0.6 | vaba | | |
+| FE-0.2 | API klient | FE-alus | ← | vaba | | |
+| FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | vaba | | |
+| FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | vaba | | |
+| FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | vaba | | |
+| FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
+| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
+| FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
+| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | vaba | | |
+| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | vaba | | |
+| FE-2.3 | Hoone kinnitamine | FE-klient | ← | vaba | | |
+| FE-2.4 | Mobiil ja testid | FE-klient | ← | vaba | | |
+| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | vaba | | |
+| FE-3.2 | Saatmine | FE-klient | ← | vaba | | |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | vaba | | |
+| FE-4.2 | Olekuvaated | FE-klient | ← | vaba | | |
+| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
+| FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
+| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | vaba | | |
+| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | vaba | | |
+| FE-6.3 | Mõõtmistabelid | FE-admin | ← | vaba | | |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | vaba | | |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | vaba | | |
+| FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
+| FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
+| FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
+| FE-8.4 | Staatus, märkmed, uuesti mõõtmine | FE-admin | ← | vaba | | |
+| FE-9.1 | Ligipääsetavus | FE-alus | FE-4.2, FE-8.4 | vaba | | |
+| FE-9.2 | Vastupidavus | FE-alus | ← | vaba | | |
+| FE-9.3 | E2E mockide vastu | FE-alus | ← | vaba | | |
+| FE-9.4 | Demo → **M2a** | FE-alus | ← | vaba | | |
+
+## Integratsioon
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| INT-1.1 | Täislahenduse docker compose | Integraator | 0.5 (võib alata varem) | vaba | | |
+| INT-1.2 | Kliendi voog päris API vastu | Integraator | INT-1.1, FE-9.4, BE-8.5 | vaba | | |
+| INT-1.3 | Admin-voog päris API vastu | Integraator | ← | vaba | | |
+| INT-2.1 | Automaatne lepingu kontroll | Integraator | ← | vaba | | |
+| INT-2.2 | Paranduste koordineerimine | Integraator | ← | vaba | | |
+| INT-3.1 | Täislahenduse Playwright | Integraator | ← | vaba | | |
+| INT-3.2 | E2E CI-s → **M3** | Integraator | ← | vaba | | |
+| INT-4.1 | Võrdlusandmed (inimene) | Integraator + inimene | BE-0.1 (võib alata varem) | vaba | | |
+| INT-4.2 | Täpsuse võrdlus | Integraator | INT-3.2, INT-4.1 | vaba | | |
+| INT-4.3 | Täpsuse parandused | Integraator | ← | vaba | | |
+| INT-5.1 | Majutuse otsus (ADR 0002) | Integraator + inimene | — (võib alata varem) | vaba | | |
+| INT-5.2 | Juurutamine staging'usse | Integraator | INT-5.1, INT-3.2 | vaba | | |
+| INT-5.3 | Jälgimine → **M4** | Integraator | ←, INT-4.3 | vaba | | |
+| INT-6.1 | Piloodi ettevalmistus | Integraator + inimene | INT-5.3 | vaba | | |
+| INT-6.2 | Pilootperiood → **M5** | Integraator + inimene | ← | vaba | | |
+
+## Paranduste read (Integratsioon lisab)
+
+| ID | Kirjeldus | Omanik | Olek | Haru |
+|---|---|---|---|---|
+| | | | | |
+
+---
+
+## Üleandmislogi
+
+Formaat (lisa lõppu):
+```
+YYYY-MM-DD · <ID> · <roll> · <olek>
+Tehtud: …
+Jäi: …
+Järgmisele: …
+```
+
+2026-11-21 · — · plaan · loodud
+Tehtud: MVP plaan, agentide kontekst, lepingu mustand v0.1.0.
+Jäi: repo pole veel loodud; Faas 0 alustab Lead-agent.
+Järgmisele: Lead alustab 0.1-st; BE-uurija võib samal ajal alustada BE-0.1-ga.
