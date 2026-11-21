@@ -82,17 +82,17 @@
 | FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
-| FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
-| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
-| FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
-| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | vaba | | |
-| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | vaba | | |
-| FE-2.3 | Hoone kinnitamine | FE-klient | ← | vaba | | |
-| FE-2.4 | Mobiil ja testid | FE-klient | ← | vaba | | |
-| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | vaba | | |
-| FE-3.2 | Saatmine | FE-klient | ← | vaba | | |
-| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | vaba | | |
-| FE-4.2 | Olekuvaated | FE-klient | ← | vaba | | |
+| FE-1.1 | Avaleht | FE-klient | FE-0.5 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-1.3 | Voo olek | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.3 | Hoone kinnitamine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.4 | Mobiil ja testid | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-3.2 | Saatmine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | töös | FE-klient (FE-meeskond) | frontend |
+| FE-4.2 | Olekuvaated | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | vaba | | |
@@ -108,6 +108,8 @@
 | FE-9.2 | Vastupidavus | FE-alus | ← | vaba | | |
 | FE-9.3 | E2E mockide vastu | FE-alus | ← | vaba | | |
 | FE-9.4 | Demo → **M2a** | FE-alus | ← | vaba | | |
+
+> **Häkatoni ulatus** ([frontend.md → Häkatoni plaan](frontend.md#häkatoni-plaan-3-päeva)): 2. päev FE-1–FE-4, 3. päev FE-5–FE-7 ja FE-8.2 (kui aega jääb). **Pärast häkatoni:** FE-8.1, FE-8.3, FE-8.4, FE-9.1, FE-9.2, FE-9.3 (häkatonil ainult üks Playwrighti läbimäng).
 
 ## Integratsioon
 
@@ -326,6 +328,35 @@ Tehtud: kaks eraldi põhjust.
 1. CI samm „Fixtures are up to date“ käivitas `pnpm --filter @roofit/roof-geometry build` enne, kui `@roofit/contracts` dist oli olemas → `TS2307: Cannot find module '@roofit/contracts'`. Lisatud `pnpm --filter @roofit/contracts build` ette.
 2. Pärast seda jõudis CI `git diff --exit-code`-ni ja kukkus seal: `pnpm fixtures:build` **ei olnud determinismne** — EPSG:3301 → WGS84 pöördteisendus (`proj4`) annab eri masinatel doubli viimases 1–2 kohas erineva tulemuse (`58.36546840856875` siin, `...874` CI runneril). Parandus `tools/fixtures/src/build.ts`-is: massiivisisesed arvud (koordinaadid, tippude kõrgused) normaliseeritakse 11 kohani (`ARRAY_DECIMALS`). 1e-11 kraadi ≈ 1 µm — tuhat korda peenem kui ~1 mm, mille pärast kommentaar hoiatas (paneelide mahtumine), ja tuhat korda jämedam kui ~1e-14 müra. `fixtures:build` kaks korda järjest annab nüüd baidihaaval sama tulemuse; `pnpm fixtures:check` — 6 fixture'it, **0 lahknevust**; paneelide arvud ei muutunud (74 pilliroo-11, 16 gable-chimney).
 Jäi: **Leadile ja Integraatorile:** puudutasin teie faile (`tools/fixtures/src/build.ts` + genereeritud `packages/contracts/fixtures`, 19 faili; `.github/workflows/ci.yml`) ainult sellepärast, et `main` oli punane ja blokeeris kõike — kasutaja andis selleks loa. Vaadake palun üle. Fixture'ite diff on puhtalt täpsuse normaliseerimine (nt `58.350567061031704` → `58.35056706103`), sisulisi väärtusi ei muudetud.
+
+2026-11-21 · häkatoni plaan · FE-meeskond · kokku lepitud
+Tehtud: 3 päeva plaan lisatud [frontend.md](frontend.md#häkatoni-plaan-3-päeva) lõppu ja ulatuse märge Frontendi tabeli alla. 1. päev (Faas 0) ja 2. päeva FE-0 on valmis.
+Pärast häkatoni: FE-8.1 SVG-skeem, FE-8.3 CSV, FE-8.4 müügistaatus ja märkmed, FE-9.1–9.2 ligipääsetavuse ja vastupidavuse kõvendamine, FE-9.3 täielik E2E. Testid häkatonil: ainult `format.ts` ja üks Playwrighti läbimäng.
+Järgmisele: FE-klient alustab FE-1-ga (2. päev), FE-admin FE-5-ga (3. päev). Demo: „Pilliroo tn 11“ → hoone → kokkuvõte → admin-vaates mõõdud ja 3D koos paneelidega, kõik mockidega.
+
+2026-11-21 · FE-1.1–1.3 · FE-klient (FE-meeskond) · ülevaatusel
+Tehtud: **FE-1.1** avaleht `/` (`src/app/(public)/page.tsx`): pealkiri, väärtuspakkumine, aadressivorm, „Kuidas see käib“ (3 sammu), dekoratiivne katuseplaan `RoofIllustration`; mobiilis (375 px) on nupp täislaiuses. Avalik layout ja päis `SiteHeader`, sammude riba `FlowSteps` (Aadress · Hoone · Kontakt · Tulemus). **FE-1.2** `AddressAutocomplete` (ARIA 1.2 combobox): viivitus 250 ms, vähemalt 3 märki, ↑/↓/Enter/Esc, olekud „laadib“, „tulemusi pole“ ja „viga“ (429 korral ooteajaga), olekuteade ekraanilugejale (`role="status"`), vananenud päringud tühistatakse (`signal`). 4 komponenditesti. **FE-1.3** `features/customer/flow-store.ts` (`useSyncExternalStore` + sessionStorage varundus, try/catch, loetud andmed valideeritakse), `useRequireAddress()` (ilma aadressita → `/`), leht `/paring/hoone` (sammu 2 kest: aadress ja link „Muuda aadressi“; kaart tuleb FE-2-s). Brauseris kontrollitud mock-režiimis: happy, empty, errors, slow; värskendus voo keskel säilitab aadressi; otse `/paring/hoone` → `/`. `pnpm --filter @roofit/web lint/typecheck/test/build` ja `format:check` rohelised.
+Oletused: Enter ilma esiletõstetud valikuta valib esimese soovituse. Uus aadress tühjendab voo hilisemad valikud (`buildingId`). Avaleht kolis failist `src/app/page.tsx` faili `src/app/(public)/page.tsx` (0.2 kohatäide kustutatud).
+Jäi: Playwrighti läbimäng tuleb pärast FE-4 (häkatoni plaan).
+Järgmisele: **FE-2** (FE-klient): kaart tuleb `BuildingStep.tsx` kohatäite asemele, aadress on `useFlow().address` (`lat`/`lng`), valik `setBuilding(id | null)`. Uued voo lehed kasutavad `useRequireAddress()` ja `FlowSteps`. **Lead / FE-alus:** värskes kloonis annab `pnpm dev:web:mock` vea „Can't resolve '@roofit/contracts'“, kuni pakette pole ehitatud (`pnpm turbo run build --filter='@roofit/web^...'`). Ettepanek: `dev:web:mock` ehitab sõltuvused enne käivitamist.
+
+2026-11-21 · FE-2.1–2.4 · FE-klient (FE-meeskond) · ülevaatusel
+Tehtud: **FE-2.1** `features/customer/components/BuildingMap.tsx` (MapLibre GL 6.17.0, `next/dynamic` ilma SSR-ita). Aluskiht on Maa- ja Ruumiameti ortofoto (avalik WMTS `tiles.maaamet.ee`, kiht `foto`, GMC/EPSG:3857, suum ≤ 18, kuvatakse kuni 20-ni, CORS lubatud, võtit pole vaja). `NEXT_PUBLIC_BASEMAP_STYLE_URL` võib selle asendada (`.env.example` kommentaar uuendatud). Allikaviide „Ortofoto © Maa- ja Ruumiamet“, eestikeelsed juhtnupud, pööramine välja lülitatud, telefonis liigutatakse kaarti kahe sõrmega. Worker laetakse `setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url))` kaudu (webpack väljastab faili, ka `next build`-is). **FE-2.2** `useBuildings` (`GET /v1/buildings`), jalajäljed kaardil (valitud: oranž täide ja joon), numbrimärgid hoone põhjanurgas (ei kata aadressipunkti), aadressipunkt, vaade mahutab kõik kandidaadid. Eelvalik `pickDefaultBuilding`: varasem valik → `containsAddressPoint` → lähim. Kaardi all on raadionuppudega nimekiri (sama number, pindala, kaugus), nii et valiku saab teha ka ilma kaardita. Olekud: laadib, 0 hoonet („Jätka ilma hooneta“), viga (uuesti proovimine + jätkamine ilma hooneta). **FE-2.3** „See on minu maja“ → `setBuilding(id)` → `/paring/kontakt`; „Minu maja pole kaardil“ → `setBuilding(null)` → kontaktileht teatega „mõõdame käsitsi“. `/paring/kontakt` on sammu 3 kest (FE-3 lisab vormi); ilma hooneotsuseta suunatakse tagasi `/paring/hoone`-le. **FE-2.4** telefonis on kaart täislaiuses ja nupud alumisel kinnisel ribal (mock-režiimis on riba kõrgem, et mock-märk lingi peale ei jääks). 4 ühiktesti (`pickDefaultBuilding`). Brauseris kontrollitud: Pilliroo 11 (2 hoonet, päris LOD2 jalajäljed ortofotol), Tamme 5 (3 hoonet), `empty`, `errors`; klõps kaardil ↔ nimekiri; mõlemad kinnitusteed salvestavad õige `buildingId`; tagasi tulles jääb varasem valik alles; 375 px. `pnpm --filter @roofit/web lint/typecheck/test` (24) ja `build`, `format:check` rohelised.
+Oletused: kaardi ja nimekirja numbrid järgivad API järjekorda (kauguse järgi). Uus sõltuvus `maplibre-gl` lisati `apps/web/package.json`-i (FE-2.1 nõuab MapLibre't).
+Jäi: Playwrighti test „aadress → hoone → kontakt“ tuleb häkatoni plaani järgi ühe läbimänguna pärast FE-4.
+Järgmisele: **FE-3** (FE-klient): vorm tuleb `ContactStep.tsx` kohatäite asemele. Voo olekus on `address` ja `buildingId` (`string` või `null`). `null` tähendab, et saata tuleb `buildingId: null` ja kuvada käsitsi mõõtmise teade, mis on juba olemas. **Leadile (fixture'id):** `addresses.json`-is on Pilliroo tn 11 koordinaadid ümardatud 3 kohani (58.365, 24.572). Selle tõttu jääb aadressipunkt kaardil ~52 m majast lõunasse, kuigi `buildings.json` ütleb `containsAddressPoint: true`. Ettepanek: kasutada ADS-i täpseid koordinaate (hoone keskpunkt on umbes 58.36546, 24.57216). Sama ümardus on sünteetilistel Tartu aadressidel, aga need on niikuinii väljamõeldud.
+
+2026-11-21 · FE-3.1–3.2 · FE-klient (FE-meeskond) · töös
+Märkus: FE-2.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#17). Kasutaja palus FE-3-ga kohe jätkata. FE-3 ehitab samas harus `frontend` FE-2 koodi peale (reegli 3 erand, vt 0.1 logi), nii et FE-3 commit'id lähevad samasse PR-i, kui see on veel avatud.
+
+2026-11-21 · FE-3.1–3.2 · FE-klient (FE-meeskond) · ülevaatusel
+Tehtud: FE-2.1–2.4 on `valmis` (PR UPPS1/roofit.solar#17 merge'itud, CI roheline). **FE-3.1** `ContactForm.tsx`: nimi, e-post, telefon (valikuline), lisainfo (valikuline), nõusoleku märkeruut koos privaatsuslingiga (`NEXT_PUBLIC_PRIVACY_URL`; kui see puudub, on tekst ilma lingita). `CONSENT_TEXT_VERSION = 'privacy-2026-11'` (sama mis fixture'ites). Valideerimine: react-hook-form 7.91.0 + zod 4.6.7 (sama versioon mis `apps/api`-s) + @hookform/resolvers 7.0.3, piirangud lepingust (`contact-form.ts`). Veateated on välja juures (`aria-invalid`, `aria-describedby`), fookus läheb esimesele vigasele väljale, tekstid on `customer.contact.errors.*`-is. Peidetud honeypot `website` on ekraanilt väljas, `aria-hidden` ja `tabIndex=-1`; tühja välja ei saadeta. `Textarea` on `features/customer/components`-is (tõstetakse `ui`-sse, kui admin seda vajab). **FE-3.2** `useCreateRoofRequest` (`POST /v1/roof-requests`). 202 → `{ id, publicToken }` salvestatakse voo olekusse (`submitted`, sessionStorage) ja URL-i, seejärel suunatakse `/paring/{id}?token=…` lehele. 422 → serveri teated vormi väljade juurde (`contact.email` → E-post jne), tundmatud väljad kuvatakse nupu kohal. 429 → „Proovi uuesti N sekundi pärast“ (`Retry-After`). Võrgu- ja muud vead → üldine teade. Topeltsaatmist takistab ref + nupu laadimisolek; kui päring on juba saadetud, näitab kontaktileht „Päring on juba saadetud“ ja linki staatuse lehele. Uus hoone või aadress unustab varasema saatmise. `/paring/[id]` on sammu 4 kest (`StatusStep.tsx`, `robots: noindex`); FE-4 lisab sinna olekupäringu. 4 komponenditesti: kliendipoolne valideerimine (päringut ei tehta), 202 (topeltklõps → 1 päring, keha vastab lepingule, `website` puudub), 422, 429. Brauseris kontrollitud: tühi vorm → vead ja fookus; Pilliroo 11 → 202 → staatuse leht; tagasi → „juba saadetud“; `?mock=errors` → 429 teade; 375 px ilma horisontaalse kerimiseta. `pnpm --filter @roofit/web lint/typecheck/test` (28), `build` ja `format:check` rohelised.
+Oletused: lisainfo ja telefon on valikulised (leping lubab `null`-i). Telefonis on lubatud ainult numbrid, tühikud ja `+ ( ) -`. Kõigi väljade väärtustelt eemaldatakse algus- ja lõputühikud.
+Jäi: Playwrighti läbimäng tuleb pärast FE-4.
+Järgmisele: **FE-4** (FE-klient): `StatusStep.tsx` saab `requestId` ja `token` (URL-ist; varuks on voo olekus `submitted.publicToken`). Päring: `GET /v1/roof-requests/{id}?token=`. Mock: queued 2 s → measuring 6 s → lõplik olek (stsenaarium küpsisest). Lõppolekute tekstid on `customer.status.*` all.
+
+2026-11-21 · FE-4.1–4.2 · FE-klient (FE-meeskond) · töös
+Märkus: FE-3.2 on veel `ülevaatusel` (PR UPPS1/roofit.solar#18). Kasutaja palus FE-4-ga kohe jätkata. Töö käib samas harus `frontend` FE-3 peal, nii et commit'id lähevad PR-i #18, kui see on veel avatud.
 
 2026-11-21 · BE-4.1–4.5 · BE-API · ülevaatusel → **kliendi voog töötab otsast lõpuni**
 Tehtud: **POST /v1/roof-requests** ja **GET /v1/roof-requests/{id}?token=** töötavad, mõõtmine käib taustal.

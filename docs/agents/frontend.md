@@ -177,3 +177,21 @@ Frontendi rada jaguneb pärast FE-0-i **kaheks paralleelseks agendiks**. Kui age
 ### FE-9.4 Demo
 - **Tee:** README jaotis „Frontendi demo“: `pnpm dev:web:mock`, stsenaariumide nimekiri, testkasutaja.
 - **Valmis kui:** **M2a:** inimene on demo üle vaadanud. STATUS.md logisse `M2a valmis`.
+
+---
+
+## Häkatoni plaan (3 päeva)
+
+Otsus 2026-11-21 (FE-meeskond): häkatoni ajal teeme frontendist ainult demo jaoks vajaliku osa. Ülejäänud vaheetapid jäävad plaani ja STATUS.md-sse alles, märkega „pärast häkatoni“.
+
+| Päev | Vaheetapid | Sisu |
+|---|---|---|
+| **1. päev — vundament** (Lead, Faas 0 lühendatud) | 0.1–0.6 | Monorepo, `apps/web` (Next.js) ja tühi `apps/api` karkass, millest backend saab edasi minna. Leping v0.1 + v0.2.0 3D-väli (`Facet.vertexHeightsM`), tüüpide genereerimine (lükkame kohe GitHubi, et backend saaks alustada). Fixture'id ja MSW mockid: 5 sünteetilist katust ja Pilliroo tn 11 päris LOD2 andmetest. Ainult minimaalne CI ja STATUS.md täitmine, täielik CI jääb hilisemaks. |
+| **2. päev — kliendi voog** | FE-0 (lühendatud), FE-1–FE-4 | Põhikomponendid, API klient, mock-režiim, `format.ts`, eestikeelsed tekstid. Avaleht ja aadressi automaatne täitmine. Hoone valik kaardil (MapLibre + Maa-ameti ortofoto). Kontaktivorm ja saatmine. Staatuse leht: „Mõõdame…“ → kokkuvõte (pindala, paneelid, kWp, kWh). |
+| **3. päev — admin ja 3D** | FE-5, FE-6, FE-7, FE-8.2 | Sisselogimine ja päringute nimekiri. Detailvaade: 2D-katusekaart (tahud, servad), 3D-vahekaart (prototüüp `docs/prototypes/pilliroo-3d/` Reacti komponendiks) ja mõõtmistabelid. Paneelide paigutus kaardil ja „Arvuta uuesti“. Prinditav aruanne (FE-8.2), kui aega jääb. |
+
+**Pärast häkatoni:** CSV eksport (FE-8.3), SVG-skeem (FE-8.1), müügistaatus ja märkmed (FE-8.4), ligipääsetavuse ja vastupidavuse kõvendamine (FE-9.1, FE-9.2), täielik E2E (FE-9.3).
+
+**Testid häkatonil:** ainult `format.ts` ühiktestid ja üks Playwrighti läbimäng (kliendi voog → kokkuvõte). Vaheetappide „Valmis kui“ testipunktid, mis sellest välja jäävad, on PR-i kirjelduses ja STATUS.md logis märgitud „pärast häkatoni“.
+
+**Demo lugu:** sisestad aadressi „Pilliroo tn 11“ ja valid hoone. Saad kokkuvõtte. Admin-vaates näed sama maja katuse mõõte ja 3D-mudelit koos paneelidega. Kõik see töötab mockidega (`pnpm dev:web:mock`), nii et backendit demoks vaja pole.
