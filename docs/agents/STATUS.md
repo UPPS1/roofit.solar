@@ -644,3 +644,7 @@ Tehtud: `measured` olekulehel (`RoofResult`) pööratav 3D kahe kihina. Alus = L
 Jäi: BIM/glTF import, prototüübi fotomaterjalid/räästad/autovarjualune, admini 3D, Roofiti tooteparameetrite kinnitus domeeni vaikeväärtustesse.
 Oletused: `PublicRoofView.panels` on juba API paigutus; servatüübid jäävad töötajale. Tahvli rida ei muudetud (FE-4.2 on `valmis`).
 Järgmisele: haru `fe/customer-3d-layout-overlay`. Admini 3D-d ei puututud (`src/components/roof/Roof3D.tsx` jääb töötajale).
+
+2026-11-22 · House X kujundus kogu rakendusele · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: artefakti „House X“ kujundus, nimi House X, tekstid eesti keeles, kogu rakendus): tokenid `globals.css` (roheline `#4e8845`, paber `#fbfcf3`, tume navigeerimisriba `#162014`, uus `soft`), fondid Outfit (pealkirjad, paks, mitte kaldkiri) ja Figtree (tekst; mono-klass kasutab ka Figtree't), pillinupud ja ümarad väljad, kaardid heleda piiri ja varjuga, `rounded-panel` 20 px. Uus avaleht (`src/app/(public)/page.tsx`): kangelasplokk pööreva 3D-majaga (Pilliroo fixture, `Roof3D bare`), „Kuidas see käib“ 4 sammu, „Meist“, aadressiotsing; tume päis (`SiteHeader`) ja jalus (`SiteFooter`), logo `components/brand/Logo.tsx`; admin-päis samas stiilis. Avalik layout on täislaiuses, sammud kasutavad `PageContainer`-it. „Roofit“ jääb ettevõtte ja toodete nimeks (meeskond, NuClick), platvormi nimi on House X.
+Kontroll: lint, typecheck, format, web 84 testi; Chrome: avaleht, hoone samm (fotod, 3D, AI), admin, telefonivaade (375 px, horisontaalset kerimist pole).

@@ -460,7 +460,9 @@ export default function Roof3D({
     controls.maxDistance = span * 5;
     // From the south-east and above: south-facing roofs (where panels go) face the viewer. A narrow
     // (portrait, phone) view moves the camera back so the whole house fits — until the user takes over.
-    const startOffset = new THREE.Vector3(span * 0.75, span * 0.95, span * 1.45);
+    const startOffset = new THREE.Vector3(span * 0.75, span * 0.95, span * 1.45).multiplyScalar(
+      bare ? 0.62 : 1,
+    );
     let userMoved = false;
     controls.addEventListener('start', () => {
       userMoved = true;

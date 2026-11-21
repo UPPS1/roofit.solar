@@ -92,7 +92,7 @@ export function RoofResult({ view }: { view: PublicRoofView }) {
               selectedFacetId={selected}
               onSelectFacet={select}
               layers={layers}
-              className={cn(VIEW_SIZE, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
+              className={cn(VIEW_SIZE, 'overflow-hidden rounded-panel border border-line bg-surface')}
             />
             <p
               className="pointer-events-none absolute left-3 top-3 rounded-panel border border-ink/20 bg-surface/90 px-3 py-1.5 font-mono text-xs tracking-label text-ink shadow-sm"

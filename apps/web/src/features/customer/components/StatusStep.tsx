@@ -84,7 +84,7 @@ function SummaryCards({ summary }: { summary: RoofSummary }) {
           key={c.key}
           className={cn(
             'flex flex-col gap-2 rounded-panel border p-4 sm:p-5',
-            c.strong ? 'col-span-2 border-ink bg-accent/15 lg:col-span-1' : 'border-ink/80 bg-surface',
+            c.strong ? 'col-span-2 border-ink bg-accent/15 lg:col-span-1' : 'border-line bg-surface',
           )}
         >
           <dt className="font-mono text-xs tracking-label text-ink-muted">{c.label}</dt>

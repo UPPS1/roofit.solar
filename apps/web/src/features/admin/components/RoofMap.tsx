@@ -301,7 +301,7 @@ export function RoofMap({
       {tip && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-10 whitespace-nowrap rounded border border-ink/80 bg-surface px-2 py-1 font-mono text-xs shadow-sm"
+          className="pointer-events-none absolute z-10 whitespace-nowrap rounded border border-line bg-surface px-2 py-1 font-mono text-xs shadow-sm"
           style={{ left: tip.x + 12, top: tip.y + 12 }}
         >
           {tip.text}

@@ -28,7 +28,7 @@ export async function SiteHeader() {
           </Link>
           <Link
             href="/#aadress"
-            className="hidden rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-strong md:inline-flex"
+            className="inline-flex rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-strong sm:px-5 sm:py-2.5"
           >
             {tn('start')}
           </Link>

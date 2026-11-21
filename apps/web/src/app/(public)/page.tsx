@@ -52,7 +52,7 @@ export default async function HomePage() {
         <div className={`${WRAP} flex flex-col gap-12`}>
           <div className="flex flex-col gap-4">
             <p className={EYEBROW}>{t('stepsEyebrow')}</p>
-            <h2 id="kuidas-title" className="max-w-md font-display text-4xl leading-tight sm:text-5xl">
+            <h2 id="kuidas-title" className="max-w-xl font-display text-4xl leading-tight sm:text-5xl">
               {t('stepsTitle')}
             </h2>
           </div>
