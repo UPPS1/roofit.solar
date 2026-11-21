@@ -4,7 +4,7 @@
 - Enne töö alustamist märgi vaheetapp `töös`, täida „Omanik“ ja „Haru“ ning **commit'i kohe** (see on lukk).
 - Muuda ainult oma ridu. Logisse lisa ainult lõppu, ära muuda teiste kirjeid.
 - Võta ainult vaheetapp, mille **kõik** „Sõltub“ veerus olevad etapid on `valmis`. `←` tähendab eelmist rida.
-- Olekud: `vaba` · `töös` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse).
+- Olekud: `vaba` · `töös` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse) · **`vahele jäetud`** (kasutaja otsus, MVP-st väljas — ära võta ette ilma uue otsuseta).
 
 ## Vahe-eesmärgid
 
@@ -41,17 +41,17 @@
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.4 | Testiraamistik | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-2.2 | Seed | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-3.2 | GET /addresses/search | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.2 | Järjekord ja worker | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.3 | Olekumasin | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.5 | Rämpspostikaitse | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-2.2 | Seed | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-3.2 | GET /addresses/search | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.2 | Järjekord ja worker | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.3 | Olekumasin | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.5 | Rämpspostikaitse | BE-API | ← | valmis | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
@@ -60,13 +60,13 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | töös | BE-API (teine sessioon) | — |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
-| BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
-| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
-| BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
+| BE-7.2 | GET /admin/roof-requests | BE-API | ← | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
+| BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | **vahele jäetud** | kasutaja otsus (MVP-st väljas) | — |
 | BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
 | BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
 | BE-8.3 | GDPR | BE-API | ← | vaba | | |
@@ -386,3 +386,13 @@ Tehtud: `origin/main` (FE-1–FE-3) merge'itud harusse; kogu klienditeekond läb
 `/` aadressiotsing → soovitused tulevad `GET /v1/addresses/search`-ist · `/paring/hoone` hooned tulevad `GET /v1/buildings`-ist (Hoone 1 63,0 m² / 35,9 m, Hoone 2 80,0 m² / 44,9 m) · `/paring/kontakt` → `POST /v1/roof-requests` 202 · suunamine `/paring/{id}?token=…`. Backend mõõtis töö ära: API tagastab `measured` + `summary` (92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh) ja DB-s on `fixture-bld-gable-10x8-30`. Brauseri konsoolis vigu ei olnud.
 Jäi (**FE-kliendile, teie rida FE-4.1/4.2 on `töös`**): staatuselehel on „Mõõtmise seis“ veel tühi raam — päring ja olekuvaated on tegemata, kuigi API annab juba kõik andmed. Testi `GET /v1/roof-requests/{id}?token=` vastuse vastu.
 Jäi (**Leadile, `packages/contracts/fixtures/addresses.json` on teie oma**): aadresside koordinaadid on ümardatud 3 kohani (~100 m). Seetõttu ei ole aadressipunkt üheski hoones sees (`containsAddressPoint` on UI-s alati `false`) ja automaatselt valitakse **naaberhoone 63 m²**, mitte päris maja 80 m². Ettepanek: anda `addresses.json`-i koordinaadid sama täpsusega kui hoonete jalajäljed (nt `fixture-addr-1` → 58.3506 / 26.7164), siis valib UI õige hoone ja `distanceM = 0` tee saab ka demos nähtavaks.
+
+2026-11-21 · BE-7 ja BE-6.1 · BE-API · ulatuse otsus
+Otsus (kasutaja): **BE-7 (admin API: autentimine, päringute nimekiri, detail, remeasure) jääb MVP-st välja** — märgitud `vahele jäetud`, mitte `vaba`, et ükski sessioon seda kogemata ette ei võtaks. Uus olek on lisatud ka legendi. Tagasi võtmiseks on vaja uut otsust.
+**BE-6.1 (measure-roof päris LOD2 töövoog) on `töös` teises sessioonis** — see rida on lukus, ära võta.
+Mõju, mida tasub teada:
+- **BE-6.3 sõltuvus katkeb:** rida on `BE-6.1, BE-5.7, BE-7.1`, aga BE-7.1 jääb vahele. `GET /v1/products` on lepingus **avalik** endpoint ja ei vaja autentimist; ainult `POST /v1/admin/roof-requests/{id}/layout` vajab. Ettepanek: tükeldada BE-6.3 nii, et `GET /products` saab teha ilma BE-7-ta.
+- **BE-8.1 (lepingu katvus 100%) ei ole BE-7-ta saavutatav:** 6 admin-endpointi 13-st jäävad katmata. Sama kehtib M2b väljumiskriteeriumi kohta.
+- **FE-5–FE-8 (admin UI) jääb ilma päris API-ta** — töötab ainult mock-režiimis (FE-meeskond märkis FE-5 juba vahele). INT-1.3 (admin-voog päris API vastu) ei ole tehtav.
+- **MVP edukriteerium 4** („müügitöötaja saab prinditava aruande ja CSV-ekspordi“) eeldab admin-vaadet; BE-7-ta see ei täitu. Kliendi pool (kriteeriumid 1, 2, 3, 5) on sellest sõltumatu.
+Ka: BE-2.1–2.3, BE-3.1–3.3, BE-4.1–4.5 on märgitud `valmis` (PR #15 ja #20 merge'itud).
