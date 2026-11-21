@@ -1,6 +1,6 @@
 # ADR 0001 — Katuse 3D-andmete allikas
 
-- **Staatus:** proposed (BE-0.2 valmis: valikud hinnatud; otsus tehakse BE-0.4-s pärast prototüüpi BE-0.3)
+- **Staatus:** proposed (BE-0.2: valikud hinnatud; BE-0.3: prototüüp tehtud; otsus tehakse BE-0.4-s)
 - **Kuupäev:** 2026-11-21
 - **Autor:** BE-uurija
 
@@ -133,12 +133,33 @@ Avalikku Eesti päikesepotentsiaali kaarti ei leitud (on ainult Tartu ja TalTech
 
 Lõplik otsus (esmane allikas, varuallikas, käsitsi tee) ja tagajärjed kirjutatakse BE-0.4-s.
 
+**Kasutaja otsus 21.11.2026:** MVP kasutab ainult tasuta Maa- ja Ruumiameti andmeid. Google Solar API-t (vajab Google Cloudi arveldusega kontot) ei kasutata. Seepärast on BE-0.3 kaks kandidaati **A. LOD2** ja **B. LiDAR**.
+
+## Prototüüp (BE-0.3)
+
+Skript [`spikes/roof-data/lidar_roof.py`](../../spikes/roof-data/lidar_roof.py) lõikab ALS-i punktipilvest välja LOD2 katuse ulatuses olevad punktid, leiab neist katusetasandid (korduv RANSAC, tasandist kaugus < 0,10 m) ja võrdleb neid LOD2 mudeli tahkudega. Toorandmed on kaustas [`apps/api/test-data/raw/`](../../apps/api/test-data/raw/): LOD2 kõigi 15 testaadressi kohta, LiDAR 3 aadressi kohta. Täistulemused on kaustas [`spikes/roof-data/results/`](../../spikes/roof-data/results/).
+
+| Testaadress | LiDAR-i lend | Punkte katusel / m² | Tahke LiDAR / LOD2 | Kalle LiDAR vs LOD2 | Asimuut | Pindala LiDAR vs LOD2 | Tasandi RMS |
+|---|---|---|---|---|---|---|---|
+| voru-70-tartu (kelp) | 2024 madallend | 19,0 | 4 / 4 | 29,1–29,4° vs 28,8–29,7° (≤ 0,6°) | ≤ 1° | 257 vs 267 m² (−4%) | 2,1–2,5 cm |
+| sagadi-moisa (mansard) | 2022 tavalend | 2,6 | 8 / 7 | põhitahud 42,1° vs 41,9–42,2° (≤ 0,2°), väikesed tahud ≤ 2,8° | ≤ 7° | 944 vs 1049 m² (−10%) | 1,8–4,1 cm |
+| peetri-urvaste (L) | 2024 tavalend | 2,5 | 4 / 5 | põhitahud 38,0/38,9° vs 38,2/38,7° (≤ 0,5°), väike tahk 2,6° | ≤ 1° | 230 vs 290 m² (−21%) | 2,5–3,9 cm |
+
+**Järeldused:**
+
+1. **Tahud on mõlemast allikast eraldatavad ja kalded on usutavad.** LOD2 ja sõltumatult LiDAR-ist leitud tasandite kalded klapivad suurtel tahkudel 0,6° piires, väikestel (< 30 m²) kuni 2,8°. See mahub eesmärgi ±3° sisse, aga see on kahe sama päritoluga andmestiku võrdlus, mitte käsimõõtmine.
+2. **LOD2 annab tahu kontuuri, LiDAR mitte.** LiDAR-i tasandi pindala sõltub punktitihedusest. Tavalennu (~2,5 punkti/m²) korral jääb pindala 10–20% väiksemaks, eesmärk ±5% ei ole nii saavutatav. Servade (hari, räästas, neel) pikkuste jaoks on LOD2 polügoonid vajalikud.
+3. **LiDAR on värskem kui LOD2.** Testruutudel on punktipilved 2022–2024, LOD2 mudelid on tehtud 2018–2020 andmetest. Peetri talul on LOD2-s 17° tahk (29 m²), mille kohal on 2024. aasta punktipilves lame pind: kas hoone on muutunud või on mudel vale. LiDAR sobib muutuste tuvastamiseks ja LOD2 kontrolliks.
+4. **Linnades on madallennu andmed tihedad** (~19 punkti/m² katusel, ~300 MB/km²). Seal on võimalik leida ka väiksemaid detaile (katusekuplid, korstnad). Maal (~2,5 punkti/m²) see ei ole usaldusväärne.
+5. **Töövoog on teostatav:** LOD2 omavalitsuse fail ja LAZ-ruut laaditakse alla sekunditega (1 km² tavalend 3 s, madallend 15 s), töötlus hoone kohta < 2 s.
+
 ## Avatud küsimused
 
-1. **Google Solari katvus testaadressidel:** vaja Google Cloudi projekti ja API võtit, kus Solar API on lubatud. Kas Roofit tohib selleks Google Cloudi konto luua (mvp-plan.md §8 küsimus 1)?
-2. **LOD2 täpsus:** mõõta BE-0.3-s ja INT-4.1-s käsimõõtmisega.
-3. **LiDAR-i punktitihedus** linnas ja maal: leht ei ütle, kontrollida LAZ-faili päisest.
-4. **Google'i tingimused:** kas Google'i segmentide kombineerimine meie mõõtmisega on lubatud „tuletis“? Enne tootmiskasutust juriidiline ülevaade.
+1. ~~Google Solari katvus testaadressidel~~ — ei kontrollita, kasutaja otsustas MVP-s kasutada ainult tasuta andmeid (21.11.2026).
+2. **LOD2 täpsus** käsimõõtmisega võrreldes: INT-4.1 (vaja Roofiti käsitsi mõõdetud katuseid).
+3. ~~LiDAR-i punktitihedus~~ — mõõdetud: tavalend ~2,5–3,4 punkti/m², madallend linnas ~19 punkti/m² katusel.
+4. **Peetri talu erinevus** LOD2 ja 2024. aasta LiDAR-i vahel: kontrollida ortofotolt või kohapeal, kumb on õige.
+5. Kui mõni klient soovib hiljem Google Solar API-t, siis enne tootmiskasutust juriidiline ülevaade tuletiste ja salvestamise piirangute kohta (vt valik C).
 
 ## Otsus
 

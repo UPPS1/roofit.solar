@@ -35,7 +35,7 @@
 |---|---|---|---|---|---|---|
 | BE-0.1 | Testaadresside komplekt | BE-uurija | — | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | töös | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | vaba | | |
 | BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
@@ -161,3 +161,8 @@ Järgmisele: BE-0.2 vt `spikes/roof-data/README.md` tähelepanekud (EHR-kood In-
 Tehtud: `docs/decisions/0001-roof-data-source.md` jaotis „Valikud“ (staatus `proposed`). Hinnatud: Maa- ja Ruumiameti LOD2 3D-hoonemudelid, ALS/LiDAR ja kõrgusmudelid, Google Solar API, kommertsteenused (EagleView, Nearmap, Vexcel jt). LOD2 katvus kontrollitud kõigil 15 testaadressil (15/15 leitud EHR-koodi järgi), skript `spikes/roof-data/lod2_coverage.py`. Soovitus BE-0.3-le: LOD2 põhikandidaat, Google Solar teine (võrdlus), LiDAR varuks.
 Jäi: Google Solari katvus testaadressidel kontrollimata, sest API võtit pole (vt ADR „Avatud küsimused“ 1). LOD2 täpsus mõõtmata. Oletus: alustasin enne, kui BE-0.1 oli `valmis` (kasutaja palvel; BE-0.2 kasutab testaadresse ainult kontrollpunktidena).
 Järgmisele: BE-0.3 — LOD2 pinnad on tüüpimata `lod2MultiSurface`, `posList` on N, E, H järjekorras (vt `spikes/roof-data/README.md`). BE-0.1 parandus: `kakumae-tee-37` on murdviilkatus (`mansard`), mitte viil. Maa- ja Ruumiamet kolis domeenile `maaruum.ee` (vanad `maaamet.ee` lingid suunatakse ümber). BE-5 jaoks: LOD2 katusepolügoonid sobivad otse `RoofModel.facets` sisendiks.
+
+2026-11-21 · BE-0.3 · BE-uurija · ülevaatusel
+Tehtud: kasutaja otsusel ainult tasuta allikad, kandidaadid A. LOD2 ja B. LiDAR (Google Solar välja). Toorandmed: `apps/api/test-data/raw/maaamet-lod2/` (15 hoonet) ja `raw/maaamet-lidar/` (3 hoonet, väljalõiked LAZ-ruutudest). Prototüüp `spikes/roof-data/lidar_roof.py` leiab punktipilvest katusetasandid. LOD2 ja LiDAR-i kalded klapivad suurtel tahkudel ≤ 0,6°, väikestel ≤ 2,8°. Tulemuste tabel on ADR 0001 jaotises „Prototüüp (BE-0.3)“.
+Jäi: käsimõõtmisega võrdlus (INT-4.1). Peetri talul erinevad LOD2 ja 2024. aasta LiDAR (17° tahk vs lame pind), vaja kontrollida.
+Järgmisele: BE-0.4 — soovitus: esmane allikas LOD2 (tahu kontuurid → servad ja rennid), LiDAR kontrolliks ja muutuste tuvastamiseks, käsitsi tee `needs_manual_review` kaudu. BE-5.6 adapteri testandmed: `raw/maaamet-lod2/*.gml` (posList on N, E, H järjekorras, pinnad tüüpimata). Pythoni spike vajab `pip install laspy lazrs numpy scipy`.
