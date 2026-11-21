@@ -138,11 +138,11 @@ Kirjeldused (Tee, Valmis kui): [ADR 0003](../decisions/0003-roof-completion.md).
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | CC-4 | Leping v0.3.0: mõõtmise parandus | Lead | ADR 0003 | valmis | Lead (FE-meeskond) | frontend |
-| BE-5.9 | Mudeli parandusoperatsioonid | BE-geomeetria | BE-5.8 | vaba | | |
+| BE-5.9 | Mudeli parandusoperatsioonid | BE-geomeetria | BE-5.8 | töös | BE-geomeetria (Claude, Leadi sessioon, agent) | frontend |
 | BE-9.1 | Paranduse endpoint | BE-API | CC-4, BE-5.9, BE-6.3 | vaba | | |
-| FE-10.1 | Parandusrežiim: tööriistad | FE-admin | CC-4 (mockid) | vaba | | |
+| FE-10.1 | Parandusrežiim: tööriistad | FE-admin | CC-4 (mockid) | töös | FE-admin (Claude, Leadi sessioon, agent) | frontend |
 | FE-10.2 | Salvestamine, võrdlus, ajalugu | FE-admin | FE-10.1 | vaba | | |
-| BE-0.5 | Lidari juurdepääs ja tööriist | BE-uurija | — (võib alata kohe) | vaba | | |
+| BE-0.5 | Lidari juurdepääs ja tööriist | BE-uurija | — (võib alata kohe) | töös | BE-uurija (Claude, Leadi sessioon, agent) | frontend |
 | BE-5.10 | Lidari tõendid ja ettepanekud | BE-geomeetria | BE-5.9, BE-0.5 | vaba | | |
 | CC-5 | Leping v0.4.0: lidari ettepanekud | Lead | BE-5.10 kuju | vaba | | |
 | BE-9.2 | Lidari ruutude laadimine ja vahemälu | BE-API | BE-0.5 | vaba | | |
