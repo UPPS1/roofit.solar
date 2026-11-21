@@ -23,6 +23,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@roofit/contracts": "workspace:^",
+    "@roofit/roof-geometry": "workspace:^",
     "ajv": "8.17.1",
     "ajv-formats": "3.0.1",
     "fastify": "5.1.0",

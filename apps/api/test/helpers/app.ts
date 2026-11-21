@@ -20,6 +20,7 @@ export const TEST_DATABASE_URL = 'postgresql://roofit:roofit@localhost:5432/roof
 export async function buildTestApp(
   env: Record<string, string> = {},
   setup?: (app: FastifyInstance) => void | Promise<void>,
+  opts: { featureRoutes?: boolean } = {},
 ): Promise<TestApp> {
   const logs: Record<string, unknown>[] = [];
   const stream = new Writable({
@@ -31,6 +32,7 @@ export async function buildTestApp(
   const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL, ...env });
   const app = await buildApp(config, {
     logger: { level: 'info', stream, redact: { paths: LOG_REDACT_PATHS, censor: '[redacted]' } },
+    ...(opts.featureRoutes === undefined ? {} : { featureRoutes: opts.featureRoutes }),
   });
   if (setup) await setup(app);
   await app.ready();
