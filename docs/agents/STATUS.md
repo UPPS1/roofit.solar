@@ -11,7 +11,7 @@
 | # | Nimi | Olek | Kuupäev |
 |---|---|---|---|
 | M0 | Vundament valmis | vaba | |
-| M1 | Andmeallikas otsustatud | vaba | |
+| M1 | Andmeallikas otsustatud | valmis | 2026-11-21 |
 | M2a | FE MVP (mockidega) | vaba | |
 | M2b | BE MVP | vaba | |
 | M3 | Integreeritud MVP | vaba | |
@@ -33,10 +33,10 @@
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| BE-0.1 | Testaadresside komplekt | BE-uurija | — | vaba | | |
-| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | vaba | | |
-| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | vaba | | |
-| BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | vaba | | |
+| BE-0.1 | Testaadresside komplekt | BE-uurija | — | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | vaba | | |
@@ -167,6 +167,30 @@ Järgmisele: **BE-geomeetria võib alustada BE-5-ga** (harust `frontend` või p�
 Tehtud: `pnpm contract:lint` (Spectral `spectral:oas`, operationId kohustuslik, kukub ka hoiatuste peale; `operation-description` ja `info-contact` välja lülitatud, sest `summary` on igal operatsioonil olemas). `pnpm contract:gen` → `packages/contracts/src/generated/` (`schema.d.ts`, `aliases.ts` 43 skeemi mugavusnimedega, `openapi.json`). `@roofit/contracts` ekspordib `paths`/`components`/`operations`, kõik skeemid nimega (`RoofRequestDetail` jne), `createApiClient(baseUrl)` (openapi-fetch), `openapiDocument`, `CONTRACT_VERSION`. `apps/web` impordib `RoofRequestDetail` (`src/lib/contract-types.ts`). Leping **v0.2.0**: CC-1 `Facet.vertexHeightsM` (lisav, valikuline) 3D-vaate jaoks.
 Jäi: CI kontroll `contract:gen && git diff --exit-code` → 0.5.
 Järgmisele: **BE: CC-1 väli on valikuline**, aga palun täitke see, kui andmeallikas kõrgused annab (EHR LOD2 annab). Pärast pull'i: `pnpm install && pnpm contract:gen`.
+
+2026-11-21 · BE-0.1 · BE-uurija · ülevaatusel
+Tehtud: `apps/api/test-data/addresses.json`, 15 hoonet (viil, kelp, L, mansard, lame, pult, mitmeosaline; korstnad, katuseaknad, katusekuplid; ridaelamu, kortermaja, talu, kaubanduskeskus; 3 maal, 10 vana / 5 uut). Kõik geokodeeritud In-ADS-iga (hoone aadress, EHR-kood kaasas), katusetüüp kontrollitud Maa- ja Ruumiameti ortofoto ja nDSM-i järgi. Abiskript `spikes/roof-data/inspect-address.mjs`.
+Jäi: inimene peab kirjed üle vaatama ja võimalusel asendama osa avalikke hooneid Roofiti käsitsi mõõdetud objektidega (`manual` väli on kõigil `null`). Ehitusaasta on osal kirjetel hinnanguline.
+Järgmisele: BE-0.2 vt `spikes/roof-data/README.md` tähelepanekud (EHR-kood In-ADS-ist, WMS-i nDSM on ainult pilt, ortofoto pole true-ortho). `roofType` jt liigitused on testandmete sisesed. Kui neid hakatakse kasutama API-s, tuleb ettepanek sõnastikku lisamiseks (Lead).
+
+2026-11-21 · BE-0.2 · BE-uurija · ülevaatusel
+Tehtud: `docs/decisions/0001-roof-data-source.md` jaotis „Valikud“ (staatus `proposed`). Hinnatud: Maa- ja Ruumiameti LOD2 3D-hoonemudelid, ALS/LiDAR ja kõrgusmudelid, Google Solar API, kommertsteenused (EagleView, Nearmap, Vexcel jt). LOD2 katvus kontrollitud kõigil 15 testaadressil (15/15 leitud EHR-koodi järgi), skript `spikes/roof-data/lod2_coverage.py`. Soovitus BE-0.3-le: LOD2 põhikandidaat, Google Solar teine (võrdlus), LiDAR varuks.
+Jäi: Google Solari katvus testaadressidel kontrollimata, sest API võtit pole (vt ADR „Avatud küsimused“ 1). LOD2 täpsus mõõtmata. Oletus: alustasin enne, kui BE-0.1 oli `valmis` (kasutaja palvel; BE-0.2 kasutab testaadresse ainult kontrollpunktidena).
+Järgmisele: BE-0.3 — LOD2 pinnad on tüüpimata `lod2MultiSurface`, `posList` on N, E, H järjekorras (vt `spikes/roof-data/README.md`). BE-0.1 parandus: `kakumae-tee-37` on murdviilkatus (`mansard`), mitte viil. Maa- ja Ruumiamet kolis domeenile `maaruum.ee` (vanad `maaamet.ee` lingid suunatakse ümber). BE-5 jaoks: LOD2 katusepolügoonid sobivad otse `RoofModel.facets` sisendiks.
+
+2026-11-21 · BE-0.3 · BE-uurija · ülevaatusel
+Tehtud: kasutaja otsusel ainult tasuta allikad, kandidaadid A. LOD2 ja B. LiDAR (Google Solar välja). Toorandmed: `apps/api/test-data/raw/maaamet-lod2/` (15 hoonet) ja `raw/maaamet-lidar/` (3 hoonet, väljalõiked LAZ-ruutudest). Prototüüp `spikes/roof-data/lidar_roof.py` leiab punktipilvest katusetasandid. LOD2 ja LiDAR-i kalded klapivad suurtel tahkudel ≤ 0,6°, väikestel ≤ 2,8°. Tulemuste tabel on ADR 0001 jaotises „Prototüüp (BE-0.3)“.
+Jäi: käsimõõtmisega võrdlus (INT-4.1). Peetri talul erinevad LOD2 ja 2024. aasta LiDAR (17° tahk vs lame pind), vaja kontrollida.
+Järgmisele: BE-0.4 — soovitus: esmane allikas LOD2 (tahu kontuurid → servad ja rennid), LiDAR kontrolliks ja muutuste tuvastamiseks, käsitsi tee `needs_manual_review` kaudu. BE-5.6 adapteri testandmed: `raw/maaamet-lod2/*.gml` (posList on N, E, H järjekorras, pinnad tüüpimata). Pythoni spike vajab `pip install laspy lazrs numpy scipy`.
+
+2026-11-21 · BE-0.4 · BE-uurija · valmis → **M1 valmis**
+Tehtud: ADR 0001 jaotised „Otsus“ ja „Tagajärjed“, staatus `accepted` (kasutaja kinnitas 21.11.2026). Valitud allikas: **Maa- ja Ruumiameti LOD2 3D-hoonemudelid** (`provider: "lod2-ee"`), imporditud meie andmebaasi, uuendus kord kvartalis. Aadressiotsing: In-ADS. Varuallikas: ALS/LiDAR pärast MVP-d. Käsitsi tee: `needs_manual_review`. Google Solar API-t ei kasutata. BE-0.2 ja BE-0.3 kinnitati koos ADR-iga.
+Jäi: BE-0.1 testaadressid ootavad inimese ülevaatust ja Roofiti käsitsi mõõtmisi (INT-4.1). Kõik BE-0 tulemused on PR-is UPPS1/roofit.solar#2, mis on vaja merge'ida.
+Järgmisele:
+- BE-3.1: päris geokodeerija `GEOCODER=inads` (`inaadress.maaamet.ee/inaadress/gazetteer`), vastusest WGS84 punkt, `ads_oid` ja EHR-kood (`tunnus`).
+- BE-3.3: `BuildingProvider` imporditud LOD2 jalajälgedest (EHR-koodiga). Vaja LOD2 importi (`data:import-lod2`, vt ADR „Tagajärjed“).
+- BE-5.6: adapter `lod2-ee` — teljed N,E→E,N; pinnad normaali järgi; z maapinnast; samatasandiliste polügoonide liitmine; `OBSTACLES_UNKNOWN` alati; kvaliteet §4 järgi (enamasti `medium`). Testandmed `apps/api/test-data/raw/maaamet-lod2/`.
+- FE (admin) ja pakkumise mall: litsentsiviide „Ehitiste 3D-mudelid: Maa- ja Ruumiamet, <aasta>“.
 
 2026-11-21 · 0.4 · Lead (FE-meeskond) · valmis
 Tehtud: `packages/contracts/fixtures/` (genereeritud, `pnpm --filter @roofit/contracts fixtures:build`): 6 mõõtmist + vaikepaigutust — 5 sünteetilist katust (§6) ja **`pilliroo-11`** (Pilliroo tn 11, päris EHR LOD2 → 4 tahku, 238 m² kaldes) —, 10 päringut kõigis olekutes, 10 aadressi, hoonekandidaadid, 2 toodet (`TODO(product-data)`), 2 töötajat. Fixture'id arvutab väike „fixture engine“ (`src/fixture-engine/`, domeenidokumendi §3 reeglid: tahud, servad, vihmavesi, paigutus, `simple` toodang). `pnpm contract:test`: Ajv valideerib kõik fixture'id lepingu vastu + §6 oodatud väärtused (gable: 92,4 m², hari 10, renn 20 m/2 lõiku/4 korki/2 toru; hip: 105,9 m², 4 nurgaharja, 1 suletud lõik, 4 välisnurka, 4 toru; L: neel + sisenurk; flat: FLAT_ROOF; korsten: vähem paneele). MSW handlerid `@roofit/contracts/mocks` katavad kõik 14 `operationId`-d (test), stsenaariumid `x-mock-scenario`/küpsis `mock_scenario` (happy, needs_manual, failed, slow, empty, errors), olekumasin queued (2 s) → measuring (6 s) → lõplik, mock-login `admin@roofit.test`/`password123`, „Arvuta uuesti“ arvutab paigutuse päriselt. Iga mocki vastus valideeritakse testis lepingu vastu. `pnpm contract:mock` (Prism :4010, kuulab 127.0.0.1).
