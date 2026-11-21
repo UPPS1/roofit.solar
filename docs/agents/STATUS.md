@@ -61,7 +61,7 @@
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
 | BE-7.1 | Autentimine | BE-API | BE-2.3 | vaba | | |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
@@ -425,3 +425,15 @@ Kontroll:
 Oletused: vaikepaigutus kasutab esimest aktiivset toodet (`powerWp` järgi kasvavalt, praegu NuClick 180). Oleku `measuring` jäänud päringut, mille viimane katse aegus (120 s), ei tuvastata (vajab koristustööd, BE-8). Sõltuvus BE-4.2 on merge'itud, aga STATUS-es on veel `ülevaatusel` (teise sessiooni rida).
 Jäi: 3 Võru hoonet 33-st said vea „coplanar along a shared edge“. Adapter `lod2-ee` peaks need tahud liitma, kuid ei tuvastanud ühisserva (tõenäoliselt T-ristmik / tolerants). See on järelparandus BE-geomeetriale.
 Järgmisele: BE-6.2 (PVGIS) asendab vaikepaigutuse `simple` toodangu. BE-6.3 (`POST …/layout`, `GET /products`) saab kasutada `createLod2RoofDataProvider`-i mustrit: mudel = `lod2ToRoofModel(row.cityGml)`, toorandmed on `RoofMeasurement.raw.cityGml`-is. Käivitamine päris andmetega: `apps/api/HANDOFF.md` §2c.
+
+2026-11-21 · BE-6.2 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud: `src/providers/production/`:
+- `ProductionEstimator` liides;
+- `createSimpleEstimator` (§3.5 tabel, sama `simpleSpecificYield` nagu roof-geometry-s);
+- `createPvgisEstimator`: PVGIS 5.3, tahu kaupa, peakpower 1 kWp, `loss=14`, `mountingplace=building`, asimuut → `aspect = asimuut − 180`, vahemälu lat/lon (3 kohta) + kalle/aspect (1°) järgi 24 h, ajalõpp 5 s, mis tahes viga → kogu paigutus `simple`, põhjus eeldustes;
+- `withProduction(layout, facets, location, estimator)` täidab `annualKwh` (tahk ja kokku) ning `production.method`/`assumptions`;
+- LOD2 vaikepaigutus kasutab seda hoone jalajälje keskpunktis. `PRODUCTION_ESTIMATOR=pvgis|simple` (vaikimisi `pvgis`), `.env.example`-s. Keskkonda lisati host `re.jrc.ec.europa.eu`.
+Kontroll: 19 uut testi. PVGIS-i päris vastused on salvestatud (`test/fixtures/pvgis/recordings.json`, 4 vastust) ja taasesitatakse (`test/helpers/pvgis.ts`), testid võrku ei kasuta. Varuvariant on testitud võrguvea, HTTP 400, puuduva `E_y` ja ajalõpu korral. Kontroll: §3.5 tabel on PVGIS-ist < 10% kaugusel (lõuna 30°: 950 vs 908, ida: 760 vs 723). Elav API: Võru tn 70 → PVGIS 21 559 kWh (`simple` oleks 22 541). `format:check`, `lint`, `typecheck`, `test` (api 144), `build` rohelised.
+Oletused: `mountingplace=building` (Roofiti moodulid on katusesse integreeritud, ~3% vähem kui vabalt seisev). Varjutus on ainult PVGIS-i maastikuhorisondist, mitte puudest ega naabritest. Fixture-paigutused (`BUILDINGS=fixture`) jäävad `simple`-ks.
+Jäi: BE-6.1 PR UPPS1/roofit.solar#23 oli BE-6.2 alustamisel veel avatud (kasutaja palvel jätkatud, sama haru).
+Järgmisele: BE-6.3 ümberarvutus: `layoutPanels(lod2ToRoofModel(raw.cityGml), product, params)` → `withProduction(..., createProductionEstimator(config))`. Asukoht on `lod2_buildings.centerX/centerY` → `toWgs84`.

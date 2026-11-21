@@ -14,6 +14,8 @@ import { createLod2BuildingProvider } from '../../src/providers/buildings/lod2';
 import { createFixtureRoofDataProvider } from '../../src/providers/roof-data/fixture';
 import { createLod2RoofDataProvider } from '../../src/providers/roof-data/lod2';
 import type { RoofDataProvider } from '../../src/providers/roof-data/types';
+import { createPvgisEstimator } from '../../src/providers/production';
+import { replayFetch } from '../helpers/pvgis';
 import { createTestDb, withRollback } from '../helpers/db';
 
 const require = createRequire(import.meta.url);
@@ -113,6 +115,25 @@ describe('LOD2 roof data provider', () => {
       expect(data!.layout?.productId).toBe('roofit-nuclick-180');
       expect(data!.layout!.totals.panelCount).toBeGreaterThan(0);
       expect(data!.raw).toEqual(expect.objectContaining({ provider: 'lod2-ee', ehrCode: '104038430' }));
+    });
+  });
+
+  it('with PVGIS (recorded answers) the default layout carries the PVGIS production (BE-6.2)', async () => {
+    await withRollback(db, async (tx) => {
+      await importVoru(tx);
+      const calls: string[] = [];
+      const production = createPvgisEstimator({ fetch: replayFetch(calls) });
+      const data = await createLod2RoofDataProvider(tx, { production }).measure(VORU_70.id);
+      const layout = data!.layout!;
+      expect(layout.production.method).toBe('pvgis');
+      expect(layout.production.assumptions).toMatch(/^PVGIS 5\.3/);
+      expect(layout.totals.annualKwh).toBeCloseTo(
+        layout.perFacet.reduce((s, f) => s + f.annualKwh, 0),
+        6,
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      // the provider locates the building at the imported footprint centre, as the recording did
+      expect(calls.every((c) => c.includes('lat=58.370') && c.includes('lon=26.722'))).toBe(true);
     });
   });
 
