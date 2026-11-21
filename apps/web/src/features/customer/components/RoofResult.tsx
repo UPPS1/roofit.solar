@@ -1,20 +1,22 @@
 'use client';
 
-// The customer's own roof in 3D with the panels, and the layout per roof side (CC-4). Shown on the status
-// page when the API sends `roofView`. Clicking a roof side in 3D or in the table highlights it in both.
+// The customer's measured roof: LOD2 building (Facet.vertexHeightsM) with the contract PanelLayout
+// as a toggleable overlay. Panel positions come from roofView — we do not recompute a layout.
 import type { PublicRoofView } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import { hasVertexHeights } from '@/components/roof/plan-geometry';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Spinner } from '@/components/ui/Spinner';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatCount, formatKwh, formatKwp } from '@/lib/format';
+import type { LayoutOverlayLayers } from './LayoutOverlay3D';
 
 const VIEW_SIZE = 'h-[55vh] min-h-[320px] w-full lg:h-[520px]';
 
-const Roof3D = dynamic(() => import('@/components/roof/Roof3D'), {
+const LayoutOverlay3D = dynamic(() => import('@/features/customer/components/LayoutOverlay3D'), {
   ssr: false,
   loading: () => (
     <div className={cn(VIEW_SIZE, 'flex items-center justify-center')}>
@@ -23,21 +25,38 @@ const Roof3D = dynamic(() => import('@/components/roof/Roof3D'), {
   ),
 });
 
-// The customer sees the roof and panels; edge types are a staff detail.
-const LAYERS = { walls: true, panels: true, edges: false };
+function layoutTotals(view: PublicRoofView) {
+  let panelCount = 0;
+  let kwp = 0;
+  let annualKwh = 0;
+  for (const p of view.perFacet) {
+    if (!p.included) continue;
+    panelCount += p.panelCount;
+    kwp += p.kwp;
+    annualKwh += p.annualKwh;
+  }
+  return { panelCount, kwp, annualKwh };
+}
+
+function Swatch({ className, label }: { className: string; label: string }) {
+  return (
+    <li className="flex items-center gap-2">
+      <span className={cn('h-3 w-3 shrink-0 border border-ink/40', className)} aria-hidden="true" />
+      <span>{label}</span>
+    </li>
+  );
+}
 
 export function RoofResult({ view }: { view: PublicRoofView }) {
   const t = useTranslations('customer.status');
   const tc = useTranslations('common');
   const [selected, setSelected] = useState<string | null>(null);
+  const [layers, setLayers] = useState<LayoutOverlayLayers>({ walls: true, panels: true });
   const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
+  const toggle = (key: keyof LayoutOverlayLayers) => setLayers((cur) => ({ ...cur, [key]: !cur[key] }));
 
-  // Stable objects: the 3D scene is rebuilt only when the data itself changes.
-  const shape = useMemo(
-    () => ({ facets: view.facets, edges: view.edges, building: { footprint: view.footprint } }),
-    [view],
-  );
-  const panels = useMemo(() => ({ panels: view.panels }), [view]);
+  const canDraw3d = hasVertexHeights(view);
+  const totals = useMemo(() => layoutTotals(view), [view]);
   const facetById = new Map(view.facets.map((f) => [f.id, f]));
   const rows = view.perFacet.filter((p) => facetById.has(p.facetId));
 
@@ -50,18 +69,47 @@ export function RoofResult({ view }: { view: PublicRoofView }) {
         <p className="max-w-2xl text-ink-muted">{t('roofViewLead')}</p>
       </div>
 
-      {hasVertexHeights(view) && (
-        <div className="flex flex-col gap-2">
-          <Roof3D
-            measurement={shape}
-            layout={panels}
-            selectedFacetId={selected}
-            onSelectFacet={select}
-            layers={LAYERS}
-            className={cn(VIEW_SIZE, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
-          />
+      {canDraw3d ? (
+        <div className="flex flex-col gap-3" data-testid="layout-overlay">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <ul
+              className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs tracking-label text-ink-muted"
+              data-testid="layout-overlay-legend"
+            >
+              <Swatch className="bg-[#6a6e72]" label={t('legendBuilding')} />
+              <Swatch className="bg-graphite" label={t('legendPanels')} />
+              <Swatch className="bg-accent" label={t('legendSelected')} />
+            </ul>
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <Checkbox label={t('showWalls')} checked={layers.walls} onChange={() => toggle('walls')} />
+              <Checkbox label={t('showPanels')} checked={layers.panels} onChange={() => toggle('panels')} />
+            </div>
+          </div>
+
+          <div className="relative">
+            <LayoutOverlay3D
+              view={view}
+              selectedFacetId={selected}
+              onSelectFacet={select}
+              layers={layers}
+              className={cn(VIEW_SIZE, 'overflow-hidden rounded-panel border border-ink/80 bg-surface')}
+            />
+            <p
+              className="pointer-events-none absolute left-3 top-3 rounded-panel border border-ink/20 bg-surface/90 px-3 py-1.5 font-mono text-xs tracking-label text-ink shadow-sm"
+              data-testid="layout-overlay-stats"
+            >
+              {t('overlayStats', {
+                panels: formatCount(totals.panelCount),
+                kwp: formatKwp(totals.kwp),
+                kwh: formatKwh(totals.annualKwh),
+              })}
+            </p>
+          </div>
           <p className="text-sm text-ink-muted">{t('roofViewHint')}</p>
+          <p className="text-sm text-ink-muted">{t('lod2Note')}</p>
         </div>
+      ) : (
+        <p className="text-sm text-ink-muted">{t('no3d')}</p>
       )}
 
       <div className="flex flex-col gap-3">

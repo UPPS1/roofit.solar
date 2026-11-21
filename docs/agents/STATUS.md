@@ -624,3 +624,9 @@ AI-2 merge'iga: `refine-roof.ts` ühendatud (fotod ainult päringu ülevaatusel)
 
 2026-11-21 · FE-klient · kliendi 3D paigutuse kiht · töös
 FE-1–FE-4.2 on `valmis`; järgmist vaba FE-kliendi vaheetappi tahvlil pole (AI-2 on ülevaatusel). Lukustus logisse, ridu ei muudeta. Haru `fe/customer-3d-layout-overlay`. Esimene lõik: `measured` olekulehel pööratav 3D, LOD2 / `Facet.vertexHeightsM` hoone + `PanelLayout` pealmine kiht (fixture Pilliroo tn 11, prototüüp `docs/prototypes/pilliroo-3d/`). Paigutust ei arvutata uuesti. BIM-importi ja admini 3D-d ei tehta.
+
+2026-11-21 · FE-klient · kliendi 3D paigutuse kiht · ülevaatusel
+Tehtud: `measured` olekulehel (`RoofResult`) pööratav 3D kahe kihina. Alus = LOD2 hoone `Facet.vertexHeightsM`-ist (sama geomeetria mis lepingus). Pealmine kiht = `roofView.panels` (`PanelLayout`, roof-geometry; uut paigutusmootorit pole). Uus `LayoutOverlay3D.tsx` (prototüübi kaamera/valgus/orbit; paneelid paksusega ja valtsijoonega). Legend (hoone / paneelid / valitud), HUD (paneelid · kWp · kWh/aastas), lülitid „Näita seinu“ / „Näita paneele“, LOD2-hinnangu märkus. Tekstid `customer.status.*`. Mock: Pilliroo tn 11 (`/paring/435acb8b-8214-424d-a053-dd3ddaf5fb43?token=fixture-token-measured-pilliroo-11`). Brauseris: 3D + 74 paneeli, pööre, paneelide peitmine, kagu-rea klõps värvib tahu, 375 px. `pnpm --filter @roofit/web lint`, `typecheck`, `test` (80) rohelised.
+Jäi: BIM/glTF import, prototüübi fotomaterjalid/räästad/autovarjualune, admini 3D, Roofiti tooteparameetrite kinnitus domeeni vaikeväärtustesse.
+Oletused: `PublicRoofView.panels` on juba API paigutus; servatüübid jäävad töötajale. Tahvli rida ei muudetud (FE-4.2 on `valmis`).
+Järgmisele: haru `fe/customer-3d-layout-overlay`. Admini 3D-d ei puututud (`src/components/roof/Roof3D.tsx` jääb töötajale).
