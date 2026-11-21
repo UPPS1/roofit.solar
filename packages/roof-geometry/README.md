@@ -193,9 +193,36 @@ Kõik 15 testhoonet kas mõõdetakse või annavad `GeometryError`-i. Muud viga e
 - Kui LOD2 räästajoon on katkendlik (sisselõiked, juurdeehitused), jaguneb renn mitmeks lühikeseks lõiguks. Täpsust tuleb kontrollida käsimõõtmisega (INT-4).
 - Katusekuplid on LOD2-s tahkudena (kui üldse). Nende räästad jäävad jalajäljest kaugemale ja muutuvad `wall`-iks, seega katusekuplite renne ei arvestata.
 
+### Paneelide paigutus (BE-5.7)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `layoutPanels(model, product, input?, options?) → PanelLayoutResult` | lepingu `PanelLayout` ilma `id` ja `createdAt` väljadeta (roof-measurements.md §3.4) |
+| `simpleSpecificYield(azimuthDeg, pitchDeg)` | §3.5 `simple`: kWh/kWp |
+| `DEFAULT_SETBACKS` | kõik 0,3 m (§3.4) |
+| `analyzeRoof(model, rules?)` | `measureRoof`-i ja `layoutPanels`-i ühine kohalik analüüs: parandatud tahud, mõõdud, servad (jalajälje sees olevad räästad on juba `wall`), takistused koos `facetId`-ga |
+
+`input`: `setbacks` (osaliselt), `mounting` (`along_slope` vaikimisi), `includeFacetIds`, `minFacetAreaM2` (vaikimisi 4). `options`: `offsetSteps` (vaikimisi 10), `specificYield`, `measureRules`.
+
+**Algoritm:**
+1. Iga tahk paigutatakse oma tasandil. `u` on horisontaalne piki tahku, `v` on üles mööda kallet tegelikus pikkuses. Lame tahk joondatakse oma pikima serva järgi.
+2. Moodul on ristkülik: `along_slope` korral on toote `lengthM` piki kallet ja `widthM` piki räästast. `across_slope` vahetab need.
+3. Moodul sobib, kui ta on tahu sees ja hoiab iga tahu serva tüübile vastava kauguse (`eave` → `eaveM`, `ridge` → `ridgeM`, `hip`/`valley` → `hipValleyM`, `rake` ja `wall` → `rakeM`) ning iga takistuse kauguse (`obstacleM`). Polügoni sissepoole nihutamist pole vaja, seega töötab see ka mittekumerate tahkudega.
+4. Ruudustik ilma vahedeta. Proovitakse `offsetSteps × offsetSteps` nihet ja valitakse suurima paneelide arvuga variant. Väga suurtel tahkudel (> 5000 ruudustiku lahtrit) proovitakse ainult 3 × 3 nihet.
+5. Väljajätmine (§3.4): `NORTH_FACING` (N, NE, NW), `TOO_STEEP` (> 60°), `TOO_SMALL` (kasutatav pind pärast servakaugusi < `minFacetAreaM2`, mõõdetud 0,2 m võrguga). `includeFacetIds` korral kasutatakse ainult loetletud tahke, reegleid ei rakendata ja ülejäänud on `EXCLUDED_BY_USER`.
+6. `kwp = paneelid × powerWp / 1000`, `usableAreaM2` = paneelidega kaetud pind (§1), `annualKwh = kwp × specificYield(asimuut, kalle)`.
+
+**Toodang (`simple`, §3.5) [vaikimisi, ligikaudne]:** 950 kWh/kWp × suunategur (kõrvalekalle lõunast: 0° 1,00 · 45° 0,95 · 90° 0,80 · 135° 0,62 · 180° 0,55) × kaldetegur (0° 0,87 · 15° 0,95 · 30–40° 1,00 · 50° 0,97 · 60° 0,91 · 90° 0,70). Väärtuste vahel interpoleeritakse lineaarselt. Lamedal tahul (< 5°) suunda ei arvestata. Tegurid on ligikaudsed ja tuleb PVGIS-iga üle kontrollida. BE-6 kasutab vaikimisi PVGIS-i ja annab selle `specificYield`-ina või arvutab `annualKwh` ümber.
+
+**Testid:** `gable-10x8-30` testmooduliga 1,1 × 1,8 m, 400 Wp: lõunatahk ⌊9,4 / 1,1⌋ × ⌊(4 / cos 30° − 0,6) / 1,8⌋ = 8 × 2 = **16 paneeli, 6,4 kWp**. Põhjatahk on `NORTH_FACING`. `flat-15x10`: 13 × 5 = 65. `across_slope`: 15. 1 m servakaugustega: 7. `gable-chimney`: ükski paneel ei ole korstnale lähemal kui 0,3 m.
+
+**Kiirus:** 20 tahuga katus 27 ms, päris eramud 3–60 ms. Suured ärihooned on aeglasemad (ERM 0,9 s, 31 lame tahuga kortermaja 2,7 s), taustatöös on see vastuvõetav.
+
+**MVP piirangud:** moodulite vahel pole vahet (Roofiti valtskatuse moodulid on kõrvuti) **[kinnitada tooteandmetega]**. Kõigil ridadel on sama nihe. Lamekatusele tõstetud (kaldraamiga) paigaldust ei arvestata.
+
 ### Tulekul
 
-`layoutPanels` (BE-5.7).
+BE-5.8: fixture'ite kooskõla (pärast Leadi 0.4).
 
 ## Käsud
 

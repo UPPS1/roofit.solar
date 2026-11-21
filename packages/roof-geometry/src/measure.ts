@@ -9,8 +9,15 @@ import {
   toContractDrainage,
 } from './drainage';
 import type { DrainageRules } from './drainage';
-import { DEFAULT_EDGE_RULES, classifyEdges, toContractEdge, type EdgeRules } from './edges';
-import { FLAT_PITCH_DEG, GeometryError, THRESHOLD_EPS, measureFacet, toContractFacet } from './facet';
+import { DEFAULT_EDGE_RULES, classifyEdges, toContractEdge, type EdgeRules, type RoofEdge } from './edges';
+import {
+  FLAT_PITCH_DEG,
+  GeometryError,
+  THRESHOLD_EPS,
+  measureFacet,
+  toContractFacet,
+  type FacetMeasurement,
+} from './facet';
 import { ensureCounterClockwise, openRing, ringToGeoJson } from './geojson';
 import type { RoofFacetInput, RoofModel, RoofObstacleInput, Vec2, Vec3 } from './types';
 
@@ -183,14 +190,22 @@ const MESSAGES: Record<WarningCode, string> = {
 const warning = (code: WarningCode, facetId: string | null = null): Warning =>
   facetId ? { code, message: MESSAGES[code], facetId } : { code, message: MESSAGES[code] };
 
-/**
- * Full roof measurement (contract `RoofMeasurement` without `id` / `measuredAt`). Values are not rounded.
- * Throws `GeometryError` when the input cannot be repaired (→ `GEOMETRY_INVALID` in BE-6).
- */
-export function measureRoof(model: RoofModel, rules: Partial<MeasureRules> = {}): RoofMeasurementResult {
+/** Local (EPSG:3301) analysis shared by `measureRoof` and `layoutPanels`. */
+export type RoofAnalysis = {
+  facets: RoofFacetInput[];
+  measurements: FacetMeasurement[];
+  /** Classified edges; eaves inside the footprint are already turned into walls. */
+  edges: RoofEdge[];
+  footprint: Vec3[];
+  obstacles: (RoofObstacleInput & { facetId: string | null })[];
+  repaired: boolean;
+  rules: MeasureRules;
+};
+
+/** Repairs the input, measures facets, classifies edges and links obstacles (no contract mapping). */
+export function analyzeRoof(model: RoofModel, rules: Partial<MeasureRules> = {}): RoofAnalysis {
   const r: MeasureRules = { ...DEFAULT_MEASURE_RULES, ...rules };
   if (model.facets.length === 0) throw new GeometryError('roof model has no facets');
-  const heightsKnown = model.heightsKnown ?? true;
 
   let repaired = model.repaired ?? false;
   const facets: RoofFacetInput[] = model.facets.map((f) => {
@@ -209,29 +224,44 @@ export function measureRoof(model: RoofModel, rules: Partial<MeasureRules> = {})
   );
   repaired ||= footprint.repaired;
 
-  const ms = facets.map((f) => measureFacet(f, r.flatPitchDeg));
-  const edges = classifyEdges(facets, r.edges, ms).map((e) =>
+  const measurements = facets.map((f) => measureFacet(f, r.flatPitchDeg));
+  const edges = classifyEdges(facets, r.edges, measurements).map((e) =>
     e.type === 'eave' &&
     distanceToRing({ x: (e.start.x + e.end.x) / 2, y: (e.start.y + e.end.y) / 2 }, footprint.ring) >
       r.eaveFootprintToleranceM
       ? { ...e, type: 'wall' as const }
       : e,
   );
+
+  const obstacles = model.obstacles.map((o: RoofObstacleInput) => {
+    const ring = repairRing(o.footprint, r.duplicateVertexM);
+    repaired ||= ring.repaired;
+    return { ...o, footprint: ring.ring, facetId: linkObstacle(ring.ring, facets) };
+  });
+
+  return { facets, measurements, edges, footprint: footprint.ring, obstacles, repaired, rules: r };
+}
+
+/**
+ * Full roof measurement (contract `RoofMeasurement` without `id` / `measuredAt`). Values are not rounded.
+ * Throws `GeometryError` when the input cannot be repaired (→ `GEOMETRY_INVALID` in BE-6).
+ */
+export function measureRoof(model: RoofModel, rules: Partial<MeasureRules> = {}): RoofMeasurementResult {
+  const a = analyzeRoof(model, rules);
+  const r = a.rules;
+  const { facets, measurements: ms, edges } = a;
+  const heightsKnown = model.heightsKnown ?? true;
   const drainage = computeDrainage(facets, edges, r.drainage, heightsKnown);
   const heights = buildingHeights(facets, edges);
   const defaultEave = { ...DEFAULT_DRAINAGE_RULES, ...r.drainage }.defaultEaveHeightM;
 
-  const obstacles: Obstacle[] = model.obstacles.map((o: RoofObstacleInput) => {
-    const ring = repairRing(o.footprint, r.duplicateVertexM);
-    repaired ||= ring.repaired;
-    return {
-      id: o.id,
-      type: o.type,
-      polygon: ringToGeoJson(ring.ring),
-      facetId: linkObstacle(ring.ring, facets),
-      heightM: o.heightM,
-    };
-  });
+  const obstacles: Obstacle[] = a.obstacles.map((o) => ({
+    id: o.id,
+    type: o.type,
+    polygon: ringToGeoJson(o.footprint),
+    facetId: o.facetId,
+    heightM: o.heightM,
+  }));
 
   const warnings: Warning[] = [];
   if (model.source.quality === 'low') warnings.push(warning('LOW_QUALITY_SOURCE'));
@@ -243,7 +273,7 @@ export function measureRoof(model: RoofModel, rules: Partial<MeasureRules> = {})
   if (model.obstaclesKnown === false) warnings.push(warning('OBSTACLES_UNKNOWN'));
   const eaveHeightEstimated = !heightsKnown || heights.eaveHeightM === null;
   if (eaveHeightEstimated) warnings.push(warning('EAVE_HEIGHT_ESTIMATED'));
-  if (repaired) warnings.push(warning('GEOMETRY_REPAIRED'));
+  if (a.repaired) warnings.push(warning('GEOMETRY_REPAIRED'));
 
   return {
     source: {
@@ -252,7 +282,7 @@ export function measureRoof(model: RoofModel, rules: Partial<MeasureRules> = {})
       capturedAt: model.source.capturedAt,
     },
     building: {
-      footprint: ringToGeoJson(footprint.ring),
+      footprint: ringToGeoJson(a.footprint),
       eaveHeightM: eaveHeightEstimated ? defaultEave : heights.eaveHeightM,
       ridgeHeightM: heightsKnown ? heights.ridgeHeightM : null,
       eaveHeightEstimated,
