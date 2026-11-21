@@ -10,7 +10,7 @@
 
 | # | Nimi | Olek | Kuupäev |
 |---|---|---|---|
-| M0 | Vundament valmis | vaba | |
+| M0 | Vundament valmis | valmis | 2026-11-21 |
 | M1 | Andmeallikas otsustatud | valmis | 2026-11-21 |
 | M2a | FE MVP (mockidega) | vaba | |
 | M2b | BE MVP | vaba | |
@@ -26,8 +26,8 @@
 | 0.2 | Rakenduste karkassid | ← | valmis | Lead (FE-meeskond) | frontend |
 | 0.3 | Leping v0.1, lint, tüübid | ← | valmis | Lead (FE-meeskond) | frontend |
 | 0.4 | Fixture'id ja mockid | ← | valmis | Lead (FE-meeskond) | frontend |
-| 0.5 | Infra ja CI | 0.2 | ülevaatusel | Lead (FE-meeskond) | frontend |
-| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | töös | Lead (FE-meeskond) | frontend |
+| 0.5 | Infra ja CI | 0.2 | valmis | Lead (FE-meeskond) | frontend |
+| 0.6 | Agentide kontekst → **M0** | 0.4, 0.5 | valmis | Lead (FE-meeskond) | frontend |
 
 ## Backend
 
@@ -238,6 +238,14 @@ Tehtud: `layoutPanels(model, product, input, options)` → lepingu `PanelLayout`
 Jäi: `simple` toodangu suuna- ja kaldetegurid on ligikaudsed [vaikimisi] ja tuleb PVGIS-iga üle kontrollida. Moodulite vahe = 0 [kinnitada tooteandmetega].
 Järgmisele: BE-6.3 (paigutuse API): `layoutPanels(model, product, params)`. PVGIS-i toodangu jaoks anna `options.specificYield` või arvuta `annualKwh` ümber ja pane `production.method = 'pvgis'`. Signatuur erineb backend.md-st (`layoutPanels(m, model, …)`): mõõtmist ei anta sisse, sest `analyzeRoof` arvutab selle sama mudeli põhjal ise, nii et mõõtmine ja paigutus ei saa erineda. BE-5.8 ootab Leadi 0.4.
 
+2026-11-21 · 0.5 · Lead (FE-meeskond) · valmis
+Tehtud: CI läks GitHubis esimesel jooksul roheliseks (push `frontend`, PR UPPS1/roofit.solar#8).
+Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-service töötab.
+
+2026-11-21 · 0.6 · Lead (FE-meeskond) · valmis → **M0 valmis**
+Tehtud: kaustastruktuur `.gitkeep`-iga — `apps/web/src/app/(public)`, `src/app/admin`, `src/features/customer`, `src/features/admin`, `src/components/ui` (`src/lib` oli olemas); `apps/api/src/modules`, `src/plugins`, `src/providers`, `src/jobs`, `test/`. `docs/decisions/README.md` (ADR-i reeglid, mall, nimekiri). AGENTS.md käsutabel kontrollitud: puuduvad käsud märgitud „(luuakse X)“ (`dev:web:mock` FE-0.3, `dev:worker` BE-4.2, `db:migrate`/`db:seed` BE-2.1/2.2, `e2e:mock` FE-0.5, `stack:up` INT-1.1, `e2e` INT-3.1), lisatud `fixtures:build` ja märkus pnpm-i PATH-i kohta. M0 kriteeriumid: leping lintitud, tüübid genereeritud, CI roheline, `dev:api` → `/health`, `dev:web` näitab lehte (`dev:web:mock` tuleb FE-0.3-s).
+Jäi: „uus agent kirjeldab oma esimest sammu“ kontroll tegemata eraldi agendiga; käsitsi läbi käidud — FE-alus alustab FE-0.1-st, BE-API BE-1.1-st (mõlemad sõltuvad ainult 0.6-st).
+Järgmisele: **FE-0 (FE-alus) ja BE-1 (BE-API) võivad alustada.** Faas 0.1–0.5 on `main`-is (PR UPPS1/roofit.solar#8 merge'itud); 0.6 tuleb järgmise PR-iga harust `frontend`.
 2026-11-21 · BE-5.8 · BE-geomeetria · ülevaatusel
 Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
 Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.

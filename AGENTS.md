@@ -75,22 +75,25 @@ e2e/                     täislahenduse E2E                    → Integraator
 
 ## Käsud
 
-> Luuakse Faas 0-s. Kui käsk puudub, vaata STATUS.md-st, kas vastav vaheetapp on valmis.
+> Faas 0 lõi käsud, millel pole märget. Märkega „(luuakse X)“ käsk tuleb vaheetapis X. Kui käsk puudub, vaata STATUS.md-st, kas see vaheetapp on valmis.
+> **pnpm peab olema PATH-is** (`npm i -g pnpm@9.15.0` või `corepack enable`), muidu Turborepo ei käivitu. Node ≥ 22.
 
 | Käsk | Mida teeb |
 |---|---|
 | `pnpm install` | sõltuvused |
-| `pnpm dev:web:mock` | frontend MSW mockidega, backendit pole vaja · http://localhost:3000 |
+| `pnpm dev:web:mock` | frontend MSW mockidega, backendit pole vaja · http://localhost:3000 (luuakse FE-0.3) |
 | `pnpm dev:web` | frontend päris API vastu (`API_URL`) |
 | `pnpm dev:api` | backend · http://localhost:4000 · Swagger `/docs` |
-| `pnpm dev:worker` | taustatööde worker (või `WORKER_INLINE=true`) |
-| `pnpm db:up` / `db:down` / `db:migrate` / `db:seed` | Postgres dockeris, migratsioonid, seed |
-| `pnpm contract:lint` / `contract:gen` / `contract:test` / `contract:mock` | lepingu lint, tüüpide genereerimine, fixture'ite valideerimine, Prism mock :4010 |
+| `pnpm dev:worker` | taustatööde worker (või `WORKER_INLINE=true`) (luuakse BE-4.2) |
+| `pnpm db:up` / `db:down` | Postgres 16 dockeris (`docker-compose.yml`) |
+| `pnpm db:migrate` / `db:seed` | migratsioonid, seed (luuakse BE-2.1 / BE-2.2) |
+| `pnpm contract:lint` / `contract:gen` / `contract:test` / `contract:mock` | lepingu lint, tüüpide genereerimine, fixture'ite ja mockide valideerimine, Prism mock :4010 (127.0.0.1) |
+| `pnpm --filter @roofit/contracts fixtures:build` | genereeri `packages/contracts/fixtures/**` uuesti (Lead; CI kontrollib, et need on ajakohased) |
 | `pnpm lint` / `typecheck` / `test` | kõik paketid (Turborepo) |
 | `pnpm --filter @roofit/<pakett> test` | üks pakett (`web`, `api`, `contracts`, `roof-geometry`) |
-| `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu |
-| `pnpm stack:up` / `stack:down` | kogu lahendus dockeris (Faas 2) |
-| `pnpm e2e` | täislahenduse E2E (Faas 2) |
+| `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu (luuakse FE-0.5) |
+| `pnpm stack:up` / `stack:down` | kogu lahendus dockeris (luuakse INT-1.1) |
+| `pnpm e2e` | täislahenduse E2E (luuakse INT-3.1) |
 
 ## Agendi käivitusprompt (kopeeri uude sessiooni)
 
