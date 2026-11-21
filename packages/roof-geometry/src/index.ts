@@ -56,6 +56,15 @@ export {
   type RoofMeasurementResult,
 } from './measure';
 export {
+  CORRECTION_RULES,
+  CorrectionGeometryError,
+  CorrectionInputError,
+  applyCorrections,
+  measurementToRoofModel,
+  type AppliedOp,
+  type MeasurementToModelOptions,
+} from './corrections';
+export {
   LOD2_PROVIDER,
   lod2ToRoofModel,
   parseLod2CityGml,

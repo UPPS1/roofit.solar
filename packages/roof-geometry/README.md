@@ -227,13 +227,31 @@ pnpm --filter @roofit/roof-geometry fixtures:check            # lahknevuse korra
 pnpm --filter @roofit/roof-geometry fixtures:check --report   # ainult aruanne
 ```
 
-`scripts/fixtures-check.ts` taastab iga `packages/contracts/fixtures/measurements/*.json` fixture'i põhjal `RoofModel`-i (tahkude polügoonid + `vertexHeightsM`, jalajälg, takistused). Seejärel arvutab ta `measureRoof`-i ja `layoutPanels`-i (sama toote ja parameetritega, mis on `layouts/*.json`-is) ja võrdleb tulemust välja haaval: tahud, servad, kokkuvõtted, vihmaveesüsteem, takistused, hoiatused, paigutus ja toodang. Tolerantsid: pikkus 0,02 m, pindala 0,05 m² või 0,1%, nurk 0,05°, toodang 2%. Skript ei kuulu `pnpm test`-i, sest fixture'id on Leadi omad ja lahknevused lähevad ettepanekuna [contract-changes.md](../../docs/agents/contract-changes.md)-sse (CC-2).
+`scripts/fixtures-check.ts` taastab iga `packages/contracts/fixtures/measurements/*.json` fixture'i põhjal `RoofModel`-i (`measurementToRoofModel`, BE-5.9). Seejärel arvutab ta `measureRoof`-i ja `layoutPanels`-i (sama toote ja parameetritega, mis on `layouts/*.json`-is) ja võrdleb tulemust välja haaval: tahud, servad, kokkuvõtted, vihmaveesüsteem, takistused, hoiatused, paigutus ja toodang. Tolerantsid: pikkus 0,02 m, pindala 0,05 m² või 0,1%, nurk 0,05°, toodang 2%. Skript ei kuulu `pnpm test`-i, sest fixture'id on Leadi omad ja lahknevused lähevad ettepanekuna [contract-changes.md](../../docs/agents/contract-changes.md)-sse (CC-2).
 
 Seis 2026-11-21: `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. `hip-12x8-25` ja `l-shape-valley` erinevad ainult toodangu tegurite poolest. `pilliroo-11` erineb räästa kõrguse määratluse, ühe lame serva, torude pikkuse ja ühe paneeli poolest. Täpsemalt vt CC-2.
 
-### Tulekul
+### Mudeli parandused (BE-5.9)
 
-BE-5.8: fixture'ite kooskõla (pärast Leadi 0.4).
+[ADR 0003](../../docs/decisions/0003-roof-completion.md), lepingu `CorrectionOp` (CC-4). Kasutus BE-9.1-s: `measurementToRoofModel` → `applyCorrections` → `measureRoof`.
+
+| Funktsioon | Tähendus |
+|---|---|
+| `measurementToRoofModel(m, { groundZ? }) → RoofModel` | lepingu `RoofMeasurement` → mudel: tahud `polygon` + `vertexHeightsM` järgi (rõnga järjekord = lepingu polügooni järjekord, sulgev tipp välja), jalajälg, takistused, `source`; `heightsKnown`, `obstaclesKnown` ja `repaired` hoiatustest. `groundZ` vaikimisi 0 |
+| `applyCorrections(model, ops) → { model, applied }` | rakendab operatsioonid järjekorras ja kontrollib tulemust. `applied[i] = { index, type, changed }`; `changed: false` = ei olnud rakendatav (nt sisselõiget pole), mitte viga. Sisendmudelit ei muudeta |
+| `CorrectionInputError` | vigane sisend (`code: 'VALIDATION_FAILED'`, `field`, nt `ops[1].facetId`): tundmatu tahk, vale indeks, väärtus vahemikust väljas |
+| `CorrectionGeometryError` | `GeometryError` (`GEOMETRY_INVALID`) + `opIndex`, `facetId`, `field` (`ops[<i>]`): ise lõikuv või kokkukukkunud tahk, uus kattumine teise tahuga, kõik tahud eemaldatud, mittemanifoldne serv |
+| `CORRECTION_RULES` | tolerantsid (vt allpool) |
+
+Operatsioonid:
+- **`fillNotches`**: kaldtahu iga nõgusa nurga B (naabrid A ja C) jaoks proovitakse D = A + C − B. Täidetakse ainult siis, kui üks servadest A–B, B–C on harjaga paralleelne ja teine risti (±2°), D jääb tahu ümbritsevasse ristkülikusse (tahu telgedes), täidetav rööpkülik on alla 25% ristkülikust, tulemus ei lõiku iseendaga ja ükski teine tahk ei kata D-d ega üle 0,05 m² täidetavast alast. D kõrgus on tahu tasandilt. Täitmine käib ükshaaval kuni enam pole sobivaid nurki. Lõpuks eemaldatakse dubleeritud tipud, teravikud ja tipud, mis on naabrite vahelisest sirgest alla 1 cm (3D). Lamedaid tahke ei muudeta.
+- **`overhang`**: rõnga lõik nihkub ainult siis, kui see on **tervenisti** kaetud sama tüüpi välisservaga (`eave` → `eaveM`, `rake` → `rakeM`, servad `analyzeRoof`-ist). Kui lõigust on osa ühisserv, seinaliide või muu tüüp, lõik ei liigu (ei jaotata osadeks). Nurk on naaberjoonte lõikepunkt; liikumatu naaberjoon (hari, nurgahari, neel, seinaliide) pikeneb. Paralleelsete erineva nihkega naabrite vahele tuleb aste, väga terava nurga korral faas. Ühist tippu (nt harja ots), mis liigub mitmes tahus, keskmistatakse plaanis; kõrgus tuleb iga tahu enda tasandilt. Kalle ja asimuut ei muutu.
+- **`moveVertex`**: `vertexIndex` on indeks tahu **praeguses** rõngas. Muutmata tahu puhul on see sama mis lepingu `polygon.coordinates[0]` indeks (sest `measurementToRoofModel` hoiab järjekorda ja `measureRoof` väljastab vastupäeva rõnga samas järjekorras). Pärast `fillNotches`/`overhang`-i samal tahul võib järjekord muutuda. Uus z tuleb tahu tasandilt. Teiste tahkude tipud, mis on vanast asukohast ≤ 0,05 m plaanis ja ±0,1 m kõrguses, liiguvad kaasa (z nende enda tasandilt).
+- **`removeFacet`**, **`replaceFacet`** (olemasolev id asendab, uus lisab; `vertexHeightsM` pikkus = suletud rõnga pikkus; auke ei lubata; rõngas pööratakse vastupäeva).
+
+Kontroll pärast operatsioone (ainult muudetud tahud ja nende paarid): `repairRing` + `measureFacet` (≥ 3 tippu, ei lõiku, pindala > 0, mitte sein), plaanis kattumine teise tahuga > 0,05 m², kus tahud pole üksteisest vähemalt 0,1 m kõrgusel (räästas madalama katuse kohal on lubatud; varem olnud kattumist ei loeta), ja `analyzeRoof` servade topoloogia.
+
+Pilliroo (`test/corrections.test.ts`): `fillNotches` F1 → F1 107,828 m², kokku 245,197 m², kaldkatus 195,5 m², seinaliide 1,334 m kaob, räästas +1,334 m; klapib `pilliroo-11-corrected` fixture'iga. `overhang 0,5 / 0,3` F1 + F2 → +23,8 m², kalle ja asimuut muutumatud.
 
 ## Käsud
 

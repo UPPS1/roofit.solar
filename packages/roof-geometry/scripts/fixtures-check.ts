@@ -3,13 +3,13 @@
 //   pnpm --filter @roofit/roof-geometry fixtures:check            # exit 1 on any difference
 //   pnpm --filter @roofit/roof-geometry fixtures:check --report   # always exit 0
 //
-// Each measurement fixture is turned back into a RoofModel (facet polygons + vertexHeightsM,
-// footprint, obstacles), measured with `measureRoof` and laid out with `layoutPanels` using the
+// Each measurement fixture is turned back into a RoofModel (`measurementToRoofModel`: facet polygons +
+// vertexHeightsM, footprint, obstacles), measured with `measureRoof` and laid out with `layoutPanels` using the
 // layout fixture's product and params. Differences are printed; fixtures are never modified
 // (they belong to the Lead — report differences in docs/agents/contract-changes.md).
 import { readFileSync, readdirSync } from 'node:fs';
 import type { Edge, PanelLayout, Product, RoofMeasurement } from '@roofit/contracts';
-import { layoutPanels, measureRoof, toLocal, type RoofModel, type Vec3 } from '../src/index';
+import { layoutPanels, measureRoof, measurementToRoofModel, type RoofModel } from '../src/index';
 
 const FIXTURES = new URL('../../contracts/fixtures/', import.meta.url);
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, FIXTURES), 'utf8')) as T;
@@ -39,37 +39,6 @@ function eq(fixture: string, path: string, expected: unknown, actual: unknown) {
   if (JSON.stringify(expected) !== JSON.stringify(actual)) diffs.push({ fixture, path, expected, actual });
 }
 const angleDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
-
-/** Rebuilds the RoofModel a measurement fixture describes. */
-function modelFrom(m: RoofMeasurement): RoofModel {
-  const ring = (coords: number[][], z: (i: number) => number): Vec3[] =>
-    coords.slice(0, -1).map((p, i) => ({ ...toLocal(p), z: z(i) }));
-  const heightsKnown = m.facets.every((f) => Array.isArray(f.vertexHeightsM));
-  const codes = m.warnings.map((w) => w.code);
-  return {
-    facets: m.facets.map((f) => ({
-      id: f.id,
-      vertices: ring(f.polygon.coordinates[0]!, (i) => f.vertexHeightsM?.[i] ?? 0),
-    })),
-    obstacles: m.obstacles.map((o) => ({
-      id: o.id,
-      type: o.type,
-      footprint: ring(o.polygon.coordinates[0]!, () => 0),
-      heightM: o.heightM,
-    })),
-    footprint: ring(m.building.footprint.coordinates[0]!, () => 0),
-    groundZ: 0,
-    source: {
-      provider: m.source.provider,
-      quality: m.source.quality,
-      capturedAt: m.source.capturedAt ?? null,
-    },
-    heightsKnown,
-    obstaclesKnown: !codes.includes('OBSTACLES_UNKNOWN'),
-    // adapter-level repairs cannot be seen from the result; take them from the fixture
-    repaired: codes.includes('GEOMETRY_REPAIRED'),
-  };
-}
 
 const edgeKey = (e: Pick<Edge, 'type' | 'facetIds'>) => `${e.type}:${[...e.facetIds].sort().join('+')}`;
 
@@ -102,7 +71,7 @@ function checkMeasurement(id: string, fx: RoofMeasurement): RoofModel | null {
   let model: RoofModel;
   let ours: ReturnType<typeof measureRoof>;
   try {
-    model = modelFrom(fx);
+    model = measurementToRoofModel(fx);
     ours = measureRoof(model);
   } catch (e) {
     diffs.push({
