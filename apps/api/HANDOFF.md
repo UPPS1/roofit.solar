@@ -46,6 +46,23 @@ Merge'itud PR-id: #1–#3 (BE-0), #5–#7, #9, #11 (BE-5). FE-meeskonna #4, #8, 
 
 **Järgmine töö:** BE-3.1 (geokodeerija liides) või BE-7.1 (autentimine) — mõlemad sõltuvad BE-2.3-st. Vt `docs/agents/backend.md`.
 
+## 2b. MVP käivitamine (kliendi voog, päris API)
+
+Backend katab kliendi voo täielikult. Admini (BE-7) ja päris LOD2 mõõtmist (BE-6.1) **ei ole** — kasutaja palve oli „ainult hädavajalik MVP“.
+
+```bash
+pg_ctlcluster 16 main start      # vt §4
+pnpm install
+pnpm db:migrate && pnpm db:seed
+WORKER_INLINE=true pnpm dev:api  # :4000, worker samas protsessis
+pnpm dev:web                     # :3000, /api/* proksitakse :4000-le (apps/web/next.config.ts)
+```
+
+Kontrollitud käsitsi kogu ahel **läbi frontendi proksi** (`http://localhost:3000/api/...`), ilma ühegi koodimuudatuseta:
+`GET /api/v1/addresses/search?q=Tamme` → `GET /api/v1/buildings?lat=&lng=` → `POST /api/v1/roof-requests` → `GET /api/v1/roof-requests/{id}?token=` → `measured`, `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`.
+
+**Piirangud, mida demol teada:** mõõtmine tuleb fixture'itest, seega päris katusemõõdud annavad ainult 6 fixture-hoonet (`fixture-bld-*`, `ehr-121388566`); muu hoone → `needs_manual_review` / `NO_ROOF_DATA`. Aadressiotsing on `GEOCODER=fixture` (10 aadressi). `GEOCODER=inads` annab päris aadressid, aga nende juurde ei käi fixture-hooneid, nii et voog katkeb hoone valikul — päris aadresside jaoks on vaja BE-6.1-t (LOD2).
+
 ## 3. Oluline kood, mida järgmine sessioon kasutab
 
 - **Uus endpoint:** `app.operation('<operationId>', handler)` mooduli `routes.ts`-is, registreeri see `src/app.ts`-is. Meetod ja tee tulevad `openapi.yaml`-ist. Päring ja vastus valideeritakse automaatselt (testides `strict`).

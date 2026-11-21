@@ -1,12 +1,34 @@
 // Database access for roof requests (BE-2.3). The routes use only this module, never the client
 // directly, so that queries and `include`s stay in one place.
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import type {
+  AddressSuggestion,
+  Contact,
+  MeasurementError,
+  PanelLayout,
+  RoofMeasurement,
+} from '@roofit/contracts';
 import type { MeasurementStatus, SalesStatus } from '../../generated/prisma/client';
-import type { Db } from '../../db';
+import { Prisma, type Db } from '../../db';
 import type { RoofRequestRow } from './mapper';
 
 /** The public status token is compared by its hash; the token itself is never stored (BE-4.1). */
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/** 32 random bytes, base64url: 43 characters, which satisfies the contract's minLength 20. */
+export const newPublicToken = (): string => randomBytes(32).toString('base64url');
+
+export type CreateRoofRequestInput = {
+  address: AddressSuggestion;
+  buildingId: string | null;
+  contact: Contact;
+  notes: string | null;
+  consent: { acceptedAt: string; textVersion: string };
+  publicToken: string;
+  /** Set straight away when the customer skipped the building step (BE-4.1). */
+  measurementStatus?: MeasurementStatus;
+  measurementError?: MeasurementError | null;
+};
 
 /** Newest measurement first, current layout only: what the mappers expect. */
 const withCurrent = {
@@ -72,6 +94,77 @@ export function createRoofRequestRepo(db: Db) {
         db.roofRequest.count({ where }),
       ]);
       return { items, total, page, pageSize };
+    },
+
+    /** Stores a new request. Only the hash of `publicToken` is written. */
+    async create(input: CreateRoofRequestInput): Promise<RoofRequestRow> {
+      return db.roofRequest.create({
+        data: {
+          address: input.address,
+          buildingId: input.buildingId,
+          contact: input.contact,
+          contactEmail: input.contact.email.toLowerCase(),
+          notes: input.notes,
+          consent: input.consent,
+          measurementStatus: input.measurementStatus ?? 'queued',
+          measurementError: input.measurementError ?? Prisma.DbNull,
+          publicTokenHash: hashToken(input.publicToken),
+        },
+        include: withCurrent,
+      });
+    },
+
+    /** Moves the request to `status` (the caller validates the transition with the state machine). */
+    async setStatus(
+      id: string,
+      status: MeasurementStatus,
+      error: MeasurementError | null = null,
+    ): Promise<void> {
+      await db.roofRequest.update({
+        where: { id },
+        data: { measurementStatus: status, measurementError: error ?? Prisma.DbNull },
+      });
+    },
+
+    /**
+     * Stores a measurement and, when there is one, the layout computed from it, and marks the
+     * request measured. The new layout becomes the current one; any earlier layout is superseded
+     * (at most one current layout per request — partial unique index, BE-2.1).
+     */
+    async saveMeasurement(
+      requestId: string,
+      measurement: Omit<RoofMeasurement, 'id'>,
+      layout: Omit<PanelLayout, 'id' | 'createdAt'> | null,
+    ): Promise<void> {
+      const { measuredAt, ...m } = measurement;
+      const stored = await db.roofMeasurement.create({
+        data: { requestId, measuredAt: new Date(measuredAt), ...m, raw: Prisma.DbNull },
+      });
+
+      if (layout !== null) {
+        await db.panelLayout.updateMany({
+          where: { requestId, isCurrent: true },
+          data: { isCurrent: false },
+        });
+        await db.panelLayout.create({
+          data: {
+            requestId,
+            measurementId: stored.id,
+            productId: layout.productId,
+            params: layout.params,
+            panels: layout.panels,
+            perFacet: layout.perFacet,
+            totals: layout.totals,
+            production: layout.production,
+            isCurrent: true,
+          },
+        });
+      }
+
+      await db.roofRequest.update({
+        where: { id: requestId },
+        data: { measurementStatus: 'measured', measurementError: Prisma.DbNull },
+      });
     },
 
     /** How many requests this e-mail sent since `since` (the per-e-mail limit, BE-4.5). */

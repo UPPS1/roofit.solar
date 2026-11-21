@@ -2,6 +2,18 @@
 import { buildApp } from './app';
 import { ConfigError, loadConfig } from './config';
 
+// The repo root .env is for local development; in CI and production the environment is already set.
+// Values that are already in the environment win, so `DATABASE_URL=... pnpm dev:api` still works.
+function loadDotEnv(): void {
+  try {
+    process.loadEnvFile(new URL('../../../.env', import.meta.url));
+  } catch {
+    // no .env file: use the environment as it is
+  }
+}
+
+loadDotEnv();
+
 let config;
 try {
   config = loadConfig();

@@ -47,11 +47,11 @@
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-3.2 | GET /addresses/search | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | vaba | | |
-| BE-4.2 | Järjekord ja worker | BE-API | ← | vaba | | |
-| BE-4.3 | Olekumasin | BE-API | ← | vaba | | |
-| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | vaba | | |
-| BE-4.5 | Rämpspostikaitse | BE-API | ← | vaba | | |
+| BE-4.1 | POST /roof-requests | BE-API | BE-2.3, BE-3.3 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.2 | Järjekord ja worker | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.3 | Olekumasin | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-4.5 | Rämpspostikaitse | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
@@ -366,3 +366,23 @@ Järgmisele: kliendi voog (2. päev) on valmis. **FE-admin** saab alustada FE-5-
 
 2026-11-21 · FE-6.1–6.3 · FE-admin (FE-meeskond) · töös
 Otsus (kasutaja): **FE-5 (sisselogimine ja päringute nimekiri) jääb praegu vahele**, kohe tehakse FE-6. FE-6.1 sõltub FE-5.2-st, sõltuvusest loobuti kasutaja otsusel. Seni kui FE-5 puudub, logib admin-osa **ainult mock-režiimis** automaatselt sisse mocki testkontoga (`MOCK_LOGIN` `@roofit/contracts/mocks`-ist, laaditakse dünaamiliselt, toodangusse ei jõua), märgitud `TODO(FE-5)`. Päris API vastu suunatakse 401 korral `/admin/login`-ile, mida veel pole. FE-6 sisaldab häkatoni plaani järgi ka 3D-vahelehte (prototüüp `docs/prototypes/pilliroo-3d/`). Töö käib harus `frontend`; PR #19 (FE-4) on veel avatud.
+
+2026-11-21 · BE-4.1–4.5 · BE-API · ülevaatusel → **kliendi voog töötab otsast lõpuni**
+Tehtud: **POST /v1/roof-requests** ja **GET /v1/roof-requests/{id}?token=** töötavad, mõõtmine käib taustal.
+- BE-4.1: `publicToken` = 32 juhuslikku baiti base64url (43 märki), salvestatakse ainult sha256-räsi. Honeypot `website` täidetud → 202 võltsitud ID-ga ja **midagi ei salvestata**. Nõusolek salvestatakse `acceptedAt`-iga.
+- BE-4.2: `Queue` liides kahe teostusega — `InlineQueue` (`WORKER_INLINE=true`, arendus ja testid) ja `PgBossQueue` (pg-boss 12.38.2, 3 korduskatset eksponentsiaalse viivitusega, 120 s ajalõpp). Worker eraldi protsessina: `pnpm dev:worker` (`src/worker.ts`). Töö sisu on praegu fixture-põhine (`FixtureRoofDataProvider`), päris LOD2 tuleb BE-6.1-s.
+- BE-4.3: `transition(status, event)` puhas funktsioon, lubamatu üleminek → `ConflictError`. Töö jätab vahele päringu, mis pole `queued` — korduvkohaletoimetamine ei mõõda teist korda.
+- BE-4.4: vale token ja tundmatu ID on eristamatud (mõlemad 404, mitte 401). `summary` tuleb mõõtmisest + kehtivast paigutusest; `PUBLIC_SUMMARY_ENABLED=false` → `null`. Kontaktandmeid avalik vastus ei sisalda (testitud).
+- BE-4.5: 5 päringut/h/IP, 3 päringut ööpäevas e-posti kohta (mõlemad `Retry-After`-iga), keha limiit 16 kB → 413.
+Kontroll: **päris server päris andmebaasi vastu** — aadressiotsing → hooned (`fixture-bld-gable-10x8-30` dist=0 m, contains=true) → POST → mõõdetud → staatuseleht `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`; vale token → 404. Sama ka pg-boss režiimis: POST → töö Postgresis, päring `queued`, worker käivitatud → `measured` (Pilliroo 11: `238,277 m², 74 paneeli, 13,32 kWp`). 26 uut testi (api kokku 101). `pnpm lint`, `typecheck`, `test`, `format:check`, `build` rohelised.
+Leitud ja parandatud käigu pealt:
+- **pg-boss 12 ei saada tööd järjekorda, mida pole loodud.** API avaldab `measure-roof`-i, aga ei registreeri sellele töötajat (seda teeb eraldi protsess), nii et `POST` vastas 500 `PGBOSS_QUEUE_NOT_FOUND`. Parandus: `publish` loob järjekorra (vahemällu salvestatud `createQueue`). Regressioonitest `test/integration/pg-boss-queue.test.ts` kasutab iga käivitusega uut järjekorra nime (vana nimi varjaks vea) — kontrollitud, et ilma paranduseta test **kukub**.
+- **`pnpm dev:api` ei käivitunud enam**, sest BE-2.1 tegi `DATABASE_URL` kohustuslikuks, aga server ei lugenud `.env`-i (seda tegi ainult `prisma.config.ts`). `server.ts` ja `worker.ts` laevad nüüd juur-`.env`-i `process.loadEnvFile`-iga; keskkonnas juba olemasolevad väärtused jäävad peale.
+Jäi: mõõtmise sisu on fixture-põhine — päris LOD2 (BE-6.1) annab alles päris katused. `GET /v1/products` (BE-6.3) ja admin (BE-7) on tegemata, seega admin-vaadet veel pole.
+Järgmisele: FE saab kliendi voo päris API vastu tööle juba praegu: `pnpm db:migrate && pnpm db:seed`, siis `WORKER_INLINE=true pnpm dev:api` (worker samas protsessis, eraldi `pnpm dev:worker` pole vaja).
+
+2026-11-21 · INT · BE-API · kliendi voog töötab FE + BE koos (käsitsi kontrollitud)
+Tehtud: `origin/main` (FE-1–FE-3) merge'itud harusse; kogu klienditeekond läbitud **päris brauseris päris API vastu** (Playwright, `WORKER_INLINE=true pnpm dev:api` + `pnpm dev:web`, mock väljas):
+`/` aadressiotsing → soovitused tulevad `GET /v1/addresses/search`-ist · `/paring/hoone` hooned tulevad `GET /v1/buildings`-ist (Hoone 1 63,0 m² / 35,9 m, Hoone 2 80,0 m² / 44,9 m) · `/paring/kontakt` → `POST /v1/roof-requests` 202 · suunamine `/paring/{id}?token=…`. Backend mõõtis töö ära: API tagastab `measured` + `summary` (92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh) ja DB-s on `fixture-bld-gable-10x8-30`. Brauseri konsoolis vigu ei olnud.
+Jäi (**FE-kliendile, teie rida FE-4.1/4.2 on `töös`**): staatuselehel on „Mõõtmise seis“ veel tühi raam — päring ja olekuvaated on tegemata, kuigi API annab juba kõik andmed. Testi `GET /v1/roof-requests/{id}?token=` vastuse vastu.
+Jäi (**Leadile, `packages/contracts/fixtures/addresses.json` on teie oma**): aadresside koordinaadid on ümardatud 3 kohani (~100 m). Seetõttu ei ole aadressipunkt üheski hoones sees (`containsAddressPoint` on UI-s alati `false`) ja automaatselt valitakse **naaberhoone 63 m²**, mitte päris maja 80 m². Ettepanek: anda `addresses.json`-i koordinaadid sama täpsusega kui hoonete jalajäljed (nt `fixture-addr-1` → 58.3506 / 26.7164), siis valib UI õige hoone ja `distanceM = 0` tee saab ka demos nähtavaks.
