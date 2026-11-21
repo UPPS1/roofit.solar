@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { formatLength } from '@/lib/format';
-import { measureParts } from '../plan-geometry';
-import type { Measure3D } from './Roof3D';
+import { measureParts } from '@/components/roof/plan-geometry';
+import type { Measure3D } from '@/components/roof/Roof3D';
 
 export function MeasurePanel({
   active,

@@ -14,6 +14,7 @@ import { formatArea, formatCount, formatKwh, formatKwp } from '@/lib/format';
 import { useRequestStatus, type RequestStatusOptions } from '../api/request-status';
 import { useFlow } from '../flow-store';
 import { FlowSteps } from './FlowSteps';
+import { RoofResult } from './RoofResult';
 
 const STEPS = ['findBuilding', 'measureRoof', 'placePanels'] as const;
 
@@ -156,6 +157,7 @@ function StatusBody({
               <p className="text-sm text-ink-muted">{t('estimateNote')}</p>
             </>
           )}
+          {data.roofView && <RoofResult view={data.roofView} />}
           <p className="text-lg">{t('contactNext')}</p>
         </>
       );

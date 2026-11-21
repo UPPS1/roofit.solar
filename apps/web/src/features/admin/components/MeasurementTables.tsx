@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { formatAngle, formatArea, formatCount, formatLength } from '@/lib/format';
-import { bbox, EDGE_ORDER, localProjection, outerRing } from '../plan-geometry';
+import { bbox, EDGE_ORDER, localProjection, outerRing } from '@/components/roof/plan-geometry';
 import { EdgeSwatch } from './EdgeLegend';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

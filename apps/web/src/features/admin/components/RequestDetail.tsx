@@ -18,17 +18,17 @@ import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRoofRequest } from '../api/request-detail';
-import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '../plan-geometry';
+import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-geometry';
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
 import { MeasurePanel } from './MeasurePanel';
-import type { Measure3D, Roof3DLayers } from './Roof3D';
+import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
 
 const VIEW_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[600px]';
 
-const Roof3D = dynamic(() => import('./Roof3D'), {
+const Roof3D = dynamic(() => import('@/components/roof/Roof3D'), {
   ssr: false,
   loading: () => (
     <div className={cn(VIEW_HEIGHT, 'flex items-center justify-center')}>

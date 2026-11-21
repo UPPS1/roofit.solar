@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/render';
 import { MeasurePanel } from './MeasurePanel';
-import type { Measure3D } from './Roof3D';
+import type { Measure3D } from '@/components/roof/Roof3D';
 
 const measures: Measure3D[] = [
   { id: 'a', a: [0, 0, 0], b: [3, 4, 0] }, // 5 m: 3 m across, 4 m up

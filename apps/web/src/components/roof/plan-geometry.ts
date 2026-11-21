@@ -1,10 +1,18 @@
-// Display geometry for the admin roof views (FE-6). The API gives WGS84 [lon, lat]; for drawing and the 3D
+// Display geometry for the roof views (admin FE-6, customer status page CC-4). The API gives WGS84 [lon, lat]; for drawing and the 3D
 // point-to-point measuring tool we use a local metric plane around the building (x east, y north, metres)
 // with WGS84 ellipsoid degree lengths: millimetre-level across a house. Roof figures in tables still come
 // from the API (EPSG:3301), never from here.
 import type { EdgeType, GeoJsonPolygon, RoofMeasurement } from '@roofit/contracts';
 
 export type XY = [number, number];
+
+/**
+ * What the roof drawings need: facets (with vertex heights for 3D), edges and the building footprint.
+ * A full admin `RoofMeasurement` fits, and so does the customer's `PublicRoofView` (CC-4).
+ */
+export type RoofShape = Pick<RoofMeasurement, 'facets' | 'edges'> & {
+  building: Pick<RoofMeasurement['building'], 'footprint'>;
+};
 
 /** Metres per degree of latitude and longitude on the WGS84 ellipsoid at latitude `latDeg`. */
 export function metresPerDegree(latDeg: number): { lat: number; lon: number } {
@@ -24,7 +32,7 @@ export const outerRing = (polygon: GeoJsonPolygon): readonly (readonly number[])
   polygon.coordinates[0] ?? [];
 
 /** True when every facet carries one height per ring vertex (CC-1), i.e. the 3D view can be drawn. */
-export function hasVertexHeights(m: RoofMeasurement): boolean {
+export function hasVertexHeights(m: Pick<RoofMeasurement, 'facets'>): boolean {
   return (
     m.facets.length > 0 &&
     m.facets.every((f) => (f.vertexHeightsM?.length ?? 0) === outerRing(f.polygon).length)
@@ -39,7 +47,7 @@ export const vertexKey = (p: readonly number[]) => `${(p[0] ?? 0).toFixed(8)},${
  * different heights (a low roof meeting a higher wall), so ask with the facets that own the edge; without
  * them the highest facet at that position wins.
  */
-export function heightLookup(m: RoofMeasurement) {
+export function heightLookup(m: Pick<RoofMeasurement, 'facets'>) {
   const byFacet = new Map<string, Map<string, number>>();
   for (const f of m.facets) {
     const h = f.vertexHeightsM ?? [];
@@ -78,7 +86,7 @@ export function measureParts(a: Vec3, b: Vec3) {
 }
 
 /** Projection centred on the building footprint (falls back to the facets). */
-export function measurementProjection(m: RoofMeasurement) {
+export function measurementProjection(m: RoofShape) {
   const ring = outerRing(m.building.footprint);
   const pts = ring.length ? ring : m.facets.flatMap((f) => outerRing(f.polygon));
   let minLon = Infinity;

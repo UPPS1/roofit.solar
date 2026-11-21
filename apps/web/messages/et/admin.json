@@ -100,13 +100,11 @@
     "noWarnings": "Hoiatusi pole."
   },
   "view3d": {
-    "label": "Katuse 3D-mudel",
     "layers": "Kihid",
     "walls": "Seinad",
     "panels": "Paneelid",
     "edges": "Servad",
     "hint": "Lohista pööramiseks, keri suumimiseks. Klõpsa tahul, et see valida.",
-    "unavailable": "3D-vaadet ei saanud kuvada (brauser ei toeta WebGL-i).",
     "noHeights": "Selle mõõtmise tahkudel pole kõrgusi, 3D-vaadet ei saa kuvada.",
     "panelCount": "{count, plural, one {# paneel} other {# paneeli}}",
     "measureTitle": "Mõõtmine",

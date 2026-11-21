@@ -7,7 +7,14 @@ import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatLength } from '@/lib/format';
-import { bbox, centroid, EDGE_STYLE, measurementProjection, outerRing, type XY } from '../plan-geometry';
+import {
+  bbox,
+  centroid,
+  EDGE_STYLE,
+  measurementProjection,
+  outerRing,
+  type XY,
+} from '@/components/roof/plan-geometry';
 
 export interface RoofMapLayers {
   labels: boolean;

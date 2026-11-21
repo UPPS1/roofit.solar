@@ -1,11 +1,11 @@
 'use client';
 
-// 3D roof (hackathon plan, FE-6): the docs/prototypes/pilliroo-3d prototype rebuilt from the contract, so it
+// 3D roof (admin FE-6; customer status page, CC-4): the docs/prototypes/pilliroo-3d prototype rebuilt from the contract, so it
 // works for every measurement with Facet.vertexHeightsM (CC-1). Facets from polygon + vertex heights,
 // walls under every outer roof edge, panels projected onto their facet's plane, edges coloured by type.
 // Point-to-point measuring: click two points; the cursor snaps to roof corners and the wall foot below them.
 // Browser only: load with next/dynamic({ ssr: false }).
-import type { EdgeType, PanelLayout, RoofMeasurement } from '@roofit/contracts';
+import type { EdgeType, PlacedPanel } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -20,9 +20,10 @@ import {
   measurementProjection,
   outerRing,
   vertexKey,
+  type RoofShape,
   type Vec3,
   type XY,
-} from '../plan-geometry';
+} from './plan-geometry';
 
 export interface Roof3DLayers {
   walls: boolean;
@@ -37,9 +38,12 @@ export interface Measure3D {
   b: Vec3;
 }
 
+/** Only the panels are drawn; a full `PanelLayout` fits, so does the customer's view. */
+export type PanelSet = { panels: readonly PlacedPanel[] };
+
 export interface Roof3DProps {
-  measurement: RoofMeasurement;
-  layout?: PanelLayout | null;
+  measurement: RoofShape;
+  layout?: PanelSet | null;
   selectedFacetId: string | null;
   onSelectFacet: (id: string) => void;
   layers: Roof3DLayers;
@@ -96,7 +100,7 @@ interface Built {
 }
 
 /** World coordinates: x east, y up, z south (north = −z). */
-function buildRoof(m: RoofMeasurement, layout: PanelLayout | null | undefined, scene: THREE.Scene): Built {
+function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THREE.Scene): Built {
   const project = measurementProjection(m);
   const heightAt = heightLookup(m);
   const toWorld = ([x, y]: XY, h: number) => new THREE.Vector3(x, h, -y);
@@ -300,7 +304,7 @@ export default function Roof3D({
   onMeasure,
   className,
 }: Roof3DProps) {
-  const t = useTranslations('admin.view3d');
+  const t = useTranslations('common.roof3d');
   const boxRef = useRef<HTMLDivElement>(null);
   const builtRef = useRef<Built | null>(null);
   const kitRef = useRef<MeasureKit | null>(null);
@@ -353,6 +357,9 @@ export default function Roof3D({
     sun.castShadow = true;
     Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span });
     sun.shadow.mapSize.set(2048, 2048);
+    // Avoid striped self-shadowing (shadow acne) on walls and flat roofs.
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
     sun.target.position.copy(center);
     scene.add(sun, sun.target);
 
@@ -379,15 +386,26 @@ export default function Roof3D({
     );
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, span * 40);
-    // From the south-east and above: south-facing roofs (where panels go) face the viewer.
-    camera.position.set(center.x + span * 0.75, span * 0.95, center.z + span * 1.45);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(center.x, size.y * 0.35, center.z);
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minDistance = span * 0.4;
     controls.maxDistance = span * 5;
-    controls.update();
+    // From the south-east and above: south-facing roofs (where panels go) face the viewer. A narrow
+    // (portrait, phone) view moves the camera back so the whole house fits — until the user takes over.
+    const startOffset = new THREE.Vector3(span * 0.75, span * 0.95, span * 1.45);
+    let userMoved = false;
+    controls.addEventListener('start', () => {
+      userMoved = true;
+    });
+    const fitCamera = (aspect: number) => {
+      if (userMoved) return;
+      const back = Math.max(1, 1.15 / aspect);
+      camera.position.copy(controls.target).add(startOffset.clone().multiplyScalar(back));
+      controls.update();
+    };
+    fitCamera(1.6);
 
     const resize = () => {
       const w = box.clientWidth || 1;
@@ -398,6 +416,7 @@ export default function Roof3D({
       labels.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      fitCamera(w / h);
     };
     resize();
     const ro = new ResizeObserver(resize);
