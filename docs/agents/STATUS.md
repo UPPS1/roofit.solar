@@ -515,3 +515,10 @@ Haru: fix/review-reliability-privacy. Kasutaja palus parandada ülevaatuses leit
 Tehtud: seitse ülevaatuses kinnitatud viga parandatud. URL-id redakteeritakse logidest; paigutuse ja mõõtmise kirjutused on tehingus; salvestusviga läheb töö korduskatse/failed harusse; järjekorra avaldamise tõrkel säilib päring ning klient saab tokeni; inline-publish ei oota mõõtmist; hooneotsing filtreerib enne tulemuste piiramist; In-ADS ajalõpp katab vastuse keha lugemise.
 Kontroll: API typecheck, lint, build, Prettier ja kõik 216 API testi rohelised (sh 11 uut regressioonitesti ning päris Postgresi rollback-testid). Kliendivoo testid ootavad nüüd asünkroonset tulemust. Leping ja skeem muutmata.
 Oletus: järjekorra tõrge lõpetab mõõtmise olekuga failed/PROVIDER_ERROR; 202 vastus annab salvestatud päringu tokeni ja staatuse leht näitab tegelikku lõppolekut.
+
+2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · töös
+Haru: be/trim-review-regression-tests. Eemaldan PR-i #28 kattuvad regressioonitestid.
+
+2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · ülevaatusel
+Tehtud: eemaldatud kaks andmebaasi tagasipööramist matkivat kontrolli ja mõõtmise vahekatse kontroll, mis läbis ka vigase teostuse. Alles on kaheksa regressioonitesti, sh mõlemad PostgreSQL-i integratsioonitestid.
+Kontroll: 47 sihitud API testi, API lint, typecheck ja vorming rohelised. Täiskomplekt vajab ühendust testandmebaasiga ja jookseb GitHubi CI-s.

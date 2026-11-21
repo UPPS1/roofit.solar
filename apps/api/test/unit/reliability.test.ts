@@ -3,15 +3,13 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp, LOG_REDACT_PATHS } from '../../src/app';
 import { loadConfig } from '../../src/config';
-import type { Db, DbConnection } from '../../src/db';
+import type { Db } from '../../src/db';
 import { createMeasureRoofHandler } from '../../src/jobs/measure-roof';
 import { createInlineQueue } from '../../src/jobs/queue';
-import { createRoofRequestRepo } from '../../src/modules/roof-requests/repo';
 import { roofRequestRoutes } from '../../src/modules/roof-requests/routes';
 import { createLod2BuildingProvider } from '../../src/providers/buildings/lod2';
 import { createInAdsGeocoder } from '../../src/providers/geocoding/inads';
 import type { RoofDataProvider } from '../../src/providers/roof-data';
-import type { PanelLayout } from '@roofit/contracts';
 
 describe('review reliability regressions', () => {
   it('keeps tokens and address searches out of request logs', async () => {
@@ -37,49 +35,7 @@ describe('review reliability regressions', () => {
     }
   });
 
-  it.each(['layout', 'measurement'] as const)('rolls back a failed %s write', async (operation) => {
-    const state = { current: true, measurements: 0 };
-    const tx = {
-      panelLayout: {
-        updateMany: async () => {
-          state.current = false;
-        },
-        create: async () => {
-          throw new Error('insert failed');
-        },
-      },
-      roofMeasurement: {
-        create: async () => {
-          state.measurements++;
-          return { id: 'm' };
-        },
-      },
-    } as unknown as Db;
-    const transaction = vi.fn(async (run: (client: Db) => Promise<unknown>) => {
-      const before = { ...state };
-      try {
-        return await run(tx);
-      } catch (error) {
-        Object.assign(state, before);
-        throw error;
-      }
-    });
-    const repo = createRoofRequestRepo({ ...tx, $transaction: transaction } as unknown as DbConnection);
-    const layout = {} as PanelLayout;
-    const result =
-      operation === 'layout'
-        ? repo.saveLayout('r', 'm', layout)
-        : repo.saveMeasurement(
-            'r',
-            { measuredAt: new Date().toISOString() } as Parameters<typeof repo.saveMeasurement>[1],
-            layout,
-          );
-    await expect(result).rejects.toThrow('insert failed');
-    expect(transaction).toHaveBeenCalledOnce();
-    expect(state).toEqual({ current: true, measurements: 0 });
-  });
-
-  it.each([false, true])('handles persistence errors on lastAttempt=%s', async (lastAttempt) => {
+  it('marks the request failed when saving the measurement fails on the final attempt', async () => {
     const row = { id: 'r', buildingId: 'b', measurementStatus: 'queued' };
     const db = {
       roofRequest: {
@@ -99,9 +55,9 @@ describe('review reliability regressions', () => {
       measure: async () => ({ measurement: {}, layout: null }),
     } as unknown as RoofDataProvider;
     await expect(
-      createMeasureRoofHandler({ db, roofData })({ requestId: 'r' }, { attempt: 1, lastAttempt }),
+      createMeasureRoofHandler({ db, roofData })({ requestId: 'r' }, { attempt: 1, lastAttempt: true }),
     ).rejects.toThrow('write failed');
-    expect(row.measurementStatus).toBe(lastAttempt ? 'failed' : 'measuring');
+    expect(row.measurementStatus).toBe('failed');
   });
 
   it('returns the saved enquiry token when publication fails and records a final error', async () => {
