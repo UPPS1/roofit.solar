@@ -115,9 +115,41 @@
     }
   },
   "status": {
-    "title": "Aitäh! Päring on saadetud",
-    "lead": "Mõõdame sinu katust. Tulemus ilmub siia mõne minuti jooksul.",
+    "eyebrow": "Päring on saadetud",
     "requestLabel": "Päringu number",
-    "comingSoon": "Mõõtmise seis"
+    "addressLabel": "Aadress",
+    "progressTitle": "Mõõdame sinu katust",
+    "progressLead": "See võtab tavaliselt alla minuti. Võid lehe lahti jätta, tulemus ilmub siia.",
+    "steps": {
+      "findBuilding": "Leiame hoone",
+      "measureRoof": "Mõõdame katust",
+      "placePanels": "Paigutame paneelid"
+    },
+    "stepState": {
+      "done": "valmis",
+      "active": "käib",
+      "pending": "ootel"
+    },
+    "timedOutTitle": "Võtab tavapärasest kauem",
+    "timedOutText": "Saadame tulemuse sulle e-postiga. Võid lehe sulgeda.",
+    "checkAgain": "Kontrolli uuesti",
+    "measuredTitle": "Sinu katus on mõõdetud",
+    "measuredLead": "Arvutasime sinu katusele Roofiti päikesepaneelide paigutuse.",
+    "roofArea": "Katuse pindala",
+    "usableArea": "Paneelidele sobiv pind",
+    "panels": "Paneele",
+    "power": "Võimsus",
+    "production": "Aastane toodang",
+    "estimateNote": "Numbrid on hinnangulised ja põhinevad Maa- ja Ruumiameti 3D-hooneandmetel.",
+    "contactNext": "Roofiti meeskond võtab sinuga ühendust ja teeb täpse pakkumise.",
+    "measuredNoSummary": "Mõõtmine on tehtud. Roofiti meeskond saadab tulemuse ja pakkumise sulle e-postiga.",
+    "manualTitle": "Mõõdame sinu katuse käsitsi",
+    "manualText": "Automaatne mõõtmine ei andnud piisavalt täpset tulemust. Roofiti spetsialist vaatab katuse üle ja võtab sinuga ühendust. Sinu päring on alles, midagi pole vaja uuesti saata.",
+    "failedTitle": "Vabandame, mõõtmine ebaõnnestus",
+    "failedText": "Tekkis tehniline viga. Roofiti meeskond on sellest teadlik ja võtab sinuga ühendust. Sinu päring on alles.",
+    "notFoundTitle": "Päringut ei leitud",
+    "notFoundText": "Link võib olla vigane või aegunud. Kontrolli linki või alusta uuesti.",
+    "startOver": "Alusta uuesti",
+    "errorTitle": "Päringu seisu ei saanud laadida."
   }
 }
