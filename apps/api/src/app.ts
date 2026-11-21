@@ -15,6 +15,7 @@ import { createProductionEstimator } from './providers/production';
 import { authPlugin } from './plugins/auth';
 import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
+import { adminRoofRequestRoutes } from './modules/roof-requests/admin-routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
 import { queuePlugin } from './plugins/queue';
 
@@ -89,6 +90,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
       await app.register(authRoutes);
       await app.register(productRoutes);
       await app.register(layoutRoutes, { production: createProductionEstimator(config) });
+      await app.register(adminRoofRequestRoutes);
     }
   }
   return app;
