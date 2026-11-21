@@ -109,6 +109,8 @@
 | FE-9.3 | E2E mockide vastu | FE-alus | ← | vaba | | |
 | FE-9.4 | Demo → **M2a** | FE-alus | ← | vaba | | |
 
+> **Häkatoni ulatus** ([frontend.md → Häkatoni plaan](frontend.md#häkatoni-plaan-3-päeva)): 2. päev FE-1–FE-4, 3. päev FE-5–FE-7 ja FE-8.2 (kui aega jääb). **Pärast häkatoni:** FE-8.1, FE-8.3, FE-8.4, FE-9.1, FE-9.2, FE-9.3 (häkatonil ainult üks Playwrighti läbimäng).
+
 ## Integratsioon
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
@@ -284,3 +286,8 @@ Järgmisele: FE-1 (FE-klient) ja FE-5 (FE-admin) võivad alustada. Andmed ainult
 Tehtud: fixture'id genereerib nüüd `tools/fixtures` (`@roofit/fixture-builder`, `pnpm fixtures:build`) `@roofit/roof-geometry` funktsioonidega `measureRoof` ja `layoutPanels`; vana generaator ja mõõtmiskood eemaldati `packages/contracts`-ist. `pnpm fixtures:check`: 6 fixture'it, 0 lahknevust. `pilliroo-11` jalajälg on LOD2 põhjapinnast (räästa kõrgus 3,76 m, torude pikkus lõigu kaupa 33,24 m, renn 61,6 m, 74 paneeli nagu API-s). Domeenidokument: §1 `eaveHeightM` = madalaim räästas, §3.3 torude arv 1 cm tolerantsiga ja pikkus lõigu kaupa, §3.5 `simple` toodangu tabelid. CI: `fixtures:build` + diff ja `fixtures:check`. MSW „Arvuta uuesti“: samade parameetritega fixture'i paigutus, muudetud parameetritega lähend sama toodangutabeliga.
 Oletused: fixture'ites on mõõdud 3 komakohaga, koordinaadid ja tippude kõrgused täpsusega (ümardamine muutis `pilliroo-11` F4 paneelide arvu). Leping v0.2.0 ei muutunud.
 Järgmisele: **BE-geomeetria**: kui muudate `measureRoof`/`layoutPanels` tulemust, käivitage `pnpm fixtures:build` ja lisage fixture'ite muudatus samasse PR-i (CI kontrollib). `tools/fixtures` on Leadi oma, aga generaatori kasutamine on kõigile lubatud.
+
+2026-11-21 · häkatoni plaan · FE-meeskond · kokku lepitud
+Tehtud: 3 päeva plaan lisatud [frontend.md](frontend.md#häkatoni-plaan-3-päeva) lõppu ja ulatuse märge Frontendi tabeli alla. 1. päev (Faas 0) ja 2. päeva FE-0 on valmis.
+Pärast häkatoni: FE-8.1 SVG-skeem, FE-8.3 CSV, FE-8.4 müügistaatus ja märkmed, FE-9.1–9.2 ligipääsetavuse ja vastupidavuse kõvendamine, FE-9.3 täielik E2E. Testid häkatonil: ainult `format.ts` ja üks Playwrighti läbimäng.
+Järgmisele: FE-klient alustab FE-1-ga (2. päev), FE-admin FE-5-ga (3. päev). Demo: „Pilliroo tn 11“ → hoone → kokkuvõte → admin-vaates mõõdud ja 3D koos paneelidega, kõik mockidega.
