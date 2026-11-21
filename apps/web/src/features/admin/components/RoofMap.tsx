@@ -2,7 +2,7 @@
 
 // Roof plan (FE-6.2): facets with IDs, edges by type (colour + line pattern), obstacles, panels.
 // North is up. Hover shows lengths/areas; click or Enter on a facet selects it (shared with the tables).
-import type { PanelLayout, RoofMeasurement } from '@roofit/contracts';
+import type { GeoJsonPolygon, ObstacleType, PanelLayout, RoofMeasurement } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { cn } from '@/lib/cn';
@@ -25,6 +25,14 @@ export interface RoofMapLayers {
 
 export const DEFAULT_LAYERS: RoofMapLayers = { labels: true, edges: true, obstacles: true, panels: true };
 
+/** An obstacle the AI agent suggests (AI-1): drawn dashed with its id, not part of the measurement. */
+export interface SuggestedObstacle {
+  id: string;
+  type: ObstacleType;
+  polygon: GeoJsonPolygon;
+}
+const NO_SUGGESTIONS: readonly SuggestedObstacle[] = [];
+
 interface Tip {
   text: string;
   x: number;
@@ -40,6 +48,7 @@ export function RoofMap({
   selectedFacetId,
   onSelectFacet,
   layers = DEFAULT_LAYERS,
+  suggestions = NO_SUGGESTIONS,
   className,
 }: {
   measurement: RoofMeasurement;
@@ -47,6 +56,7 @@ export function RoofMap({
   selectedFacetId: string | null;
   onSelectFacet: (id: string) => void;
   layers?: RoofMapLayers;
+  suggestions?: readonly SuggestedObstacle[];
   className?: string;
 }) {
   const t = useTranslations('admin.map');
@@ -62,7 +72,15 @@ export function RoofMap({
       const ring = outerRing(f.polygon).map(project);
       return { facet: f, ring, center: centroid(ring) };
     });
-    const all = [...facets.flatMap((f) => f.ring), ...outerRing(measurement.building.footprint).map(project)];
+    const suggested = suggestions.map((o) => {
+      const ring = outerRing(o.polygon).map(project);
+      return { obstacle: o, ring, center: centroid(ring) };
+    });
+    const all = [
+      ...facets.flatMap((f) => f.ring),
+      ...outerRing(measurement.building.footprint).map(project),
+      ...suggested.flatMap((o) => o.ring),
+    ];
     const b = bbox(all);
     const size = Math.max(b.maxX - b.minX, b.maxY - b.minY, 4);
     const pad = size * 0.06;
@@ -73,8 +91,16 @@ export function RoofMap({
       ring: outerRing(o.polygon).map(project),
     }));
     const panels = (layout?.panels ?? []).map((p) => ({ id: p.id, ring: outerRing(p.polygon).map(project) }));
-    return { facets, edges, obstacles, panels, viewBox, labelSize: Math.min(Math.max(size / 28, 0.35), 1.2) };
-  }, [measurement, layout]);
+    return {
+      facets,
+      edges,
+      obstacles,
+      panels,
+      suggested,
+      viewBox,
+      labelSize: Math.min(Math.max(size / 28, 0.35), 1.2),
+    };
+  }, [measurement, layout, suggestions]);
 
   function showTip(e: MouseEvent, text: string) {
     const r = boxRef.current?.getBoundingClientRect();
@@ -207,6 +233,38 @@ export function RoofMap({
               </g>
             );
           })}
+
+        {geo.suggested.map(({ obstacle: o, ring, center }) => {
+          const [x, y] = toSvg(center);
+          const text = `${o.id} · ${tc(`obstacleType.${o.type}`)}`;
+          return (
+            <g key={o.id} data-testid="roof-suggestion">
+              <polygon
+                points={points(ring)}
+                fill="rgb(var(--info) / 0.15)"
+                stroke="rgb(var(--info))"
+                strokeWidth={2}
+                strokeDasharray="5 3"
+                vectorEffect="non-scaling-stroke"
+                onMouseMove={(e) => showTip(e, text)}
+                onMouseLeave={() => setTip(null)}
+              />
+              <text
+                x={x}
+                y={y}
+                fontSize={geo.labelSize * 0.7}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className="pointer-events-none fill-info font-mono font-medium"
+                stroke="rgb(var(--paper))"
+                strokeWidth={geo.labelSize * 0.14}
+                paintOrder="stroke"
+              >
+                {o.id}
+              </text>
+            </g>
+          );
+        })}
 
         {layers.labels &&
           geo.facets.map(({ facet: f, center }) => {

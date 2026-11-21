@@ -32,6 +32,14 @@ enum SalesStatus {
   closed
 }
 
+/// AI-agent refinement run (AI-1, CC-6)
+enum RefinementStatus {
+  queued
+  running
+  completed
+  failed
+}
+
 /// Roofit staff (contract StaffUser).
 model User {
   id           String   @id @default(uuid()) @db.Uuid
@@ -109,6 +117,7 @@ model RoofRequest {
 
   measurements RoofMeasurement[]
   layouts      PanelLayout[]
+  refinements  RoofRefinement[]
 
   @@index([createdAt])
   @@index([measurementStatus])
@@ -134,7 +143,8 @@ model RoofMeasurement {
   /// raw provider response, internal only (never sent through the API)
   raw        Json?
 
-  layouts PanelLayout[]
+  layouts     PanelLayout[]
+  refinements RoofRefinement[]
 
   @@index([requestId, measuredAt])
   @@map("roof_measurements")
@@ -164,6 +174,37 @@ model PanelLayout {
 /// LOD2 building model from the Land and Spatial Development Board (ADR 0001, BE-6.1),
 /// imported with `pnpm --filter @roofit/api data:import-lod2`. Source of the building candidates and
 /// of the roof geometry when BUILDINGS=lod2.
+/// AI-agent suggestions for one measurement (AI-1, CC-6). Shadow mode: never changes the measurement.
+model RoofRefinement {
+  id             String           @id @default(uuid()) @db.Uuid
+  requestId      String           @db.Uuid
+  request        RoofRequest      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  measurementId  String           @db.Uuid
+  measurement    RoofMeasurement  @relation(fields: [measurementId], references: [id], onDelete: Cascade)
+  status         RefinementStatus @default(queued)
+  model          String
+  agentSessionId String?
+  imagery        String?
+  summary        String?
+  confidence     Float?
+  /// RefinementObstacle[] (contract)
+  obstacles      Json             @default("[]")
+  /// FacetFinding[] (contract)
+  facetFindings  Json             @default("[]")
+  /// RefinementLayoutImpact | null (contract)
+  layoutImpact   Json?
+  /// Session list cost in USD and token usage
+  costUsd        Float?
+  usage          Json?
+  error          String?
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  finishedAt     DateTime?        @db.Timestamptz(3)
+
+  @@index([requestId, createdAt])
+  @@index([status])
+  @@map("roof_refinements")
+}
+
 model Lod2Building {
   /// API building id: `ehr-<EHR code>`, or `lod2-<gml id>` for a building without an EHR code
   id           String   @id

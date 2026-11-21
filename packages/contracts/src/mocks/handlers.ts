@@ -397,6 +397,33 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       return HttpResponse.json(layout);
     },
   ),
+
+  listRoofRefinements: http.get(
+    '*/v1/admin/roof-requests/:requestId/refinements',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const id = String(params.requestId);
+      if (!store.current(id)) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      return HttpResponse.json({ items: store.refinementsOf(id) });
+    },
+  ),
+
+  startRoofRefinement: http.post(
+    '*/v1/admin/roof-requests/:requestId/refinements',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const id = String(params.requestId);
+      const e = store.current(id);
+      if (!e) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      if (!e.detail.measurement || ['queued', 'measuring'].includes(e.detail.measurementStatus))
+        return problem(409, 'Päringul pole valmis mõõtmist', 'NO_MEASUREMENT');
+      if (store.refinementsOf(id).some((r) => r.status === 'queued' || r.status === 'running'))
+        return problem(409, 'AI-täpsustus juba käib', 'REFINEMENT_RUNNING');
+      return HttpResponse.json(store.startRefinement(id), { status: 202 });
+    },
+  ),
 };
 
 export const handlers: HttpHandler[] = Object.values(handlersByOperation);

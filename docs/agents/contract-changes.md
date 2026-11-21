@@ -65,6 +65,14 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: staatuse lehel 3D-vaade ja paigutuse tabel, kui `roofView` on olemas. BE: `toPublic` täidab välja kehtivast mõõtmisest ja paigutusest. Kuni seda pole, väli puudub ja klient näeb ainult kokkuvõtet. Mockid: `getRoofRequestPublic` annab `roofView`. Fixture'id ei muutu.
 - Olek: rakendatud v0.3.0
 
+### CC-6: AI-agendi täpsustused (ortofoto järgi, varjurežiim)
+- Esitaja: Lead (FE-meeskond, AI-1) · 2026-11-21 · seotud vaheetapp: AI-1
+- Tüüp: lisav (kaks uut admin-endpointi, uued skeemid)
+- Muudatus: `GET /v1/admin/roof-requests/{requestId}/refinements` (`listRoofRefinements`) → `RoofRefinementList` (uusim esimesena). `POST …/refinements` (`startRoofRefinement`) → 202 `RoofRefinement` (`queued`); 409 `AI_DISABLED` / `NO_MEASUREMENT` / `REFINEMENT_RUNNING`. Uued skeemid: `RefinementStatus`, `RoofRefinement`, `RefinementObstacle`, `FacetFinding`, `FacetFindingKind`, `RefinementLayoutImpact`, `RoofRefinementList`. Mõisted lisatud roof-measurements.md §1-sse.
+- Põhjus: kasutaja otsus 2026-11-21: AI-agent (mitte töötaja) peab automaatset mõõtmist täpsustama. Esimene samm: agent võrdleb mõõtmist Maa- ja Ruumiameti ortofotoga ja teeb ettepanekuid; mudelit ei muudeta (varjurežiim), töötaja näeb ettepanekuid admin-vaates. Kliendi fotod tulevad AI-2-s.
+- Mõju: FE: admin-detailis vahekaart „AI“ (kokkuvõte, ettepanekud plaanil, tabelid, „Käivita AI-ülevaade“). Kliendile midagi ei muutu. BE: `refine-roof` töö (Claude Managed Agents), tabel `roof_refinements`. Mockid: mõlemad operatsioonid, Pilliroo tn 11-l on valmis ülevaade (`fixtures/refinements/pilliroo-11.json`, genereerib `tools/fixtures`), uus ülevaade valmib mockis 5 s-ga.
+- Olek: rakendatud v0.5.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -73,3 +81,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.2.0 | 2026-11-21 | CC-1: `Facet.vertexHeightsM` (valikuline) 3D-vaate jaoks |
 | 0.3.0 | 2026-11-21 | CC-4: `PublicRoofRequest.roofView` (valikuline) kliendi 3D-vaate ja paigutuse jaoks |
 | 0.4.0 | 2026-11-21 | CC-5: `GET /v1/buildings/{buildingId}/roof`, `POST /v1/buildings/{buildingId}/layout` (katuse eelvaade enne päringut) |
+| 0.5.0 | 2026-11-21 | CC-6: `GET`/`POST /v1/admin/roof-requests/{requestId}/refinements` (AI-agendi täpsustused, varjurežiim) |

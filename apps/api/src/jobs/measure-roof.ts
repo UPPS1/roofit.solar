@@ -22,6 +22,11 @@ export type MeasureRoofDeps = {
   roofData: RoofDataProvider;
   log?: { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
   now?: () => Date;
+  /**
+   * Runs after a successful measurement, e.g. queueing the AI refinement (AI-1, AI_REFINEMENT=auto).
+   * Its failure is logged and never fails the measurement.
+   */
+  onMeasured?: (requestId: string) => Promise<void>;
 };
 
 const MESSAGES = {
@@ -103,5 +108,10 @@ export function createMeasureRoofHandler(deps: MeasureRoofDeps) {
     }
 
     deps.log?.info({ requestId, source: roofData.name, attempt: ctx.attempt }, 'measure-roof: measured');
+    if (deps.onMeasured) {
+      await deps.onMeasured(requestId).catch((err: unknown) => {
+        deps.log?.warn({ requestId, err: String(err) }, 'measure-roof: follow-up failed');
+      });
+    }
   };
 }

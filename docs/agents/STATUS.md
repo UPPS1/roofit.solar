@@ -111,6 +111,13 @@
 
 > **Häkatoni ulatus** ([frontend.md → Häkatoni plaan](frontend.md#häkatoni-plaan-3-päeva)): 2. päev FE-1–FE-4, 3. päev FE-5–FE-7 ja FE-8.2 (kui aega jääb). **Pärast häkatoni:** FE-8.1, FE-8.3, FE-8.4, FE-9.1, FE-9.2, FE-9.3 (häkatonil ainult üks Playwrighti läbimäng).
 
+## AI-agent (lisa, kasutaja soov)
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
+| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | vaba | | |
+
 ## Integratsioon
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
@@ -522,3 +529,35 @@ Haru: be/trim-review-regression-tests. Eemaldan PR-i #28 kattuvad regressioonite
 2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · ülevaatusel
 Tehtud: eemaldatud kaks andmebaasi tagasipööramist matkivat kontrolli ja mõõtmise vahekatse kontroll, mis läbis ka vigase teostuse. Alles on kaheksa regressioonitesti, sh mõlemad PostgreSQL-i integratsioonitestid.
 Kontroll: 47 sihitud API testi, API lint, typecheck ja vorming rohelised. Täiskomplekt vajab ühendust testandmebaasiga ja jookseb GitHubi CI-s.
+
+2026-11-21 · AI-1 · Lead / BE-API / FE-admin (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja soov: AI-agent (Claude Managed Agents) täpsustab pärast automaatset mõõtmist katusemudelit Maa- ja Ruumiameti ortofoto järgi (puuduvad korstnad, katuseaknad, valed tahud). Esimene samm on **varjurežiim**: agendi ettepanekud salvestatakse ja admin näeb neid, mudelit ei muudeta. Kliendi fotod tulevad AI-2-s. Haru `be/AI-1-roof-refiner`. Leping CC-6 (lisav, v0.5.0). **Teised sessioonid: palun ärge võtke AI-1-te.**
+
+2026-11-21 · AI-1 · Lead / BE-API / FE-admin (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: AI-agent (Claude Managed Agents, `claude-opus-5-5`) võrdleb mõõtmist Maa- ja Ruumiameti ortofotoga ja teeb ettepanekuid. Varjurežiim: mõõtmine ja paigutus ei muutu. Otsus ja andmekaitse: [ADR 0003](../decisions/0003-ai-roof-refiner.md).
+- **Leping v0.5.0 (CC-6, lisav):** `GET`/`POST /v1/admin/roof-requests/{id}/refinements`, skeem `RoofRefinement` (`obstacles`, `facetFindings`, `layoutImpact`, `summary`, `confidence`, `costUsd`). Mõisted lisatud roof-measurements.md §1-sse. Mockid: Pilliroo tn 11-l on valmis ülevaade (`tools/fixtures` genereerib `fixtures/refinements/pilliroo-11.json`), uus ülevaade valmib 5 s-ga.
+- **BE:**
+  - `src/providers/imagery/orthophoto.ts`: WMS `EESTIFOTO`, EPSG:3301, BBOX põhjakoordinaat ees, kontrollitud.
+  - `src/ai/refiner/`: pilt + mudeli joonte ja pikslijoonlaua kiht (sharp), agendi seadistus, sessiooni juhtimine, tööriistad `zoom_image` / `submit_refinement`, vastuse teisendus pikslitest polügooniks + `imageOffsetPx`, paigutuse mõju.
+    - Sessiooni juhtimine: voog enne saatmist, `requires_action`-i järgi ootamine, katkenud voo jätkamine ajaloost, ajalimiit + `user.interrupt`, eelarve, arhiveerimine.
+  - Töö `refine-roof`: üks katse, pg-boss aegub 3700 s pärast.
+  - `modules/refinements`: repo, mapper, teenus, marsruudid.
+  - Tabel `roof_refinements` + migratsioon.
+  - `AI_REFINEMENT=off|manual|auto`: `auto` = `measure-roof` → `onMeasured`.
+  - CLI: `pnpm --filter @roofit/api ai:setup [--write-env]` loob/uuendab agendi ja keskkonna (võrguta); `ai:try [roof-id] [--out dir]` jooksutab agenti fixture-katusel ilma andmebaasita.
+  - Uued sõltuvused: `@anthropic-ai/sdk` 1.6.0, `sharp` 0.35.5.
+- **FE:** admin-detailis vahekaart „AI“ (`AiRefinementTab.tsx`):
+  - kokkuvõte, kindlus, mudel, hind;
+  - ettepanekud plaanil (`RoofMap` `suggestions`, sinised katkendkastid);
+  - paigutuse mõju; tabelid „Puuduvad takistused“ ja „Märkused tahkude kohta“;
+  - „Käivita AI-ülevaade“ (töö ajal 3 s järel uuesti), varasemad ülevaated, 409-vead eesti keeles.
+  - Kliendi hoone sammus AI-vahekaarti pole.
+  - Brauseris kontrollitud mockiga (Pilliroo: ettepanek AI1 plaanil; uus ülevaade: järjekorras → valmis, ajalugu).
+- **Kontroll:** `pnpm lint`, `typecheck` (7/7), `format:check`, `contract:lint`, `fixtures:check`, fixture'i uuesti genereerimine annab sama faili.
+  - Testid: contracts 39, web 70 (+4 AI), roof-geometry 179, api unit (andmebaasita) 66 (+13 AI-refiner, +1 config); web ja api build.
+  - **Andmebaasiga API-testid** (`test/contract/refinements.test.ts`: 401/404/409, töö lõpuni võltsagendiga, ebaõnnestumine, auto-režiim, isikuandmeid ei saadeta) **jooksevad CI-s** (siin pole Postgresit).
+Jäi:
+- Päris agenti pole veel jooksutatud. Vaja on `ANTHROPIC_API_KEY`-d juur-`.env`-is (mitte gitis), siis `ai:setup --write-env` ja `ai:try pilliroo-11 --out <kaust>`.
+- Ettepanekute rakendamine („Rakenda“) ja täpsuse mõõtmine (INT-4) on hilisemad sammud.
+- AI-2 (kliendi fotod) on vaba.
+Järgmisele: agendi käitumine on `src/ai/refiner/agent-config.ts`-is. Pärast muutmist käivita `ai:setup` uuesti (agent saab uue versiooni). Dockeris on vaja fonti (nt `fonts-dejavu-core`), muidu pildilt puuduvad tahkude ID-d.

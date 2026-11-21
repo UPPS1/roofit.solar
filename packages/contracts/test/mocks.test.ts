@@ -8,6 +8,7 @@ import {
   mockControl,
   MOCK_LOGIN,
   QUEUED_MS,
+  REFINING_MS,
 } from '../src/mocks';
 import { expectResponse, operationIds } from './contract';
 
@@ -190,5 +191,35 @@ describe('MSW mocks', () => {
 
     expect((await call('logout', '/v1/auth/logout', { method: 'POST' })).status).toBe(204);
     expect((await call('getMe', '/v1/auth/me')).status).toBe(401);
+  });
+
+  it('AI refinements (CC-6): seeded review, start → queued → running → completed, conflicts', async () => {
+    const list = (id: string) => call('listRoofRefinements', `/v1/admin/roof-requests/${id}/refinements`);
+    const start = (id: string) =>
+      call('startRoofRefinement', `/v1/admin/roof-requests/${id}/refinements`, { method: 'POST' });
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // fixtures/requests/measured-pilliroo-11.json
+    const queuedId = '3f30e55c-9687-414a-8618-4349822445d7'; // fixtures/requests/queued.json
+
+    expect((await list(id)).status).toBe(401);
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    const seeded = (await list(id)).body.items;
+    expect(seeded).toHaveLength(1);
+    expect(seeded[0]).toMatchObject({ status: 'completed', obstacles: [{ id: 'AI1', type: 'skylight' }] });
+    expect(seeded[0].layoutImpact.panelCountBefore).toBe(74);
+
+    const started = await start(id);
+    expect(started.status).toBe(202);
+    expect(started.body.status).toBe('queued');
+    expect((await start(id)).status).toBe(409);
+    mockControl.advance(1500);
+    expect((await list(id)).body.items[0].status).toBe('running');
+    mockControl.advance(REFINING_MS);
+    const done = (await list(id)).body.items;
+    expect(done).toHaveLength(2);
+    expect(done[0]).toMatchObject({ id: started.body.id, status: 'completed' });
+    expect(done[0].summary).toBeTruthy();
+
+    expect((await start(queuedId)).status).toBe(409);
+    expect((await list('00000000-0000-4000-8000-000000000000')).status).toBe(404);
   });
 });

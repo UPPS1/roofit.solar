@@ -26,6 +26,13 @@ const schema = z.object({
   RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
   /** Response validation against the contract: `strict` fails the request (tests), `warn` only logs. */
   CONTRACT_VALIDATION: z.enum(['strict', 'warn', 'off']).optional(),
+  // AI-1: the roof refiner agent (Claude Managed Agents). The SDK reads ANTHROPIC_API_KEY itself.
+  AI_REFINEMENT: z.enum(['off', 'manual', 'auto']).default('off'),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_AGENT_ID: z.string().optional(),
+  AI_ENVIRONMENT_ID: z.string().optional(),
+  AI_BUDGET_CENTS: z.coerce.number().int().min(10).max(5000).default(300),
+  AI_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
 });
 
 export type Config = {
@@ -45,6 +52,17 @@ export type Config = {
   publicSummaryEnabled: boolean;
   retentionMonths: number;
   contractValidation: 'strict' | 'warn' | 'off';
+  /**
+   * AI roof refiner (AI-1). `null` when AI_REFINEMENT=off. `auto` runs after every measurement,
+   * `manual` only when an employee starts it in the admin view.
+   */
+  ai: {
+    mode: 'manual' | 'auto';
+    agentId: string;
+    environmentId: string;
+    budgetCents: number;
+    timeoutMs: number;
+  } | null;
 };
 
 export class ConfigError extends Error {
@@ -67,6 +85,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   if (c.DATABASE_URL === undefined && c.NODE_ENV !== 'test') {
     throw new ConfigError(['DATABASE_URL: is required (see .env.example)']);
   }
+  if (c.AI_REFINEMENT !== 'off') {
+    const missing = (['ANTHROPIC_API_KEY', 'AI_AGENT_ID', 'AI_ENVIRONMENT_ID'] as const).filter(
+      (k) => c[k] === undefined,
+    );
+    if (missing.length > 0) {
+      throw new ConfigError(
+        missing.map((k) => `${k}: is required when AI_REFINEMENT=${c.AI_REFINEMENT} (see .env.example)`),
+      );
+    }
+  }
   return {
     env: c.NODE_ENV,
     host: c.HOST,
@@ -81,5 +109,15 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
     retentionMonths: c.RETENTION_MONTHS,
     contractValidation: c.CONTRACT_VALIDATION ?? (c.NODE_ENV === 'production' ? 'warn' : 'strict'),
+    ai:
+      c.AI_REFINEMENT === 'off'
+        ? null
+        : {
+            mode: c.AI_REFINEMENT,
+            agentId: c.AI_AGENT_ID!,
+            environmentId: c.AI_ENVIRONMENT_ID!,
+            budgetCents: c.AI_BUDGET_CENTS,
+            timeoutMs: c.AI_TIMEOUT_SECONDS * 1000,
+          },
   };
 }

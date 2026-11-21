@@ -10,8 +10,24 @@ export const JOB_DEFAULTS = {
   expireInSeconds: 120,
 } as const;
 
+export type JobOptions = {
+  retryLimit: number;
+  retryDelay: number;
+  retryBackoff: boolean;
+  expireInSeconds: number;
+};
+
+/**
+ * refine-roof (AI-1): one attempt (a retry costs as much as the first run) and a long expiry, the
+ * agent session may run for minutes (AI_TIMEOUT_SECONDS ≤ 3600).
+ */
+export const PER_JOB_OPTIONS: Record<string, Partial<JobOptions>> = {
+  'refine-roof': { retryLimit: 0, expireInSeconds: 3700 },
+};
+
 export function createPgBossQueue(connectionString: string): Queue {
   const boss = new PgBoss({ connectionString, schema: 'pgboss' });
+  const optionsOf = (job: string): JobOptions => ({ ...JOB_DEFAULTS, ...PER_JOB_OPTIONS[job] });
   const workers: { job: string; handler: JobHandler<unknown> }[] = [];
   const ensured = new Set<string>();
   let started = false;
@@ -29,12 +45,13 @@ export function createPgBossQueue(connectionString: string): Queue {
   // pg-boss delivers an array of jobs; this queue handles them one at a time
   const register = async (job: string, handler: JobHandler<unknown>) => {
     await ensureQueue(job);
-    await boss.work(job, { batchSize: 1, ...JOB_DEFAULTS }, async ([item]) => {
+    const options = optionsOf(job);
+    await boss.work(job, { batchSize: 1, ...options }, async ([item]) => {
       if (item === undefined) return;
       // retryCount: 0 on the first run, retryLimit on the last one (BE-6.1)
       await handler(item.data, {
         attempt: item.retryCount + 1,
-        lastAttempt: item.retryCount >= JOB_DEFAULTS.retryLimit,
+        lastAttempt: item.retryCount >= options.retryLimit,
       });
     });
   };
@@ -46,7 +63,7 @@ export function createPgBossQueue(connectionString: string): Queue {
     },
     async publish(job, data) {
       await ensureQueue(job);
-      await boss.send(job, data as object, JOB_DEFAULTS);
+      await boss.send(job, data as object, optionsOf(job));
     },
     async start() {
       if (started) return;

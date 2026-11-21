@@ -1,9 +1,14 @@
 // Background worker process (BE-4.2): `pnpm dev:worker`.
 // The API only publishes jobs; this process runs them. With WORKER_INLINE=true it is not needed.
+import Anthropic from '@anthropic-ai/sdk';
+import { sdkSessions } from './ai/refiner/session';
 import { ConfigError, loadConfig } from './config';
 import { createDb } from './db';
 import { MEASURE_ROOF_JOB, createMeasureRoofHandler } from './jobs/measure-roof';
 import { createPgBossQueue } from './jobs/pg-boss-queue';
+import { REFINE_ROOF_JOB, createRefineRoofHandler } from './jobs/refine-roof';
+import { autoRefine } from './modules/refinements/service';
+import { createMaaametOrthophoto } from './providers/imagery/orthophoto';
 import { createRoofDataProvider } from './providers/roof-data';
 
 // The repo root .env is for local development; in CI and production the environment is already set.
@@ -37,17 +42,37 @@ if (config.databaseUrl === null) {
 const db = createDb(config);
 const queue = createPgBossQueue(config.databaseUrl);
 
+const log = {
+  info: (o: object, m: string) => console.log(m, o),
+  warn: (o: object, m: string) => console.warn(m, o),
+};
+const { ai } = config;
+
 queue.work(
   MEASURE_ROOF_JOB,
   createMeasureRoofHandler({
     db,
     roofData: createRoofDataProvider(config, db),
-    log: { info: (o, m) => console.log(m, o), warn: (o, m) => console.warn(m, o) },
+    log,
+    ...(ai?.mode === 'auto' ? { onMeasured: autoRefine(db, { queue, ai }, log) } : {}),
   }),
 );
+// AI-1: the roof refiner agent, when AI_REFINEMENT is manual or auto
+if (ai !== null) {
+  queue.work(
+    REFINE_ROOF_JOB,
+    createRefineRoofHandler({
+      db,
+      ai,
+      imagery: createMaaametOrthophoto(),
+      sessions: sdkSessions(new Anthropic()),
+      log,
+    }),
+  );
+}
 
 await queue.start();
-console.log(`worker: waiting for ${MEASURE_ROOF_JOB} jobs`);
+console.log(`worker: waiting for ${[MEASURE_ROOF_JOB, ...(ai ? [REFINE_ROOF_JOB] : [])].join(', ')} jobs`);
 
 const shutdown = async (signal: string) => {
   console.log(`worker: shutting down (${signal})`);

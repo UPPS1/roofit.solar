@@ -1,0 +1,72 @@
+[
+  {
+    "id": "2c52977a-f218-4c54-ad5f-d2211a31ad83",
+    "measurementId": "a7b8eb81-f791-493b-a3cc-1b85371e899a",
+    "status": "completed",
+    "createdAt": "2026-11-20T10:00:06.000Z",
+    "finishedAt": "2026-11-20T10:02:41.000Z",
+    "model": "claude-opus-5-5",
+    "imagery": "Maa- ja Ruumiamet, ortofoto (EESTIFOTO)",
+    "summary": "Mudel klapib fotoga osaliselt. Lame katuseosa F4 ulatub fotol kuni ~2 m kaugemale loodesse kui mudelis ja seal on katuseaken, mida mudelis pole. Tahu F2 kagupoolset osa varjutavad puud.",
+    "confidence": 0.62,
+    "obstacles": [
+      {
+        "id": "AI1",
+        "type": "skylight",
+        "polygon": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                24.57195533061,
+                58.36544357428
+              ],
+              [
+                24.57198950218,
+                58.36544342117
+              ],
+              [
+                24.57198995676,
+                58.36547143284
+              ],
+              [
+                24.57195578517,
+                58.36547158595
+              ],
+              [
+                24.57195533061,
+                58.36544357428
+              ]
+            ]
+          ]
+        },
+        "facetId": null,
+        "heightM": null,
+        "confidence": 0.7,
+        "evidence": "Sinakas klaasjas ristkülik ~2,0 × 3,1 m lamekatusel tahust F4 loodes, varju ei heida."
+      }
+    ],
+    "facetFindings": [
+      {
+        "facetId": "F4",
+        "kind": "shape_mismatch",
+        "confidence": 0.65,
+        "evidence": "Fotol on tume lamekatus ka mudeli piirjoonest loodes (kuni ~2 m laiune riba); mudelis see osa puudub."
+      },
+      {
+        "facetId": "F2",
+        "kind": "shaded",
+        "confidence": 0.55,
+        "evidence": "Tahule F2 langevad kagust puude oksade varjud; toodang võib olla hinnangust väiksem."
+      }
+    ],
+    "layoutImpact": {
+      "panelCountBefore": 74,
+      "panelCountAfter": 74,
+      "kwpBefore": 13.32,
+      "kwpAfter": 13.32
+    },
+    "costUsd": null,
+    "error": null
+  }
+]

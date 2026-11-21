@@ -1,7 +1,7 @@
 // buildTestApp: the real app with a test configuration and captured logs. BE-1.4.
 import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
-import { LOG_REDACT_PATHS, buildApp } from '../../src/app';
+import { LOG_REDACT_PATHS, buildApp, type BuildAppOptions } from '../../src/app';
 import { loadConfig } from '../../src/config';
 import { testDatabaseUrl } from './db';
 
@@ -23,7 +23,7 @@ export const TEST_DATABASE_URL = testDatabaseUrl();
 export async function buildTestApp(
   env: Record<string, string> = {},
   setup?: (app: FastifyInstance) => void | Promise<void>,
-  opts: { featureRoutes?: boolean } = {},
+  opts: { featureRoutes?: boolean; refiner?: BuildAppOptions['refiner'] } = {},
 ): Promise<TestApp> {
   const logs: Record<string, unknown>[] = [];
   const stream = new Writable({
@@ -36,6 +36,7 @@ export async function buildTestApp(
   const app = await buildApp(config, {
     logger: { level: 'info', stream, redact: { paths: LOG_REDACT_PATHS, censor: '[redacted]' } },
     ...(opts.featureRoutes === undefined ? {} : { featureRoutes: opts.featureRoutes }),
+    ...(opts.refiner === undefined ? {} : { refiner: opts.refiner }),
   });
   if (setup) await setup(app);
   await app.ready();
