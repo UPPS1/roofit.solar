@@ -14,6 +14,7 @@ import { formatArea, formatCount, formatKwh, formatKwp } from '@/lib/format';
 import { useRequestStatus, type RequestStatusOptions } from '../api/request-status';
 import { useFlow } from '../flow-store';
 import { FlowSteps } from './FlowSteps';
+import { PhotoUpload } from './PhotoUpload';
 import { RoofResult } from './RoofResult';
 
 const STEPS = ['findBuilding', 'measureRoof', 'placePanels'] as const;
@@ -110,16 +111,20 @@ function Notice({ tone, title, children }: { tone: 'info' | 'danger'; title: str
 
 function StatusBody({
   data,
+  token,
   timedOut,
   onCheckAgain,
   checking,
 }: {
   data: PublicRoofRequest;
+  token: string;
   timedOut: boolean;
   onCheckAgain: () => void;
   checking: boolean;
 }) {
   const t = useTranslations('customer.status');
+  // AI-2: optional photos once the request is measured or goes to a person
+  const photos = <PhotoUpload requestId={data.id} token={token} photoCount={data.photoCount ?? 0} />;
   switch (data.measurementStatus) {
     case 'queued':
     case 'measuring':
@@ -159,6 +164,7 @@ function StatusBody({
           )}
           {data.roofView && <RoofResult view={data.roofView} />}
           <p className="text-lg">{t('contactNext')}</p>
+          {photos}
         </>
       );
     case 'needs_manual_review':
@@ -166,6 +172,7 @@ function StatusBody({
         <>
           <Title>{t('manualTitle')}</Title>
           <p className="max-w-2xl text-lg">{t('manualText')}</p>
+          {photos}
         </>
       );
     case 'failed':
@@ -230,6 +237,7 @@ export function StatusStep({
     body = (
       <StatusBody
         data={status.data}
+        token={token!}
         timedOut={status.timedOut}
         checking={status.isFetching}
         onCheckAgain={() => void status.refetch()}

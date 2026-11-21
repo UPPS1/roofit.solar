@@ -57,6 +57,29 @@ describe('AI tab (AI-1, CC-6)', () => {
     expect(within(tab).getByRole('button', { name: 'Käivita uuesti' })).toBeDisabled();
   });
 
+  it('customer photos (AI-2, CC-7): thumbnails; the ones the shown review saw are marked', async () => {
+    const pilliroo = ids['measured-pilliroo-11']!;
+    const { user, tab } = await openAiTab(pilliroo);
+    const photos = await within(tab).findByTestId('ai-photos');
+    const img = within(photos).getByRole('img', { name: 'Kliendi foto 1' });
+    expect(img).toHaveAttribute(
+      'src',
+      expect.stringMatching(new RegExp(`^/api/v1/admin/roof-requests/${pilliroo}/photos/[0-9a-f-]{36}$`)),
+    );
+    expect(within(tab).getByText('Kliendi fotod (1)')).toBeVisible();
+    // the seeded review ran before the photo
+    expect(within(photos).queryByText('AI nägi')).toBeNull();
+
+    await user.click(within(tab).getByRole('button', { name: 'Käivita uuesti' }));
+    expect(await within(tab).findByText('AI-ülevaade on järjekorras')).toBeVisible();
+    expect(await within(photos).findByText('AI nägi')).toBeVisible();
+  });
+
+  it('without customer photos the tab says that adding them is up to the customer', async () => {
+    const { tab } = await openAiTab(ids['measured-gable-10x8-30']!);
+    expect(await within(tab).findByText(/Klient pole fotosid lisanud/)).toBeVisible();
+  });
+
   it('AI_DISABLED from the API is explained', async () => {
     server.use(
       http.post('*/v1/admin/roof-requests/:requestId/refinements', () =>

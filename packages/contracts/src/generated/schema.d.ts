@@ -137,7 +137,9 @@ export interface paths {
          *     (CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:
          *     `consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto
          *     pikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.
-         *     Ühes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF).
+         *     Ühes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF). HEIC-i teisendab
+         *     brauser enne saatmist JPEG-iks, kui oskab; kui server HEIC-faili avada ei oska, vastab ta 415.
+         *     AI_REFINEMENT=auto korral käivitub pärast üleslaadimist AI-täpsustus (kui mõõtmine on valmis).
          *
          */
         post: operations["uploadRoofPhotos"];

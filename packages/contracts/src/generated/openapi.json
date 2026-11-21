@@ -385,7 +385,7 @@
         ],
         "operationId": "uploadRoofPhotos",
         "summary": "Kliendi fotod katusest AI-agendile (vabatahtlik, CC-7)",
-        "description": "Klient võib staatuse lehel lisada kuni 10 fotot oma katusest (kokku päringu kohta). AI-agent\n(CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:\n`consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto\npikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.\nÜhes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF).\n",
+        "description": "Klient võib staatuse lehel lisada kuni 10 fotot oma katusest (kokku päringu kohta). AI-agent\n(CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:\n`consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto\npikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.\nÜhes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF). HEIC-i teisendab\nbrauser enne saatmist JPEG-iks, kui oskab; kui server HEIC-faili avada ei oska, vastab ta 415.\nAI_REFINEMENT=auto korral käivitub pärast üleslaadimist AI-täpsustus (kui mõõtmine on valmis).\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/RequestId"
