@@ -508,3 +508,6 @@ Kontroll: `contract:lint`, `contract:gen` ja contracts testid (40) rohelised; `f
 **BE-API:** `apps/api/test/unit/contract.test.ts:20` `expect(operations.size).toBe(14)` → nüüd 16 (`correctMeasurement`, `listMeasurements`). Kuni see on uuendatud, on api test punane. Endpointid implementeerib BE-9.1.
 Kõrvalekalle: hoiatust `MANUALLY_CORRECTED` ei lisatud (murraks roof-geometry `Record<WarningCode>`), signaal on `measurement.correction`. ADR 0003 on uuendatud.
 Järgmisele: **FE-10.1** saab alata mockidega (Pilliroo: `fillNotches` NW-tahule `F1`, mock-fixture'is → 245,2 m²). BE-9.1 ootab ka BE-5.9. Ajutine `tools/fixtures/src/corrections.ts` asendatakse BE-5.9 `applyCorrections`-iga.
+
+2026-11-21 · CC-4 · Lead (FE-meeskond) · märge
+Kasutaja loal muutis Lead backendi faili `apps/api/test/unit/contract.test.ts`: operatsioonide arv 14 → 16 (CC-4). Muud backendi koodi ei puudutatud.
