@@ -89,15 +89,15 @@
 | FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-2.3 | Hoone kinnitamine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-2.4 | Mobiil ja testid | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-3.2 | Saatmine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | töös | FE-klient (FE-meeskond) | frontend |
-| FE-4.2 | Olekuvaated | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
+| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-3.2 | Saatmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-4.2 | Olekuvaated | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
-| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | vaba | | |
-| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | vaba | | |
-| FE-6.3 | Mõõtmistabelid | FE-admin | ← | vaba | | |
+| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | töös | FE-admin (FE-meeskond) | frontend |
+| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
+| FE-6.3 | Mõõtmistabelid | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
 | FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | vaba | | |
 | FE-7.2 | Paigutuse kuvamine | FE-admin | ← | vaba | | |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
@@ -357,3 +357,12 @@ Järgmisele: **FE-4** (FE-klient): `StatusStep.tsx` saab `requestId` ja `token` 
 
 2026-11-21 · FE-4.1–4.2 · FE-klient (FE-meeskond) · töös
 Märkus: FE-3.2 on veel `ülevaatusel` (PR UPPS1/roofit.solar#18). Kasutaja palus FE-4-ga kohe jätkata. Töö käib samas harus `frontend` FE-3 peal, nii et commit'id lähevad PR-i #18, kui see on veel avatud.
+
+2026-11-21 · FE-4.1–4.2 · FE-klient (FE-meeskond) · ülevaatusel
+Tehtud: FE-3.1–3.2 on `valmis` (PR UPPS1/roofit.solar#18 merge'itud, CI roheline). **FE-4.1** `api/request-status.ts` `useRequestStatus(id, token)`: `GET /v1/roof-requests/{id}?token=` iga 3 s järel, kuni olek on lõplik (`measured`, `needs_manual_review`, `failed`) või lehe avamisest on möödunud 2 min. 404-t ei proovita uuesti. Token tuleb URL-ist, varuks voo olekust (`submitted`, sama ID korral). Pärast 2 min kuvatakse „Võtab tavapärasest kauem … saadame tulemuse e-postiga“ ja nupp „Kontrolli uuesti“. **FE-4.2** `StatusStep.tsx`: `queued`/`measuring` → sammud „Leiame hoone · Mõõdame katust · Paigutame paneelid“ (aktiivne samm pulseerib ainult siis, kui `prefers-reduced-motion` seda lubab; ekraanilugejale „valmis/käib/ootel“). `measured` → 5 kokkuvõttekaarti (katuse pindala, sobiv pind, paneelid, kWp, aastane toodang; `format.ts`), märge hinnangulisuse kohta ja „Roofiti meeskond võtab ühendust“. Kui `summary: null`, kuvatakse ainult kinnitus. `needs_manual_review` → rahustav tekst; `failed` → vabandus; 404 või token puudub → „Päringut ei leitud“ + „Alusta uuesti“. Võrguviga → uuesti proovimine. Oleku muutused loetakse ekraanilugejale ette (`aria-live`). Lehel on `noindex` ja `referrer: no-referrer`, sest token on URL-is. 5 komponenditesti: measured (eesti numbrivorming), needs_manual + failed, vale token → 404, päringud lõppevad lõpliku oleku korral (täpselt 3 päringut), 2 min aken (lühendatud) → teade ja päringud lõppevad. Taimerite asemel on intervall ja aken testis lühendatud (`pollOptions`), sest MSW + võltstaimerid on ebausaldusväärsed. Brauseris kontrollitud **kogu demo lugu**: „Pilliroo tn 11“ → hoone 1 → kontakt → saatmine → „Mõõdame…“ (queued → measuring) → „Sinu katus on mõõdetud“ (74 paneeli, 13,32 kWp, 11 443 kWh). Pärast lõplikku olekut uusi päringuid ei tehta. Fixture-lingid `needs_manual_review`, `failed` ja vale token kontrollitud, 375 px ilma horisontaalse kerimiseta. `pnpm --filter @roofit/web lint/typecheck/test` (33), `build` ja `format:check` rohelised.
+Oletused: 2 minuti aken loetakse lehe avamisest, mitte päringu `createdAt`-ist. `measuring` olekus on aktiivne samm „Mõõdame katust“; eraldi paneelide sammu leping ei näita, seega seda ei teeselda.
+Jäi: Playwrighti läbimäng (häkatoni plaani ainus E2E) — selles masinas pole Playwrighti brausereid, need tuleb enne alla laadida (`pnpm --filter @roofit/web exec playwright install chromium`).
+Järgmisele: kliendi voog (2. päev) on valmis. **FE-admin** saab alustada FE-5-ga (3. päev). **Leadile (mockid):** MSW pood on brauseri mälus, nii et brauseris loodud päring kaob lehe täielikul värskendamisel ja staatuse leht näitab siis „Päringut ei leitud“ (fixture-päringud töötavad alati). Demol ära värskenda staatuse lehte või kasuta fixture-linki. Ettepanek: hoida mock-poodi sessionStorage'is.
+
+2026-11-21 · FE-6.1–6.3 · FE-admin (FE-meeskond) · töös
+Otsus (kasutaja): **FE-5 (sisselogimine ja päringute nimekiri) jääb praegu vahele**, kohe tehakse FE-6. FE-6.1 sõltub FE-5.2-st, sõltuvusest loobuti kasutaja otsusel. Seni kui FE-5 puudub, logib admin-osa **ainult mock-režiimis** automaatselt sisse mocki testkontoga (`MOCK_LOGIN` `@roofit/contracts/mocks`-ist, laaditakse dünaamiliselt, toodangusse ei jõua), märgitud `TODO(FE-5)`. Päris API vastu suunatakse 401 korral `/admin/login`-ile, mida veel pole. FE-6 sisaldab häkatoni plaani järgi ka 3D-vahelehte (prototüüp `docs/prototypes/pilliroo-3d/`). Töö käib harus `frontend`; PR #19 (FE-4) on veel avatud.
