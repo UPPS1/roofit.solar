@@ -49,6 +49,9 @@ export type DrainageResult = {
   rules: DrainageRules;
 };
 
+/** Run length tolerance for the downpipe count (m). */
+export const RUN_LENGTH_TOLERANCE_M = 0.01;
+
 type Oriented = { edge: RoofEdge; a: Vec3; b: Vec3 };
 
 const plan = (p: Vec3, q: Vec3) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -126,8 +129,8 @@ export function computeDrainage(
       edgeIds: parts.map((p) => p.edge.id),
       lengthM,
       closedLoop: c.closed,
-      // tiny epsilon so that exactly 10.000 m needs one pipe despite floating-point noise
-      downpipes: Math.max(1, Math.ceil(lengthM / r.maxGutterPerDownpipeM - 1e-9)),
+      // 1 cm tolerance: coordinate rounding (e.g. 8-decimal WGS84) must not add a downpipe at exactly 10 m
+      downpipes: Math.max(1, Math.ceil((lengthM - RUN_LENGTH_TOLERANCE_M) / r.maxGutterPerDownpipeM)),
       insideCorners: inside,
       outsideCorners: outside,
       eaveHeightM: heightsKnown ? lowest : r.defaultEaveHeightM,

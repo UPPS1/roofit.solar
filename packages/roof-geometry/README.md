@@ -186,12 +186,12 @@ Kõik 15 testhoonet kas mõõdetakse või annavad `GeometryError`-i. Muud viga e
 **Muudatused servade ja rennide reeglites (päris andmete tõttu):**
 - Serv on horisontaalne, kui otste kõrguste vahe on < 0,15 m (§3.2) **või** kalle on < 2° (`horizontalSlopeDeg`). LOD2 pikad räästad on sageli 0,2–0,5° viltu: 18,9 m räästa otste vahe võib olla 0,17 m. 2° jääb allapoole 5° katuse nurgaharja kallet (3,5°), seega nurgaharja ei loeta harjaks.
 - `eave` loetakse tahu madalaimal tasemel olevaks, kui tema **madalam** ots on madalaima punkti lähedal.
-- `measureRoof`: räästas, mille keskpunkt on hoone jalajäljest kaugemal kui 1 m (`eaveFootprintToleranceM`), on hoone sees (kõrgem katuseosa, katusel olev pealisehitis) ja muutub `wall`-iks. Renn käib välisseinte ääres. Näiteks `sopruse-pst-200` renn langes 851 m-lt 381 m-le.
+- `measureRoof`: **lame** tahu välisserv, mille keskpunkt on hoone jalajälje sees ja selle servast kaugemal kui 1 m (`eaveFootprintToleranceM`), kuulub katusel olevale pealisehitisele (liftiruum, trepikoda) ja muutub `wall`-iks. Näiteks `sopruse-pst-200` renn langes 851 m-lt 381 m-le. Kaldkatuse räästas jääb räästaks ka madalama katuse kohal, sest seal on tavaliselt renn. Jalajäljest väljapoole jääv räästas (üleulatus, varikatus) jääb samuti räästaks (BE-5.8 täpsustus).
 
 **Teadaolevad piirangud:**
 - Väga keerulised katused (kaubanduskeskus) võivad liitmisel anda iseennast puudutava rõnga → käsitsi tee.
 - Kui LOD2 räästajoon on katkendlik (sisselõiked, juurdeehitused), jaguneb renn mitmeks lühikeseks lõiguks. Täpsust tuleb kontrollida käsimõõtmisega (INT-4).
-- Katusekuplid on LOD2-s tahkudena (kui üldse). Nende räästad jäävad jalajäljest kaugemale ja muutuvad `wall`-iks, seega katusekuplite renne ei arvestata.
+- Katusekuplid on LOD2-s tahkudena (kui üldse). Nende räästaid arvestatakse rennina.
 
 ### Paneelide paigutus (BE-5.7)
 
@@ -219,6 +219,17 @@ Kõik 15 testhoonet kas mõõdetakse või annavad `GeometryError`-i. Muud viga e
 **Kiirus:** 20 tahuga katus 27 ms, päris eramud 3–60 ms. Suured ärihooned on aeglasemad (ERM 0,9 s, 31 lame tahuga kortermaja 2,7 s), taustatöös on see vastuvõetav.
 
 **MVP piirangud:** moodulite vahel pole vahet (Roofiti valtskatuse moodulid on kõrvuti) **[kinnitada tooteandmetega]**. Kõigil ridadel on sama nihe. Lamekatusele tõstetud (kaldraamiga) paigaldust ei arvestata.
+
+### Fixture'ite kooskõla (BE-5.8)
+
+```bash
+pnpm --filter @roofit/roof-geometry fixtures:check            # lahknevuse korral exit 1
+pnpm --filter @roofit/roof-geometry fixtures:check --report   # ainult aruanne
+```
+
+`scripts/fixtures-check.ts` taastab iga `packages/contracts/fixtures/measurements/*.json` fixture'i põhjal `RoofModel`-i (tahkude polügoonid + `vertexHeightsM`, jalajälg, takistused). Seejärel arvutab ta `measureRoof`-i ja `layoutPanels`-i (sama toote ja parameetritega, mis on `layouts/*.json`-is) ja võrdleb tulemust välja haaval: tahud, servad, kokkuvõtted, vihmaveesüsteem, takistused, hoiatused, paigutus ja toodang. Tolerantsid: pikkus 0,02 m, pindala 0,05 m² või 0,1%, nurk 0,05°, toodang 2%. Skript ei kuulu `pnpm test`-i, sest fixture'id on Leadi omad ja lahknevused lähevad ettepanekuna [contract-changes.md](../../docs/agents/contract-changes.md)-sse (CC-2).
+
+Seis 2026-11-21: `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. `hip-12x8-25` ja `l-shape-valley` erinevad ainult toodangu tegurite poolest. `pilliroo-11` erineb räästa kõrguse määratluse, ühe lame serva, torude pikkuse ja ühe paneeli poolest. Täpsemalt vt CC-2.
 
 ### Tulekul
 
