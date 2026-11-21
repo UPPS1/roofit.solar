@@ -3,11 +3,9 @@ import type { LayoutParams, PanelLayout } from '@roofit/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { DbConnection } from '../../src/db';
 import { buildTestApp, type TestApp } from '../helpers/app';
-import { createTestStaff, loginCookie } from '../helpers/auth';
 import { expectMatchesContract } from '../helpers/contract';
 import { createTestDb } from '../helpers/db';
 
-const STAFF = 'layout@auth.test';
 // seeded requests (packages/contracts/fixtures/requests)
 const MEASURED = {
   gable: 'a30fb243-634f-4075-a89c-a51d45769ce1',
@@ -23,13 +21,10 @@ const FAILED = '6435065c-7fe3-4b2a-8bbb-f94d8d8a834b';
 const MANUAL = 'ba73ac2a-7fc6-4788-a3d9-4b1fb6addbc6';
 
 let db: DbConnection;
-let staffId: string;
-beforeAll(async () => {
+beforeAll(() => {
   db = createTestDb();
-  staffId = (await createTestStaff(db, STAFF)).id;
 });
 afterAll(async () => {
-  await db.user.delete({ where: { id: staffId } });
   await db.$disconnect();
 });
 
@@ -60,12 +55,11 @@ const params = (over: Partial<LayoutParams> = {}): LayoutParams => ({
   minFacetAreaM2: 4,
   ...over,
 });
-const recompute = async (requestId: string, body: unknown, cookie?: string) =>
+const recompute = async (requestId: string, body: unknown) =>
   t!.app.inject({
     method: 'POST',
     url: `/v1/admin/roof-requests/${requestId}/layout`,
     payload: body as object,
-    headers: cookie ? { cookie } : {},
   });
 
 describe('GET /v1/products (listProducts)', () => {
@@ -96,7 +90,6 @@ describe('GET /v1/products (listProducts)', () => {
 describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', () => {
   it('200: the new layout is current and the previous one is kept with isCurrent = false', async () => {
     await app();
-    const cookie = await loginCookie(t!.app, STAFF);
     const before = await db.panelLayout.findFirstOrThrow({
       where: { requestId: MEASURED.gable, isCurrent: true },
     });
@@ -104,7 +97,6 @@ describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', ()
     const res = await recompute(
       MEASURED.gable,
       params({ productId: 'roofit-nuclick-210', mounting: 'across_slope' }),
-      cookie,
     );
     expectMatchesContract(res, 'recomputeLayout', 200);
     const layout = res.json() as PanelLayout;
@@ -123,9 +115,8 @@ describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', ()
     '%s: the stored parameters give back the stored layout (the roof model is rebuilt faithfully)',
     async (_name, requestId) => {
       await app();
-      const cookie = await loginCookie(t!.app, STAFF);
       const stored = await db.panelLayout.findFirstOrThrow({ where: { requestId, isCurrent: true } });
-      const res = await recompute(requestId, stored.params, cookie);
+      const res = await recompute(requestId, stored.params);
       expectMatchesContract(res, 'recomputeLayout', 200);
       const layout = res.json() as PanelLayout;
       const storedTotals = stored.totals as PanelLayout['totals'];
@@ -141,8 +132,7 @@ describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', ()
 
   it('includeFacetIds limits the layout to those facets', async () => {
     await app();
-    const cookie = await loginCookie(t!.app, STAFF);
-    const res = await recompute(MEASURED.hip, params({ includeFacetIds: ['F1'] }), cookie);
+    const res = await recompute(MEASURED.hip, params({ includeFacetIds: ['F1'] }));
     expectMatchesContract(res, 'recomputeLayout', 200);
     const layout = res.json() as PanelLayout;
     expect(new Set(layout.panels.map((p) => p.facetId))).toEqual(
@@ -150,15 +140,9 @@ describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', ()
     );
   });
 
-  it('401 without a session', async () => {
-    await app();
-    expectMatchesContract(await recompute(MEASURED.gable, params()), 'recomputeLayout', 401);
-  });
-
   it('404 for an unknown request', async () => {
     await app();
-    const cookie = await loginCookie(t!.app, STAFF);
-    const res = await recompute('00000000-0000-4000-8000-000000000000', params(), cookie);
+    const res = await recompute('00000000-0000-4000-8000-000000000000', params());
     expectMatchesContract(res, 'recomputeLayout', 404);
   });
 
@@ -169,8 +153,7 @@ describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', ()
     ['needs_manual_review without a measurement', MANUAL, 'NO_MEASUREMENT'],
   ])('409 when the request is %s', async (_why, requestId, code) => {
     await app();
-    const cookie = await loginCookie(t!.app, STAFF);
-    const res = await recompute(requestId, params(), cookie);
+    const res = await recompute(requestId, params());
     expectMatchesContract(res, 'recomputeLayout', 409);
     expect(res.json()).toMatchObject({ code });
   });
@@ -183,17 +166,15 @@ describe('POST /v1/admin/roof-requests/{requestId}/layout (recomputeLayout)', ()
     ['an unknown facet', params({ includeFacetIds: ['F1', 'F99'] })],
   ])('422 for %s', async (_why, body) => {
     await app();
-    const cookie = await loginCookie(t!.app, STAFF);
-    const res = await recompute(MEASURED.gable, body, cookie);
+    const res = await recompute(MEASURED.gable, body);
     expectMatchesContract(res, 'recomputeLayout', 422);
   });
 
   it('422 for an inactive product', async () => {
     await app();
-    const cookie = await loginCookie(t!.app, STAFF);
     await db.product.update({ where: { id: 'roofit-nuclick-210' }, data: { active: false } });
     try {
-      const res = await recompute(MEASURED.gable, params({ productId: 'roofit-nuclick-210' }), cookie);
+      const res = await recompute(MEASURED.gable, params({ productId: 'roofit-nuclick-210' }));
       expectMatchesContract(res, 'recomputeLayout', 422);
     } finally {
       await db.product.update({ where: { id: 'roofit-nuclick-210' }, data: { active: true } });

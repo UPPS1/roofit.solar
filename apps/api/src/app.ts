@@ -8,11 +8,9 @@ import { dbPlugin } from './plugins/db';
 import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/errors';
 import { addressRoutes } from './modules/addresses/routes';
-import { authRoutes } from './modules/auth/routes';
 import { layoutRoutes } from './modules/layouts/routes';
 import { productRoutes } from './modules/products/routes';
 import { createProductionEstimator } from './providers/production';
-import { authPlugin } from './plugins/auth';
 import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
@@ -75,7 +73,6 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   if (config.databaseUrl !== null) {
     await app.register(dbPlugin);
     await app.register(queuePlugin, {});
-    await app.register(authPlugin);
   }
   await app.register(contractPlugin, { mode: config.contractValidation });
   if (config.env !== 'production') await app.register(docsPlugin);
@@ -86,7 +83,6 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     await app.register(buildingRoutes);
     if (config.databaseUrl !== null) {
       await app.register(roofRequestRoutes, { queue: app.queue });
-      await app.register(authRoutes);
       await app.register(productRoutes);
       await app.register(layoutRoutes, { production: createProductionEstimator(config) });
     }
