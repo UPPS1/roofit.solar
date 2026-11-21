@@ -32,8 +32,8 @@ import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
 
 const VIEW_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[600px]';
-/** The 3D view is the main tool on its tab: two thirds of the width and most of the screen height. */
-const VIEW3D_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[75vh] lg:min-h-[600px]';
+/** The 3D view is the main tool on its tab: about 70% of the width and most of the screen height. */
+const VIEW3D_HEIGHT = 'h-[65vh] min-h-[380px] lg:h-[82vh] lg:min-h-[640px]';
 
 const Roof3D = dynamic(() => import('@/components/roof/Roof3D'), {
   ssr: false,
@@ -274,7 +274,7 @@ function View3DTab({
   if (!hasVertexHeights(m)) return <EmptyState title={t('noHeights')} />;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,2fr)]">
       <div className="flex flex-col gap-3">
         {r.layout && (
           <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink-muted">
@@ -298,7 +298,7 @@ function View3DTab({
         />
       </div>
       <div className="flex min-w-0 flex-col gap-6 self-start">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
           <Card title={t('layers')}>
             <div className="flex flex-col gap-3">
               <Checkbox label={t('walls')} checked={layers.walls} onChange={() => toggle('walls')} />
