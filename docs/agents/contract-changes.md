@@ -27,6 +27,19 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: 3D-vahekaart kasutab välja, kui see on olemas, muidu tuletab kuju `pitchDeg` + `building.eaveHeightM` põhjal. BE: täidab välja, kui andmeallikas annab kõrgused (LOD2 annab); väli on valikuline, seega olemasolev kood ei murdu. Fixture'id (0.4): sünteetilistel katustel ja Pilliroo tn 11 näidisel on väli täidetud.
 - Olek: rakendatud v0.2.0
 
+### CC-2: fixture'id genereerida paketiga `@roofit/roof-geometry`
+- Esitaja: BE-geomeetria · 2026-11-21 · seotud vaheetapp: BE-5.8
+- Tüüp: lisav (lepingu skeem ei muutu; muutuvad ainult fixture'ite väärtused)
+- Muudatus: `packages/contracts/scripts/build-fixtures.ts` arvutab mõõtmised ja paigutused oma `src/fixture-engine`-iga. Ettepanek: kasutada selle asemel `@roofit/roof-geometry` funktsioone `measureRoof`, `layoutPanels` ja `simpleSpecificYield`. Sünteetiliste katuste tipud võivad jääda samaks (`scripts/fixtures/roofs.ts`). Kontroll: `pnpm --filter @roofit/roof-geometry fixtures:check`.
+- Põhjus: kontrollskript (BE-5.8) leidis 6 fixture'ist 3 lahknevusega. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Lahknevused:
+  1. **Toodang (`annualKwh`), `hip-12x8-25`, `l-shape-valley`, `pilliroo-11`:** mõlemad mootorid kasutavad §3.5 `simple` meetodit, aga erinevate „ligikaudsete“ suunateguritega (ida/lääs: fixture ≈ 0,65, roof-geometry 0,80). Otsus on vaja: üks tabel, ideaalis PVGIS-iga kontrollitud. Kui tabel jääb roof-geometry-sse, kasutavad seda ka fixture'id.
+  2. **`building.eaveHeightM` (`pilliroo-11`):** fixture 5,615 m, roof-geometry 3,76 m. roof-geometry kasutab madalaima räästa kõrgust (vihmaveetoru algab sealt). Ettepanek: kirjutada see määratlus roof-measurements.md §1-sse.
+  3. **`drainage.downpipeLengthM` (`pilliroo-11`):** fixture 50,535 (= 9 × 5,615, §3.3 sõna-sõnalt), roof-geometry 33,24 (lõigu kaupa: torude arv × lõigu madalaim räästas). Ühel kõrgusel räästastega on tulemus sama. Ettepanek on juba STATUS logis (BE-5.4): täpsustada §3.3.
+  4. **`pilliroo-11` lame tahu F3 serv (7,68 m):** fixture `eave`, roof-geometry `wall`. Serv on hoone jalajäljest 2,5 m sees. Fixture'i jalajälg on EHR-ist, katus LOD2-st, ja need on ~1 m nihkes. roof-geometry reegel: lame tahu välisserv, mis on jalajäljest > 1 m sees, kuulub katusel olevale pealisehitisele (`wall`). Ettepanek: kasutada `pilliroo-11` jalajäljena LOD2 põhjapinda (sama allikas, mis katusel), nagu teeb adapter `lod2-ee`.
+  5. **`pilliroo-11` paigutus:** F3 (lame) 15 vs 14 paneeli. Põhjus on ruudustiku erinev joondus lamedal tahul (roof-geometry joondab pikima serva järgi). Mõlemad on lubatud; fixture peaks näitama sama tulemust, mida API annab.
+- Mõju: FE: mockides muutuvad numbrid (renni pikkus, torud, toodang, ühe paneeli võrra paigutus), kuju ei muutu. BE: API ja mockid annavad samad numbrid; BE-8 lepingutestides saab võrrelda täpselt. Fixture'id: genereerida uuesti, `pnpm --filter @roofit/roof-geometry fixtures:check` peab olema roheline.
+- Olek: ettepanek
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |

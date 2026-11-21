@@ -185,3 +185,19 @@ describe('toContractDrainage', () => {
     ]);
   });
 });
+
+describe('downpipe count tolerance', () => {
+  it('coordinate rounding just above 10 m per pipe does not add a downpipe', () => {
+    const O = { x: 659000, y: 6473000 };
+    const facet: RoofFacetInput = {
+      id: 'S',
+      vertices: [
+        { x: O.x, y: O.y, z: 3 },
+        { x: O.x + 20.004, y: O.y, z: 3 },
+        { x: O.x + 20.004, y: O.y + 4, z: 5 },
+        { x: O.x, y: O.y + 4, z: 5 },
+      ],
+    };
+    expect(computeDrainage([facet], classifyEdges([facet])).downpipes).toBe(2);
+  });
+});

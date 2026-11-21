@@ -57,9 +57,9 @@
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | vaba | | |
+| BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
@@ -246,3 +246,7 @@ Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-s
 Tehtud: kaustastruktuur `.gitkeep`-iga — `apps/web/src/app/(public)`, `src/app/admin`, `src/features/customer`, `src/features/admin`, `src/components/ui` (`src/lib` oli olemas); `apps/api/src/modules`, `src/plugins`, `src/providers`, `src/jobs`, `test/`. `docs/decisions/README.md` (ADR-i reeglid, mall, nimekiri). AGENTS.md käsutabel kontrollitud: puuduvad käsud märgitud „(luuakse X)“ (`dev:web:mock` FE-0.3, `dev:worker` BE-4.2, `db:migrate`/`db:seed` BE-2.1/2.2, `e2e:mock` FE-0.5, `stack:up` INT-1.1, `e2e` INT-3.1), lisatud `fixtures:build` ja märkus pnpm-i PATH-i kohta. M0 kriteeriumid: leping lintitud, tüübid genereeritud, CI roheline, `dev:api` → `/health`, `dev:web` näitab lehte (`dev:web:mock` tuleb FE-0.3-s).
 Jäi: „uus agent kirjeldab oma esimest sammu“ kontroll tegemata eraldi agendiga; käsitsi läbi käidud — FE-alus alustab FE-0.1-st, BE-API BE-1.1-st (mõlemad sõltuvad ainult 0.6-st).
 Järgmisele: **FE-0 (FE-alus) ja BE-1 (BE-API) võivad alustada.** Faas 0.1–0.5 on `main`-is (PR UPPS1/roofit.solar#8 merge'itud); 0.6 tuleb järgmise PR-iga harust `frontend`.
+2026-11-21 · BE-5.8 · BE-geomeetria · ülevaatusel
+Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
+Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.
+Järgmisele: Lead (FE-meeskond): palun vaadake CC-2 üle. Ettepanek on genereerida fixture'id `@roofit/roof-geometry`-ga, siis on `fixtures:check` roheline ja mockid annavad samad numbrid kui API. Pärast `git pull` tuleb käivitada `pnpm install` (muidu annab `@roofit/contracts` typecheck vea „Cannot find type definition file for 'node'“).
