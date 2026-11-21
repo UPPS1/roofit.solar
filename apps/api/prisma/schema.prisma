@@ -1,0 +1,162 @@
+// roofit.solar database schema (BE-2.1). Data model: docs/mvp-plan.md §5.
+// JSON columns hold values in the shape of the API contract (packages/contracts/openapi.yaml),
+// so mappers stay thin. Geometry and arrays are JSONB.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  sales
+}
+
+enum MeasurementStatus {
+  queued
+  measuring
+  measured
+  needs_manual_review
+  failed
+}
+
+enum SalesStatus {
+  new
+  in_progress
+  quoted
+  closed
+}
+
+/// Roofit staff (contract StaffUser).
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Stored lower-cased.
+  email        String   @unique
+  name         String
+  role         UserRole
+  /// argon2id
+  passwordHash String
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  sessions        Session[]
+  updatedRequests RoofRequest[]
+
+  @@map("users")
+}
+
+/// Login session (BE-7.1). Only the SHA-256 of the cookie token is stored.
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Roofit solar module (contract Product).
+model Product {
+  /// Stable id, e.g. roofit-nuclick-180
+  id        String   @id
+  name      String
+  widthM    Float
+  lengthM   Float
+  powerWp   Float
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  layouts PanelLayout[]
+
+  @@map("products")
+}
+
+/// A customer's request (contract CreateRoofRequest → RoofRequestDetail).
+model RoofRequest {
+  id                String            @id @default(uuid()) @db.Uuid
+  /// contract AddressSuggestion
+  address           Json
+  /// LOD2 / building id chosen on the map; null = customer skipped the building step
+  buildingId        String?
+  /// contract Contact
+  contact           Json
+  /// lower-cased contact.email, for the per-email rate limit (BE-4.5)
+  contactEmail      String
+  notes             String?
+  /// { acceptedAt, textVersion }
+  consent           Json
+  measurementStatus MeasurementStatus @default(queued)
+  /// contract MeasurementError
+  measurementError  Json?
+  salesStatus       SalesStatus       @default(new)
+  internalNotes     String?
+  /// SHA-256 (hex) of the public status token; the token itself is never stored
+  publicTokenHash   String            @unique
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+  updatedById       String?           @db.Uuid
+  updatedBy         User?             @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  measurements RoofMeasurement[]
+  layouts      PanelLayout[]
+
+  @@index([createdAt])
+  @@index([measurementStatus])
+  @@index([salesStatus])
+  @@index([contactEmail, createdAt])
+  @@map("roof_requests")
+}
+
+/// A roof measurement (contract RoofMeasurement). The newest one of a request is current.
+model RoofMeasurement {
+  id         String      @id @default(uuid()) @db.Uuid
+  requestId  String      @db.Uuid
+  request    RoofRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  measuredAt DateTime    @db.Timestamptz(3)
+  source     Json
+  building   Json
+  facets     Json
+  edges      Json
+  obstacles  Json
+  totals     Json
+  drainage   Json
+  warnings   Json
+  /// raw provider response, internal only (never sent through the API)
+  raw        Json?
+
+  layouts PanelLayout[]
+
+  @@index([requestId, measuredAt])
+  @@map("roof_measurements")
+}
+
+/// A panel layout (contract PanelLayout). At most one current layout per request (partial unique index in SQL).
+model PanelLayout {
+  id            String          @id @default(uuid()) @db.Uuid
+  requestId     String          @db.Uuid
+  request       RoofRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  measurementId String          @db.Uuid
+  measurement   RoofMeasurement @relation(fields: [measurementId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product         @relation(fields: [productId], references: [id])
+  params        Json
+  panels        Json
+  perFacet      Json
+  totals        Json
+  production    Json
+  isCurrent     Boolean         @default(true)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([requestId, isCurrent])
+  @@map("panel_layouts")
+}

@@ -37,11 +37,11 @@
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
-| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
-| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | vaba | | |
-| BE-1.4 | Testiraamistik | BE-API | ← | vaba | | |
-| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | vaba | | |
+| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-2.2 | Seed | BE-API | ← | vaba | | |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | vaba | | |
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
@@ -59,7 +59,7 @@
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
@@ -251,6 +251,28 @@ Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-s
 Tehtud: kaustastruktuur `.gitkeep`-iga — `apps/web/src/app/(public)`, `src/app/admin`, `src/features/customer`, `src/features/admin`, `src/components/ui` (`src/lib` oli olemas); `apps/api/src/modules`, `src/plugins`, `src/providers`, `src/jobs`, `test/`. `docs/decisions/README.md` (ADR-i reeglid, mall, nimekiri). AGENTS.md käsutabel kontrollitud: puuduvad käsud märgitud „(luuakse X)“ (`dev:web:mock` FE-0.3, `dev:worker` BE-4.2, `db:migrate`/`db:seed` BE-2.1/2.2, `e2e:mock` FE-0.5, `stack:up` INT-1.1, `e2e` INT-3.1), lisatud `fixtures:build` ja märkus pnpm-i PATH-i kohta. M0 kriteeriumid: leping lintitud, tüübid genereeritud, CI roheline, `dev:api` → `/health`, `dev:web` näitab lehte (`dev:web:mock` tuleb FE-0.3-s).
 Jäi: „uus agent kirjeldab oma esimest sammu“ kontroll tegemata eraldi agendiga; käsitsi läbi käidud — FE-alus alustab FE-0.1-st, BE-API BE-1.1-st (mõlemad sõltuvad ainult 0.6-st).
 Järgmisele: **FE-0 (FE-alus) ja BE-1 (BE-API) võivad alustada.** Faas 0.1–0.5 on `main`-is (PR UPPS1/roofit.solar#8 merge'itud); 0.6 tuleb järgmise PR-iga harust `frontend`.
+2026-11-21 · BE-5.8 · BE-geomeetria · ülevaatusel
+Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
+Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.
+Järgmisele: Lead (FE-meeskond): palun vaadake CC-2 üle. Ettepanek on genereerida fixture'id `@roofit/roof-geometry`-ga, siis on `fixtures:check` roheline ja mockid annavad samad numbrid kui API. Pärast `git pull` tuleb käivitada `pnpm install` (muidu annab `@roofit/contracts` typecheck vea „Cannot find type definition file for 'node'“).
+
+2026-11-21 · BE-1.1–1.4 · BE-API · ülevaatusel
+Tehtud: `apps/api`:
+- `config.ts`: Zod, vigane env → `ConfigError` loetleb kõik vead, server ei käivitu.
+- `app.ts` (`buildApp`, testitav) ja `server.ts` (listen, graceful shutdown).
+- pino logid koos `requestId`-ga (sissetulev `X-Request-Id` võetakse üle, kui on korrektne, ja tagastatakse vastuses); isikuandmete redaktsioon (`contact`, `email`, `password`, `phone`, `authorization`, `cookie`).
+- `errors.ts`: `AppError` → `application/problem+json`, alamklassid `NotFound`/`Conflict`/`Upstream`/`Validation`/`TooManyRequests` (`Retry-After`)/`Unauthorized`/`BadRequest`; 404 tundmatutele marsruutidele; ootamatu viga → 500 ilma detailideta.
+- `plugins/contract.ts`: marsruut registreeritakse `app.operation(operationId, handler)` kaudu, meetod ja tee tulevad `openapi.yaml`-ist. Päringu valideerimine (path, query koos teisendusega, body) ja vastuse valideerimine (`CONTRACT_VALIDATION`: testides `strict`, toodangus `warn`).
+- Swagger UI `/docs` (staatiline, kõik 13 endpointi), toodangus välja lülitatud.
+- `test/helpers/app.ts` (`buildTestApp` koos logide püüdmisega) ja `test/helpers/contract.ts` (`expectMatchesContract(res, operationId, status)`); `/health` lepingutest. 33 testi.
+Jäi: CC-3 (login ja admin-nimekiri vajavad valideerimisvea vastust). `requests.http` lisatakse koos endpointidega (BE-3+).
+Järgmisele: BE-2 (Prisma) — `DATABASE_URL` on configis valikuline, BE-2.1 teeb selle kohustuslikuks. Uus endpoint: `app.operation('<operationId>', handler)` mooduli `routes.ts`-is, registreeri see `app.ts`-is. Lepingutest: `expectMatchesContract`. Vigade valideerimisstaatus valitakse automaatselt: 422 → 400 → 404.
+
+2026-11-21 · BE-2.1 · BE-API · töös (sessioon lõpeb, üleandmine)
+Tehtud: `apps/api/prisma/schema.prisma` (6 mudelit, enumid, indeksid, JSONB lepingu kujul), `apps/api/prisma.config.ts` (Prisma 7), sõltuvused Prisma 7.10.1 + `@prisma/adapter-pg` + `@node-rs/argon2`. `prisma validate` ja `prisma generate` töötavad.
+Jäi: init-migratsioon (`prisma migrate dev --name init` + osaline unikaalne indeks „üks kehtiv paigutus päringu kohta“), `db:*` skriptid, `src/db.ts`, `DATABASE_URL` kohustuslikuks. PR #12 (BE-1) on veel avatud.
+Järgmisele: **loe `apps/api/HANDOFF.md`**: täpsed sammud, keskkonna seadistus (kohalik Postgres, `pnpm install`), lõksud ja avatud küsimused.
+
 
 2026-11-21 · FE-0 · FE-alus (FE-meeskond) · valmis
 Tehtud: **FE-0.1** kujundus — tokenid `apps/web/src/app/globals.css` (paper/surface/ink/line/graphite, Roofiti oranž `accent` #EE7623, AA-kontrastiga olekuvärvid), fondid `next/font`-iga (Inter Tight, Instrument Serif, IBM Plex Mono), 13 komponenti `src/components/ui` (Button, Input, Select, Checkbox, Card, Badge, Table, Tabs, Dialog, Toast, Spinner, EmptyState, ErrorState), stiilijuhend `docs/design/README.md` (eeskujud Roofit.Solar + Talsinki; 3D-vaade FE-6 järgib Talsinki paigutust: filtrid vasakul, mudel keskel, tabel paremal), näidisleht `/dev/ui` koos 3-veerulise eelvaatega Pilliroo fixture'iga. **FE-0.2** `src/lib/api.ts` (`api`, `unwrap`, `ApiError` väljavigade ja Retry-After'iga), `src/lib/query.tsx` (retry ainult 5xx/võrk, 401 admin-lehel → `/admin/login?next=`). **FE-0.3** `pnpm dev:web:mock`, MSW käivitub enne rakendust (`src/lib/mock/`), stsenaarium `?mock=` → küpsis `mock_scenario`, mock-tööriistariba. **FE-0.4** next-intl ilma lokaadiruutimiseta, `messages/et/{common,customer,admin}.json` (ilmakaared, servatüübid, olekud, hoiatused sõnastikust), tüübitud võtmed, `src/lib/format.ts`. **FE-0.5** Vitest + Testing Library + MSW node (16 testi), Playwright `e2e-mock/` + axe (3 testi, tõsiseid ligipääsetavuse vigu pole).
