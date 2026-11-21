@@ -47,6 +47,7 @@ if (out) {
   mkdirSync(out, { recursive: true });
   writeFileSync(resolve(out, `${roofId}-clean.jpg`), ctx.images.clean);
   writeFileSync(resolve(out, `${roofId}-annotated.jpg`), ctx.images.annotated);
+  if (ctx.images.heights) writeFileSync(resolve(out, `${roofId}-heights.jpg`), ctx.images.heights);
   writeFileSync(resolve(out, `${roofId}-model.txt`), ctx.text);
 }
 console.log(ctx.text, '\n\nrunning the agent…');

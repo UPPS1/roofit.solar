@@ -21,7 +21,6 @@ import {
   DEFAULT_SETBACKS,
   ensureCounterClockwise,
   layoutPanels,
-  linkObstacle,
   measureRoof,
   ringToGeoJson,
   toWgs84,
@@ -382,75 +381,56 @@ specs.forEach((s, i) => {
 });
 write('request-tokens.json', tokens);
 
-// ---------- AI refinement (CC-6, AI-1) ----------
-// A completed AI-agent review of pilliroo-11 for the admin mock. The suggestion was read off the
-// Maa- ja Ruumiamet orthophoto by hand (the same overview image the agent gets): a skylight on the flat
-// roof part north-west of F4, which the LOD2 model does not have, and tree shadow on F2. The layout
-// impact is computed like the API does: the current layout with the suggested obstacles added.
+// ---------- AI refinement (CC-6, AI-1, AI-1.1) ----------
+// A completed AI-agent review of pilliroo-11 for the admin mock: the answer of the real agent
+// (session sesn_01HCKRZemjneeY4a2yLEofR6, 21.11.2026, orthophoto + nDSM height map), copied as is.
+// It found no obstacles: the dark area north-west of F4 is ground on the height map, and a tall tree
+// to the east shades F3 and the east corner of F2. The layout impact is the current layout unchanged.
 {
   const roof = roofs.find((r) => r.id === 'pilliroo-11')!;
   const layout = layouts.get(roof.id)!;
-  const skylight: Vec2[] = [
-    { x: 533473.89, y: 6469579.79 },
-    { x: 533475.89, y: 6469579.79 },
-    { x: 533475.89, y: 6469582.91 },
-    { x: 533473.89, y: 6469582.91 },
-  ];
-  const after = layoutPanels(
-    {
-      ...roof.model,
-      obstacles: [
-        ...roof.model.obstacles,
-        { id: 'AI1', type: 'skylight', footprint: skylight.map((p) => ({ ...p, z: 0 })), heightM: null },
-      ],
-    },
-    products[0]!,
-    layout.params,
-  );
   const refinement: RoofRefinement = {
     id: fixtureUuid('refinement-pilliroo-11'),
     measurementId: measurements.get(roof.id)!.id,
     status: 'completed',
     createdAt: '2026-11-20T10:00:06.000Z',
-    finishedAt: '2026-11-20T10:02:41.000Z',
+    finishedAt: '2026-11-20T10:00:58.000Z',
     model: 'claude-opus-5-5',
-    imagery: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO)',
+    imagery: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO) ja kõrgusmudel (nDSM)',
     summary:
-      'Mudel klapib fotoga osaliselt. Lame katuseosa F4 ulatub fotol kuni ~2 m kaugemale loodesse kui mudelis ja seal on katuseaken, mida mudelis pole. Tahu F2 kagupoolset osa varjutavad puud.',
-    confidence: 0.62,
-    obstacles: [
-      {
-        id: 'AI1',
-        type: 'skylight',
-        polygon: ringToGeoJson(skylight),
-        facetId: linkObstacle(skylight, roof.model.facets),
-        heightM: null,
-        confidence: 0.7,
-        evidence: 'Sinakas klaasjas ristkülik ~2,0 × 3,1 m lamekatusel tahust F4 loodes, varju ei heida.',
-      },
-    ],
+      'Mudel vastab fotole üldjoontes hästi, nähtavaid korstnaid ega muid takistusi tahkudel ei leitud. Lame osa F3 ja F2 idanurk on idas kasvava kõrge puu varjus. F4 loodeküljel olev tume ala sinise ristkülikuga on kõrgusmudeli järgi madal (maapind või madal juurdeehitus) – kontrollida kohapeal.',
+    confidence: 0.55,
+    obstacles: [],
     facetFindings: [
       {
-        facetId: 'F4',
-        kind: 'shape_mismatch',
-        confidence: 0.65,
+        facetId: 'F3',
+        kind: 'shaded',
+        confidence: 0.6,
         evidence:
-          'Fotol on tume lamekatus ka mudeli piirjoonest loodes (kuni ~2 m laiune riba); mudelis see osa puudub.',
+          'Lame osa F3 on fotol tume ja täpiline, idas kõrge puu (kõrgusmudelil 15–20 m) ja selle oksad varjutavad suure osa tahust.',
       },
       {
         facetId: 'F2',
         kind: 'shaded',
-        confidence: 0.55,
-        evidence: 'Tahule F2 langevad kagust puude oksade varjud; toodang võib olla hinnangust väiksem.',
+        confidence: 0.35,
+        evidence:
+          'F2 idanurgas on puuokste varjujooned; puu võra ulatub kõrgusmudelil tahu idaservani. Ülejäänud F2 on päikese käes.',
+      },
+      {
+        facetId: 'F4',
+        kind: 'other',
+        confidence: 0.3,
+        evidence:
+          'F4 loodeserva taga on fotol hele pikk riba ja tume ala sinise ristkülikuga, kuid kõrgusmudelil on see enamasti alla 2 m (maapind/vari), seega katuseosana ei raporteeri. Kontrollida kohapeal, kas tegu on madala juurdeehitusega.',
       },
     ],
     layoutImpact: {
       panelCountBefore: layout.totals.panelCount,
-      panelCountAfter: after.totals.panelCount,
+      panelCountAfter: layout.totals.panelCount,
       kwpBefore: layout.totals.kwp,
-      kwpAfter: after.totals.kwp,
+      kwpAfter: layout.totals.kwp,
     },
-    costUsd: null,
+    costUsd: 0.16,
     error: null,
   };
   write('refinements/pilliroo-11.json', [refinement]);

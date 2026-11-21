@@ -23,6 +23,7 @@ Pilliroo tn 11 näide: ortofotol ulatub lame katuseosa ~2 m kaugemale kui LOD2-m
    - Pildi piksel on lineaarne L-EST97 meetritega, nii et agendi kast (pikslites) muutub otse mudeli polügooniks.
    - Agent saab kaks pilti, puhta ja mudeli joontega, mõlemal pikslijoonlaud.
    - Agent hindab ka foto nihet mudeli suhtes (`imageOffsetPx`). Ortofoto kaldub ning LOD2 ja foto on eri aastatest.
+3a. **Kõrgusmudel (AI-1.1):** kolmas pilt on Maa- ja Ruumiameti `nDSM` (kõrgus maapinnast, 1 m piksel, alusandmed 2020–2023) samas raamis, koos legendiga. Esimene päris jooks pidas tumedat maapinda ja sinist ristkülikut maapinnal katuseks ja katuseaknaks. Kõrgusmudeliga tunneb agent maapinna ära ja leiab kõrged puud, mis varjutavad tahke. Kui kiht ei vasta, jätkab agent ilma selleta.
 4. **Varjurežiim:** ettepanekud salvestatakse tabelisse `roof_refinements`; mõõtmine ja paigutus ei muutu.
    - Admin-vaade näitab ettepanekuid plaanil ja „paigutuse mõju“ (paneelide arv takistustega). See arvutatakse `layoutPanels`-iga ja jäetakse salvestamata.
    - Ettepanekute rakendamine („Rakenda“) tuleb hiljem eraldi otsusena, kui täpsus on kontrollitud (INT-4).
