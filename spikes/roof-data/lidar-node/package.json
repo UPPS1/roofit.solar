@@ -1,0 +1,16 @@
+{
+  "name": "lidar-node-spike",
+  "private": true,
+  "description": "BE-0.5 spike: read Maa- ja Ruumiamet LAZ 1.4 tiles in Node with laz-perf (WASM). Not part of the pnpm workspace.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "read": "node read-laz.mjs"
+  },
+  "dependencies": {
+    "laz-perf": "^0.0.7",
+    "proj4": "^2.23.0"
+  }
+}

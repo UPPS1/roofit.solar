@@ -1,0 +1,295 @@
+{
+ "measurement": "packages/contracts/fixtures/measurements/pilliroo-11.json",
+ "laz": "apps/api/test-data/raw/maaamet-lidar/pilliroo-11.laz",
+ "lidarYear": 2024,
+ "cropPoints": 10477,
+ "groundZ": 3.78,
+ "classesInCrop": {
+  "1": 766,
+  "2": 4058,
+  "5": 2469,
+  "6": 3184
+ },
+ "offset": {
+  "bestM": [
+   -0.1,
+   -0.1
+  ],
+  "usedM": [
+   -0.1,
+   -0.1
+  ],
+  "inliersAtBest": 1851,
+  "inliersAtZero": 1844,
+  "gainPct": 0.4
+ },
+ "facets": [
+  {
+   "id": "F1",
+   "lod2": {
+    "pitchDeg": 22.79,
+    "azimuthDeg": 310.2,
+    "heightsM": [
+     5.4,
+     8.24,
+     8.24,
+     7.33,
+     7.33,
+     5.32,
+     5.4
+    ]
+   },
+   "lidar": {
+    "points": 806,
+    "densityPerM2": 10.5,
+    "spacingM": 0.31,
+    "pitchDeg": 22.86,
+    "azimuthDeg": 310.2,
+    "rmsM": 0.031
+   },
+   "planeInliers": {
+    "insideFootprint": {
+     "1": 2,
+     "6": 1017
+    },
+    "outsideFootprint": {
+     "1": 2,
+     "5": 35,
+     "6": 134
+    }
+   },
+   "edges": [
+    {
+     "edge": "0-1",
+     "kind": "rake",
+     "lengthPlanM": 6.75,
+     "heightsM": [
+      5.4,
+      8.24
+     ],
+     "pointsInner1m": 71,
+     "pointsBeyond": 2,
+     "overhangP90M": 0.0,
+     "overhangMaxM": 0.12,
+     "classesBeyond": {
+      "6": 2
+     }
+    },
+    {
+     "edge": "2-3",
+     "kind": "rake",
+     "lengthPlanM": 2.18,
+     "heightsM": [
+      8.24,
+      7.33
+     ],
+     "pointsInner1m": 14,
+     "pointsBeyond": 2,
+     "overhangP90M": 0.0,
+     "overhangMaxM": 0.1,
+     "classesBeyond": {
+      "6": 2
+     }
+    },
+    {
+     "edge": "3-4",
+     "kind": "eave",
+     "lengthPlanM": 1.33,
+     "heightsM": [
+      7.33,
+      7.33
+     ],
+     "pointsInner1m": 6,
+     "pointsBeyond": 7,
+     "overhangP90M": 1.22,
+     "overhangMaxM": 1.26,
+     "classesBeyond": {
+      "6": 7
+     }
+    },
+    {
+     "edge": "4-5",
+     "kind": "rake",
+     "lengthPlanM": 4.78,
+     "heightsM": [
+      7.33,
+      5.32
+     ],
+     "pointsInner1m": 37,
+     "pointsBeyond": 75,
+     "overhangP90M": 1.37,
+     "overhangMaxM": 1.5,
+     "classesBeyond": {
+      "6": 75
+     }
+    },
+    {
+     "edge": "5-6",
+     "kind": "eave",
+     "lengthPlanM": 13.09,
+     "heightsM": [
+      5.32,
+      5.4
+     ],
+     "pointsInner1m": 122,
+     "pointsBeyond": 1,
+     "overhangP90M": 0.0,
+     "overhangMaxM": 0.01,
+     "classesBeyond": {
+      "6": 1
+     }
+    }
+   ],
+   "notch": {
+    "areaPlanM2": 5.02,
+    "planePoints": 61,
+    "densityPerM2": 12.2,
+    "densityRatio": 1.15,
+    "classes": {
+     "6": 61
+    }
+   },
+   "_axes": {
+    "along": [
+     0.6458818619655212,
+     0.7634373716186229
+    ],
+    "down": [
+     -0.7634373716186229,
+     0.6458818619655212
+    ],
+    "vRangePoly": [
+     -1.3,
+     5.65
+    ],
+    "vRangeLidarP1P99": [
+     -1.16,
+     5.43
+    ]
+   }
+  },
+  {
+   "id": "F2",
+   "lod2": {
+    "pitchDeg": 22.96,
+    "azimuthDeg": 130.3,
+    "heightsM": [
+     8.24,
+     5.91,
+     5.91,
+     8.24,
+     8.24
+    ]
+   },
+   "lidar": {
+    "points": 691,
+    "densityPerM2": 10.6,
+    "spacingM": 0.31,
+    "pitchDeg": 22.89,
+    "azimuthDeg": 130.3,
+    "rmsM": 0.03
+   },
+   "planeInliers": {
+    "insideFootprint": {
+     "1": 1,
+     "6": 873
+    },
+    "outsideFootprint": {
+     "5": 4
+    }
+   },
+   "edges": [
+    {
+     "edge": "0-1",
+     "kind": "rake",
+     "lengthPlanM": 5.5,
+     "heightsM": [
+      8.24,
+      5.91
+     ],
+     "pointsInner1m": 44,
+     "pointsBeyond": 0,
+     "overhangP90M": 0.0,
+     "overhangMaxM": 0.0,
+     "classesBeyond": {}
+    },
+    {
+     "edge": "1-2",
+     "kind": "eave",
+     "lengthPlanM": 14.79,
+     "heightsM": [
+      5.91,
+      5.91
+     ],
+     "pointsInner1m": 144,
+     "pointsBeyond": 0,
+     "overhangP90M": 0.0,
+     "overhangMaxM": 0.0,
+     "classesBeyond": {}
+    },
+    {
+     "edge": "2-3",
+     "kind": "rake",
+     "lengthPlanM": 5.5,
+     "heightsM": [
+      5.91,
+      8.24
+     ],
+     "pointsInner1m": 43,
+     "pointsBeyond": 2,
+     "overhangP90M": 0.0,
+     "overhangMaxM": 0.14,
+     "classesBeyond": {
+      "6": 2
+     }
+    }
+   ],
+   "notch": null,
+   "_axes": {
+    "along": [
+     -0.6467918423318855,
+     -0.762666580291103
+    ],
+    "down": [
+     0.762666580291103,
+     -0.6467918423318855
+    ],
+    "vRangePoly": [
+     1.3,
+     6.8
+    ],
+    "vRangeLidarP1P99": [
+     1.34,
+     6.72
+    ]
+   }
+  }
+ ],
+ "ridge": [
+  {
+   "lod2HeightM": 8.24,
+   "lidarHeightM": 8.21,
+   "planShiftM": 0.0
+  },
+  {
+   "lod2HeightM": 8.24,
+   "lidarHeightM": 8.21,
+   "planShiftM": 0.0
+  },
+  {
+   "lod2HeightM": 8.24,
+   "lidarHeightM": 8.21,
+   "planShiftM": 0.0
+  },
+  {
+   "lod2HeightM": 8.24,
+   "lidarHeightM": 8.21,
+   "planShiftM": 0.0
+  },
+  {
+   "lod2HeightM": 8.24,
+   "lidarHeightM": 8.21,
+   "planShiftM": 0.0
+  }
+ ]
+}

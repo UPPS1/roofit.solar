@@ -139,6 +139,25 @@ Meie arvutus on kadudeta: Pilliroo NW-tahk on 100,908 m², allika kolmnurgad kok
   4. Lae alla ruut 469533 ja lõika välja Pilliroo ümbrus (hoone + 3 m). Salvesta `apps/api/test-data/raw/maaamet-lidar/pilliroo-11.laz` koos litsentsiviitega.
 - **Valmis kui:** README-s on otsus „Node `laz-perf` või eeltöötlus“, ruudu leidmise kirjeldus, klasside tähelepanek ja Pilliroo punktitihedus; Pilliroo väljalõige on testandmetes.
 
+#### BE-0.5 tulemused (21.11.2026)
+
+Üksikasjad on failis [spikes/roof-data/README.md](../../spikes/roof-data/README.md#be-05-lidari-juurdepääs), väljalõige failis `apps/api/test-data/raw/maaamet-lidar/pilliroo-11.laz`.
+
+- **Otsus: BE-9.2 kasutab Node'i `laz-perf`-i** (0.0.7, WASM). See loeb Maa-ameti LAZ 1.4 faile (punktivorming 8, lisabaidid) bitihaaval samamoodi kui `laspy`. Kiirus on ~0,7 mln punkti/s ühes lõimes: madallennu ruut (16–30 mln punkti) võtab 24–44 s ja 240–400 MB mälu. Python (`lazrs`, paralleelne) on ~10× kiirem, aga lisaks API-le teise runtime'i. Lahtipakkimine käib `worker_threads`-is pg-bossi töös, iga ruut pakitakse lahti üks kord ja andmebaasi salvestatakse hoone väljalõige (~10 000 punkti). Pythoni või PDAL-i eeltöötlus jääb varuvariandiks.
+- **Ruudu leidmine:** kaardileht `f"{N_km − 6000}{E_km}"`. Nimekirja HTML-fragment (`andmetyyp` ei filtreeri, tulevad kõik lennud) parsitakse regexiga `f=(\d{6})_(\d{4})_(madal|tava|mets)\.laz`. Allalaadimise lingis on `dl=1&f=<fail>`, server toetab `Range`-i ja `ETag`-i. Piiranguid ega robotikontrolli ei märganud. Valitakse uusim aasta, sama aasta korral `madal` enne `tava`-t, ja kontrollitakse, et hoone on pilves olemas. Pilliroo maja on olemas alles 2024. aasta pilves.
+- **Pilliroo** (2024 madallend, 12.06.2024):
+  - katusel 10,5 p/m²;
+  - mudeli ja lidari nihe on (−0,1; −0,1) m ehk tühine. Nihkes on EHR-i põhjajoon (~1 m põhja poole);
+  - kalded 22,8° / 22,9°, hari 8,20 m, räästad 5,37 m (NW) ja 5,93 m (SE) ühtivad LOD2-ga 0,15° ja 0,05 m piires. **Ebasümmeetria on päris**, kahtlus „LOD2 NW-kalle liiga suur“ ei kinnitu;
+  - **sisselõikes on katus:** 61 tasandi punkti 5,0 m² kohta, 1,15 × tahu tihedus, `confidence: high`;
+  - **räästaid üle LOD2 kontuuri pole** (≤ 0,15 m): kontuur on juba katuse serv. LOD2 koos täidetud sisselõikega annab 195,5 ± 4 m², mis sobib AutoCAD-i 193 m²-ga;
+  - põhjajoonest väljas on lisaks ~60 m² lamekatust (klass 6, 3,8–4,1 m), mida ükski praegune operatsioon ei kata.
+- **Klassid:** Pillirool on katusepunktid ka põhjajoonest väljas klassis 6. BE-0.3 hoonetel on kontuurist väljas olevad räästa punktid 40–89% klassis 1. Seega jääb BE-5.10 filtriks klassid 1 ja 6 ning klass 5 ainult tasandi lähedal.
+- **Lead peab üle vaatama:**
+  - BE-5.10 „Valmis kui“ nõuab Pillirool räästa hinnangut 0,3–0,7 m, aga lidar näitab ~0 m;
+  - INT-7.1 räästas 0,5 / 0,3 m annaks Pillirool ~219 m², mis on rohkem kui joonise 193 m²;
+  - kuidas käsitleda lidari leitud puuduvat lamekatust.
+
 ### BE-5.10 Lidari tõendid ja ettepanekud — L · BE-geomeetria · sõltub: BE-5.9, BE-0.5
 
 - **Tee:** `packages/roof-geometry/src/lidar.ts`, puhas TS ilma I/O-ta. Sisend: `RoofModel` + punktid (`Float32Array` x, y, z EPSG:3301/EH2000, klass, lennuaasta). Väljund: `LidarEvidence` ja `CorrectionSuggestion[]`.
