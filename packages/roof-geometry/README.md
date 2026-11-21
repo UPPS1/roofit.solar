@@ -44,9 +44,43 @@ Täpsus: edasi-tagasi teisenduse viga < 1 mm. Tulemus klapib sõltumatu EPSG 980
 | `signedArea2`, `isCounterClockwise`, `ensureCounterClockwise`, `openRing` | rõnga abifunktsioonid |
 | `polygonAreaM2(points)` | plaanipindala `[x, y]` paaridest (0.2 karkassist) |
 
+### Tahu mõõdud (BE-5.2)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `measureFacet(facet, flatPitchDeg = 5) → FacetMeasurement` | vähimruutude tasand → `pitchDeg`, `azimuthDeg`, `orientation`, `areaPlanM2`, `areaSlopedM2`, `plane`, `planeRmsM` (roof-measurements.md §3.1) |
+| `toContractFacet(facet, measurement) → Facet` | lepingu `Facet` (WGS84 polügoon + `vertexHeightsM`), väärtusi ei ümardata |
+| `fitPlane(vertices) → { a, b, c }` | `z = a·x + b·y + c`. Koordinaadid tsentreeritakse, sest EPSG:3301 väärtused on ~6,5 miljonit |
+| `orientationOf(azimuthDeg, pitchDeg)` | 8 ilmakaart, `FLAT`, kui kalle < 5° |
+| `GeometryError` | vigane sisend: < 3 tippu, tipud plaanis ühel joonel, null-pindala, mittelõplik väärtus, kalle > 89,5° (sein) |
+
+Kokkulepped:
+- `azimuthDeg` on langussuund (vee voolamise suund), 0 = põhi, päripäeva, vahemikus [0, 360). Täiesti horisontaalsel tahul on `azimuthDeg = 0`, sest leping nõuab arvu.
+- `planeRmsM` näitab, kui palju tipud tasandist kõrvale kalduvad. Sünteetilistel katustel on see 0. Päris andmetes on see sisendi kvaliteedi näitaja (BE-5.5, `GEOMETRY_REPAIRED`).
+
+### Sünteetilised testkatused
+
+`test/shapes/index.ts` ehitab roof-measurements.md §6 katused päris koordinaatidel Tartus (alguspunkt `659000, 6473000`, räästas 3 m). Oodatavad väärtused on failides `test/expected/<id>.json`. Need arvutab `test/expected/generate.mjs` suletud kujul valemitest, ilma `src/`-i koodi kasutamata:
+
+```bash
+node packages/roof-geometry/test/expected/generate.mjs
+```
+
+| ID | Tahke | Plaanis (m²) | Kaldes (m²) |
+|---|---|---|---|
+| `gable-10x8-30` | 2 (S, N) | 80 | 92,376 |
+| `hip-12x8-25` | 4 (S, E, N, W) | 96 | 105,924 |
+| `l-shape-valley` | 5 | 128 | 156,259 |
+| `flat-15x10` | 1 (`FLAT`) | 150 | 150,091 |
+| `gable-chimney` | 2 + korsten `O1` | 80 | 92,376 |
+
+**`l-shape-valley` täpne kuju** (§6 jättis selle BE-5.2 otsustada): põhitiib 10 × 8 m (x 0…10, y 0…8, hari x-teljel y = 4) ja külgtiib 6 × 8 m (x 2…10, y −6…0, idaseinaga ühel joonel, hari y-teljel x = 6). Mõlema kalle on 35° ja harjad on samal kõrgusel. Tekib 2 neelu: sisenurgast (2, 0) ja idanurgast (10, 0) harjapunkti (6, 4). Põhitiiva lõunanõlv jaguneb kaheks samatasandiliseks tahuks: F2 (16 m²) ja F3 (8 m²). Renni sisenurk on (2, 0).
+
+Need failid on mõeldud ka Leadile fixture'ite (0.4) jaoks: tahkude tipud on `test/shapes/index.ts`-is, WGS84 polügooni ja `vertexHeightsM` annab `toContractFacet`.
+
 ### Tulekul
 
-`measureRoof(model, rules?)` (BE-5.2–5.5), `layoutPanels(...)` (BE-5.7), adapter `lod2-ee` (BE-5.6).
+Servad (BE-5.3), kokkuvõtted ja vihmaveesüsteem (BE-5.4), takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
 
 ## Käsud
 

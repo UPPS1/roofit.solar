@@ -1,0 +1,29 @@
+{
+  "id": "flat-15x10",
+  "description": "Lamekatus 15 × 10 m, kalle 2° lõunasse.",
+  "origin": {
+    "x": 659000,
+    "y": 6473000
+  },
+  "eaveHeightM": 3,
+  "pitchDeg": 2,
+  "facetCount": 1,
+  "totals": {
+    "areaPlanM2": 150,
+    "areaSlopedM2": 150.09143164482327
+  },
+  "facets": [
+    {
+      "id": "F1",
+      "description": "üks tahk, kalle < 5° → FLAT",
+      "pitchDeg": 2,
+      "azimuthDeg": 180,
+      "orientation": "FLAT",
+      "areaPlanM2": 150,
+      "areaSlopedM2": 150.09143164482327
+    }
+  ],
+  "derived": {
+    "expectedWarning": "FLAT_ROOF"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "gable-10x8-30",
+  "description": "Viilkatus 10 × 8 m, hari pikiteljel (x), kalle 30°.",
+  "origin": {
+    "x": 659000,
+    "y": 6473000
+  },
+  "eaveHeightM": 3,
+  "pitchDeg": 30,
+  "facetCount": 2,
+  "totals": {
+    "areaPlanM2": 80,
+    "areaSlopedM2": 92.37604307034012
+  },
+  "facets": [
+    {
+      "id": "F1",
+      "description": "lõunatahk, ristkülik 10 × 4 m",
+      "pitchDeg": 30,
+      "azimuthDeg": 180,
+      "orientation": "S",
+      "areaPlanM2": 40,
+      "areaSlopedM2": 46.18802153517006
+    },
+    {
+      "id": "F2",
+      "description": "põhjatahk, ristkülik 10 × 4 m",
+      "pitchDeg": 30,
+      "azimuthDeg": 0,
+      "orientation": "N",
+      "areaPlanM2": 40,
+      "areaSlopedM2": 46.18802153517006
+    }
+  ],
+  "ridgeHeightM": 5.309401076758503,
+  "derived": {
+    "ridgeM": 10,
+    "eaveM": 20,
+    "rakeEachM": 4.618802153517006,
+    "rakeCount": 4
+  }
+}

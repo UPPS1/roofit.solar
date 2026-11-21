@@ -4,6 +4,18 @@
 export * from './types';
 export { EPSG_3301, toLocal, toWgs84 } from './projection';
 export {
+  FLAT_PITCH_DEG,
+  GeometryError,
+  MAX_FACET_PITCH_DEG,
+  fitPlane,
+  measureFacet,
+  orientationOf,
+  toContractFacet,
+  type FacetMeasurement,
+  type Orientation,
+  type Plane,
+} from './facet';
+export {
   ensureCounterClockwise,
   facetToGeoJson,
   geoJsonToRing,

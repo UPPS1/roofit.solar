@@ -1,0 +1,71 @@
+{
+  "id": "l-shape-valley",
+  "description": "L-kujuline viilkatus: põhitiib 10 × 8 m (x 0…10, y 0…8, hari x-teljel y = 4), külgtiib 6 × 8 m (x 2…10, y −6…0, idaseinaga ühel joonel, hari y-teljel x = 6). Kalle 35°, harjad samal kõrgusel.",
+  "origin": {
+    "x": 659000,
+    "y": 6473000
+  },
+  "eaveHeightM": 3,
+  "pitchDeg": 35,
+  "facetCount": 5,
+  "totals": {
+    "areaPlanM2": 128,
+    "areaSlopedM2": 156.25914736146638
+  },
+  "facets": [
+    {
+      "id": "F1",
+      "description": "põhitiiva põhjatahk, 10 × 4 m",
+      "pitchDeg": 35,
+      "azimuthDeg": 0,
+      "orientation": "N",
+      "areaPlanM2": 40,
+      "areaSlopedM2": 48.83098355045824
+    },
+    {
+      "id": "F2",
+      "description": "põhitiiva lõunatahk, lääneosa: ∫₀⁴ (2 + y) dy = 16",
+      "pitchDeg": 35,
+      "azimuthDeg": 180,
+      "orientation": "S",
+      "areaPlanM2": 16,
+      "areaSlopedM2": 19.532393420183297
+    },
+    {
+      "id": "F3",
+      "description": "põhitiiva lõunatahk, idaosa: kolmnurk 4 × 4 / 2",
+      "pitchDeg": 35,
+      "azimuthDeg": 180,
+      "orientation": "S",
+      "areaPlanM2": 8,
+      "areaSlopedM2": 9.766196710091648
+    },
+    {
+      "id": "F4",
+      "description": "külgtiiva läänetahk: ∫₂⁶ (x + 4) dx = 32",
+      "pitchDeg": 35,
+      "azimuthDeg": 270,
+      "orientation": "W",
+      "areaPlanM2": 32,
+      "areaSlopedM2": 39.064786840366594
+    },
+    {
+      "id": "F5",
+      "description": "külgtiiva idatahk: ∫₆¹⁰ (16 − x) dx = 32",
+      "pitchDeg": 35,
+      "azimuthDeg": 90,
+      "orientation": "E",
+      "areaPlanM2": 32,
+      "areaSlopedM2": 39.064786840366594
+    }
+  ],
+  "ridgeHeightM": 5.800830152838839,
+  "derived": {
+    "footprintM2": 128,
+    "valleyCount": 2,
+    "valleyPlanEachM": 5.656854249492381,
+    "valleyEachM": 6.31226184065991,
+    "insideGutterCorners": 1,
+    "note": "Neelud: sisenurgast (2, 0) harjani (6, 4) ja idaseina nurgast (10, 0) harjani (6, 4). Külgtiib jagab põhitiiva lõunatahu kaheks samatasandiliseks tahuks (F2, F3)."
+  }
+}
