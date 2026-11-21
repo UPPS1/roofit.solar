@@ -10,6 +10,8 @@ import { errorHandlerPlugin } from './plugins/errors';
 import { addressRoutes } from './modules/addresses/routes';
 import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
+import { roofRequestRoutes } from './modules/roof-requests/routes';
+import { queuePlugin } from './plugins/queue';
 
 /** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
 export const LOG_REDACT_PATHS = [
@@ -54,6 +56,8 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
       return typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
     },
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
+    // every documented request body is small; a bigger one is refused before it is parsed (BE-4.5)
+    bodyLimit: 16 * 1024,
   });
 
   app.decorate('config', config);
@@ -63,7 +67,10 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
 
   await app.register(errorHandlerPlugin);
   // No database in a test that does not need one (`DATABASE_URL` unset); `app.db` is then absent.
-  if (config.databaseUrl !== null) await app.register(dbPlugin);
+  if (config.databaseUrl !== null) {
+    await app.register(dbPlugin);
+    await app.register(queuePlugin, {});
+  }
   await app.register(contractPlugin, { mode: config.contractValidation });
   if (config.env !== 'production') await app.register(docsPlugin);
 
@@ -71,6 +78,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     await app.register(healthRoutes, { version: CONTRACT_VERSION });
     await app.register(addressRoutes);
     await app.register(buildingRoutes);
+    if (config.databaseUrl !== null) await app.register(roofRequestRoutes, { queue: app.queue });
   }
   return app;
 }
