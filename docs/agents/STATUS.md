@@ -632,3 +632,6 @@ Tehtud: `Roof3D` joonistab takistused (varem polnud 3D-s ühtegi): korstnad ja k
 2026-11-22 · FE-2 / FE-6.3 / FE-7.2 · mõõtude ja paigutuse täpsus · ülevaatusel
 Tehtud: kahemõttelise aadressipunkti korral valib hoone kasutaja. Mõõtude vaade selgitab pindala plaanis ja kaldes ning näitab pööratud takistuse mõõte selle enda suunas. AI paigutuse eelvaade järgib kehtivaid seadeid, uus ümberarvutus jääb nähtavaks. Kliendivaade täpsustab paneelidega kaetud pinda, salvestatavaid seadeid ja aastatoodangu hinnangut.
 Kontroll: 81 veebitesti, lint, tüübikontroll ja kliendivoo brauserikontroll telefonivaates läbisid kontrolli. Füüsiline mõõtmistäpsus vajab endiselt INT-4 võrdlusandmeid.
+
+2026-11-22 · Tahu ilmakaar adminis · kasutaja + Claude · valmis
+Tehtud (kasutaja: „ilmakaarte osa pole loogiline“): admin-tabelites, mille veerg on „Ilmakaar“ (Mõõdud → Katusetahud, päringu tahutabel ja valitud tahu kaart, Paigutus), näitab lame tahk (`FLAT`, kalle < 5°) nüüd „—“, mitte „lame“. Lamedal tahul ilmakaart pole, asimuudi veerg näitas juba „—“ ja kalle on kõrval näha. `common.orientation.NW` „loe“ → „loode“ (tavalisem sõna, „loe“ loeti käskivana). Kliendi tabel („Katuse külg“) näitab endiselt „lame“. Geomeetria on õige: 310° → NW, 130° → SE. Test: `RequestDetail.test.tsx` pilliroo-11.

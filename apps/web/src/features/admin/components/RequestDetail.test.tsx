@@ -96,4 +96,20 @@ describe('RequestDetail (FE-6)', () => {
     );
     expect(screen.getByText('1,0 m × 2,0 m')).toBeVisible();
   });
+
+  it('pilliroo-11: flat facets have no compass direction, sloped ones do', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<RequestDetail requestId={ids['measured-pilliroo-11']!} />);
+    await user.click(await screen.findByRole('tab', { name: 'Mõõdud' }));
+    const table = screen.getByTestId('facet-table');
+    const lastCell = (id: string) =>
+      within(within(table).getByRole('row', { name: new RegExp(`^${id}`) }))
+        .getAllByRole('cell')
+        .at(-1);
+    expect(lastCell('F1')).toHaveTextContent('loode');
+    expect(lastCell('F2')).toHaveTextContent('kagu');
+    expect(lastCell('F3')).toHaveTextContent(/^—$/);
+    expect(lastCell('F4')).toHaveTextContent(/^—$/);
+    expect(within(table).queryByText('lame')).not.toBeInTheDocument();
+  });
 });

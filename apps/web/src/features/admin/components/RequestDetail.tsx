@@ -218,7 +218,9 @@ function MapTab({
             </h3>
             <dl className="grid grid-cols-2 gap-3">
               <Field label={tt('pitch')}>{formatAngle(facet.pitchDeg)}</Field>
-              <Field label={tt('orientation')}>{tc(`orientation.${facet.orientation}`)}</Field>
+              <Field label={tt('orientation')}>
+                {facet.orientation === 'FLAT' ? '—' : tc(`orientation.${facet.orientation}`)}
+              </Field>
               <Field label={tt('areaSloped')}>{formatArea(facet.areaSlopedM2)}</Field>
               <Field label={tt('areaPlan')}>{formatArea(facet.areaPlanM2)}</Field>
               {perFacet && (
@@ -334,7 +336,7 @@ function View3DTab({
                   className="cursor-pointer hover:bg-ink/5"
                 >
                   <TD className="font-mono">{f.id}</TD>
-                  <TD>{tc(`orientation.${f.orientation}`)}</TD>
+                  <TD>{f.orientation === 'FLAT' ? '—' : tc(`orientation.${f.orientation}`)}</TD>
                   <TD numeric>{formatAngle(f.pitchDeg)}</TD>
                   <TD numeric>{formatArea(f.areaSlopedM2)}</TD>
                   {r.layout && (

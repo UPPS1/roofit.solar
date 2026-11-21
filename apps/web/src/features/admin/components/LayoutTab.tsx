@@ -274,7 +274,7 @@ function LayoutResult({
                         className="cursor-pointer hover:bg-ink/5"
                       >
                         <TD className="font-mono">{p.facetId}</TD>
-                        <TD>{f ? tc(`orientation.${f.orientation}`) : '—'}</TD>
+                        <TD>{f && f.orientation !== 'FLAT' ? tc(`orientation.${f.orientation}`) : '—'}</TD>
                         <TD numeric>{formatAngle(f?.pitchDeg)}</TD>
                         <TD>
                           {p.included ? (

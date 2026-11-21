@@ -122,7 +122,7 @@ export function MeasurementTables({
                   <TD numeric>{formatArea(f.areaSlopedM2)}</TD>
                   <TD numeric>{formatAngle(f.pitchDeg)}</TD>
                   <TD numeric>{f.orientation === 'FLAT' ? '—' : formatAngle(f.azimuthDeg)}</TD>
-                  <TD>{tc(`orientation.${f.orientation}`)}</TD>
+                  <TD>{f.orientation === 'FLAT' ? '—' : tc(`orientation.${f.orientation}`)}</TD>
                 </TR>
               ))}
             </TBody>
