@@ -9,7 +9,8 @@ const RATE_LIMIT = { limit: 30, windowMs: 60_000 };
 export type BuildingRoutesOptions = { provider?: BuildingProvider };
 
 export async function buildingRoutes(app: FastifyInstance, opts: BuildingRoutesOptions = {}) {
-  const provider = opts.provider ?? createBuildingProvider(app.config);
+  const provider =
+    opts.provider ?? createBuildingProvider(app.config, app.hasDecorator('db') ? app.db : undefined);
   const limiter = createRateLimiter(RATE_LIMIT);
 
   app.operation('findBuildings', async (req: FastifyRequest) => {

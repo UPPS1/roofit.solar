@@ -29,4 +29,15 @@ describe('inline queue (BE-4.2)', () => {
     await expect(queue.publish('job', {})).resolves.toBeUndefined();
     expect(onError).toHaveBeenCalledWith('job', expect.any(Error));
   });
+
+  it('runs each job once, as its first and last attempt (no retries, BE-6.1)', async () => {
+    const queue = createInlineQueue();
+    const contexts: unknown[] = [];
+    queue.work('job', (_data, ctx) => {
+      contexts.push(ctx);
+      return Promise.resolve();
+    });
+    await queue.publish('job', {});
+    expect(contexts).toEqual([{ attempt: 1, lastAttempt: true }]);
+  });
 });

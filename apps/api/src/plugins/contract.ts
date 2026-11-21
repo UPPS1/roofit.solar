@@ -17,6 +17,7 @@ type Parameter = {
 type MediaTypes = Record<string, { schema?: object }>;
 type Operation = {
   operationId?: string;
+  security?: Record<string, string[]>[];
   parameters?: (Parameter | { $ref: string })[];
   requestBody?: { required?: boolean; content?: MediaTypes };
   responses: Record<string, { $ref?: string; content?: MediaTypes }>;
@@ -43,6 +44,8 @@ export type OperationInfo = {
   queryArrays: Set<string>;
   body: Validator | null;
   bodyRequired: boolean;
+  /** cookieAuth with a documented 401: the staff session is checked before anything else (BE-7.1). */
+  requiresStaff: boolean;
   responses: Map<number, { validator: Validator | null; contentType: string | null }>;
 };
 
@@ -116,6 +119,7 @@ function buildOperations(): Map<string, OperationInfo> {
           ? compileSchema({ $ref: `openapi${base}/requestBody/content/application~1json/schema` })
           : null,
         bodyRequired: op.requestBody?.required ?? false,
+        requiresStaff: (op.security ?? []).some((s) => 'cookieAuth' in s) && responses.has(401),
         responses,
       });
     }
@@ -193,10 +197,15 @@ export const contractPlugin = fp<{ mode: ContractMode }>(async (app: FastifyInst
     function (this: FastifyInstance, operationId: string, handler: RouteHandlerMethod) {
       const op = operations.get(operationId);
       if (!op) throw new Error(`Unknown operationId ${operationId} (not in openapi.yaml)`);
+      if (op.requiresStaff && !this.hasDecorator('requireStaff')) {
+        throw new Error(`${operationId} is secured (cookieAuth): register authPlugin first`);
+      }
       this.route({
         method: op.method,
         url: op.url,
         config: { operationId },
+        // authentication before validation: without a session every secured endpoint answers 401
+        ...(op.requiresStaff ? { onRequest: this.requireStaff } : {}),
         preValidation: async (req) => validateRequest(op, req),
         handler,
       });
