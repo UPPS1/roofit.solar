@@ -37,7 +37,7 @@
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
+| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | vaba | | |
 | BE-1.4 | Testiraamistik | BE-API | ← | vaba | | |
@@ -59,7 +59,7 @@
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
