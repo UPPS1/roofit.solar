@@ -77,11 +77,11 @@
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
- | FE-alus (FE-meeskond) | frontend |
- | FE-alus (FE-meeskond) | frontend |
- | FE-alus (FE-meeskond) | frontend |
- | FE-alus (FE-meeskond) | frontend |
- | FE-alus (FE-meeskond) | frontend |
+| FE-0.1 | Struktuur ja kujundus | FE-alus | 0.6 | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.2 | API klient | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
 | FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
 | FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
@@ -251,3 +251,9 @@ Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-s
 Tehtud: kaustastruktuur `.gitkeep`-iga — `apps/web/src/app/(public)`, `src/app/admin`, `src/features/customer`, `src/features/admin`, `src/components/ui` (`src/lib` oli olemas); `apps/api/src/modules`, `src/plugins`, `src/providers`, `src/jobs`, `test/`. `docs/decisions/README.md` (ADR-i reeglid, mall, nimekiri). AGENTS.md käsutabel kontrollitud: puuduvad käsud märgitud „(luuakse X)“ (`dev:web:mock` FE-0.3, `dev:worker` BE-4.2, `db:migrate`/`db:seed` BE-2.1/2.2, `e2e:mock` FE-0.5, `stack:up` INT-1.1, `e2e` INT-3.1), lisatud `fixtures:build` ja märkus pnpm-i PATH-i kohta. M0 kriteeriumid: leping lintitud, tüübid genereeritud, CI roheline, `dev:api` → `/health`, `dev:web` näitab lehte (`dev:web:mock` tuleb FE-0.3-s).
 Jäi: „uus agent kirjeldab oma esimest sammu“ kontroll tegemata eraldi agendiga; käsitsi läbi käidud — FE-alus alustab FE-0.1-st, BE-API BE-1.1-st (mõlemad sõltuvad ainult 0.6-st).
 Järgmisele: **FE-0 (FE-alus) ja BE-1 (BE-API) võivad alustada.** Faas 0.1–0.5 on `main`-is (PR UPPS1/roofit.solar#8 merge'itud); 0.6 tuleb järgmise PR-iga harust `frontend`.
+
+2026-11-21 · FE-0 · FE-alus (FE-meeskond) · valmis
+Tehtud: **FE-0.1** kujundus — tokenid `apps/web/src/app/globals.css` (paper/surface/ink/line/graphite, Roofiti oranž `accent` #EE7623, AA-kontrastiga olekuvärvid), fondid `next/font`-iga (Inter Tight, Instrument Serif, IBM Plex Mono), 13 komponenti `src/components/ui` (Button, Input, Select, Checkbox, Card, Badge, Table, Tabs, Dialog, Toast, Spinner, EmptyState, ErrorState), stiilijuhend `docs/design/README.md` (eeskujud Roofit.Solar + Talsinki; 3D-vaade FE-6 järgib Talsinki paigutust: filtrid vasakul, mudel keskel, tabel paremal), näidisleht `/dev/ui` koos 3-veerulise eelvaatega Pilliroo fixture'iga. **FE-0.2** `src/lib/api.ts` (`api`, `unwrap`, `ApiError` väljavigade ja Retry-After'iga), `src/lib/query.tsx` (retry ainult 5xx/võrk, 401 admin-lehel → `/admin/login?next=`). **FE-0.3** `pnpm dev:web:mock`, MSW käivitub enne rakendust (`src/lib/mock/`), stsenaarium `?mock=` → küpsis `mock_scenario`, mock-tööriistariba. **FE-0.4** next-intl ilma lokaadiruutimiseta, `messages/et/{common,customer,admin}.json` (ilmakaared, servatüübid, olekud, hoiatused sõnastikust), tüübitud võtmed, `src/lib/format.ts`. **FE-0.5** Vitest + Testing Library + MSW node (16 testi), Playwright `e2e-mock/` + axe (3 testi, tõsiseid ligipääsetavuse vigu pole).
+Oletused: rõhuvärv #EE7623 (Roofiti lehelt silma järgi), kuni bränd annab täpse väärtuse. `accent` taustal must tekst (valge ei läbi AA-d). et-EE grupeerib tuhandeid alates 5 kohast (1234, 12 345) — nii on CLDR-is. MSW serveribuildis alias `msw/browser: false` (next.config).
+Jäi: Playwright ei jookse veel CI-s (vajab brauseri installi) → FE-9.3. CC-2 (BE-5.8 ettepanek genereerida fixture'id `roof-geometry`-ga) ootab Leadi otsust.
+Järgmisele: FE-1 (FE-klient) ja FE-5 (FE-admin) võivad alustada. Andmed ainult TanStack Query hookidega `features/<x>/api/*.ts` (`useQuery({ queryFn: () => unwrap(api.GET(...)) })`), tekstid `messages/et/*.json`, numbrid `format.ts`. Komponendid `@/components/ui`, stiil `docs/design/README.md`.
