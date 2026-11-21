@@ -173,6 +173,32 @@ export function createRoofRequestRepo(db: Db) {
       });
     },
 
+    /**
+     * Stores `layout` as the request's current layout; the previous one stays as history with
+     * `isCurrent = false` (BE-6.3). A concurrent save hits the partial unique index
+     * `panel_layouts_one_current` (Prisma P2002), which the caller reports as a conflict.
+     */
+    async saveLayout(
+      requestId: string,
+      measurementId: string,
+      layout: Omit<PanelLayout, 'id' | 'createdAt'>,
+    ) {
+      await db.panelLayout.updateMany({ where: { requestId, isCurrent: true }, data: { isCurrent: false } });
+      return db.panelLayout.create({
+        data: {
+          requestId,
+          measurementId,
+          productId: layout.productId,
+          params: layout.params,
+          panels: layout.panels,
+          perFacet: layout.perFacet,
+          totals: layout.totals,
+          production: layout.production,
+          isCurrent: true,
+        },
+      });
+    },
+
     /** How many requests this e-mail sent since `since` (the per-e-mail limit, BE-4.5). */
     async countByEmailSince(email: string, since: Date): Promise<number> {
       return db.roofRequest.count({

@@ -9,6 +9,9 @@ import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/errors';
 import { addressRoutes } from './modules/addresses/routes';
 import { authRoutes } from './modules/auth/routes';
+import { layoutRoutes } from './modules/layouts/routes';
+import { productRoutes } from './modules/products/routes';
+import { createProductionEstimator } from './providers/production';
 import { authPlugin } from './plugins/auth';
 import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
@@ -84,6 +87,8 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     if (config.databaseUrl !== null) {
       await app.register(roofRequestRoutes, { queue: app.queue });
       await app.register(authRoutes);
+      await app.register(productRoutes);
+      await app.register(layoutRoutes, { production: createProductionEstimator(config) });
     }
   }
   return app;

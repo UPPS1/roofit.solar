@@ -60,10 +60,10 @@
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.2 | Toodangu hinnang | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.2 | Toodangu hinnang | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
 | BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
@@ -451,3 +451,23 @@ Muud: `vitest.config.ts` → `fileParallelism: false`. Uus testifail muutis ajas
 Oletused: piirangu loendurid on protsessi mälus (üks API protsess MVP-s). Ka õnnestunud sisselogimine loeb katseks.
 Jäi: vigase login-keha (nt e-post tühikutega) vastus 400 pole lepingus dokumenteeritud, see on CC-3 (ootab Leadi).
 Järgmisele: BE-7.2–7.4 ja BE-6.3: lihtsalt `app.operation('listRoofRequests', …)`, autentimine tuleb ise. Töötaja on `req.staff` (nt `updatedBy`). Testis: logi sisse `POST /v1/auth/login`-iga ja saada `set-cookie` edasi (vt `sessionCookie` failis `test/contract/auth.test.ts`).
+
+2026-11-21 · BE-6.3 · BE-API (sessioon sweet-davinci) · ülevaatusel
+Tehtud:
+- `GET /v1/products`: aktiivsed tooted andmebaasist.
+- `POST /v1/admin/roof-requests/{id}/layout` (`src/modules/layouts/`): `layoutPanels` admini parameetritega → `withProduction` (`PRODUCTION_ESTIMATOR`). Uus paigutus on kehtiv, vana jääb `isCurrent = false`.
+- **Katusemudel:** LOD2-mõõtmisel parsitakse uuesti `raw.cityGml`, muul juhul ehitatakse see salvestatud mõõtmisest (tahud + `vertexHeightsM`, takistused, jalajälg).
+- 409: `MEASUREMENT_RUNNING` (queued/measuring), `NO_MEASUREMENT`, `MEASUREMENT_INCOMPLETE` (tippude kõrgused puuduvad), `LAYOUT_CONFLICT` (samaaegne salvestus).
+- 422: lepinguvead, tundmatu/mitteaktiivne toode, tundmatu tahk.
+Kontroll: 24 uut testi.
+- Lepingutestid 200/401/404/409/422 ja tooted.
+- **Kõigil 6 seed-katusel annavad salvestatud parameetrid salvestatud paigutuse tagasi** (paneelid tahu kaupa, kWp, kWh). Päris LOD2 katusel annavad CityGML-ist ja ainult mõõtmisest ehitatud mudel sama tulemuse.
+- api 187 testi, `lint`, `typecheck`, `build`, `format:check` rohelised.
+Oletused:
+- `GET /v1/products` näitab ainult aktiivseid tooteid.
+- Ümberarvutus ei muuda päringu `updatedById`-d (see on PATCH-i oma, BE-7.3).
+- Toodangu asukoht on jalajälje tippude keskmine (LOD2 vaikepaigutus kasutab `lod2_buildings` keskpunkti; vahe on meetrites, PVGIS ümardab ~100 m peale).
+Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCookie`). Admin-detailis on kehtiv paigutus `withCurrent` kaudu, vana paigutust see ei näita.
+
+2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
+PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
