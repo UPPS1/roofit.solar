@@ -10,6 +10,13 @@ export interface FlowState {
   address: AddressSuggestion | null;
   /** Building confirmed on the map (FE-2.3). `null` = "my house is not on the map", undefined = not chosen yet. */
   buildingId?: string | null;
+  /** The request sent in step 3 (FE-3.2): the status page needs both, the token is shown only once. */
+  submitted?: SubmittedRequest;
+}
+
+export interface SubmittedRequest {
+  id: string;
+  publicToken: string;
 }
 
 const STORAGE_KEY = 'roofit.flow.v1';
@@ -40,6 +47,9 @@ export function parseFlowState(raw: string | null): FlowState {
     if (!isAddress(d.address)) return EMPTY;
     const next: FlowState = { address: d.address };
     if (typeof d.buildingId === 'string' || d.buildingId === null) next.buildingId = d.buildingId;
+    const sub = d.submitted as Record<string, unknown> | undefined;
+    if (sub && typeof sub.id === 'string' && typeof sub.publicToken === 'string')
+      next.submitted = { id: sub.id, publicToken: sub.publicToken };
     return next;
   } catch {
     return EMPTY;
@@ -86,9 +96,15 @@ export const flowStore = {
     if (state.address?.id === address.id) return;
     emit({ address });
   },
+  /** A different building is a different request: forget an earlier submission. */
   setBuilding(buildingId: string | null): void {
     load();
-    emit({ ...state, buildingId });
+    if (state.buildingId === buildingId) return;
+    emit({ address: state.address, buildingId });
+  },
+  setSubmitted(submitted: SubmittedRequest): void {
+    load();
+    emit({ ...state, submitted });
   },
   reset(): void {
     load();
@@ -112,7 +128,8 @@ export function useFlow() {
   );
   const setAddress = useCallback((a: AddressSuggestion) => flowStore.setAddress(a), []);
   const setBuilding = useCallback((id: string | null) => flowStore.setBuilding(id), []);
-  return { ...flow, hydrated, setAddress, setBuilding, reset: flowStore.reset };
+  const setSubmitted = useCallback((s: SubmittedRequest) => flowStore.setSubmitted(s), []);
+  return { ...flow, hydrated, setAddress, setBuilding, setSubmitted, reset: flowStore.reset };
 }
 
 /** Test helper: forget the in-memory copy so the next read comes from sessionStorage again. */
