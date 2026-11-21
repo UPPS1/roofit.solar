@@ -29,6 +29,7 @@
       "view3d": "3D",
       "measurements": "Mõõdud",
       "layout": "Paigutus",
+      "ai": "AI",
       "report": "Aruanne"
     },
     "comingLater": "tulekul",
@@ -171,5 +172,62 @@
     "invalid": "Vale e-post või parool.",
     "failed": "Sisselogimine ebaõnnestus. Proovi uuesti.",
     "required": "Sisesta e-post ja parool."
+  },
+  "ai": {
+    "title": "AI-agendi ülevaade",
+    "lead": "AI-agent võrdleb automaatset mõõtmist Maa- ja Ruumiameti ortofotoga ja otsib, mis mudelist puudub: korstnad, katuseaknad, ventilatsioon, valed tahud. Ettepanekud ei muuda mõõtmist ega paigutust, otsuse teed sina.",
+    "start": "Käivita AI-ülevaade",
+    "startAgain": "Käivita uuesti",
+    "startError": {
+      "AI_DISABLED": "AI-agent pole seadistatud (AI_REFINEMENT=off).",
+      "NO_MEASUREMENT": "Enne AI-ülevaadet peab katus olema mõõdetud.",
+      "REFINEMENT_RUNNING": "AI-ülevaade juba käib.",
+      "generic": "AI-ülevaadet ei õnnestunud käivitada. Proovi uuesti."
+    },
+    "loadError": "AI-ülevaateid ei saanud laadida.",
+    "emptyTitle": "AI-ülevaadet pole veel tehtud",
+    "emptyText": "Käivita AI-ülevaade: agent vaatab katuse ortofotol üle umbes 1–3 minutiga.",
+    "running": {
+      "queued": "AI-ülevaade on järjekorras",
+      "running": "AI-agent vaatab katust ortofotol"
+    },
+    "runningText": "See võtab tavaliselt 1–3 minutit. Tulemus ilmub siia ise.",
+    "failedTitle": "AI-ülevaade ebaõnnestus",
+    "failedText": "Agent ei esitanud tulemust.",
+    "outdated": "See ülevaade on tehtud varasema mõõtmise kohta. Käivita uus, et näha ettepanekuid praegusel plaanil.",
+    "mapHint": "Sinised katkendjoonega kastid on agendi ettepanekud, punased viirutatud takistused on mõõtmises.",
+    "confidence": "Kindlus",
+    "model": "Mudel",
+    "cost": "Hind",
+    "finished": "Valmis",
+    "imagery": "Pilt: {source}",
+    "impactLoss": "Kui need takistused lisada, mahub katusele {count, plural, one {# paneel} other {# paneeli}} vähem.",
+    "impactNone": "Ettepanekud paneelide arvu ei muuda.",
+    "impactNumbers": "Paneele {before} → {after} · {kwpBefore} → {kwpAfter}",
+    "obstaclesTitle": "Puuduvad takistused",
+    "findingsTitle": "Märkused tahkude kohta",
+    "noObstacles": "Agent ei leidnud takistusi, mida mõõtmises poleks.",
+    "noFindings": "Märkusi pole: tahud klapivad fotoga.",
+    "id": "ID",
+    "type": "Tüüp",
+    "facet": "Tahk",
+    "kind": "Märkus",
+    "evidence": "Mida agent nägi",
+    "outsideFacets": "tahkudest väljas",
+    "findingKind": {
+      "not_visible": "fotol pole",
+      "shape_mismatch": "kuju ei klapi",
+      "shaded": "varjus",
+      "existing_panels": "paneelid juba olemas",
+      "other": "muu"
+    },
+    "status": {
+      "queued": "järjekorras",
+      "running": "käib",
+      "completed": "valmis",
+      "failed": "ebaõnnestus"
+    },
+    "historyTitle": "Varasemad ülevaated",
+    "historyCounts": "{obstacles, plural, one {# takistus} other {# takistust}} · {findings, plural, one {# märkus} other {# märkust}}"
   }
 }
