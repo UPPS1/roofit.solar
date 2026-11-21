@@ -65,7 +65,7 @@
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
-| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | töös | BE-API (Claude, FE-meeskonna sessioon, Alex33196) | be/BE-7.3-admin-detail |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | ülevaatusel | BE-API (Claude, FE-meeskonna sessioon, Alex33196) | be/BE-7.3-admin-detail |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
 | BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
 | BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
@@ -479,3 +479,9 @@ Järgmisele: admin-leht (sh FE-7 „Paigutus“, mis kasutab BE-6.3-t) ei avane 
 
 2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
 Kasutaja palus teha BE-7.3 (`GET` ja `PATCH /v1/admin/roof-requests/{id}`), et admin-detail (FE-6/FE-7) töötaks päris API vastu. Tabelis sõltub BE-7.3 BE-7.2-st (nimekiri), mis on veel `vaba`. Sisuliselt seda vaja ei ole: detail ja PATCH kasutavad olemasolevat `findById`/`toDetail`-i ja BE-7.1 autentimist. Seepärast alustatakse kasutaja soovil kohe. Haru `be/BE-7.3-admin-detail`. **Teised BE-sessioonid: palun ärge võtke BE-7.3-t.** BE-7.2 ja BE-7.4 on vabad.
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: `src/modules/roof-requests/admin-routes.ts` (`adminRoofRequestRoutes`, registreeritud `app.ts`-is andmebaasiga marsruutide juures). **`GET /v1/admin/roof-requests/{id}`** (`getRoofRequest`) → `toDetail` uusima mõõtmise ja kehtiva paigutusega (`repo.findById`); tundmatu ID → 404. **`PATCH`** (`updateRoofRequest`) → `repo.updateAdmin(id, { salesStatus, internalNotes }, req.staff.id)`: välja jätmata väli jääb samaks, `internalNotes: null` tühjendab, `updatedById` = sisse loginud töötaja, tundmatu ID (Prisma P2025) → 404. Autentimise (401) lisab lepingu plugin ise (`cookieAuth`), keha valideerib leping (`UpdateRoofRequest`: vähemalt 1 väli, enum, märkmed ≤ 5000) → 422 enne käsitlejat. Testid `test/contract/admin-roof-requests.test.ts` (13): GET 200 (mõõdetud Pilliroo koos paigutusega; `queued` ilma mõõtmiseta), 401, 404; PATCH 200 (+ `updatedById` andmebaasis), osaline uuendus ja `null`, 401, 404, 422 × 3 (tühi keha, tundmatu müügiolek, liiga pikad märkmed; andmed ei muutu). Iga vastus kontrollitakse lepingu vastu (`expectMatchesContract`). Pärast iga testi taastatakse seemne väärtused.
+Kontroll: `pnpm --filter @roofit/api lint`, `typecheck`, `build`, `pnpm format:check`, `contract:lint` rohelised. **API teste selles masinas jooksutada ei saanud (Postgresit pole); kasutaja otsusel kontrollib neid GitHubi CI (Postgres 16).**
+Jäi: BE-7.2 (nimekiri) ja BE-7.4 (remeasure) on vabad. Admin-UI päris API vastu vajab veel FE-5-t (sisselogimisleht).
+Järgmisele: admin-detail (FE-6 kaart, 3D, mõõdud; FE-7 paigutus) saab nüüd andmed päris API-st, kui töötaja on sisse logitud (`POST /v1/auth/login`). Müügiolek ja märkmed (FE-8.4) saavad kasutada `PATCH`-i.

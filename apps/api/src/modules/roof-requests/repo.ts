@@ -96,6 +96,32 @@ export function createRoofRequestRepo(db: Db) {
       return { items, total, page, pageSize };
     },
 
+    /**
+     * Staff edit (BE-7.3): sales status and internal notes. A field left out stays as it is;
+     * `internalNotes: null` clears the notes. Records who edited it. `null` when there is no such request.
+     */
+    async updateAdmin(
+      id: string,
+      patch: { salesStatus?: SalesStatus; internalNotes?: string | null },
+      staffId: string,
+    ): Promise<RoofRequestRow | null> {
+      try {
+        return await db.roofRequest.update({
+          where: { id },
+          data: {
+            ...(patch.salesStatus !== undefined ? { salesStatus: patch.salesStatus } : {}),
+            ...(patch.internalNotes !== undefined ? { internalNotes: patch.internalNotes } : {}),
+            updatedById: staffId,
+          },
+          include: withCurrent,
+        });
+      } catch (err) {
+        // P2025: record to update not found
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return null;
+        throw err;
+      }
+    },
+
     /** Stores a new request. Only the hash of `publicToken` is written. */
     async create(input: CreateRoofRequestInput): Promise<RoofRequestRow> {
       return db.roofRequest.create({
