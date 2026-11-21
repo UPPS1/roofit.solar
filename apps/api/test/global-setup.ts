@@ -4,6 +4,8 @@
 // The seed is committed, so read-only tests can use it; tests that write run inside a transaction
 // that is rolled back (`withRollback`), so they never change what the next test sees.
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { seed } from '../src/seed';
@@ -15,8 +17,12 @@ export default async function setup(): Promise<void> {
 
   await createTestDatabase(url, database);
 
-  execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
-    cwd: new URL('..', import.meta.url).pathname,
+  // Run the Prisma CLI with Node itself: on Windows `npx` cannot be spawned without a shell, and a
+  // file URL's `pathname` (/C:/...) is not a valid working directory.
+  const apiDir = fileURLToPath(new URL('..', import.meta.url));
+  const prismaCli = join(apiDir, 'node_modules', 'prisma', 'build', 'index.js');
+  execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+    cwd: apiDir,
     env: { ...process.env, DATABASE_URL: url.toString() },
     stdio: 'pipe',
   });
