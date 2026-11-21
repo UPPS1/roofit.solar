@@ -458,3 +458,11 @@ Muud: `vitest.config.ts` → `fileParallelism: false`. Uus testifail muutis ajas
 Oletused: piirangu loendurid on protsessi mälus (üks API protsess MVP-s). Ka õnnestunud sisselogimine loeb katseks.
 Jäi: vigase login-keha (nt e-post tühikutega) vastus 400 pole lepingus dokumenteeritud, see on CC-3 (ootab Leadi).
 Järgmisele: BE-7.2–7.4 ja BE-6.3: lihtsalt `app.operation('listRoofRequests', …)`, autentimine tuleb ise. Töötaja on `req.staff` (nt `updatedBy`). Testis: logi sisse `POST /v1/auth/login`-iga ja saada `set-cookie` edasi (vt `sessionCookie` failis `test/contract/auth.test.ts`).
+
+2026-11-21 · ADR 0003 · Lead (FE-meeskond) · ettepanek
+Tehtud: [ADR 0003](../decisions/0003-roof-completion.md) (proposed) plaanib, kuidas katus täita sealt, kus LOD2 selle põhjajoone järgi ära lõikab: räästad, sisselõiked, varikatused. Pilliroo tn 11 loodekaldest puudub 6,9 m² (allikas on põhjajoone sisselõike kohal püstsein; meie arvutus on kadudeta). Kaks teed ühise tuumaga:
+- D, käsitsi parandus: CC-4 (v0.3.0, `POST …/measurement/corrections` operatsioonidega ja `dryRun`-iga), BE-5.9 (`applyCorrections`, `measurementToRoofModel`), BE-9.1, FE-10.1–10.2;
+- C, lidari tõendid: BE-0.5 (ruudud, `laz-perf`, klassid; Pilliroo ruut 469533), BE-5.10 (joondus, tasandi kontroll, sisselõiked, räästad → ettepanekud), CC-5 (v0.4.0), BE-9.2–9.3, FE-10.3;
+- valideerimine INT-7.1–7.2.
+Jäi: vaheetappe pole STATUS.md tabelisse lisatud enne, kui inimene ADR-i kinnitab. ADR-i lõpus on 4 avatud küsimust: kas MVP-sse, räästa vaikeeeldus, kas lidar võib muuta kliendile näidatavat pindala, kust pärineb 193 m².
+Järgmisele: pärast kinnitust saavad kohe paralleelselt alata CC-4 (Lead), BE-5.9 (BE-geomeetria) ja BE-0.5 (BE-uurija). FE-10.1 algab CC-4 mockidega. Päris API-s on Pilliroo loodekalle F3, mock-fixture'is F1.
