@@ -12,6 +12,11 @@ export type EdgeRules = {
   vertexToleranceM: number;
   /** Edge is horizontal when its end heights differ by less than this. §3.2: 0.15 m [default]. */
   horizontalToleranceM: number;
+  /**
+   * …or when its slope is below this angle. Long LOD2 eaves are often 0.2–0.5° off level; 2° stays below
+   * the slope of a hip on a 5° roof (3.5°), so hips are never taken for ridges.
+   */
+  horizontalSlopeDeg: number;
   /** Shared edges whose facets meet at less than this dihedral angle are an internal split, not an edge. */
   coplanarToleranceDeg: number;
 };
@@ -19,6 +24,7 @@ export type EdgeRules = {
 export const DEFAULT_EDGE_RULES: EdgeRules = {
   vertexToleranceM: 0.05,
   horizontalToleranceM: 0.15,
+  horizontalSlopeDeg: 2,
   coplanarToleranceDeg: 1,
 };
 
@@ -149,7 +155,11 @@ export function classifyEdges(
         (dist(s.start, o.end) < r.vertexToleranceM && dist(s.end, o.start) < r.vertexToleranceM);
       if (same) partners.push(j);
     }
-    const horizontal = Math.abs(s.start.z - s.end.z) < r.horizontalToleranceM;
+    const dz = Math.abs(s.start.z - s.end.z);
+    const planLen = Math.hypot(s.end.x - s.start.x, s.end.y - s.start.y);
+    const horizontal =
+      dz < r.horizontalToleranceM ||
+      (planLen > 0 && (Math.atan(dz / planLen) * 180) / Math.PI < r.horizontalSlopeDeg);
     const fa = s.facetIndex;
     const ma = ms[fa]!;
 
@@ -159,7 +169,8 @@ export function classifyEdges(
       if (ma.orientation === 'FLAT') type = 'eave';
       else if (!horizontal) type = 'rake';
       else {
-        const atLowest = Math.max(s.start.z, s.end.z) - minZ[fa]! < r.horizontalToleranceM;
+        // the edge reaches the facet's lowest level (a slightly tilted LOD2 eave still counts)
+        const atLowest = Math.min(s.start.z, s.end.z) - minZ[fa]! < r.horizontalToleranceM;
         type = atLowest ? 'eave' : 'wall';
       }
       add(type, s, [fa]);
