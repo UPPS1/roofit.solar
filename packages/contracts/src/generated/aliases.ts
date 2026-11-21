@@ -31,6 +31,7 @@ export type Position = components['schemas']['Position'];
 export type Problem = components['schemas']['Problem'];
 export type Product = components['schemas']['Product'];
 export type PublicRoofRequest = components['schemas']['PublicRoofRequest'];
+export type PublicRoofView = components['schemas']['PublicRoofView'];
 export type RoofMeasurement = components['schemas']['RoofMeasurement'];
 export type RoofRequestDetail = components['schemas']['RoofRequestDetail'];
 export type RoofRequestList = components['schemas']['RoofRequestList'];

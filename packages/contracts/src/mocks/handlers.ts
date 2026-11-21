@@ -63,6 +63,18 @@ function summaryOf(d: RoofRequestDetail): PublicRoofRequest['summary'] {
   };
 }
 
+/** CC-4: what the customer's 3D view needs; same conditions as the summary. */
+function roofViewOf(d: RoofRequestDetail): PublicRoofRequest['roofView'] {
+  if (d.measurementStatus !== 'measured' || !d.measurement || !d.layout) return null;
+  return {
+    footprint: d.measurement.building.footprint,
+    facets: d.measurement.facets,
+    edges: d.measurement.edges,
+    panels: d.layout.panels,
+    perFacet: d.layout.perFacet,
+  };
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function sameParams(a: LayoutParams, b: LayoutParams): boolean {
@@ -185,6 +197,7 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       measurementStatus: d.measurementStatus,
       createdAt: d.createdAt,
       summary: summaryOf(d),
+      roofView: roofViewOf(d),
     });
   }),
 

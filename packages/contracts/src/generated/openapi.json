@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -249,7 +249,7 @@
         ],
         "operationId": "getRoofRequestPublic",
         "summary": "Päringu olek ja kokkuvõte kliendile",
-        "description": "Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.",
+        "description": "Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RequestId"
@@ -1090,6 +1090,57 @@
                 "type": "null"
               }
             ]
+          },
+          "roofView": {
+            "description": "Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicRoofView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PublicRoofView": {
+        "type": "object",
+        "description": "Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale).",
+        "required": [
+          "footprint",
+          "facets",
+          "edges",
+          "panels",
+          "perFacet"
+        ],
+        "properties": {
+          "footprint": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            }
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedPanel"
+            }
+          },
+          "perFacet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetLayout"
+            }
           }
         }
       },
