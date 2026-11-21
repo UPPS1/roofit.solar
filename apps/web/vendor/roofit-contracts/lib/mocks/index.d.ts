@@ -4,7 +4,7 @@ import { o as operations } from '../schema.d-BRI841Dg.js';
 type OperationId = keyof operations;
 declare const MOCK_LOGIN: {
     readonly email: "admin@roofit.test";
-    readonly password: "password123";
+    readonly password: "";
 };
 declare const handlersByOperation: Record<OperationId, HttpHandler>;
 declare const handlers: HttpHandler[];

@@ -8,6 +8,9 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
+    env: {
+      MOCK_STAFF_PASSWORD: 'password123',
+    },
     // jsdom with Node's AbortController, so fetch works on Node 24 too (see the file).
     environment: './test/jsdom-environment.ts',
     setupFiles: ['./test/setup.ts'],
