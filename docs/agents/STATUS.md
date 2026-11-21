@@ -43,7 +43,7 @@
 | BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-2.1 | Prisma skeem | BE-API | BE-1.4 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.2 | Seed | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
-| BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | töös | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
+| BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
 | BE-3.2 | GET /addresses/search | BE-API | ← | vaba | | |
 | BE-3.3 | Hoonete liides, GET /buildings | BE-API | ← (päris impl.: BE-0.4) | vaba | | |
@@ -279,3 +279,14 @@ Tehtud: `pnpm db:seed` (`apps/api/prisma/seed.ts` on õhuke sisend, loogika on `
 Kontroll: puhas andmebaas → `pnpm db:migrate` → `pnpm db:seed` kaks korda: read ei kahekordistu (2/3/10/6/6 mõlemal korral), sest iga kirje on `upsert` unikaalse võtme järgi. 7 uut ühiktesti (`test/unit/seed.test.ts`) kontrollivad vastendust ja seda, et iga kirjutus on upsert unikaalse võtme järgi ning et tokenit ennast ei salvestata. `pnpm lint`, `typecheck`, `test` (api 43), `format:check` rohelised.
 Jäi: fixture-töötajatel on parool, millele ükski sisend ei vasta (juhuslik argon2id-räsi) — **BE-7.1-le:** nad ei saa sisse logida enne, kui `SEED_ADMIN_EMAIL` annab ühele neist parooli. `apps/api/tsconfig.json` hõlmab nüüd ka `prisma/**/*.ts`.
 Järgmisele: seemne saab kutsuda koodist (`seed(db, { email, password })` `src/seed.ts`-ist), mis sobib BE-2.3 testandmebaasi täitmiseks.
+
+2026-11-21 · BE-2.3 · BE-API · ülevaatusel → **BE-2 valmis**
+Tehtud: `src/modules/{roof-requests,products,auth}/{repo,mapper}.ts`.
+- Mapperid: `toDetail` (`RoofRequestDetail`), `toListItem` (`RoofRequestListItem`, `kwp` kehtivast paigutusest), `toPublic` (`PublicRoofRequest`, `summary` mõõtmisest + kehtivast paigutusest, `summaryEnabled: false` → `null`), `toMeasurement`, `toLayout`, `toProduct`, `toStaffUser` (paroolirääsi DTO-sse ei satu).
+- Repositooriumid: `findById`, `findByIdAndToken` (vale token = tundmatu ID, mõlemad → 404, BE-4.4), `list` (filtrid, otsing aadressi/nime/e-posti järgi, lehekülgede kaupa, `createdAt desc`), `countByEmailSince` (BE-4.5); tooted `listActive`/`findById`; `auth` kasutajad ja seansid (`createSession`, `findValidSession`, `deleteSession`, `deleteExpiredSessions`).
+- `app.db` (`src/plugins/db.ts`) ja ühendus suletakse `onClose`-is; plugin registreeritakse ainult siis, kui `DATABASE_URL` on seatud.
+- `Db` tüüp on nüüd `Prisma.TransactionClient`, nii et sama repositoorium töötab nii toodangus kui ka testi transaktsioonis; täisklient on `DbConnection`.
+Testandmebaasi isolatsioon: **eraldi andmebaas `roofit_test`** (`TEST_DATABASE_URL`, muidu `DATABASE_URL` + `_test`). `test/global-setup.ts` loob selle, jooksutab `prisma migrate deploy` ja seemne üks kord jooksu kohta; kirjutavad testid käivad `withRollback`-is (transaktsioon võetakse alati tagasi), nii et testide järjekord ei loe ja arenduse andmebaasi ei puudutata.
+Kontroll: 14 uut testi (`test/integration/roof-requests.repo.test.ts`) — iga seemnes olev päring vastendub kehtivaks DTO-ks kõigis kolmes kujus (kontroll lepingu skeemi vastu, `expectMatchesSchema` `test/helpers/contract.ts`-is). Kontrollitud, et `expectMatchesSchema` ka tegelikult vigu püüab (puuduv väli, vale tüüp). `dropdb roofit_test` → `pnpm --filter @roofit/api test` loob kõik nullist. `pnpm lint`, `typecheck`, `test` (api 57), `format:check`, `build` rohelised.
+Jäi: **tähelepanu:** `pnpm --filter @roofit/api test` vajab nüüd töötavat Postgresit (CI-s on Postgres-service juba olemas ja `DATABASE_URL` seatud, nii et CI ei vaja muudatusi). Kui Postgres ei vasta, annab global setup selge veateate koos käivitusjuhisega.
+Järgmisele: BE-3.1 (geokodeerija) ja BE-7.1 (autentimine) saavad alata — mõlemad sõltuvad BE-2.3-st, mis on nüüd valmis. Marsruudis: `createRoofRequestRepo(app.db)`. Teed tulevad lepingust: `app.operation('<operationId>', handler)`.

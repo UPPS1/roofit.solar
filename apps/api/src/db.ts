@@ -17,13 +17,21 @@ export class DatabaseNotConfiguredError extends Error {
   }
 }
 
-export type Db = PrismaClient;
+/**
+ * What the repositories take: every model delegate, but none of the connection-level methods.
+ * A `PrismaClient` and a transaction client (`$transaction(tx => …)`) both satisfy it, so the same
+ * repository works in production and inside a test transaction that is rolled back (BE-2.3).
+ */
+export type Db = Prisma.TransactionClient;
+
+/** The full client, which owns the connection. */
+export type DbConnection = PrismaClient;
 
 /**
  * Creates a client. The caller owns it and closes it with `await db.$disconnect()`
  * (the API does that in `app.onClose`, BE-2.3).
  */
-export function createDb(config: Config): Db {
+export function createDb(config: Config): DbConnection {
   if (config.databaseUrl === null) throw new DatabaseNotConfiguredError();
   const adapter = new PrismaPg({ connectionString: config.databaseUrl });
   return new PrismaClient({ adapter });
