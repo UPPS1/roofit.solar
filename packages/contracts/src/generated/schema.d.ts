@@ -122,6 +122,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/roof-requests/{requestId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kliendi fotod katusest AI-agendile (vabatahtlik, CC-7)
+         * @description Klient võib staatuse lehel lisada kuni 10 fotot oma katusest (kokku päringu kohta). AI-agent
+         *     (CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:
+         *     `consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto
+         *     pikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.
+         *     Ühes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF).
+         *
+         */
+        post: operations["uploadRoofPhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products": {
         parameters: {
             query?: never;
@@ -276,6 +301,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/roof-requests/{requestId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kliendi fotod (CC-7), vanim esimesena */
+        get: operations["listRoofPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kliendi foto pilt (JPEG, CC-7) */
+        get: operations["getRoofPhotoContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -377,6 +436,8 @@ export interface components {
             summary: components["schemas"]["RoofSummary"] | null;
             /** @description Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes. */
             roofView?: components["schemas"]["PublicRoofView"] | null;
+            /** @description Kliendi lisatud fotode arv (CC-7); puudub vanemate API-versioonide vastustes. */
+            photoCount?: number;
         };
         /** @description Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale). */
         PublicRoofView: {
@@ -696,9 +757,50 @@ export interface components {
             /** @description Agendi sessiooni hind (hinnakirja järgi), USD */
             costUsd: number | null;
             error: string | null;
+            /** @description Kliendi fotod, mida agent nägi (CC-7). Puudub, kui fotosid polnud. */
+            photoIds?: string[];
         };
         RoofRefinementList: {
             items: components["schemas"]["RoofRefinement"][];
+        };
+        RoofPhotoUpload: {
+            /** @description Fotofailid (JPEG, PNG, WebP, HEIC/HEIF), igaüks kuni 10 MB */
+            photos: string[];
+            /**
+             * @description Klient lubab fotosid töödelda (sh AI-agendil) pakkumise tegemiseks
+             * @enum {boolean}
+             */
+            consent: true;
+        };
+        PublicRoofPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RoofPhotoUploadResult: {
+            items: components["schemas"]["PublicRoofPhoto"][];
+            /** @description Päringu fotode arv kokku pärast üleslaadimist */
+            photoCount: number;
+            /** @description Suurim lubatud fotode arv päringu kohta (10) */
+            maxPhotos: number;
+        };
+        RoofPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Foto kustutatakse pärast seda (RETENTION_MONTHS)
+             */
+            expiresAt: string;
+            widthPx: number;
+            heightPx: number;
+            sizeBytes: number;
+        };
+        RoofPhotoList: {
+            items: components["schemas"]["RoofPhoto"][];
         };
     };
     responses: {
@@ -770,6 +872,7 @@ export interface components {
     parameters: {
         BuildingId: string;
         RequestId: string;
+        PhotoId: string;
     };
     requestBodies: never;
     headers: never;
@@ -978,6 +1081,64 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    uploadRoofPhotos: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["RoofPhotoUpload"];
+            };
+        };
+        responses: {
+            /** @description Fotod salvestatud */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofPhotoUploadResult"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `PHOTO_LIMIT_REACHED`: päringul oleks rohkem kui 10 fotot */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listProducts: {
@@ -1263,6 +1424,55 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    listRoofPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Päringu fotod */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofPhotoList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRoofPhotoContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Foto (JPEG, ilma metaandmeteta, pikem külg kuni 1568 px) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

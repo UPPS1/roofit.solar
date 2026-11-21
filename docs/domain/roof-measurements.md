@@ -38,6 +38,7 @@
 | Tipuvõimsus | peak power | `kwp` | Paneelide nimivõimsuse summa kW-des |
 | Ortofoto | orthophoto | `imagery` | Maa- ja Ruumiameti õhufoto, põhi üleval, mõõtkavas (WMS `EESTIFOTO`, EPSG:3301). AI-agent võrdleb mõõtmist sellega (AI-1) |
 | AI-täpsustus | refinement | `RoofRefinement` | AI-agendi ülevaade ühe mõõtmise kohta: puuduvad takistused, tahkude märkused, kokkuvõte, kindlus. **Varjurežiim:** ei muuda mõõtmist ega paigutust (CC-6) |
+| Kliendi foto | customer photo | `RoofPhoto` | Kliendi vabatahtlikult lisatud foto oma katusest. AI-agent kasutab seda lisatõendina ortofoto kõrval. Isikuandmed: vajab nõusolekut, metaandmed eemaldatakse, kustutatakse `RETENTION_MONTHS` järel (CC-7) |
 | Takistuse ettepanek | suggested obstacle | `RefinementObstacle` | Takistus, mille agent leidis fotolt ja mida mõõtmises polnud; ID `AI1`, `AI2`, …; `confidence` 0–1, `evidence` = mida agent nägi |
 | Tahu märkus | facet finding | `FacetFinding` | Agendi märkus tahu kohta: `not_visible` (fotol pole), `shape_mismatch` (kuju ei klapi), `shaded` (varjus), `existing_panels` (paneelid juba olemas), `other` |
 | Paigutuse mõju | layout impact | `layoutImpact` | Kehtiv paigutus vs sama paigutus koos agendi takistustega (paneelid, kWp); ei salvestata |

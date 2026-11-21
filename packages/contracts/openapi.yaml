@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -237,6 +237,68 @@ paths:
                 $ref: '#/components/schemas/PublicRoofRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /v1/roof-requests/{requestId}/photos:
+    post:
+      tags: [public]
+      operationId: uploadRoofPhotos
+      summary: Kliendi fotod katusest AI-agendile (vabatahtlik, CC-7)
+      description: |
+        Klient võib staatuse lehel lisada kuni 10 fotot oma katusest (kokku päringu kohta). AI-agent
+        (CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:
+        `consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto
+        pikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.
+        Ühes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF). HEIC-i teisendab
+        brauser enne saatmist JPEG-iks, kui oskab; kui server HEIC-faili avada ei oska, vastab ta 415.
+        AI_REFINEMENT=auto korral käivitub pärast üleslaadimist AI-täpsustus (kui mõõtmine on valmis).
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 20
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoofPhotoUpload'
+            encoding:
+              photos:
+                contentType: image/jpeg, image/png, image/webp, image/heic, image/heif
+      responses:
+        '201':
+          description: Fotod salvestatud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofPhotoUploadResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`PHOTO_LIMIT_REACHED`: päringul oleks rohkem kui 10 fotot'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: '`PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          description: '`PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /v1/products:
     get:
@@ -513,6 +575,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/admin/roof-requests/{requestId}/photos:
+    get:
+      tags: [admin]
+      operationId: listRoofPhotos
+      summary: Kliendi fotod (CC-7), vanim esimesena
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Päringu fotod
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoofPhotoList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/admin/roof-requests/{requestId}/photos/{photoId}:
+    get:
+      tags: [admin]
+      operationId: getRoofPhotoContent
+      summary: Kliendi foto pilt (JPEG, CC-7)
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/PhotoId'
+      responses:
+        '200':
+          description: Foto (JPEG, ilma metaandmeteta, pikem külg kuni 1568 px)
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                contentMediaType: image/jpeg
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -531,6 +637,13 @@ components:
         maxLength: 100
     RequestId:
       name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PhotoId:
+      name: photoId
       in: path
       required: true
       schema:
@@ -793,6 +906,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PublicRoofView'
             - type: 'null'
+        photoCount:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Kliendi lisatud fotode arv (CC-7); puudub vanemate API-versioonide vastustes.
 
     PublicRoofView:
       type: object
@@ -1528,6 +1646,13 @@ components:
           description: Agendi sessiooni hind (hinnakirja järgi), USD
         error:
           type: [string, 'null']
+        photoIds:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            format: uuid
+          description: Kliendi fotod, mida agent nägi (CC-7). Puudub, kui fotosid polnud.
 
     RoofRefinementList:
       type: object
@@ -1537,3 +1662,81 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoofRefinement'
+
+    # ---------- Kliendi fotod (CC-7) ----------
+    RoofPhotoUpload:
+      type: object
+      required: [photos, consent]
+      properties:
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            contentMediaType: application/octet-stream
+          description: Fotofailid (JPEG, PNG, WebP, HEIC/HEIF), igaüks kuni 10 MB
+        consent:
+          type: boolean
+          enum: [true]
+          description: Klient lubab fotosid töödelda (sh AI-agendil) pakkumise tegemiseks
+
+    PublicRoofPhoto:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    RoofPhotoUploadResult:
+      type: object
+      required: [items, photoCount, maxPhotos]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicRoofPhoto'
+        photoCount:
+          type: integer
+          minimum: 0
+          description: Päringu fotode arv kokku pärast üleslaadimist
+        maxPhotos:
+          type: integer
+          description: Suurim lubatud fotode arv päringu kohta (10)
+
+    RoofPhoto:
+      type: object
+      required: [id, createdAt, expiresAt, widthPx, heightPx, sizeBytes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: Foto kustutatakse pärast seda (RETENTION_MONTHS)
+        widthPx:
+          type: integer
+          minimum: 1
+        heightPx:
+          type: integer
+          minimum: 1
+        sizeBytes:
+          type: integer
+          minimum: 1
+
+    RoofPhotoList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoofPhoto'
