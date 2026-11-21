@@ -89,8 +89,8 @@
 | FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
 | FE-2.3 | Hoone kinnitamine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
 | FE-2.4 | Mobiil ja testid | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | vaba | | |
-| FE-3.2 | Saatmine | FE-klient | ← | vaba | | |
+| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | töös | FE-klient (FE-meeskond) | frontend |
+| FE-3.2 | Saatmine | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
 | FE-4.1 | Olekupäring | FE-klient | FE-3.2 | vaba | | |
 | FE-4.2 | Olekuvaated | FE-klient | ← | vaba | | |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
@@ -345,3 +345,6 @@ Tehtud: **FE-2.1** `features/customer/components/BuildingMap.tsx` (MapLibre GL 6
 Oletused: kaardi ja nimekirja numbrid järgivad API järjekorda (kauguse järgi). Uus sõltuvus `maplibre-gl` lisati `apps/web/package.json`-i (FE-2.1 nõuab MapLibre't).
 Jäi: Playwrighti test „aadress → hoone → kontakt“ tuleb häkatoni plaani järgi ühe läbimänguna pärast FE-4.
 Järgmisele: **FE-3** (FE-klient): vorm tuleb `ContactStep.tsx` kohatäite asemele. Voo olekus on `address` ja `buildingId` (`string` või `null`). `null` tähendab, et saata tuleb `buildingId: null` ja kuvada käsitsi mõõtmise teade, mis on juba olemas. **Leadile (fixture'id):** `addresses.json`-is on Pilliroo tn 11 koordinaadid ümardatud 3 kohani (58.365, 24.572). Selle tõttu jääb aadressipunkt kaardil ~52 m majast lõunasse, kuigi `buildings.json` ütleb `containsAddressPoint: true`. Ettepanek: kasutada ADS-i täpseid koordinaate (hoone keskpunkt on umbes 58.36546, 24.57216). Sama ümardus on sünteetilistel Tartu aadressidel, aga need on niikuinii väljamõeldud.
+
+2026-11-21 · FE-3.1–3.2 · FE-klient (FE-meeskond) · töös
+Märkus: FE-2.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#17). Kasutaja palus FE-3-ga kohe jätkata. FE-3 ehitab samas harus `frontend` FE-2 koodi peale (reegli 3 erand, vt 0.1 logi), nii et FE-3 commit'id lähevad samasse PR-i, kui see on veel avatud.
