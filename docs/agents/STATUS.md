@@ -11,7 +11,7 @@
 | # | Nimi | Olek | Kuupäev |
 |---|---|---|---|
 | M0 | Vundament valmis | vaba | |
-| M1 | Andmeallikas otsustatud | vaba | |
+| M1 | Andmeallikas otsustatud | valmis | 2026-11-21 |
 | M2a | FE MVP (mockidega) | vaba | |
 | M2b | BE MVP | vaba | |
 | M3 | Integreeritud MVP | vaba | |
@@ -34,9 +34,9 @@
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | BE-0.1 | Testaadresside komplekt | BE-uurija | — | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | töös | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
 | BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
 | BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | vaba | | |
@@ -166,3 +166,12 @@ Järgmisele: BE-0.3 — LOD2 pinnad on tüüpimata `lod2MultiSurface`, `posList`
 Tehtud: kasutaja otsusel ainult tasuta allikad, kandidaadid A. LOD2 ja B. LiDAR (Google Solar välja). Toorandmed: `apps/api/test-data/raw/maaamet-lod2/` (15 hoonet) ja `raw/maaamet-lidar/` (3 hoonet, väljalõiked LAZ-ruutudest). Prototüüp `spikes/roof-data/lidar_roof.py` leiab punktipilvest katusetasandid. LOD2 ja LiDAR-i kalded klapivad suurtel tahkudel ≤ 0,6°, väikestel ≤ 2,8°. Tulemuste tabel on ADR 0001 jaotises „Prototüüp (BE-0.3)“.
 Jäi: käsimõõtmisega võrdlus (INT-4.1). Peetri talul erinevad LOD2 ja 2024. aasta LiDAR (17° tahk vs lame pind), vaja kontrollida.
 Järgmisele: BE-0.4 — soovitus: esmane allikas LOD2 (tahu kontuurid → servad ja rennid), LiDAR kontrolliks ja muutuste tuvastamiseks, käsitsi tee `needs_manual_review` kaudu. BE-5.6 adapteri testandmed: `raw/maaamet-lod2/*.gml` (posList on N, E, H järjekorras, pinnad tüüpimata). Pythoni spike vajab `pip install laspy lazrs numpy scipy`.
+
+2026-11-21 · BE-0.4 · BE-uurija · valmis → **M1 valmis**
+Tehtud: ADR 0001 jaotised „Otsus“ ja „Tagajärjed“, staatus `accepted` (kasutaja kinnitas 21.11.2026). Valitud allikas: **Maa- ja Ruumiameti LOD2 3D-hoonemudelid** (`provider: "lod2-ee"`), imporditud meie andmebaasi, uuendus kord kvartalis. Aadressiotsing: In-ADS. Varuallikas: ALS/LiDAR pärast MVP-d. Käsitsi tee: `needs_manual_review`. Google Solar API-t ei kasutata. BE-0.2 ja BE-0.3 kinnitati koos ADR-iga.
+Jäi: BE-0.1 testaadressid ootavad inimese ülevaatust ja Roofiti käsitsi mõõtmisi (INT-4.1). Kõik BE-0 tulemused on PR-is UPPS1/roofit.solar#2, mis on vaja merge'ida.
+Järgmisele:
+- BE-3.1: päris geokodeerija `GEOCODER=inads` (`inaadress.maaamet.ee/inaadress/gazetteer`), vastusest WGS84 punkt, `ads_oid` ja EHR-kood (`tunnus`).
+- BE-3.3: `BuildingProvider` imporditud LOD2 jalajälgedest (EHR-koodiga). Vaja LOD2 importi (`data:import-lod2`, vt ADR „Tagajärjed“).
+- BE-5.6: adapter `lod2-ee` — teljed N,E→E,N; pinnad normaali järgi; z maapinnast; samatasandiliste polügoonide liitmine; `OBSTACLES_UNKNOWN` alati; kvaliteet §4 järgi (enamasti `medium`). Testandmed `apps/api/test-data/raw/maaamet-lod2/`.
+- FE (admin) ja pakkumise mall: litsentsiviide „Ehitiste 3D-mudelid: Maa- ja Ruumiamet, <aasta>“.

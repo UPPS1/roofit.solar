@@ -1,6 +1,6 @@
 # ADR 0001 — Katuse 3D-andmete allikas
 
-- **Staatus:** proposed (BE-0.2: valikud hinnatud; BE-0.3: prototüüp tehtud; otsus tehakse BE-0.4-s)
+- **Staatus:** accepted (kinnitas kasutaja 21.11.2026)
 - **Kuupäev:** 2026-11-21
 - **Autor:** BE-uurija
 
@@ -163,7 +163,7 @@ Skript [`spikes/roof-data/lidar_roof.py`](../../spikes/roof-data/lidar_roof.py) 
 
 ## Otsus
 
-_Ettepanek (BE-0.4), kinnitab inimene._
+_Kinnitatud 21.11.2026 (kasutaja, BE-0.4)._
 
 ### Esmane allikas: Maa- ja Ruumiameti LOD2 3D-hoonemudelid (`provider: "lod2-ee"`)
 
