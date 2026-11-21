@@ -59,7 +59,7 @@
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
@@ -237,3 +237,8 @@ Järgmisele: BE-6.1 päris provider: `lod2ToRoofModel(xml, { asOf: tänane kuup�
 Tehtud: `layoutPanels(model, product, input, options)` → lepingu `PanelLayout` ilma `id`/`createdAt` väljadeta. Iga tahk paigutatakse oma tasandil, servakaugused sõltuvad serva tüübist, takistuste ümber jäetakse vaba ala, proovitakse 10 × 10 nihet, väljajätmisreeglid kehtivad koos põhjusega, arvutatakse `kwp`. `simpleSpecificYield` annab §3.5 `simple` toodangu. `analyzeRoof` on `measureRoof`-i ja `layoutPanels`-i ühine analüüs. Testmooduliga 1,1 × 1,8 m / 400 Wp annab gable-10x8-30 analüütiliselt 16 paneeli; `gable-chimney` korstna ümber jääb 0,3 m vaba; põhjatahk on `NORTH_FACING`; 20 tahku 27 ms. 175 testi.
 Jäi: `simple` toodangu suuna- ja kaldetegurid on ligikaudsed [vaikimisi] ja tuleb PVGIS-iga üle kontrollida. Moodulite vahe = 0 [kinnitada tooteandmetega].
 Järgmisele: BE-6.3 (paigutuse API): `layoutPanels(model, product, params)`. PVGIS-i toodangu jaoks anna `options.specificYield` või arvuta `annualKwh` ümber ja pane `production.method = 'pvgis'`. Signatuur erineb backend.md-st (`layoutPanels(m, model, …)`): mõõtmist ei anta sisse, sest `analyzeRoof` arvutab selle sama mudeli põhjal ise, nii et mõõtmine ja paigutus ei saa erineda. BE-5.8 ootab Leadi 0.4.
+
+2026-11-21 · BE-5.8 · BE-geomeetria · ülevaatusel
+Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
+Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.
+Järgmisele: Lead (FE-meeskond): palun vaadake CC-2 üle. Ettepanek on genereerida fixture'id `@roofit/roof-geometry`-ga, siis on `fixtures:check` roheline ja mockid annavad samad numbrid kui API. Pärast `git pull` tuleb käivitada `pnpm install` (muidu annab `@roofit/contracts` typecheck vea „Cannot find type definition file for 'node'“).

@@ -30,9 +30,9 @@ export type MeasureRules = {
   /** Consecutive vertices closer than this (3D) are duplicates and are merged. */
   duplicateVertexM: number;
   /**
-   * An eave whose midpoint is farther than this (plan view) from the building footprint outline is
-   * inside the building (raised roof part, rooftop structure) and becomes a `wall`: gutters run along
-   * the outer walls. Covers normal overhangs.
+   * An outer edge of a FLAT facet whose midpoint is inside the building footprint and farther than this
+   * (plan view) from its outline belongs to a raised flat part or rooftop structure and becomes a `wall`.
+   * Pitched eaves and edges outside the footprint (overhangs, canopies) stay eaves.
    */
   eaveFootprintToleranceM: number;
   edges: Partial<EdgeRules>;
@@ -225,12 +225,19 @@ export function analyzeRoof(model: RoofModel, rules: Partial<MeasureRules> = {})
   repaired ||= footprint.repaired;
 
   const measurements = facets.map((f) => measureFacet(f, r.flatPitchDeg));
+  // A FLAT facet's outer edge well inside the footprint belongs to a raised flat part or rooftop
+  // structure (lift room, stairwell): no gutter, it is a wall junction. Pitched eaves stay eaves even
+  // above a lower roof (they normally have a gutter), and so do edges outside the footprint (overhangs).
+  const flatFacet = new Set(measurements.filter((m) => m.orientation === 'FLAT').map((m) => m.id));
+  const raisedFlatEdge = (e: RoofEdge) => {
+    if (!flatFacet.has(e.facetIds[0]!)) return false;
+    const mid = { x: (e.start.x + e.end.x) / 2, y: (e.start.y + e.end.y) / 2 };
+    return (
+      pointInRing(mid, footprint.ring) && distanceToRing(mid, footprint.ring) > r.eaveFootprintToleranceM
+    );
+  };
   const edges = classifyEdges(facets, r.edges, measurements).map((e) =>
-    e.type === 'eave' &&
-    distanceToRing({ x: (e.start.x + e.end.x) / 2, y: (e.start.y + e.end.y) / 2 }, footprint.ring) >
-      r.eaveFootprintToleranceM
-      ? { ...e, type: 'wall' as const }
-      : e,
+    e.type === 'eave' && raisedFlatEdge(e) ? { ...e, type: 'wall' as const } : e,
   );
 
   const obstacles = model.obstacles.map((o: RoofObstacleInput) => {

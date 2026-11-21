@@ -202,3 +202,41 @@ describe('obstacles', () => {
     ).toBeNull();
   });
 });
+
+describe('eaves inside the footprint (BE-5.6/5.8 rules)', () => {
+  const base = gable10x8x30();
+  // a big flat roof 20 × 20 m with a raised flat block (4 × 4 m) in the middle
+  const flatRoof: RoofFacetInput = {
+    id: 'F1',
+    vertices: [p(0, 0, 6), p(20, 0, 6), p(20, 20, 6.2), p(0, 20, 6.2)],
+  };
+  const block: RoofFacetInput = { id: 'F2', vertices: [p(8, 8, 9), p(12, 8, 9), p(12, 12, 9), p(8, 12, 9)] };
+  const square = (s: number) => [p(0, 0, 0), p(s, 0, 0), p(s, s, 0), p(0, s, 0)];
+
+  it('outer edges of a raised FLAT part inside the footprint are walls (no gutter)', () => {
+    const m = measureRoof({ ...base, facets: [flatRoof, block], footprint: square(20) });
+    expect(m.edges.filter((e) => e.facetIds.includes('F2')).map((e) => e.type)).toEqual([
+      'wall',
+      'wall',
+      'wall',
+      'wall',
+    ]);
+    expect(m.drainage.gutterLengthM).toBeCloseTo(80, 1); // only the outer 4 × 20 m
+  });
+
+  it('a pitched eave above a lower roof stays an eave', () => {
+    const h = 9 + 2 * Math.tan(Math.PI / 6);
+    const pitched: RoofFacetInput = {
+      id: 'F2',
+      vertices: [p(8, 8, 9), p(12, 8, 9), p(12, 10, h), p(8, 10, h)],
+    };
+    const m = measureRoof({ ...base, facets: [flatRoof, pitched], footprint: square(20) });
+    expect(m.edges.find((e) => e.facetIds[0] === 'F2' && e.type === 'eave')?.lengthM).toBeCloseTo(4, 6);
+  });
+
+  it('an eave outside the footprint (overhang, canopy) stays an eave', () => {
+    // footprint only 6 m deep, the gable roof's north eave is 2 m outside it
+    const m = measureRoof({ ...base, footprint: [p(0, 0, 0), p(10, 0, 0), p(10, 6, 0), p(0, 6, 0)] });
+    expect(m.totals.edgeLengthsM.eave).toBeCloseTo(20, 6);
+  });
+});
