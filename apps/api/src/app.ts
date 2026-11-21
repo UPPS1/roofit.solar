@@ -1,0 +1,68 @@
+// buildApp: the Fastify application without listening (testable with app.inject()). BE-1.1.
+import { randomUUID } from 'node:crypto';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { CONTRACT_VERSION } from '@roofit/contracts';
+import type { Config } from './config';
+import { contractPlugin } from './plugins/contract';
+import { docsPlugin } from './plugins/docs';
+import { errorHandlerPlugin } from './plugins/errors';
+import { healthRoutes } from './modules/health/routes';
+
+/** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
+export const LOG_REDACT_PATHS = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'res.headers["set-cookie"]',
+  'contact',
+  '*.contact',
+  'email',
+  '*.email',
+  '*.*.email',
+  'password',
+  '*.password',
+  '*.*.password',
+  'phone',
+  '*.phone',
+];
+
+const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
+
+export type BuildAppOptions = {
+  /** Extra Fastify logger options, e.g. a stream in tests. */
+  logger?: FastifyServerOptions['logger'];
+};
+
+export async function buildApp(config: Config, opts: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? {
+      level: config.logLevel,
+      redact: { paths: LOG_REDACT_PATHS, censor: '[redacted]' },
+    },
+    requestIdHeader: false,
+    requestIdLogLabel: 'requestId',
+    // reuse a well-formed incoming X-Request-Id (from the web proxy), otherwise a new UUID
+    genReqId: (req) => {
+      const incoming = req.headers['x-request-id'];
+      return typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
+    },
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
+  });
+
+  app.decorate('config', config);
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('x-request-id', req.id);
+  });
+
+  await app.register(errorHandlerPlugin);
+  await app.register(contractPlugin, { mode: config.contractValidation });
+  if (config.env !== 'production') await app.register(docsPlugin);
+
+  await app.register(healthRoutes, { version: CONTRACT_VERSION });
+  return app;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    config: Config;
+  }
+}

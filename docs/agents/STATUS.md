@@ -37,11 +37,11 @@
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
-| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | vaba | | |
-| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | vaba | | |
-| BE-1.4 | Testiraamistik | BE-API | ← | vaba | | |
-| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | vaba | | |
+| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-2.1 | Prisma skeem | BE-API | BE-1.4 | töös | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-2.2 | Seed | BE-API | ← | vaba | | |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | vaba | | |
 | BE-3.1 | Geokodeerija liides | BE-API | BE-1.4 (päris impl.: BE-0.4) | vaba | | |
@@ -59,7 +59,7 @@
 | BE-5.5 | Takistused ja hoiatused | BE-geomeetria | ← | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.6 | Andmeallika adapter | BE-geomeetria | BE-5.1, BE-0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.7 | Paneelide paigutus | BE-geomeetria | BE-5.5 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.8 | Fixture'ite kooskõla | BE-geomeetria | BE-5.4, 0.4 | valmis | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | vaba | | |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | vaba | | |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | vaba | | |
@@ -250,3 +250,20 @@ Järgmisele: **FE-0 (FE-alus) ja BE-1 (BE-API) võivad alustada.** Faas 0.1–0.
 Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
 Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.
 Järgmisele: Lead (FE-meeskond): palun vaadake CC-2 üle. Ettepanek on genereerida fixture'id `@roofit/roof-geometry`-ga, siis on `fixtures:check` roheline ja mockid annavad samad numbrid kui API. Pärast `git pull` tuleb käivitada `pnpm install` (muidu annab `@roofit/contracts` typecheck vea „Cannot find type definition file for 'node'“).
+
+2026-11-21 · BE-1.1–1.4 · BE-API · ülevaatusel
+Tehtud: `apps/api`:
+- `config.ts`: Zod, vigane env → `ConfigError` loetleb kõik vead, server ei käivitu.
+- `app.ts` (`buildApp`, testitav) ja `server.ts` (listen, graceful shutdown).
+- pino logid koos `requestId`-ga (sissetulev `X-Request-Id` võetakse üle, kui on korrektne, ja tagastatakse vastuses); isikuandmete redaktsioon (`contact`, `email`, `password`, `phone`, `authorization`, `cookie`).
+- `errors.ts`: `AppError` → `application/problem+json`, alamklassid `NotFound`/`Conflict`/`Upstream`/`Validation`/`TooManyRequests` (`Retry-After`)/`Unauthorized`/`BadRequest`; 404 tundmatutele marsruutidele; ootamatu viga → 500 ilma detailideta.
+- `plugins/contract.ts`: marsruut registreeritakse `app.operation(operationId, handler)` kaudu, meetod ja tee tulevad `openapi.yaml`-ist. Päringu valideerimine (path, query koos teisendusega, body) ja vastuse valideerimine (`CONTRACT_VALIDATION`: testides `strict`, toodangus `warn`).
+- Swagger UI `/docs` (staatiline, kõik 13 endpointi), toodangus välja lülitatud.
+- `test/helpers/app.ts` (`buildTestApp` koos logide püüdmisega) ja `test/helpers/contract.ts` (`expectMatchesContract(res, operationId, status)`); `/health` lepingutest. 33 testi.
+Jäi: CC-3 (login ja admin-nimekiri vajavad valideerimisvea vastust). `requests.http` lisatakse koos endpointidega (BE-3+).
+Järgmisele: BE-2 (Prisma) — `DATABASE_URL` on configis valikuline, BE-2.1 teeb selle kohustuslikuks. Uus endpoint: `app.operation('<operationId>', handler)` mooduli `routes.ts`-is, registreeri see `app.ts`-is. Lepingutest: `expectMatchesContract`. Vigade valideerimisstaatus valitakse automaatselt: 422 → 400 → 404.
+
+2026-11-21 · BE-2.1 · BE-API · töös (sessioon lõpeb, üleandmine)
+Tehtud: `apps/api/prisma/schema.prisma` (6 mudelit, enumid, indeksid, JSONB lepingu kujul), `apps/api/prisma.config.ts` (Prisma 7), sõltuvused Prisma 7.10.1 + `@prisma/adapter-pg` + `@node-rs/argon2`. `prisma validate` ja `prisma generate` töötavad.
+Jäi: init-migratsioon (`prisma migrate dev --name init` + osaline unikaalne indeks „üks kehtiv paigutus päringu kohta“), `db:*` skriptid, `src/db.ts`, `DATABASE_URL` kohustuslikuks. PR #12 (BE-1) on veel avatud.
+Järgmisele: **loe `apps/api/HANDOFF.md`**: täpsed sammud, keskkonna seadistus (kohalik Postgres, `pnpm install`), lõksud ja avatud küsimused.

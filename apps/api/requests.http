@@ -1,0 +1,8 @@
+### roofit.solar API — manual requests (VS Code REST Client / JetBrains HTTP client)
+@base = http://localhost:4000
+
+### Health
+GET {{base}}/health
+
+### Swagger UI (open in a browser)
+GET {{base}}/docs

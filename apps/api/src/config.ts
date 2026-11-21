@@ -1,0 +1,72 @@
+// Validated configuration from environment variables (BE-1.1). See .env.example.
+import { z } from 'zod';
+
+const bool = (fallback: boolean) =>
+  z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((v) => (v === undefined ? fallback : v === 'true' || v === '1'));
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().min(1).default('0.0.0.0'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  WEB_ORIGIN: z.url().default('http://localhost:3000'),
+  // Required from BE-2 on; optional while the API has no database.
+  DATABASE_URL: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// or postgresql:// URL')
+    .optional(),
+  WORKER_INLINE: bool(false),
+  GEOCODER: z.enum(['fixture', 'inads']).default('fixture'),
+  PUBLIC_SUMMARY_ENABLED: bool(true),
+  RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
+  /** Response validation against the contract: `strict` fails the request (tests), `warn` only logs. */
+  CONTRACT_VALIDATION: z.enum(['strict', 'warn', 'off']).optional(),
+});
+
+export type Config = {
+  env: 'development' | 'test' | 'production';
+  host: string;
+  port: number;
+  logLevel: z.infer<typeof schema>['LOG_LEVEL'];
+  webOrigin: string;
+  databaseUrl: string | null;
+  workerInline: boolean;
+  geocoder: 'fixture' | 'inads';
+  publicSummaryEnabled: boolean;
+  retentionMonths: number;
+  contractValidation: 'strict' | 'warn' | 'off';
+};
+
+export class ConfigError extends Error {
+  constructor(readonly issues: string[]) {
+    super(`Invalid configuration:\n${issues.map((i) => `  - ${i}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Parses and validates the environment. Throws `ConfigError` listing every problem. */
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  // empty strings mean "not set" (copied .env.example lines)
+  const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== ''));
+  const parsed = schema.safeParse(cleaned);
+  if (!parsed.success) {
+    throw new ConfigError(parsed.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`));
+  }
+  const c = parsed.data;
+  return {
+    env: c.NODE_ENV,
+    host: c.HOST,
+    port: c.PORT,
+    logLevel: c.LOG_LEVEL,
+    webOrigin: c.WEB_ORIGIN,
+    databaseUrl: c.DATABASE_URL ?? null,
+    workerInline: c.WORKER_INLINE,
+    geocoder: c.GEOCODER,
+    publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
+    retentionMonths: c.RETENTION_MONTHS,
+    contractValidation: c.CONTRACT_VALIDATION ?? (c.NODE_ENV === 'production' ? 'warn' : 'strict'),
+  };
+}
