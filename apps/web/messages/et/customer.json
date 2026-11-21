@@ -166,6 +166,33 @@
     "roofSide": "Katusepool",
     "pitch": "Kalle",
     "perYear": "Toodang aastas",
-    "noPanels": "paneele ei paigutata ({reason})"
+    "noPanels": "paneele ei paigutata ({reason})",
+    "photos": {
+      "title": "Lisa fotod oma katusest",
+      "optional": "Vabatahtlik",
+      "lead": "Kui soovid, lisa kuni {max} fotot oma katusest. AI-assistent võrdleb neid kaardiandmetega ja leiab näiteks korstnad, katuseaknad ja tuulutused, mida õhufotol pole näha. Pakkumise saad ka ilma fotodeta.",
+      "tips": "Hea foto näitab katust tervikuna, nt õuest, akna kaudu või droonilt. Palun ära pildista inimesi ega autode numbrimärke.",
+      "choose": "Vali fotod",
+      "chooseMore": "Lisa veel fotosid",
+      "selected": "{count, plural, one {# foto valitud} other {# fotot valitud}}",
+      "remove": "Eemalda {name}",
+      "consent": "Nõustun, et Roofit ja tema AI-assistent (Anthropic) töötlevad neid fotosid minu katuse hindamiseks ja pakkumise tegemiseks. Fotodelt eemaldatakse asukoht ja muud metaandmed ning need kustutatakse koos päringuga hiljemalt {months} kuu pärast. <link>Privaatsustingimused</link>",
+      "consentRequired": "Fotode saatmiseks on vaja sinu nõusolekut.",
+      "send": "Saada fotod",
+      "sending": "Saadame fotosid…",
+      "done": "{count, plural, one {Aitäh! Sinu päringul on # foto.} other {Aitäh! Sinu päringul on # fotot.}}",
+      "limitReached": "Oled lisanud suurima lubatud arvu fotosid ({max}).",
+      "remaining": "Saad lisada veel {count}.",
+      "errors": {
+        "tooMany": "Korraga saab lisada kuni {max} fotot.",
+        "tooLarge": "Foto „{name}“ on suurem kui 10 MB.",
+        "notImage": "„{name}“ ei ole foto. Sobivad JPEG, PNG, WebP ja HEIC.",
+        "PHOTO_LIMIT_REACHED": "Päringul saab olla kuni {max} fotot.",
+        "PHOTO_TOO_LARGE": "Mõni foto on liiga suur (kuni 10 MB).",
+        "PHOTO_TYPE_UNSUPPORTED": "Mõnda fotot ei saanud avada. Salvesta see JPEG-ina ja proovi uuesti.",
+        "RATE_LIMITED": "Liiga palju katseid. Proovi tunni aja pärast uuesti.",
+        "generic": "Fotode saatmine ebaõnnestus. Proovi uuesti."
+      }
+    }
   }
 }

@@ -2,7 +2,7 @@
 
 - **Staatus:** proposed
 - **Kuupäev:** 2026-11-21
-- **Seotud vaheetapp:** AI-1 (järgmine: AI-2 kliendi fotod)
+- **Seotud vaheetapp:** AI-1, AI-2 (kliendi fotod, vt allpool)
 - **Autor:** Lead / BE-API (FE-meeskonna sessioon)
 
 ## Kontekst
@@ -43,6 +43,27 @@ Anthropicule saadetakse ainult avalikud andmed:
 Aadressi, nime ega kontaktandmeid ei saadeta (test `refinements.test.ts` kontrollib seda).
 
 Järeldus andmeteabe jaoks: Anthropic on alamtöötleja. Mudel võib töötada väljaspool EL-i, sest Managed Agents pakub ainult `us` / `global` järeldusasukohta. AI-2-s (kliendi fotod) on fotod isikuandmed, ja see vajab enne käivitamist eraldi nõusolekut ja privaatsustingimuste muudatust.
+
+## AI-2: kliendi fotod (2026-11-21)
+
+Kasutaja otsus: kliendi fotod aitavad mudelit täpsustada. Fotode lisamine on kliendile vabatahtlik. Fotosid kasutab AI-agent, mitte töötaja.
+
+1. **Kus:** kliendi staatuse lehel on vabatahtlik samm „Lisa fotod oma katusest“ (kui päring on mõõdetud või läheb käsitsi mõõtmisele). Päringu kohta saab lisada kuni 10 fotot, igaüks kuni 10 MB. Leping CC-7.
+2. **Nõusolek:** fotod on isikuandmed. Ilma linnukeseta neid ei saadeta. Nõusoleku tekst nimetab Roofiti, AI-assistendi (Anthropic), eesmärgi ja kustutamise aja. Rida `roof_photos` tekib ainult nõusolekuga üleslaadimisel.
+3. **Töötlemine:**
+   - Brauser kodeerib foto võimaluse korral ümber JPEG-iks (≤ 2048 px). Nii ei lahku EXIF ega GPS seadmest ja iPhone'i HEIC muutub JPEG-iks.
+   - Server tuvastab vormingu baitidest, mitte failinimest (JPEG/PNG/WebP/HEIC; SVG jm keeldutakse enne dekodeerimist). Seejärel eemaldab ta sharpiga kõik metaandmed (EXIF, GPS, XMP, ICC), pöörab foto õigetpidi ja vähendab ≤ 1568 px-ni.
+   - Faili nime ei salvestata.
+   - Valmis-`sharp` ei oska HEVC-HEIC-i avada. Sellise faili korral vastab server 415 ja klient saab juhise salvestada foto JPEG-ina.
+4. **Hoidmine:** fotod on salvestuses liidese taga (`PHOTO_STORAGE_DIR`, arenduses kohalik kaust, failid `0600`). Need kustutatakse `RETENTION_MONTHS` pärast päringu loomist (API teeb seda käivitudes ja kord päevas).
+5. **Agent:** `refine-roof` saadab agendile kuni 4 uusimat fotot pildina pärast mudeli teksti ja salvestab nende ID-d (`RoofRefinement.photoIds`). Süsteemiviip selgitab:
+   - fotod on lisatõend, mitte kaart;
+   - asukoha otsustab ortofoto, olemasolu otsustab foto;
+   - inimesi, numbrimärke ega loetavat teksti ei kirjeldata.
+   Pärast muutmist tuleb `ai:setup` uuesti käivitada.
+6. **Automaatne käivitus (`AI_REFINEMENT=auto`):** üleslaadimine käivitab täpsustuse, kui mõõtmine on valmis ja ükski täpsustus ei käi. Fotod, mis tulid agendi töö ajal, käivitavad töö lõpus uue täpsustuse. `manual` režiimis käivitab töötaja.
+
+Andmekaitse: Anthropicule lähevad nüüd ka kliendi fotod (ainult pikslid, ilma metaandmete ja failinimeta). Aadressi, nime ja kontakti endiselt ei saadeta (test `photos.test.ts`). Enne tootmist tuleb privaatsustingimustesse lisada fotode punkt (`NEXT_PUBLIC_PRIVACY_URL`).
 
 ## Tagajärjed
 

@@ -1,6 +1,7 @@
 // In-memory mock backend state: requests, session and a controllable clock.
-import type { MeasurementStatus, RoofRefinement, RoofRequestDetail } from '../generated/aliases';
+import type { MeasurementStatus, RoofPhoto, RoofRefinement, RoofRequestDetail } from '../generated/aliases';
 import { addressRoofs, layouts, measurements, refinements, requestTokens, seedRequests } from './data';
+import { SAMPLE_PHOTO, samplePhotoBytes } from './sample-photo';
 import type { Scenario } from './scenario';
 
 /** New requests: queued for 2 s, measuring until 6 s, then final (mvp-plan, foundation 0.4). */
@@ -23,6 +24,18 @@ let entries = new Map<string, Entry>();
 let loggedIn = false;
 /** AI refinements by request id, newest first; `startedAt` marks simulated ones. */
 let refinementsByRequest = new Map<string, { r: RoofRefinement; startedAt?: number }[]>();
+/** Customer photos (CC-7) by request id, oldest first, with the bytes the content endpoint returns. */
+let photosByRequest = new Map<string, { photo: RoofPhoto; bytes: Uint8Array; type: string }[]>();
+
+/** CC-7 limits, the same as the API. */
+export const MAX_PHOTOS = 10;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+/** Photos the AI agent sees in one refinement (newest first). */
+export const MAX_AGENT_PHOTOS = 4;
+const RETENTION_MONTHS = 24;
+/** The seeded photo of the Pilliroo tn 11 request. */
+export const SEED_PHOTO_ID = '6f0c2b1e-9d4a-4c51-8e2f-2a7b3c9d1e11';
+const PILLIROO_REQUEST_ID = '435acb8b-8214-424d-a053-dd3ddaf5fb43';
 
 export const session = {
   get loggedIn() {
@@ -38,6 +51,23 @@ function seed() {
     seedRequests.map((d) => [d.id, { detail: structuredClone(d), token: requestTokens[d.id] ?? '' }]),
   );
   refinementsByRequest = new Map();
+  photosByRequest = new Map();
+  const pilliroo = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
+  if (pilliroo) {
+    const createdAt = new Date(Date.parse(pilliroo.createdAt) + 10 * 60_000);
+    photosByRequest.set(PILLIROO_REQUEST_ID, [
+      {
+        photo: {
+          id: SEED_PHOTO_ID,
+          createdAt: createdAt.toISOString(),
+          expiresAt: expiresAt(createdAt),
+          ...SAMPLE_PHOTO,
+        },
+        bytes: samplePhotoBytes(),
+        type: 'image/jpeg',
+      },
+    ]);
+  }
   for (const d of seedRequests) {
     const roofId = d.measurement ? findRoofId(d) : null;
     const seeded = roofId ? refinements[roofId] : undefined;
@@ -203,6 +233,51 @@ export function startRefinement(id: string): RoofRefinement {
     costUsd: null,
     error: null,
   };
+  // CC-7: the agent sees the newest customer photos
+  const photoIds = (photosByRequest.get(id) ?? [])
+    .map((p) => p.photo.id)
+    .reverse()
+    .slice(0, MAX_AGENT_PHOTOS);
+  if (photoIds.length > 0) r.photoIds = photoIds;
   refinementsByRequest.set(id, [{ r, startedAt: now() }, ...(refinementsByRequest.get(id) ?? [])]);
   return structuredClone(r);
+}
+
+// ---------- Customer photos (CC-7) ----------
+
+function expiresAt(createdAt: Date): string {
+  const d = new Date(createdAt);
+  d.setUTCMonth(d.getUTCMonth() + RETENTION_MONTHS);
+  return d.toISOString();
+}
+
+export function photosOf(id: string): RoofPhoto[] {
+  return (photosByRequest.get(id) ?? []).map((p) => structuredClone(p.photo));
+}
+
+export function photoContent(id: string, photoId: string): { bytes: Uint8Array; type: string } | undefined {
+  return photosByRequest.get(id)?.find((p) => p.photo.id === photoId);
+}
+
+/** Stores uploaded photos as they are (the API strips metadata and downscales; the mock does not). */
+export function addPhotos(
+  id: string,
+  files: { bytes: Uint8Array; type: string; widthPx: number; heightPx: number }[],
+): RoofPhoto[] {
+  const list = photosByRequest.get(id) ?? [];
+  const createdAt = new Date(now());
+  const added = files.map((f) => ({
+    photo: {
+      id: crypto.randomUUID(),
+      createdAt: createdAt.toISOString(),
+      expiresAt: expiresAt(createdAt),
+      widthPx: f.widthPx,
+      heightPx: f.heightPx,
+      sizeBytes: Math.max(1, f.bytes.byteLength),
+    },
+    bytes: f.bytes,
+    type: f.type,
+  }));
+  photosByRequest.set(id, [...list, ...added]);
+  return added.map((a) => structuredClone(a.photo));
 }

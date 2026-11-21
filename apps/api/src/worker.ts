@@ -7,7 +7,8 @@ import { createDb } from './db';
 import { MEASURE_ROOF_JOB, createMeasureRoofHandler } from './jobs/measure-roof';
 import { createPgBossQueue } from './jobs/pg-boss-queue';
 import { REFINE_ROOF_JOB, createRefineRoofHandler } from './jobs/refine-roof';
-import { autoRefine } from './modules/refinements/service';
+import { autoRefine, autoRefineForPhotos } from './modules/refinements/service';
+import { createLocalPhotoStorage } from './storage/photo-storage';
 import { createMaaametOrthophoto } from './providers/imagery/orthophoto';
 import { createRoofDataProvider } from './providers/roof-data';
 
@@ -41,6 +42,8 @@ if (config.databaseUrl === null) {
 
 const db = createDb(config);
 const queue = createPgBossQueue(config.databaseUrl);
+// AI-2: the same directory as the API (on one host, or a shared volume)
+const photoStorage = createLocalPhotoStorage(config.photoStorageDir);
 
 const log = {
   info: (o: object, m: string) => console.log(m, o),
@@ -67,6 +70,8 @@ if (ai !== null) {
       imagery: createMaaametOrthophoto(),
       sessions: sdkSessions(new Anthropic()),
       log,
+      photos: photoStorage,
+      ...(ai.mode === 'auto' ? { onPhotosMissed: autoRefineForPhotos(db, { queue, ai }, log) } : {}),
     }),
   );
 }

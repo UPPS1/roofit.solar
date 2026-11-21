@@ -228,6 +228,14 @@
       "failed": "ebaõnnestus"
     },
     "historyTitle": "Varasemad ülevaated",
-    "historyCounts": "{obstacles, plural, one {# takistus} other {# takistust}} · {findings, plural, one {# märkus} other {# märkust}}"
+    "historyCounts": "{obstacles, plural, one {# takistus} other {# takistust}} · {findings, plural, one {# märkus} other {# märkust}}",
+    "photos": {
+      "title": "Kliendi fotod ({count})",
+      "none": "Klient pole fotosid lisanud. Fotode lisamine on kliendile vabatahtlik (staatuse lehel).",
+      "seen": "AI nägi",
+      "alt": "Kliendi foto {n}",
+      "open": "Ava kliendi foto {n} suurelt",
+      "retention": "Fotod on isikuandmed: asukoht ja muud metaandmed on eemaldatud. Need kustutatakse {date}."
+    }
   }
 }

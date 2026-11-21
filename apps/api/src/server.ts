@@ -1,6 +1,7 @@
 // Process entry point: load config, build the app, listen. BE-1.1.
 import { buildApp } from './app';
 import { ConfigError, loadConfig } from './config';
+import { schedulePhotoRetention } from './modules/photos/service';
 
 // The repo root .env is for local development; in CI and production the environment is already set.
 // Values that are already in the environment win, so `DATABASE_URL=... pnpm dev:api` still works.
@@ -26,6 +27,12 @@ try {
 }
 
 const app = await buildApp(config);
+
+// AI-2: customer photos are deleted when RETENTION_MONTHS ends (now, then once a day)
+if (config.databaseUrl !== null) {
+  const stop = schedulePhotoRetention(app.db, app.photoStorage, app.log);
+  app.addHook('onClose', async () => stop());
+}
 
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');

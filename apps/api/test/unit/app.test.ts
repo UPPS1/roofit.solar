@@ -78,7 +78,7 @@ describe('Swagger UI (BE-1.3)', () => {
         '/v1/admin/roof-requests/{requestId}/layout',
       ]),
     );
-    expect(Object.keys(spec.paths)).toHaveLength(16); // + roof preview (CC-5), AI refinements (CC-6)
+    expect(Object.keys(spec.paths)).toHaveLength(19); // + roof preview (CC-5), AI refinements (CC-6), photos (CC-7)
   });
 
   it('is not served in production', async () => {

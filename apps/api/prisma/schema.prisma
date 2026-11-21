@@ -118,6 +118,7 @@ model RoofRequest {
   measurements RoofMeasurement[]
   layouts      PanelLayout[]
   refinements  RoofRefinement[]
+  photos       RoofPhoto[]
 
   @@index([createdAt])
   @@index([measurementStatus])
@@ -197,12 +198,33 @@ model RoofRefinement {
   costUsd        Float?
   usage          Json?
   error          String?
+  /// customer photos the agent saw (CC-7), newest first
+  photoIds       String[]         @default([]) @db.Uuid
   createdAt      DateTime         @default(now()) @db.Timestamptz(3)
   finishedAt     DateTime?        @db.Timestamptz(3)
 
   @@index([requestId, createdAt])
   @@index([status])
   @@map("roof_refinements")
+}
+
+/// A customer photo of the roof (contract RoofPhoto, CC-7). Uploading requires the customer's consent,
+/// so a row exists only with consent. The JPEG (metadata stripped, ≤ 1568 px) is in the photo storage
+/// under `storageKey`; both are deleted after `expiresAt` (RETENTION_MONTHS).
+model RoofPhoto {
+  id         String      @id @default(uuid()) @db.Uuid
+  requestId  String      @db.Uuid
+  request    RoofRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storageKey String      @unique
+  widthPx    Int
+  heightPx   Int
+  sizeBytes  Int
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime    @db.Timestamptz(3)
+
+  @@index([requestId, createdAt])
+  @@index([expiresAt])
+  @@map("roof_photos")
 }
 
 model Lod2Building {

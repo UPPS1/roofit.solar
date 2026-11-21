@@ -3,7 +3,7 @@
 // AI tab (AI-1, CC-6): the AI agent compared the measured roof with the orthophoto. Shadow mode: its
 // suggestions (missing obstacles, facets that do not match the photo) are shown next to the plan and
 // never change the measurement or the layout. An employee can start a new review.
-import type { FacetFinding, RefinementObstacle, RoofRefinement } from '@roofit/contracts';
+import type { FacetFinding, RefinementObstacle, RoofPhoto, RoofRefinement } from '@roofit/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
@@ -15,6 +15,7 @@ import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatCount, formatKwp, formatNumber } from '@/lib/format';
+import { photoUrl, useRoofPhotos } from '../api/photos';
 import { useRefinements, useStartRefinement } from '../api/refinements';
 import type { RoofSource } from '../roof-source';
 import { RoofMap } from './RoofMap';
@@ -149,6 +150,71 @@ function FindingTable({
   );
 }
 
+/** AI-2 (CC-7): the customer's photos; the ones the shown review used are marked. */
+function CustomerPhotos({
+  requestId,
+  photos,
+  seen,
+}: {
+  requestId: string;
+  photos: RoofPhoto[];
+  seen: readonly string[];
+}) {
+  const t = useTranslations('admin.ai.photos');
+  const format = useFormatter();
+  return (
+    <Card title={t('title', { count: photos.length })}>
+      {photos.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t('none')}</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" data-testid="ai-photos">
+            {photos.map((p, i) => {
+              const used = seen.includes(p.id);
+              return (
+                <li key={p.id} className="flex flex-col gap-1">
+                  <a
+                    href={photoUrl(requestId, p.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      'relative block aspect-[4/3] overflow-hidden rounded-panel border bg-ink/5',
+                      used ? 'border-info ring-2 ring-info/40' : 'border-line',
+                    )}
+                    aria-label={t('open', { n: i + 1 })}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- authenticated API image, no optimiser */}
+                    <img
+                      src={photoUrl(requestId, p.id)}
+                      alt={t('alt', { n: i + 1 })}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    {used && (
+                      <span className="absolute left-1 top-1 rounded bg-surface">
+                        <Badge tone="info">{t('seen')}</Badge>
+                      </span>
+                    )}
+                  </a>
+                  <span className="tabular text-xs text-ink-muted">
+                    {format.dateTime(new Date(p.createdAt), { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
+                    {p.widthPx}×{p.heightPx}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-xs text-ink-muted">
+            {t('retention', {
+              date: format.dateTime(new Date(photos[0]!.expiresAt), { dateStyle: 'medium' }),
+            })}
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function RefinementView({
   r,
   source,
@@ -263,6 +329,7 @@ export function AiRefinementTab({
   const format = useFormatter();
   const query = useRefinements(requestId);
   const start = useStartRefinement(requestId);
+  const photos = useRoofPhotos(requestId);
   const [shownId, setShownId] = useState<string | null>(null);
 
   const items = query.data ?? [];
@@ -334,6 +401,10 @@ export function AiRefinementTab({
             </Card>
           )}
         </>
+      )}
+
+      {photos.data && (
+        <CustomerPhotos requestId={requestId} photos={photos.data} seen={shown?.photoIds ?? []} />
       )}
     </div>
   );

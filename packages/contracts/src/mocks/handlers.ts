@@ -81,6 +81,20 @@ function roofViewOf(d: RoofRequestDetail): PublicRoofRequest['roofView'] {
   };
 }
 
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+
+/** Pixel size of an uploaded photo where the runtime can decode it (browser), otherwise a typical size. */
+async function sizeOf(file: File): Promise<{ widthPx: number; heightPx: number }> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const size = { widthPx: bitmap.width, heightPx: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return { widthPx: 1568, heightPx: 1176 };
+  }
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function sameParams(a: LayoutParams, b: LayoutParams): boolean {
@@ -248,8 +262,57 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       createdAt: d.createdAt,
       summary: summaryOf(d),
       roofView: roofViewOf(d),
+      photoCount: store.photosOf(d.id).length,
     });
   }),
+
+  // CC-7: optional customer photos. Same checks and limits as the API; stored in memory as they are.
+  uploadRoofPhotos: http.post(
+    '*/v1/roof-requests/:requestId/photos',
+    async ({ request, params, cookies }) => {
+      const scenario = scenarioOf(request, cookies);
+      await wait(scenario);
+      const token = new URL(request.url).searchParams.get('token');
+      const e = store.current(String(params.requestId));
+      if (!e || !token || e.token !== token) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      if (scenario === 'errors')
+        return problem(429, 'Liiga palju päringuid, proovi hiljem uuesti', 'RATE_LIMITED', {
+          'Retry-After': '60',
+        });
+      const form = await request.formData().catch(() => null);
+      const files = (form?.getAll('photos') ?? []).filter((f): f is File => typeof f !== 'string');
+      const errors: ValidationProblem['errors'] = [];
+      if (form?.get('consent') !== 'true')
+        errors.push({ field: 'consent', message: 'Fotode saatmiseks on vaja nõusolekut' });
+      if (files.length === 0) errors.push({ field: 'photos', message: 'Lisa vähemalt üks foto' });
+      if (errors.length) return validation(errors);
+      if (files.length > store.MAX_PHOTOS || files.some((f) => f.size > store.MAX_PHOTO_BYTES))
+        return problem(413, 'Foto on liiga suur (kuni 10 MB) või fotosid on liiga palju', 'PHOTO_TOO_LARGE');
+      if (files.some((f) => !PHOTO_TYPES.has(f.type)))
+        return problem(415, 'Fotot ei saa avada (JPEG, PNG, WebP või HEIC)', 'PHOTO_TYPE_UNSUPPORTED');
+      const id = e.detail.id;
+      if (store.photosOf(id).length + files.length > store.MAX_PHOTOS)
+        return problem(409, 'Päringul saab olla kuni 10 fotot', 'PHOTO_LIMIT_REACHED');
+      const items = store.addPhotos(
+        id,
+        await Promise.all(
+          files.map(async (f) => ({
+            bytes: new Uint8Array(await f.arrayBuffer()),
+            type: f.type,
+            ...(await sizeOf(f)),
+          })),
+        ),
+      );
+      return HttpResponse.json(
+        {
+          items: items.map((p) => ({ id: p.id, createdAt: p.createdAt })),
+          photoCount: store.photosOf(id).length,
+          maxPhotos: store.MAX_PHOTOS,
+        },
+        { status: 201 },
+      );
+    },
+  ),
 
   listProducts: http.get('*/v1/products', async ({ request, cookies }) => {
     await wait(scenarioOf(request, cookies));
@@ -422,6 +485,32 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       if (store.refinementsOf(id).some((r) => r.status === 'queued' || r.status === 'running'))
         return problem(409, 'AI-täpsustus juba käib', 'REFINEMENT_RUNNING');
       return HttpResponse.json(store.startRefinement(id), { status: 202 });
+    },
+  ),
+
+  listRoofPhotos: http.get(
+    '*/v1/admin/roof-requests/:requestId/photos',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const id = String(params.requestId);
+      if (!store.current(id)) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      return HttpResponse.json({ items: store.photosOf(id) });
+    },
+  ),
+
+  getRoofPhotoContent: http.get(
+    '*/v1/admin/roof-requests/:requestId/photos/:photoId',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const content = store.photoContent(String(params.requestId), String(params.photoId));
+      if (!content) return problem(404, 'Fotot ei leitud', 'NOT_FOUND');
+      // the API always answers JPEG; the mock returns an uploaded file as it came
+      return new HttpResponse(content.bytes.slice().buffer, {
+        status: 200,
+        headers: { 'Content-Type': content.type, 'Cache-Control': 'private, max-age=3600' },
+      });
     },
   ),
 };

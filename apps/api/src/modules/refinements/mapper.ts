@@ -18,5 +18,7 @@ export function toRefinement(r: RoofRefinement): RoofRefinementDto {
     layoutImpact: (r.layoutImpact ?? null) as RoofRefinementDto['layoutImpact'],
     costUsd: r.costUsd,
     error: r.error,
+    // CC-7: only when the agent saw customer photos
+    ...(r.photoIds.length > 0 ? { photoIds: r.photoIds } : {}),
   };
 }

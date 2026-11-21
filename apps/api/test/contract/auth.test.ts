@@ -203,7 +203,9 @@ describe('secured operations (requireStaff)', () => {
     expect(secured.sort()).toEqual(
       [
         'getMe',
+        'getRoofPhotoContent',
         'getRoofRequest',
+        'listRoofPhotos',
         'listRoofRequests',
         'listRoofRefinements',
         'recomputeLayout',
