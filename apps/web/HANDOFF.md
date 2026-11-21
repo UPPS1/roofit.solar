@@ -18,7 +18,7 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/frontend.md](../
 | FE-1 – FE-4 kliendi voog (avaleht → aadress → hoone kaardil → kontakt → staatus) | valmis, `main`-is (PR-id #16–#19). Töötab nii mockidega kui **päris API vastu** (kontrollitud brauseris) |
 | FE-6.1–6.3 admin-detail + **3D-vaade** | valmis, `main`-is (PR #21) |
 | FE-7.1–7.2 paigutus („Arvuta uuesti“, tabel) | `ülevaatusel` (Alex33196), vt STATUS.md logi. Admin-kaustad on nüüd jälle vabad |
-| FE-5 sisselogimine + päringute nimekiri | **vahele jäetud kasutaja otsusel** (mock-režiimis logib admin automaatselt sisse, `TODO(FE-5)`) |
+| FE-5 sisselogimine + päringute nimekiri | **vahele jäetud kasutaja otsusel** (`TODO(FE-5)`; mock auto-login is local-dev only) |
 | FE-8.2 prinditav aruanne | vaba, sõltub FE-7.2-st (häkatoni 3. päev, kui aega jääb) |
 | FE-8.1/8.3/8.4, FE-9 | pärast häkatoni (vt frontend.md) |
 | Backend | BE-0…BE-5 valmis, BE-1–BE-4 valmis (kliendi voog päris API-ga). **Admin-API (BE-7) ja päris LOD2 mõõtmine (BE-6.1) puuduvad** — admin-vaade töötab praegu ainult mockidega |
@@ -49,7 +49,7 @@ FE-7 teeb teine arendaja, PR #21 on avatud. Järgmine sessioon võtab **Leadi ü
 
 **Leping ja mockid (`packages/contracts`, Lead)**
 - `openapi.yaml` → `pnpm contract:gen` → `src/generated/` (ära muuda käsitsi). Ekspordid: kõik skeemid nimega (`RoofRequestDetail` …), `createApiClient`, `openapiDocument`.
-- `@roofit/contracts/mocks` — MSW handlerid kõigile 14 operatsioonile (test kontrollib), stsenaariumid `happy | needs_manual | failed | slow | empty | errors`, olekumasin queued 2 s → measuring 6 s → lõplik, mock-login `admin@roofit.test` / `password123`, `mockControl.reset()/advance(ms)` testidele.
+- `@roofit/contracts/mocks` — MSW handlerid kõigile 14 operatsioonile (test kontrollib), stsenaariumid `happy | needs_manual | failed | slow | empty | errors`, olekumasin queued 2 s → measuring 6 s → lõplik, mock staff login only in local mock handlers (credentials are not listed here), `mockControl.reset()/advance(ms)` testidele.
 - Fixture'id `packages/contracts/fixtures/**` genereerib **`tools/fixtures`** (`pnpm fixtures:build`) roof-geometry `measureRoof`/`layoutPanels`-iga. `pnpm fixtures:check` peab olema roheline. Ära muuda fixture'eid käsitsi.
 
 ## 4. Keskkond (Windows, see arvuti)
