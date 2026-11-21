@@ -471,3 +471,8 @@ Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCook
 
 2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
 PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
+
+2026-11-21 · BE-6.3 kontroll Windowsis · kasutaja + Claude · valmis
+Kontrollitud päris API vastu: `POST /v1/auth/login` (seed-admin) → `GET /v1/products` (2 toodet) → `POST /v1/admin/roof-requests/{id}/layout` Pilliroo tn 11: NuClick 180 W 74 paneeli / 13,32 kWp / 11 133 kWh (PVGIS), 210 W 66 paneeli / 13,86 kWp / 11 686 kWh; ilma sessioonita 401.
+Parandatud: `apps/api/test/integration/measure-roof.lod2.test.ts` kasutab `fileURLToPath`-i (`URL.pathname` on Windowsis `/C:/...`, 9 testi kukkus `ENOENT`-iga). Kõik 187 API testi rohelised.
+Järgmisele: admin-leht (sh FE-7 „Paigutus“, mis kasutab BE-6.3-t) ei avane päris API vastu enne, kui on olemas `GET /v1/admin/roof-requests/{id}` (BE-7.3).

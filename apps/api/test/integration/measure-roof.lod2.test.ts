@@ -2,6 +2,7 @@
 // of the measure-roof job, against the test database (each test rolled back).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RoofMeasurement } from '@roofit/contracts';
 import type { Db, DbConnection } from '../../src/db';
@@ -22,7 +23,8 @@ import { createTestDb, withRollback } from '../helpers/db';
 
 const require = createRequire(import.meta.url);
 const RAW = new URL('../../test-data/raw/maaamet-lod2/', import.meta.url);
-const raw = (id: string) => new URL(`${id}.gml`, RAW).pathname;
+// fileURLToPath, not .pathname: on Windows the pathname is /C:/... and not a valid file path.
+const raw = (id: string) => fileURLToPath(new URL(`${id}.gml`, RAW));
 const VORU_70 = { id: 'ehr-104038430', lat: 58.370206, lng: 26.721988 };
 
 let db: DbConnection;
