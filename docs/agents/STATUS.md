@@ -511,3 +511,7 @@ Järgmisele: **FE-10.1** saab alata mockidega (Pilliroo: `fillNotches` NW-tahule
 
 2026-11-21 · CC-4 · Lead (FE-meeskond) · märge
 Kasutaja loal muutis Lead backendi faili `apps/api/test/unit/contract.test.ts`: operatsioonide arv 14 → 16 (CC-4). Muud backendi koodi ei puudutatud.
+
+2026-11-21 · ADR 0003 üleandmine · Lead (FE-meeskond) · märge
+Tehtud: BE-5.9 on valmis harus `geo/BE-5.9-corrections` (cc4bab5, GitHubis), aga pole merge'itud. BE-0.5 ja FE-10.1 teevad agendid lokaalsetes harudes `be/BE-0.5-lidar-access` ja `fe/FE-10.1-correction-mode`.
+Jäi: **lepingu numbrikonflikt.** Main-is on CC-4 (`roofView`, v0.3.0) ja CC-5 (v0.4.0), meie paranduse leping peab saama numbri CC-6 / v0.5.0 (operatsioone 18). Sammud on failis [apps/web/HANDOFF.md](../../apps/web/HANDOFF.md) §2.

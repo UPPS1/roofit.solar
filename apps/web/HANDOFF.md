@@ -1,39 +1,59 @@
-# Üleandmine järgmisele frontendi sessioonile
+# Üleandmine järgmisele frontendi/Leadi sessioonile
 
-**Kuupäev:** 2026-11-21 · **Roll:** FE-meeskond = **Lead** (leping, fixture'id, juurkonfiguratsioon) + **FE-alus / FE-klient / FE-admin** · **Haru:** `frontend`
+**Kuupäev:** 2026-11-21 (õhtu) · **Roll:** FE-meeskond = **Lead** (leping, fixture'id, juurkonfiguratsioon) + **FE-alus / FE-klient / FE-admin** · **Haru:** `frontend`
 
-Backendi teeb eraldi meeskond (haru `claude/loving-einstein-kpzo3e`, vt [apps/api/HANDOFF.md](../api/HANDOFF.md)). Meie ei muuda `apps/api/**` ega `packages/roof-geometry/**`.
+Backendi teeb eraldi meeskond (vt [apps/api/HANDOFF.md](../api/HANDOFF.md)). Erand: kasutaja lasi selles sessioonis teha ka **BE-5.9** (roof-geometry) ja **BE-0.5** (lidari uuring) ning muuta `apps/api/test/unit/contract.test.ts` operatsioonide arvu.
 
 Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/frontend.md](../../docs/agents/frontend.md) (lõpus **häkatoni plaan**), [docs/agents/STATUS.md](../../docs/agents/STATUS.md) (logi lõpp), [docs/design/README.md](../../docs/design/README.md) (stiil), Leadi rolli jaoks [docs/agents/foundation.md](../../docs/agents/foundation.md) ja [docs/agents/contract-changes.md](../../docs/agents/contract-changes.md).
 
 ---
 
-## 1. Kus me oleme
+## 1. Kus me oleme (2026-11-21 õhtu)
 
-| Osa | Olek |
-|---|---|
-| Faas 0 (0.1–0.6) → **M0** | valmis, `main`-is |
-| Leping | **v0.2.0** (CC-1: `Facet.vertexHeightsM` 3D jaoks). CC-2 rakendatud: fixture'id tulevad `@roofit/roof-geometry`-st (`tools/fixtures`) |
-| FE-0 karkass (kujundus, komponendid, API klient, mock-režiim, i18n, testid) | valmis, `main`-is |
-| FE-1 – FE-4 kliendi voog (avaleht → aadress → hoone kaardil → kontakt → staatus) | valmis, `main`-is (PR-id #16–#19). Töötab nii mockidega kui **päris API vastu** (kontrollitud brauseris) |
-| FE-6.1–6.3 admin-detail + **3D-vaade** | valmis, `main`-is (PR #21) |
-| FE-7.1–7.2 paigutus („Arvuta uuesti“, tabel) | `ülevaatusel` (Alex33196), vt STATUS.md logi. Admin-kaustad on nüüd jälle vabad |
-| FE-5 sisselogimine + päringute nimekiri | **vahele jäetud kasutaja otsusel** (mock-režiimis logib admin automaatselt sisse, `TODO(FE-5)`) |
-| FE-8.2 prinditav aruanne | vaba, sõltub FE-7.2-st (häkatoni 3. päev, kui aega jääb) |
-| FE-8.1/8.3/8.4, FE-9 | pärast häkatoni (vt frontend.md) |
-| Backend | BE-0…BE-5 valmis, BE-1–BE-4 valmis (kliendi voog päris API-ga). **Admin-API (BE-7) ja päris LOD2 mõõtmine (BE-6.1) puuduvad** — admin-vaade töötab praegu ainult mockidega |
+**Põhitöö: [ADR 0003](../../docs/decisions/0003-roof-completion.md) — katuse täiendamine** (kasutaja kinnitas, MVP osa). LOD2 lõikab katuse hoone põhjajoone järgi, mistõttu puuduvad räästad, sisselõigete kohal olev katus ja varikatused. Pilliroo tn 11 loodekaldest puudub 6,9 m². Kaks teed ühise tuumaga:
+- **D:** töötaja parandab katust admin-vaates;
+- **C:** lidari tõendid täiendavad katust automaatselt.
+Kõik vaheetapid on STATUS.md jaotises „Katuse täiendamine (ADR 0003)“.
 
-**Demo lugu:** `pnpm dev:web:mock` → `/` → „Pilliroo tn 11“ → hoone kaardil → kontakt → staatus (kokkuvõte). Admin: `/admin/paringud/435acb8b-8214-424d-a053-dd3ddaf5fb43` (Pilliroo fixture: kaart, 3D, mõõtmistabelid). Brauseris loodud päring kaob mocki täisvärskendusel — demol kasuta fixture'it.
+| Vaheetapp | Olek | Kus |
+|---|---|---|
+| ADR 0003 kinnitus, mvp-plan, STATUS read | valmis | `frontend` (GitHubis) |
+| **CC-4 (meie numbriga) → peab saama numbri CC-6 / v0.5.0** | tehtud, aga **numbrikonflikt main-iga** (vt §2 samm 1) | `frontend` (GitHubis, commit fadc0d1) |
+| **BE-5.9** `applyCorrections`, `measurementToRoofModel` | valmis, testid rohelised (212), **merge'imata** | haru `geo/BE-5.9-corrections` (cc4bab5, GitHubis) |
+| **BE-0.5** lidari juurdepääs | töös (agent selles sessioonis) | lokaalne haru `be/BE-0.5-lidar-access`, worktree `.claude/worktrees/agent-a438…` |
+| **FE-10.1** parandusrežiim | töös (agent selles sessioonis) | lokaalne haru `fe/FE-10.1-correction-mode`, worktree `.claude/worktrees/agent-ae78…` |
+| BE-9.1, FE-10.2, BE-5.10, CC-7, BE-9.2–9.3, FE-10.3, INT-7 | vabad | vt ADR 0003 |
 
-## 2. Järgmised sammud (soovitatud järjekord)
+**Kasutaja otsused (ADR 0003):**
+- parandus ja lidar on MVP-s;
+- räästal pole vaikimisi väärtust, räästad tulevad andmetest (fotodelt arvutamine hiljem);
+- lidari automaatne parandus muudab ka kliendile näidatavat pindala;
+- Pilliroo võrdlusväärtus on AutoCAD-i 193 m² koos räästastega.
 
-FE-7 teeb teine arendaja, PR #21 on avatud. Järgmine sessioon võtab **Leadi ülesanded ja testid**, mis FE-7 faile ei puuduta:
+**Pilliroo numbrid ei klapi:** LOD2 kaldkatus on ilma räästata 188,6 m² (sisselõige täidetud: 195,5 m²), ehk juba üle 193. Kahtlus: LOD2 loodekalde räästas on 0,55 m madalamal kui kagukalde oma. Lidar (BE-0.5) ja joonise mõõdud (kalle, harja pikkus, räästad, kas 193 on kaldpind) peavad selle lahendama.
 
-1. **Leadi parandused** (vt §6): `addresses.json` täpsed koordinaadid (`tools/fixtures`), mocki pood sessionStorage'i (`packages/contracts/src/mocks/store.ts`), CC-3 (lepingusse 400/422 `login` ja `listRoofRequests` jaoks), värske klooni build (`pnpm dev:web:mock` ilma eelneva buildita). Iga parandus eraldi commit'ina; leping → minor-versioon + `contract:gen` + fixture'id + `contract-changes.md`.
-2. **Playwrighti läbimäng** (häkatoni ainus E2E): kliendi voog `/` → Pilliroo tn 11 → hoone → kontakt → staatus → kokkuvõte, `apps/web/e2e-mock/`.
-3. Kui FE-7 on valmis ja aega jääb: **FE-8.2** prinditav aruanne. **FE-5**, kui backend teeb BE-7 (admin päris API-ga).
+**Varasem seis:** FE-0…FE-7 on valmis ja main-is. Backend: BE-6.x/7.x on main-is (päris LOD2, admin API). Main-is on ka teise sessiooni CC-4 (`roofView` kliendi 3D, v0.3.0) ja CC-5 (katuse eelvaade hoone sammus, v0.4.0).
 
-Ära muuda `src/features/admin/**`-i ega `src/app/admin/**`-i, kuni FE-7 on `töös` (konfliktid teise arendajaga).
+**Demo:** `pnpm dev:web:mock` → admin `/admin/paringud/435acb8b-8214-424d-a053-dd3ddaf5fb43` (Pilliroo). Mockis annab `correctMeasurement` operatsiooniga `fillNotches` tahule `F1` (loodekalle mock-fixture'is) täpselt 245,2 m². Päris API-s on loodekalle F3.
+
+## 2. Järgmised sammud (järjekorras)
+
+1. **Merge `origin/main` → `frontend` ja lepingu ümbernummerdamine.** Main-is on CC-4 = `roofView` (v0.3.0) ja CC-5 = katuse eelvaade (v0.4.0). Meie paranduse leping (`correctMeasurement`, `listMeasurements`, `RoofMeasurement.correction`) saab numbri **CC-6, v0.5.0**. ADR 0003 plaanitud lidari muudatus muutub **CC-7, v0.6.0**. Konfliktid (proovitud, siis katkestatud):
+   - `openapi.yaml` (ainult `info.version` → **0.5.0**);
+   - `contracts/package.json` → **0.5.0**;
+   - `src/generated/*` → lahenda ühe poolega ja käivita `pnpm contract:gen`;
+   - `apps/api/test/unit/contract.test.ts` → **`toBe(18)`** (14 + 2 CC-5 + 2 CC-6);
+   - `contract-changes.md`: säilita main-i CC-5 ja CC-4, meie kirje pealkirjaks „CC-6“, olek „rakendatud v0.5.0“, ajaloos rida 0.5.0;
+   - STATUS.md logi: säilita mõlemad pooled.
+   Seejärel nimeta ümber kõik viited `CC-4` → `CC-6` ja (ADR-i lidari osas) `CC-5` → `CC-7`, `v0.3.0` → `v0.5.0`, `v0.4.0` → `v0.6.0`. Kohad: ADR 0003, STATUS.md jaotis ja logi, kommentaarid failides `packages/contracts/src/mocks/{corrections,store,data}.ts`, `openapi.yaml` (`CC-4, ADR 0003`), `tools/fixtures/src/build.ts` ja `corrections.ts`, `docs/agents/foundation.md`. **Ära nimeta ümber main-i CC-4/CC-5 kirjeid.** Kontrolli, et main-i `handlers.ts` (CC-5 handlerid) ja meie handlerid on mõlemad alles (mocki test kontrollib, et iga operatsioon on kaetud).
+2. **Merge `geo/BE-5.9-corrections`** (põhineb e8f1922 peal, muudab ainult `packages/roof-geometry/**`). Seejärel asenda ajutine `tools/fixtures/src/corrections.ts` (`TODO(BE-5.9)`) kutsega `applyCorrections(model, [{ type: 'fillNotches', facetId }])` ja kustuta ajutine fail. `pnpm fixtures:build` ei tohiks `pilliroo-11-corrected`-i muuta (agent kontrollis: kattub kolme komakohani). STATUS: BE-5.9 → valmis.
+3. **BE-0.5 ja FE-10.1:** agendid töötavad eelmises sessioonis ja commit'ivad harudesse `be/BE-0.5-lidar-access` ja `fe/FE-10.1-correction-mode`.
+   - Kontrolli `git log --oneline e8f1922..be/BE-0.5-lidar-access` (ja FE). Kui commit'e pole, pole agent veel lõpetanud.
+   - Kui oled samas arvutis, saad oodata või töö worktree'st `.claude/worktrees/agent-*` üle võtta. Teises arvutis neid harusid pole (neid pole push'itud).
+   - Kui harud on valmis: vaata diff üle, merge `frontend`-i, käivita kontrollid ja märgi STATUS.md-s valmis.
+   - **BE-0.5 aruandest kanna Pilliroo tulemused** (punktitihedus, nihe, kas sisselõike kohal on punkte, räästa laius, kalle ja räästaste kõrgused) ADR 0003 jaotisse „Pilliroo tn 11 lahknevus“.
+4. **Kontrollid ja push:** `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && pnpm fixtures:check`. Backendi testid vajavad Postgresit, mida selles arvutis pole, seega kontrollib neid CI. Seejärel STATUS.md logikirje ja push. Main-i jaoks PR (`frontend` → `main`) brauseri paanist.
+5. Edasi: **BE-9.1** (paranduse endpoint, backendi meeskond või kasutaja loal meie), **FE-10.2** (salvestamine, võrdlus, ajalugu; FE-10.1 jätab `TODO(FE-10.2)` kohad), **BE-5.10 / CC-7** (lidari ettepanekud).
 
 ## 3. Oluline kood
 
@@ -49,7 +69,7 @@ FE-7 teeb teine arendaja, PR #21 on avatud. Järgmine sessioon võtab **Leadi ü
 
 **Leping ja mockid (`packages/contracts`, Lead)**
 - `openapi.yaml` → `pnpm contract:gen` → `src/generated/` (ära muuda käsitsi). Ekspordid: kõik skeemid nimega (`RoofRequestDetail` …), `createApiClient`, `openapiDocument`.
-- `@roofit/contracts/mocks` — MSW handlerid kõigile 14 operatsioonile (test kontrollib), stsenaariumid `happy | needs_manual | failed | slow | empty | errors`, olekumasin queued 2 s → measuring 6 s → lõplik, mock-login `admin@roofit.test` / `password123`, `mockControl.reset()/advance(ms)` testidele.
+- `@roofit/contracts/mocks` — MSW handlerid kõigile operatsioonidele (pärast main-i merge'i 18; test kontrollib). Paranduste mock: `src/mocks/corrections.ts` (ligikaudne), täpne vastus `exactCorrections` (`data.ts`, fixture `pilliroo-11-corrected`). Versioonid on mälus (`store.ts`: `addVersion`, `versions`, `referenceLayout`), stsenaariumid `happy | needs_manual | failed | slow | empty | errors`, olekumasin queued 2 s → measuring 6 s → lõplik, mock-login `admin@roofit.test` / `password123`, `mockControl.reset()/advance(ms)` testidele.
 - Fixture'id `packages/contracts/fixtures/**` genereerib **`tools/fixtures`** (`pnpm fixtures:build`) roof-geometry `measureRoof`/`layoutPanels`-iga. `pnpm fixtures:check` peab olema roheline. Ära muuda fixture'eid käsitsi.
 
 ## 4. Keskkond (Windows, see arvuti)
@@ -75,6 +95,9 @@ pnpm --filter @roofit/web exec playwright install chromium   # esimesel korral, 
 - Reavahetused on LF (`.gitattributes`); Prettier ei vorminda `*.md`, `openapi.yaml`, fixture'eid, `spikes/`, `apps/api/test-data/`.
 - Iga vaheetapp: lukusta STATUS.md (`töös` + commit) → töö → `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check` (+ `fixtures:check`, kui fixture'id muutusid) → STATUS `ülevaatusel` + logikirje → push → PR (`.github/pull_request_template.md`). Pärast merge'i rida `valmis`.
 - Kood ja commit'id inglise keeles, dokumentatsioon ja UI-tekstid eesti keeles. Commit'i lõppu `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Worktree'd:** agentide worktree'd on `.claude/worktrees/` all (gitis jälgimata). Ära tee juurkaustas `git add -A`, lisa failid nimepidi.
+- **Aegunud `apps/web/.next/types`** võib pärast failide liigutamist typecheck'i murda (`src/app/page.js` puudub) → kustuta see kaust.
+- Pärast pull'i, kui backendi typecheck ütleb, et `pg-boss` või `@fastify/cookie` puudub, käivita `pnpm install --frozen-lockfile` (see genereerib ka Prisma kliendi).
 - `openapi-fetch` jätab `fetch`-i meelde kliendi loomisel → `createClient` annab `fetch: (r) => globalThis.fetch(r)` (muidu MSW node ei püüa testides).
 - Kontrast: `accent` (#EE7623) taustal must tekst; väike oranž tekst `accent-strong`. Axe-test kontrollib.
 
@@ -82,25 +105,24 @@ pnpm --filter @roofit/web exec playwright install chromium   # esimesel korral, 
 
 | | Kellele | Mis |
 |---|---|---|
-| FE-6/FE-7 PR | meie | PR #21 avatud; FE-7 commit'id lähevad samasse PR-i. Merge'ib kasutaja / UPPS1 |
-| `addresses.json` koordinaadid | Lead (meie) | ümardatud 3 kohani (~100 m) → aadressipunkt pole üheski hoones, UI valib naaberhoone (63 m² vs 80 m²). Anna täpsed koordinaadid (`tools/fixtures/src/build.ts`), siis `pnpm fixtures:build` |
-| Mocki pood | Lead (meie) | MSW pood on brauseri mälus → loodud päring kaob täisvärskendusel. Ettepanek: hoida sessionStorage'is |
-| CC-3 | Lead (meie) | backend: `login` ja `listRoofRequests` vajavad lepingus 400/422 vastust |
-| Värske klooni build | Lead / FE-alus | `pnpm dev:web:mock` annab „Can't resolve '@roofit/contracts'“, kuni pakette pole ehitatud. Lahendus: `predev` skript või turbo `dev` sõltuvus `^build` |
-| FE-5 vs BE-7 | kasutaja / backend | admin päris API vastu vajab BE-7 (auth + admin endpointid) ja FE-5-t |
-| Rõhuvärv | Roofit | #EE7623 on võetud Roofiti lehelt silma järgi; muuta ainult `globals.css`-is |
-| Toodete andmed | Roofit | NuClick mõõdud/võimsus on fixture'is „ajutine“ (`TODO(product-data)`) |
-| Playwright CI-s | FE-alus | vajab brauseri installi CI-s (FE-9.3) |
+| Lepingu numbrikonflikt | Lead (meie) | §2 samm 1: meie CC-4 → CC-6 / v0.5.0 |
+| Pilliroo 193 vs 188,6 m² | kasutaja | joonise mõõdud: kalle, harja pikkus, räästaste kõrgus ja üleulatus, kas 193 on kaldpind ja mis osad |
+| `MANUALLY_CORRECTED` hoiatus | otsustatud | ei lisata (murraks roof-geometry `Record<WarningCode>`); signaal on `measurement.correction` |
+| BE-9.1 | backend | kasuta `measurementToRoofModel` → `applyCorrections` → `measureRoof`; `CorrectionInputError` → 422 `VALIDATION_FAILED` (`field`), `CorrectionGeometryError` → 422 `GEOMETRY_INVALID` (`field`, `facetId`) |
+| BE-5.9 piirangud | teadmiseks | `moveVertex.vertexIndex` = tahu praeguse rõnga indeks (pärast `fillNotches`/`overhang` samal tahul võib nihkuda); `overhang` liigutab ainult täielikult räästa/otsaserva lõike |
+| Varasemad Leadi parandused | Lead | `addresses.json` koordinaadid, mocki pood sessionStorage'i, CC-3, värske klooni build (vt git ajalugu, eelmine HANDOFF) |
+| Toodete andmed | Roofit | NuClick mõõdud on „ajutine“ (`TODO(product-data)`) |
 
 ## 7. Järgmise sessiooni käivitusprompt
 
 ```
-Oled roofit.solar projekti frontendi agent (FE-meeskond, kes on ka Lead). Tee ainult frontendi ja
-Leadi tööd, backendi (apps/api, packages/roof-geometry) ära muuda. Loe AGENTS.md, apps/web/HANDOFF.md,
-docs/agents/frontend.md (häkatoni plaan lõpus) ja docs/agents/STATUS.md (logi lõpp).
-Töötad harus `frontend` (teine arendaja töötab samas harus FE-7 kallal — ära puuduta admin-kaustu):
-alusta `git fetch origin && git merge --ff-only origin/frontend`, enne iga push'i merge uuesti.
-Tee HANDOFF §2 järgi: Leadi parandused (addresses.json koordinaadid, mocki pood sessionStorage'i,
-CC-3, värske klooni build) ja Playwrighti läbimäng kliendi voole. Iga töö lõpus: lint, typecheck,
-test, format:check (+ fixtures:check), STATUS.md logikirje, push. Küsi enne järgmise töö alustamist.
+Oled roofit.solar projekti Lead + frontendi agent (FE-meeskond). Loe AGENTS.md, apps/web/HANDOFF.md,
+docs/decisions/0003-roof-completion.md ja docs/agents/STATUS.md (jaotis „Katuse täiendamine (ADR 0003)“
+ja logi lõpp). Töötad harus `frontend`: alusta `git fetch origin && git merge --ff-only origin/frontend`.
+Tee HANDOFF §2 järjekorras: (1) merge origin/main → frontend ja nummerda meie paranduse leping ümber
+CC-6 / v0.5.0 (operatsioone 18), (2) merge geo/BE-5.9-corrections ja asenda tools/fixtures ajutine
+fillNotches roof-geometry applyCorrections'iga, (3) merge be/BE-0.5-lidar-access ja
+fe/FE-10.1-correction-mode, kui need on valmis (kontrolli git log e8f1922..<haru>), ning kanna lidari
+Pilliroo tulemused ADR 0003-sse. Iga sammu järel: lint, typecheck, test, format:check, fixtures:check,
+STATUS.md logikirje, push. Küsi enne BE-9.1 / FE-10.2 alustamist.
 ```
