@@ -111,6 +111,13 @@
 
 > **Häkatoni ulatus** ([frontend.md → Häkatoni plaan](frontend.md#häkatoni-plaan-3-päeva)): 2. päev FE-1–FE-4, 3. päev FE-5–FE-7 ja FE-8.2 (kui aega jääb). **Pärast häkatoni:** FE-8.1, FE-8.3, FE-8.4, FE-9.1, FE-9.2, FE-9.3 (häkatonil ainult üks Playwrighti läbimäng).
 
+## AI-agent (lisa, kasutaja soov)
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | töös | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
+| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | vaba | | |
+
 ## Integratsioon
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
@@ -522,3 +529,6 @@ Haru: be/trim-review-regression-tests. Eemaldan PR-i #28 kattuvad regressioonite
 2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · ülevaatusel
 Tehtud: eemaldatud kaks andmebaasi tagasipööramist matkivat kontrolli ja mõõtmise vahekatse kontroll, mis läbis ka vigase teostuse. Alles on kaheksa regressioonitesti, sh mõlemad PostgreSQL-i integratsioonitestid.
 Kontroll: 47 sihitud API testi, API lint, typecheck ja vorming rohelised. Täiskomplekt vajab ühendust testandmebaasiga ja jookseb GitHubi CI-s.
+
+2026-11-21 · AI-1 · Lead / BE-API / FE-admin (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja soov: AI-agent (Claude Managed Agents) täpsustab pärast automaatset mõõtmist katusemudelit Maa- ja Ruumiameti ortofoto järgi (puuduvad korstnad, katuseaknad, valed tahud). Esimene samm on **varjurežiim**: agendi ettepanekud salvestatakse ja admin näeb neid, mudelit ei muudeta. Kliendi fotod tulevad AI-2-s. Haru `be/AI-1-roof-refiner`. Leping CC-6 (lisav, v0.5.0). **Teised sessioonid: palun ärge võtke AI-1-te.**
