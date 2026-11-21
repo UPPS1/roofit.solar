@@ -145,7 +145,7 @@ ja logi lõpp). Töötad harus `frontend`: alusta `git fetch origin && git merge
 Tee HANDOFF §2 järjekorras: (1) merge origin/main → frontend ja nummerda meie paranduse leping ümber
 CC-6 / v0.5.0 (operatsioone 18), (2) merge geo/BE-5.9-corrections ja asenda tools/fixtures ajutine
 fillNotches roof-geometry applyCorrections'iga, (3) merge fe/FE-10.1-correction-mode (Roof3D ja
-plan-geometry on main-is kolinud features/roof alla), (4) BE-0.5 on juba frontend-is (PR #35); vii üle
+plan-geometry on main-is kolinud src/components/roof alla), (4) BE-0.5 on juba frontend-is (PR #35); vii üle
 paralleelse haru be/BE-0.5-lidar-access-agent lisaleiud ja uuenda ADR 0003 (HANDOFF §2 samm 4). Iga sammu järel: lint, typecheck, test, format:check, fixtures:check,
 STATUS.md logikirje, push. Küsi enne BE-9.1 / FE-10.2 alustamist.
 ```
