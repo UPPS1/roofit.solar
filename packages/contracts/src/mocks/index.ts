@@ -5,4 +5,4 @@
 // (happy | needs_manual | failed | slow | empty | errors). Mock login: admin@roofit.test / password123.
 export { handlers, handlersByOperation, MOCK_LOGIN, type OperationId } from './handlers';
 export { SCENARIOS, SCENARIO_COOKIE, SCENARIO_HEADER, type Scenario } from './scenario';
-export { MEASURING_MS, mockControl, QUEUED_MS } from './store';
+export { MEASURING_MS, mockControl, QUEUED_MS, REFINING_MS } from './store';

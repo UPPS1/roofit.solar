@@ -1,11 +1,13 @@
 // In-memory mock backend state: requests, session and a controllable clock.
-import type { MeasurementStatus, RoofRequestDetail } from '../generated/aliases';
-import { addressRoofs, layouts, measurements, requestTokens, seedRequests } from './data';
+import type { MeasurementStatus, RoofRefinement, RoofRequestDetail } from '../generated/aliases';
+import { addressRoofs, layouts, measurements, refinements, requestTokens, seedRequests } from './data';
 import type { Scenario } from './scenario';
 
 /** New requests: queued for 2 s, measuring until 6 s, then final (mvp-plan, foundation 0.4). */
 export const QUEUED_MS = 2000;
 export const MEASURING_MS = 6000;
+/** AI refinement (CC-6): queued for 1 s, running until 5 s, then completed. */
+export const REFINING_MS = 5000;
 
 interface Entry {
   detail: RoofRequestDetail;
@@ -19,6 +21,8 @@ export const now = () => Date.now() + clockOffsetMs;
 
 let entries = new Map<string, Entry>();
 let loggedIn = false;
+/** AI refinements by request id, newest first; `startedAt` marks simulated ones. */
+let refinementsByRequest = new Map<string, { r: RoofRefinement; startedAt?: number }[]>();
 
 export const session = {
   get loggedIn() {
@@ -33,6 +37,16 @@ function seed() {
   entries = new Map(
     seedRequests.map((d) => [d.id, { detail: structuredClone(d), token: requestTokens[d.id] ?? '' }]),
   );
+  refinementsByRequest = new Map();
+  for (const d of seedRequests) {
+    const roofId = d.measurement ? findRoofId(d) : null;
+    const seeded = roofId ? refinements[roofId] : undefined;
+    if (seeded)
+      refinementsByRequest.set(
+        d.id,
+        seeded.map((r) => ({ r: structuredClone(r) })),
+      );
+  }
 }
 seed();
 
@@ -119,4 +133,76 @@ export function restart(id: string, outcome: Scenario): void {
 
 function findRoofId(d: RoofRequestDetail): string | null {
   return Object.keys(measurements).find((k) => measurements[k]!.id === d.measurement?.id) ?? null;
+}
+
+// ---------- AI refinements (CC-6) ----------
+
+function advanceRefinement(item: { r: RoofRefinement; startedAt?: number }, d: RoofRequestDetail): void {
+  if (item.startedAt === undefined || item.r.status === 'completed') return;
+  const elapsed = now() - item.startedAt;
+  if (elapsed < 1000) {
+    item.r.status = 'queued';
+    return;
+  }
+  if (elapsed < REFINING_MS) {
+    item.r.status = 'running';
+    return;
+  }
+  // done: the fixture review for a known roof, otherwise "no differences found"
+  const roofId = findRoofId(d);
+  const template = roofId ? refinements[roofId]?.[0] : undefined;
+  const panels = d.layout?.totals.panelCount ?? 0;
+  const kwp = d.layout?.totals.kwp ?? 0;
+  Object.assign(
+    item.r,
+    template
+      ? { ...structuredClone(template), id: item.r.id, createdAt: item.r.createdAt }
+      : {
+          imagery: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO)',
+          summary: 'Ortofotol mudeliga võrreldes erinevusi ei leitud (mock).',
+          confidence: 0.5,
+          obstacles: [],
+          facetFindings: [],
+          layoutImpact: d.layout
+            ? { panelCountBefore: panels, panelCountAfter: panels, kwpBefore: kwp, kwpAfter: kwp }
+            : null,
+          costUsd: null,
+          error: null,
+        },
+    {
+      status: 'completed',
+      measurementId: d.measurement?.id ?? item.r.measurementId,
+      finishedAt: new Date(item.startedAt + REFINING_MS).toISOString(),
+    },
+  );
+}
+
+export function refinementsOf(id: string): RoofRefinement[] {
+  const d = current(id)?.detail;
+  const list = refinementsByRequest.get(id) ?? [];
+  if (d) for (const item of list) advanceRefinement(item, d);
+  return list.map((i) => i.r);
+}
+
+/** Starts a simulated refinement of the request's measurement. */
+export function startRefinement(id: string): RoofRefinement {
+  const d = current(id)!.detail;
+  const r: RoofRefinement = {
+    id: crypto.randomUUID(),
+    measurementId: d.measurement!.id,
+    status: 'queued',
+    createdAt: new Date(now()).toISOString(),
+    finishedAt: null,
+    model: 'claude-opus-5-5',
+    imagery: null,
+    summary: null,
+    confidence: null,
+    obstacles: [],
+    facetFindings: [],
+    layoutImpact: null,
+    costUsd: null,
+    error: null,
+  };
+  refinementsByRequest.set(id, [{ r, startedAt: now() }, ...(refinementsByRequest.get(id) ?? [])]);
+  return structuredClone(r);
 }

@@ -12,6 +12,7 @@ import type {
   PanelLayout,
   Product,
   RoofMeasurement,
+  RoofRefinement,
   RoofRequestDetail,
   SalesStatus,
   StaffUser,
@@ -20,6 +21,7 @@ import {
   DEFAULT_SETBACKS,
   ensureCounterClockwise,
   layoutPanels,
+  linkObstacle,
   measureRoof,
   ringToGeoJson,
   toWgs84,
@@ -379,6 +381,80 @@ specs.forEach((s, i) => {
   tokens[id] = `fixture-token-${s.key}`.padEnd(24, '0');
 });
 write('request-tokens.json', tokens);
+
+// ---------- AI refinement (CC-6, AI-1) ----------
+// A completed AI-agent review of pilliroo-11 for the admin mock. The suggestion was read off the
+// Maa- ja Ruumiamet orthophoto by hand (the same overview image the agent gets): a skylight on the flat
+// roof part north-west of F4, which the LOD2 model does not have, and tree shadow on F2. The layout
+// impact is computed like the API does: the current layout with the suggested obstacles added.
+{
+  const roof = roofs.find((r) => r.id === 'pilliroo-11')!;
+  const layout = layouts.get(roof.id)!;
+  const skylight: Vec2[] = [
+    { x: 533473.89, y: 6469579.79 },
+    { x: 533475.89, y: 6469579.79 },
+    { x: 533475.89, y: 6469582.91 },
+    { x: 533473.89, y: 6469582.91 },
+  ];
+  const after = layoutPanels(
+    {
+      ...roof.model,
+      obstacles: [
+        ...roof.model.obstacles,
+        { id: 'AI1', type: 'skylight', footprint: skylight.map((p) => ({ ...p, z: 0 })), heightM: null },
+      ],
+    },
+    products[0]!,
+    layout.params,
+  );
+  const refinement: RoofRefinement = {
+    id: fixtureUuid('refinement-pilliroo-11'),
+    measurementId: measurements.get(roof.id)!.id,
+    status: 'completed',
+    createdAt: '2026-11-20T10:00:06.000Z',
+    finishedAt: '2026-11-20T10:02:41.000Z',
+    model: 'claude-opus-5-5',
+    imagery: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO)',
+    summary:
+      'Mudel klapib fotoga osaliselt. Lame katuseosa F4 ulatub fotol kuni ~2 m kaugemale loodesse kui mudelis ja seal on katuseaken, mida mudelis pole. Tahu F2 kagupoolset osa varjutavad puud.',
+    confidence: 0.62,
+    obstacles: [
+      {
+        id: 'AI1',
+        type: 'skylight',
+        polygon: ringToGeoJson(skylight),
+        facetId: linkObstacle(skylight, roof.model.facets),
+        heightM: null,
+        confidence: 0.7,
+        evidence: 'Sinakas klaasjas ristkülik ~2,0 × 3,1 m lamekatusel tahust F4 loodes, varju ei heida.',
+      },
+    ],
+    facetFindings: [
+      {
+        facetId: 'F4',
+        kind: 'shape_mismatch',
+        confidence: 0.65,
+        evidence:
+          'Fotol on tume lamekatus ka mudeli piirjoonest loodes (kuni ~2 m laiune riba); mudelis see osa puudub.',
+      },
+      {
+        facetId: 'F2',
+        kind: 'shaded',
+        confidence: 0.55,
+        evidence: 'Tahule F2 langevad kagust puude oksade varjud; toodang võib olla hinnangust väiksem.',
+      },
+    ],
+    layoutImpact: {
+      panelCountBefore: layout.totals.panelCount,
+      panelCountAfter: after.totals.panelCount,
+      kwpBefore: layout.totals.kwp,
+      kwpAfter: after.totals.kwp,
+    },
+    costUsd: null,
+    error: null,
+  };
+  write('refinements/pilliroo-11.json', [refinement]);
+}
 
 console.log(
   `fixtures:build (roof-geometry) — ${roofs.length} roofs, ${specs.length} requests, ${addresses.length} addresses`,

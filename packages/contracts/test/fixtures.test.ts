@@ -25,6 +25,9 @@ describe('fixtures match the contract', () => {
     read<{ candidates: unknown[] }[]>('buildings.json').forEach((b) =>
       b.candidates.forEach((c) => expectSchema('BuildingCandidate', c)),
     ));
+  it.each(files('refinements'))('refinements/%s (CC-6)', (f) =>
+    read<unknown[]>(`refinements/${f}`).forEach((r) => expectSchema('RoofRefinement', r, f)),
+  );
   it('products.json', () => read<unknown[]>('products.json').forEach((p) => expectSchema('Product', p)));
   it('staff.json', () => read<unknown[]>('staff.json').forEach((s) => expectSchema('StaffUser', s)));
   it('requests exist in every measurement state', () => {

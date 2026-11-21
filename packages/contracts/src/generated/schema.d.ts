@@ -253,6 +253,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/roof-requests/{requestId}/refinements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI-agendi täpsustused (CC-6), uusim esimesena
+         * @description AI-agent võrdleb automaatset mõõtmist ortofotoga ja teeb ettepanekuid (puuduvad takistused,
+         *     tahud, mis fotoga ei klapi). Varjurežiim: ettepanekud ei muuda mõõtmist ega paigutust.
+         *
+         */
+        get: operations["listRoofRefinements"];
+        put?: never;
+        /** Käivita AI-agendi täpsustus uusima mõõtmise kohta (CC-6) */
+        post: operations["startRoofRefinement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -619,6 +642,63 @@ export interface components {
             name: string;
             /** @enum {string} */
             role: "admin" | "sales";
+        };
+        /** @enum {string} */
+        RefinementStatus: "queued" | "running" | "completed" | "failed";
+        /** @description Takistus, mille agent leidis ortofotolt ja mida mõõtmises polnud */
+        RefinementObstacle: {
+            /** @example AI1 */
+            id: string;
+            type: components["schemas"]["ObstacleType"];
+            polygon: components["schemas"]["GeoJsonPolygon"];
+            facetId: string | null;
+            heightM: number | null;
+            confidence: number;
+            /** @description Mida agent fotol nägi (eesti keeles) */
+            evidence: string;
+        };
+        /** @enum {string} */
+        FacetFindingKind: "not_visible" | "shape_mismatch" | "shaded" | "existing_panels" | "other";
+        /** @description Tahk, mis ortofotoga ei klapi või mille kohta on märkus */
+        FacetFinding: {
+            facetId: string;
+            kind: components["schemas"]["FacetFindingKind"];
+            confidence: number;
+            evidence: string;
+        };
+        /** @description Kehtiv paigutus vs sama paigutus, kui agendi takistused lisada (ei salvestata) */
+        RefinementLayoutImpact: {
+            panelCountBefore: number;
+            panelCountAfter: number;
+            kwpBefore: number;
+            kwpAfter: number;
+        };
+        RoofRefinement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            measurementId: string;
+            status: components["schemas"]["RefinementStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** @description Agendi mudel, nt claude-opus-5-5 */
+            model: string;
+            /** @description Pildi allikas, nt „Maa- ja Ruumiamet, ortofoto (EESTIFOTO)“ */
+            imagery: string | null;
+            /** @description Agendi kokkuvõte eesti keeles */
+            summary: string | null;
+            confidence: number | null;
+            obstacles: components["schemas"]["RefinementObstacle"][];
+            facetFindings: components["schemas"]["FacetFinding"][];
+            layoutImpact: components["schemas"]["RefinementLayoutImpact"] | null;
+            /** @description Agendi sessiooni hind (hinnakirja järgi), USD */
+            costUsd: number | null;
+            error: string | null;
+        };
+        RoofRefinementList: {
+            items: components["schemas"]["RoofRefinement"][];
         };
     };
     responses: {
@@ -1124,6 +1204,65 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listRoofRefinements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Päringu täpsustused, uusim esimesena */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinementList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    startRoofRefinement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Täpsustus järjekorras */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinement"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `AI_DISABLED` (AI-agent pole seadistatud), `NO_MEASUREMENT` (mõõtmist pole või see käib),
+             *     `REFINEMENT_RUNNING` (täpsustus juba käib)
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
 }

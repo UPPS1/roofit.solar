@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -756,6 +756,89 @@
           },
           "422": {
             "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/refinements": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listRoofRefinements",
+        "summary": "AI-agendi täpsustused (CC-6), uusim esimesena",
+        "description": "AI-agent võrdleb automaatset mõõtmist ortofotoga ja teeb ettepanekuid (puuduvad takistused,\ntahud, mis fotoga ei klapi). Varjurežiim: ettepanekud ei muuda mõõtmist ega paigutust.\n",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Päringu täpsustused, uusim esimesena",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofRefinementList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "startRoofRefinement",
+        "summary": "Käivita AI-agendi täpsustus uusima mõõtmise kohta (CC-6)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Täpsustus järjekorras",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofRefinement"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`AI_DISABLED` (AI-agent pole seadistatud), `NO_MEASUREMENT` (mõõtmist pole või see käib),\n`REFINEMENT_RUNNING` (täpsustus juba käib)\n",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -2261,6 +2344,241 @@
               "admin",
               "sales"
             ]
+          }
+        }
+      },
+      "RefinementStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "completed",
+          "failed"
+        ]
+      },
+      "RefinementObstacle": {
+        "type": "object",
+        "description": "Takistus, mille agent leidis ortofotolt ja mida mõõtmises polnud",
+        "required": [
+          "id",
+          "type",
+          "polygon",
+          "facetId",
+          "heightM",
+          "confidence",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "AI1"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ObstacleType"
+          },
+          "polygon": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "facetId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heightM": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Mida agent fotol nägi (eesti keeles)"
+          }
+        }
+      },
+      "FacetFindingKind": {
+        "type": "string",
+        "enum": [
+          "not_visible",
+          "shape_mismatch",
+          "shaded",
+          "existing_panels",
+          "other"
+        ]
+      },
+      "FacetFinding": {
+        "type": "object",
+        "description": "Tahk, mis ortofotoga ei klapi või mille kohta on märkus",
+        "required": [
+          "facetId",
+          "kind",
+          "confidence",
+          "evidence"
+        ],
+        "properties": {
+          "facetId": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FacetFindingKind"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "RefinementLayoutImpact": {
+        "type": "object",
+        "description": "Kehtiv paigutus vs sama paigutus, kui agendi takistused lisada (ei salvestata)",
+        "required": [
+          "panelCountBefore",
+          "panelCountAfter",
+          "kwpBefore",
+          "kwpAfter"
+        ],
+        "properties": {
+          "panelCountBefore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "panelCountAfter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kwpBefore": {
+            "type": "number"
+          },
+          "kwpAfter": {
+            "type": "number"
+          }
+        }
+      },
+      "RoofRefinement": {
+        "type": "object",
+        "required": [
+          "id",
+          "measurementId",
+          "status",
+          "createdAt",
+          "finishedAt",
+          "model",
+          "imagery",
+          "summary",
+          "confidence",
+          "obstacles",
+          "facetFindings",
+          "layoutImpact",
+          "costUsd",
+          "error"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measurementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RefinementStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "model": {
+            "type": "string",
+            "description": "Agendi mudel, nt claude-opus-5-5"
+          },
+          "imagery": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pildi allikas, nt „Maa- ja Ruumiamet, ortofoto (EESTIFOTO)“"
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Agendi kokkuvõte eesti keeles"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "obstacles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefinementObstacle"
+            }
+          },
+          "facetFindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetFinding"
+            }
+          },
+          "layoutImpact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RefinementLayoutImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costUsd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Agendi sessiooni hind (hinnakirja järgi), USD"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RoofRefinementList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoofRefinement"
+            }
           }
         }
       }
