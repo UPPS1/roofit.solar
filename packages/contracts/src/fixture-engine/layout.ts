@@ -1,5 +1,7 @@
-// Fixture engine — panel layout (docs/domain/roof-measurements.md §3.4) and simple production
-// estimate (§3.5, method `simple`). Used to build fixtures and by the MSW mock for "recompute layout".
+// Mock layout engine — panel layout (docs/domain/roof-measurements.md §3.4) and `simple` production (§3.5).
+// Used ONLY by the MSW mock when "recompute layout" is called with changed parameters. Fixtures themselves
+// are built with @roofit/roof-geometry (tools/fixtures, CC-2); contracts cannot depend on roof-geometry
+// (it depends on contracts), so this is a close approximation, not the production algorithm.
 import type {
   EdgeType,
   FacetLayout,
@@ -30,17 +32,44 @@ export function defaultLayoutParams(productId: string): LayoutParams {
   };
 }
 
-/** kWh per kWp per year. ≈950 for a south-facing 35° roof in Estonia, corrected for azimuth and pitch. */
+// Same tables as @roofit/roof-geometry `simpleSpecificYield` (keep in sync; roof-geometry is the source).
+const ORIENTATION_FACTORS: [number, number][] = [
+  [0, 1.0],
+  [45, 0.95],
+  [90, 0.8],
+  [135, 0.62],
+  [180, 0.55],
+];
+const PITCH_FACTORS: [number, number][] = [
+  [0, 0.87],
+  [15, 0.95],
+  [30, 1.0],
+  [40, 1.0],
+  [50, 0.97],
+  [60, 0.91],
+  [90, 0.7],
+];
+function interpolate(table: [number, number][], x: number): number {
+  if (x <= table[0]![0]) return table[0]![1];
+  for (let i = 1; i < table.length; i++) {
+    const [x1, y1] = table[i]!;
+    const [x0, y0] = table[i - 1]!;
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  }
+  return table[table.length - 1]![1];
+}
+
+/** kWh per kWp per year: 950 × orientation factor × pitch factor (flat facets ignore azimuth). */
 export function specificYield(azimuthDeg: number, pitchDeg: number): number {
-  const devRad = (Math.abs(((azimuthDeg - 180 + 540) % 360) - 180) * Math.PI) / 180;
-  const fAzimuth = pitchDeg < 5 ? 1 : 0.65 + 0.35 * Math.cos(devRad);
-  const fPitch = 1 - 0.00012 * (pitchDeg - 35) ** 2;
-  return 950 * fAzimuth * fPitch;
+  const deviation = Math.abs(((azimuthDeg - 180 + 540) % 360) - 180);
+  const orientation = pitchDeg < 5 ? 1 : interpolate(ORIENTATION_FACTORS, deviation);
+  return 950 * orientation * interpolate(PITCH_FACTORS, pitchDeg);
 }
 
 const PRODUCTION_ASSUMPTIONS =
-  'Lihtne hinnang (fixture): 950 kWh/kWp lõunasuunalisel 35° kaldel, korrigeeritud asimuudi ja kalde järgi; ' +
-  'kaod sisalduvad. Ligikaudne, PVGIS-i hinnang tuleb BE-6.2-s.';
+  'Lihtne hinnang (§3.5): 950 kWh/kWp lõunasuunal 30–40° kaldega, korrutatud suuna- ja kaldeteguriga ' +
+  '[vaikimisi, ligikaudne]. Varjutust ja kadusid eraldi ei arvestata. Täpsem hinnang: PVGIS. ' +
+  '(Mock: paigutus ümber arvutatud lähendiga.)';
 
 function setbackFor(type: EdgeType, s: Setbacks): number {
   switch (type) {

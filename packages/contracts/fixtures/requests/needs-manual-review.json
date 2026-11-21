@@ -3,8 +3,8 @@
   "address": {
     "id": "fixture-addr-x2",
     "label": "Tamme pst 10, Tallinn, Harju maakond",
-    "lat": 58.35302527,
-    "lng": 26.72746434
+    "lat": 58.353,
+    "lng": 26.727
   },
   "buildingId": null,
   "contact": {

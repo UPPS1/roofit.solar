@@ -9,6 +9,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "dev:web": "pnpm --filter @roofit/web dev",
+    "dev:web:mock": "pnpm --filter @roofit/web dev:mock",
     "dev:api": "pnpm --filter @roofit/api dev",
     "lint": "turbo run lint && eslint .",
     "typecheck": "turbo run typecheck",
@@ -21,6 +22,8 @@
     "contract:gen": "pnpm --filter @roofit/contracts contract:gen",
     "contract:test": "pnpm --filter @roofit/contracts contract:test",
     "contract:mock": "pnpm --filter @roofit/contracts contract:mock",
+    "fixtures:build": "pnpm --filter @roofit/fixture-builder fixtures:build",
+    "fixtures:check": "pnpm --filter @roofit/roof-geometry fixtures:check",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
+    { "name": "web-mock", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:web:mock"], "port": 3000 },
     { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:web"], "port": 3000 },
     { "name": "api", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:api"], "port": 4000 }
   ]

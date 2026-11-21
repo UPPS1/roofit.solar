@@ -37,10 +37,10 @@
 | BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | valmis | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-1.4 | Testiraamistik | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.2 | Veakäsitlus (problem+json) | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.3 | Lepingu valideerimine, Swagger | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-1.4 | Testiraamistik | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-2.1 | Prisma skeem | BE-API | BE-1.4 | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.2 | Seed | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
 | BE-2.3 | Repositooriumid ja mapperid | BE-API | ← | ülevaatusel | BE-API (Claude, sessioon loving-einstein) | claude/loving-einstein-kpzo3e |
@@ -77,11 +77,11 @@
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| FE-0.1 | Struktuur ja kujundus | FE-alus | 0.6 | vaba | | |
-| FE-0.2 | API klient | FE-alus | ← | vaba | | |
-| FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | vaba | | |
-| FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | vaba | | |
-| FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | vaba | | |
+| FE-0.1 | Struktuur ja kujundus | FE-alus | 0.6 | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.2 | API klient | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
 | FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
 | FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
@@ -238,6 +238,11 @@ Tehtud: `layoutPanels(model, product, input, options)` → lepingu `PanelLayout`
 Jäi: `simple` toodangu suuna- ja kaldetegurid on ligikaudsed [vaikimisi] ja tuleb PVGIS-iga üle kontrollida. Moodulite vahe = 0 [kinnitada tooteandmetega].
 Järgmisele: BE-6.3 (paigutuse API): `layoutPanels(model, product, params)`. PVGIS-i toodangu jaoks anna `options.specificYield` või arvuta `annualKwh` ümber ja pane `production.method = 'pvgis'`. Signatuur erineb backend.md-st (`layoutPanels(m, model, …)`): mõõtmist ei anta sisse, sest `analyzeRoof` arvutab selle sama mudeli põhjal ise, nii et mõõtmine ja paigutus ei saa erineda. BE-5.8 ootab Leadi 0.4.
 
+2026-11-21 · BE-5.8 · BE-geomeetria · ülevaatusel
+Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
+Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.
+Järgmisele: Lead (FE-meeskond): palun vaadake CC-2 üle. Ettepanek on genereerida fixture'id `@roofit/roof-geometry`-ga, siis on `fixtures:check` roheline ja mockid annavad samad numbrid kui API. Pärast `git pull` tuleb käivitada `pnpm install` (muidu annab `@roofit/contracts` typecheck vea „Cannot find type definition file for 'node'“).
+
 2026-11-21 · 0.5 · Lead (FE-meeskond) · valmis
 Tehtud: CI läks GitHubis esimesel jooksul roheliseks (push `frontend`, PR UPPS1/roofit.solar#8).
 Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-service töötab.
@@ -268,6 +273,18 @@ Tehtud: `apps/api/prisma/schema.prisma` (6 mudelit, enumid, indeksid, JSONB lepi
 Jäi: init-migratsioon (`prisma migrate dev --name init` + osaline unikaalne indeks „üks kehtiv paigutus päringu kohta“), `db:*` skriptid, `src/db.ts`, `DATABASE_URL` kohustuslikuks. PR #12 (BE-1) on veel avatud.
 Järgmisele: **loe `apps/api/HANDOFF.md`**: täpsed sammud, keskkonna seadistus (kohalik Postgres, `pnpm install`), lõksud ja avatud küsimused.
 
+
+2026-11-21 · FE-0 · FE-alus (FE-meeskond) · valmis
+Tehtud: **FE-0.1** kujundus — tokenid `apps/web/src/app/globals.css` (paper/surface/ink/line/graphite, Roofiti oranž `accent` #EE7623, AA-kontrastiga olekuvärvid), fondid `next/font`-iga (Inter Tight, Instrument Serif, IBM Plex Mono), 13 komponenti `src/components/ui` (Button, Input, Select, Checkbox, Card, Badge, Table, Tabs, Dialog, Toast, Spinner, EmptyState, ErrorState), stiilijuhend `docs/design/README.md` (eeskujud Roofit.Solar + Talsinki; 3D-vaade FE-6 järgib Talsinki paigutust: filtrid vasakul, mudel keskel, tabel paremal), näidisleht `/dev/ui` koos 3-veerulise eelvaatega Pilliroo fixture'iga. **FE-0.2** `src/lib/api.ts` (`api`, `unwrap`, `ApiError` väljavigade ja Retry-After'iga), `src/lib/query.tsx` (retry ainult 5xx/võrk, 401 admin-lehel → `/admin/login?next=`). **FE-0.3** `pnpm dev:web:mock`, MSW käivitub enne rakendust (`src/lib/mock/`), stsenaarium `?mock=` → küpsis `mock_scenario`, mock-tööriistariba. **FE-0.4** next-intl ilma lokaadiruutimiseta, `messages/et/{common,customer,admin}.json` (ilmakaared, servatüübid, olekud, hoiatused sõnastikust), tüübitud võtmed, `src/lib/format.ts`. **FE-0.5** Vitest + Testing Library + MSW node (16 testi), Playwright `e2e-mock/` + axe (3 testi, tõsiseid ligipääsetavuse vigu pole).
+Oletused: rõhuvärv #EE7623 (Roofiti lehelt silma järgi), kuni bränd annab täpse väärtuse. `accent` taustal must tekst (valge ei läbi AA-d). et-EE grupeerib tuhandeid alates 5 kohast (1234, 12 345) — nii on CLDR-is. MSW serveribuildis alias `msw/browser: false` (next.config).
+Jäi: Playwright ei jookse veel CI-s (vajab brauseri installi) → FE-9.3. CC-2 (BE-5.8 ettepanek genereerida fixture'id `roof-geometry`-ga) ootab Leadi otsust.
+Järgmisele: FE-1 (FE-klient) ja FE-5 (FE-admin) võivad alustada. Andmed ainult TanStack Query hookidega `features/<x>/api/*.ts` (`useQuery({ queryFn: () => unwrap(api.GET(...)) })`), tekstid `messages/et/*.json`, numbrid `format.ts`. Komponendid `@/components/ui`, stiil `docs/design/README.md`.
+
+2026-11-21 · CC-2 · Lead (FE-meeskond) · rakendatud
+Tehtud: fixture'id genereerib nüüd `tools/fixtures` (`@roofit/fixture-builder`, `pnpm fixtures:build`) `@roofit/roof-geometry` funktsioonidega `measureRoof` ja `layoutPanels`; vana generaator ja mõõtmiskood eemaldati `packages/contracts`-ist. `pnpm fixtures:check`: 6 fixture'it, 0 lahknevust. `pilliroo-11` jalajälg on LOD2 põhjapinnast (räästa kõrgus 3,76 m, torude pikkus lõigu kaupa 33,24 m, renn 61,6 m, 74 paneeli nagu API-s). Domeenidokument: §1 `eaveHeightM` = madalaim räästas, §3.3 torude arv 1 cm tolerantsiga ja pikkus lõigu kaupa, §3.5 `simple` toodangu tabelid. CI: `fixtures:build` + diff ja `fixtures:check`. MSW „Arvuta uuesti“: samade parameetritega fixture'i paigutus, muudetud parameetritega lähend sama toodangutabeliga.
+Oletused: fixture'ites on mõõdud 3 komakohaga, koordinaadid ja tippude kõrgused täpsusega (ümardamine muutis `pilliroo-11` F4 paneelide arvu). Leping v0.2.0 ei muutunud.
+Järgmisele: **BE-geomeetria**: kui muudate `measureRoof`/`layoutPanels` tulemust, käivitage `pnpm fixtures:build` ja lisage fixture'ite muudatus samasse PR-i (CI kontrollib). `tools/fixtures` on Leadi oma, aga generaatori kasutamine on kõigile lubatud.
+
 2026-11-21 · BE-2.1 · BE-API · ülevaatusel
 Tehtud: init-migratsioon `apps/api/prisma/migrations/20261121144139_init` (6 tabelit, enumid, indeksid) koos käsitsi lisatud osalise unikaalse indeksiga `panel_layouts_one_current` („üks kehtiv paigutus päringu kohta“, Prisma ei oska seda skeemis väljendada; `prisma migrate dev` ei näe selles triivi). Skriptid: `apps/api` `db:migrate` (`migrate deploy`), `db:migrate:dev`, `db:generate`, `db:seed`, `postinstall: prisma generate`; juurest `pnpm db:migrate` ja `pnpm db:seed`. `src/db.ts`: `createDb(config)` → `PrismaClient` koos `PrismaPg` adapteriga, `DatabaseNotConfiguredError`. `DATABASE_URL` on nüüd kohustuslik, kui `NODE_ENV !== 'test'` (testid, mis andmebaasi ei kasuta, võivad selle jätta seadmata); `buildTestApp` annab vaikimisi `TEST_DATABASE_URL`-i (`roofit_test`, et kogemata päring ei satuks arenduse andmebaasi).
 Kontroll: `dropdb` → `createdb` → `pnpm db:migrate` loob skeemi puhtale andmebaasile (tehtud kohalikul Postgresil). `pnpm lint`, `typecheck`, `test` (api 36), `format:check`, `build` rohelised.
@@ -290,3 +307,7 @@ Testandmebaasi isolatsioon: **eraldi andmebaas `roofit_test`** (`TEST_DATABASE_U
 Kontroll: 14 uut testi (`test/integration/roof-requests.repo.test.ts`) — iga seemnes olev päring vastendub kehtivaks DTO-ks kõigis kolmes kujus (kontroll lepingu skeemi vastu, `expectMatchesSchema` `test/helpers/contract.ts`-is). Kontrollitud, et `expectMatchesSchema` ka tegelikult vigu püüab (puuduv väli, vale tüüp). `dropdb roofit_test` → `pnpm --filter @roofit/api test` loob kõik nullist. `pnpm lint`, `typecheck`, `test` (api 57), `format:check`, `build` rohelised.
 Jäi: **tähelepanu:** `pnpm --filter @roofit/api test` vajab nüüd töötavat Postgresit (CI-s on Postgres-service juba olemas ja `DATABASE_URL` seatud, nii et CI ei vaja muudatusi). Kui Postgres ei vasta, annab global setup selge veateate koos käivitusjuhisega.
 Järgmisele: BE-3.1 (geokodeerija) ja BE-7.1 (autentimine) saavad alata — mõlemad sõltuvad BE-2.3-st, mis on nüüd valmis. Marsruudis: `createRoofRequestRepo(app.db)`. Teed tulevad lepingust: `app.operation('<operationId>', handler)`.
+
+2026-11-21 · BE-2 · BE-API · main merge'itud harusse
+Tehtud: `origin/main` (PR #12 BE-1 ja PR #13 FE-0 + CC-2) merge'itud harusse `claude/loving-einstein-kpzo3e`; STATUS.md logi konflikt lahendatud (mõlemad pooled alles). BE-1.1–1.4 märgitud `valmis` (PR #12 on merge'itud). Uute CC-2 fixture'ite vastu kontrollitud: fixture'ite kuju, ID-d ja tokenid ei muutunud (ainult väärtused), nii et seed ja BE-2.3 testid töötavad muutmata kujul — puhas andmebaas → `pnpm db:migrate` → `pnpm db:seed` kaks korda → 2/3/10/6/6. `pnpm lint`, `typecheck`, `test` (contracts 37, roof-geometry 179, web 16, api 57), `format:check`, `build`, `pnpm fixtures:check` rohelised.
+Jäi (**Leadile, `packages/contracts` ja `tools/fixtures` on Teie omad — ma ei muutnud neid**): `pnpm fixtures:build` **ei ole selles keskkonnas determinismne**. Ilma ühegi koodimuudatuseta tekib 13 failis diff: laius- ja pikkuskraadi viimased 1–2 kohta erinevad (nt `58.350518754139266` → `58.35051875413928`), see on EPSG:3301 → WGS84 teisenduse (`proj4` 2.12.1) ujukomatulemus. Kontrollitud, et minu haru `packages/contracts`, `tools/fixtures` ja `packages/roof-geometry` on `origin/main`-iga baidihaaval identsed, seega on see juba `main`-is olemas ja sõltub keskkonnast (siin Node v22.23.5; CI `.nvmrc` ütleb ainult `22`). CI-s samm praegu läbib, sest fixture'id on genereeritud GitHubi runneril. **Risk:** kui runneri Node'i või CPU versioon muutub, läheb CI samm „Fixtures are up to date“ punaseks ilma ühegi sisulise muudatuseta. Ettepanek: ümarda genereeritud koordinaadid (nt 9 kohta, mis on ~0,1 mm) või kinnita Node'i täisversioon `.nvmrc`-s. `pnpm fixtures:check` ise on roheline (sellel on 1 cm tolerants).
