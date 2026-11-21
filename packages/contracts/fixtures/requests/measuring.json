@@ -3,8 +3,8 @@
   "address": {
     "id": "fixture-addr-2",
     "label": "Kase tn 12, Tartu linn, Tartu maakond",
-    "lat": 58.35057168,
-    "lng": 26.71780478
+    "lat": 58.351,
+    "lng": 26.718
   },
   "buildingId": "fixture-bld-hip-12x8-25",
   "contact": {

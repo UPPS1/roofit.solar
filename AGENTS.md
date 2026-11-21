@@ -19,6 +19,7 @@ packages/contracts       OpenAPI, genereeritud tüübid, fixture'id, MSW mockid 
 packages/roof-geometry   puhas TS: katus, servad, rennid, paigutus           → BE-geomeetria
 docs/                    plaanid, agentide kontekst, otsused (ADR), valideerimine
 e2e/                     täislahenduse E2E                    → Integraator
+tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fixtures) → Lead
 ```
 
 ## Rollid, failid ja raja failid
@@ -88,7 +89,7 @@ e2e/                     täislahenduse E2E                    → Integraator
 | `pnpm db:up` / `db:down` | Postgres 16 dockeris (`docker-compose.yml`) |
 | `pnpm db:migrate` / `db:seed` | migratsioonid, seed (luuakse BE-2.1 / BE-2.2) |
 | `pnpm contract:lint` / `contract:gen` / `contract:test` / `contract:mock` | lepingu lint, tüüpide genereerimine, fixture'ite ja mockide valideerimine, Prism mock :4010 (127.0.0.1) |
-| `pnpm --filter @roofit/contracts fixtures:build` | genereeri `packages/contracts/fixtures/**` uuesti (Lead; CI kontrollib, et need on ajakohased) |
+| `pnpm fixtures:build` / `fixtures:check` | genereeri `packages/contracts/fixtures/**` uuesti `@roofit/roof-geometry`-ga (`tools/fixtures`, Lead) / kontrolli, et fixture'id ja roof-geometry klapivad (CI teeb mõlemat) |
 | `pnpm lint` / `typecheck` / `test` | kõik paketid (Turborepo) |
 | `pnpm --filter @roofit/<pakett> test` | üks pakett (`web`, `api`, `contracts`, `roof-geometry`) |
 | `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu (esimesel korral `pnpm --filter @roofit/web exec playwright install chromium`) |

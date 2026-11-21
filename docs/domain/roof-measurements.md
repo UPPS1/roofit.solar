@@ -32,7 +32,7 @@
 | Ventilatsioon | vent | `vent` | Takistus (toru, õhutusava) |
 | Katusekupel | dormer | `dormer` | Takistus (MVP-s käsitletakse takistusena, mitte eraldi tahkudena) |
 | Servakaugus | setback | `setbacks` | Vaba riba serva või takistuse ümber, kuhu paneele ei panda |
-| Räästa kõrgus | eave height | `eaveHeightM` | Räästa kõrgus maapinnast |
+| Räästa kõrgus | eave height | `eaveHeightM` | **Madalaima** räästa kõrgus maapinnast (sealt algab vihmaveetoru). Rennilõigul on oma räästa kõrgus: lõigu madalaim punkt (CC-2) |
 | Harja kõrgus | ridge height | `ridgeHeightM` | Harja kõrgus maapinnast |
 | Sobiv pind | usable area | `usableAreaM2` | Paneelidega kaetud pind |
 | Tipuvõimsus | peak power | `kwp` | Paneelide nimivõimsuse summa kW-des |
@@ -73,7 +73,8 @@ Iga tahu serva kohta:
 - **Nurgad:** ahela iga sisemise tipu juures on pöördenurk > 20° nurk. Märk (hoone polügooni suhtes) määrab, kas see on sise- või välisnurk.
 - **Otsakorgid:** avatud lõigul 2, suletud lõigul 0.
 - **Lehtrid ja torud** **[vaikimisi]**: `downpipesForRun = max(1, ceil(runLengthM / maxGutterPerDownpipeM))`, kus `maxGutterPerDownpipeM = 10`. `outlets = downpipes`.
-- `downpipeLengthM = downpipes × eaveHeightM`. Kui räästa kõrgus pole teada, siis `eaveHeightM = 3,0 m` **[vaikimisi]**, `eaveHeightEstimated = true` ja hoiatus `EAVE_HEIGHT_ESTIMATED`.
+- Torude arvus on 1 cm tolerants: `downpipesForRun = max(1, ceil((runLengthM − 0,01) / maxGutterPerDownpipeM))`, et koordinaatide ümardus ei lisaks täpselt 10 m lõigule toru.
+- `downpipeLengthM = Σ üle rennilõikude (downpipesForRun × lõigu räästa kõrgus)`, kus lõigu räästa kõrgus on lõigu madalaim punkt maapinnast (CC-2). Ühel kõrgusel räästastega maja korral on see `downpipes × eaveHeightM`. Kui kõrgused pole teada, siis on iga lõigu kõrgus `3,0 m` **[vaikimisi]**, `eaveHeightEstimated = true` ja hoiatus `EAVE_HEIGHT_ESTIMATED`.
 - Kasutatud reeglid tagastatakse väljal `drainage.rules`, et admin näeks, millega arvutati.
 
 ### 3.4 Paneelide paigutus
@@ -86,7 +87,7 @@ Iga tahu serva kohta:
 
 ### 3.5 Toodangu hinnang
 - Eelistatult tahu kaupa välise teenuse kaudu (nt PVGIS: kalle, asimuut, asukoht, kWp, kaod 14% **[vaikimisi]**).
-- Varuvariant `simple`: `annualKwh = kwp × specificYield(azimuth, pitch)`, kus `specificYield` tuleb tabelist (Eesti lõunakalle 30–40° ≈ 950 kWh/kWp **[vaikimisi, ligikaudne]**).
+- Varuvariant `simple`: `annualKwh = kwp × specificYield(azimuth, pitch)`, kus `specificYield = 950 × suunategur × kaldetegur` **[vaikimisi, ligikaudne]**. Tabelid on ühes kohas: `@roofit/roof-geometry` `simpleSpecificYield` (suunategur lõunast kõrvalekalde järgi: 0° 1,00 · 45° 0,95 · 90° 0,80 · 135° 0,62 · 180° 0,55; kaldetegur: 0° 0,87 · 15° 0,95 · 30–40° 1,00 · 50° 0,97 · 60° 0,91 · 90° 0,70; vahepealsed väärtused lineaarselt; lamedal tahul (< 5°) suunda ei arvestata). Fixture'id kasutavad sama funktsiooni (CC-2). Kinnitada PVGIS-iga.
 - Kasutatud meetod ja eeldused tagastatakse väljal `production`.
 
 ## 4. Andmekvaliteet (`source.quality`)
@@ -125,4 +126,4 @@ Neid kasutavad `packages/roof-geometry` testid **ja** `packages/contracts/fixtur
 | `flat-15x10` | lamekatus | 15 × 10 m, 2° | 1 tahk `FLAT` · hoiatus `FLAT_ROOF` |
 | `gable-chimney` | `gable-10x8-30` + korsten 0,6 × 0,6 m lõunatahul | | paigutus jätab korstna ümber 0,3 m vaba |
 
-Täpsed oodatavad väärtused arvutab BE-5.2 analüütiliselt ja kirjutab `packages/roof-geometry/test/expected/*.json`. Fixture'id (0.4) kasutavad samu väärtusi.
+Täpsed oodatavad väärtused arvutab BE-5.2 analüütiliselt ja kirjutab `packages/roof-geometry/test/expected/*.json`. Fixture'id genereerib `tools/fixtures` (`pnpm fixtures:build`) `@roofit/roof-geometry` funktsioonidega `measureRoof` ja `layoutPanels` (CC-2); `pnpm fixtures:check` kontrollib kooskõla.
