@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+coverage
+.turbo
+pnpm-lock.yaml
+**/generated/**
+docs/prototypes/**
+# Hand-formatted docs and shared tables (STATUS.md): reformatting would cause merge conflicts between teams.
+**/*.md
+# Contract is linted by Spectral (0.3), not Prettier.
+packages/contracts/openapi.yaml

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilliroo tn 11 – LOD2</title>
+<style>
+  :root { --bg:#eef1f4; --panel:rgba(255,255,255,.92); --text:#1c2430; --muted:#5d6b7a; --line:#d5dbe2; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --panel:rgba(28,33,40,.92); --text:#e7ecf1; --muted:#97a3b0; --line:#323a44; } }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; overflow:hidden; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .panel { position:fixed; top:16px; left:16px; width:300px; max-height:calc(100vh - 32px); overflow:auto; box-sizing:border-box; max-width:calc(100vw - 32px); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; backdrop-filter:blur(6px); box-shadow:0 4px 18px rgba(0,0,0,.12); }
+  h1 { font-size:16px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td { padding:3px 0; border-bottom:1px solid var(--line); }
+  td:last-child { text-align:right; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:12px 0 4px; }
+  label { display:block; margin-top:6px; cursor:pointer; user-select:none; }
+  .hint { color:var(--muted); font-size:12px; margin-top:10px; }
+  #tip { position:fixed; pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:12px; display:none; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="panel">
+  <h1>Pilliroo tn 11, Tammiste</h1>
+  <div class="sub">EHR 121388566 · LOD2 (3D-kaksik API)</div>
+  <table id="sum"></table>
+  <h2>Katusetahud</h2>
+  <table id="facets"></table>
+  <h2>Fotode põhjal täpsustatud</h2>
+  <table id="refined"></table>
+  <div class="hint" style="margin-top:4px">Räästad 0,6 m ja otsaräästad 0,4 m on hinnatud fotodelt; avad ±20%.</div>
+  <label><input type="checkbox" id="mat" checked> Päris materjalid (fotodelt)</label>
+  <label><input type="checkbox" id="eaves" checked> Näita räästaid</label>
+  <label><input type="checkbox" id="cp" checked> Näita autovarjualust</label>
+  <label><input type="checkbox" id="wire" checked> Näita servi</label>
+  <label><input type="checkbox" id="walls" checked> Näita seinu</label>
+  <div class="hint">Lohista pööramiseks, keri suumimiseks. Hõljuta tahu kohal.</div>
+</div>
+<div id="tip"></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DATA = [{"etak":"9046288","ehr":"121388566","particles":[{"area":5.505,"x0":533477.18,"y0":6469576.49,"z0":9.15,"x1":533477.18,"y1":6469576.49,"z1":7.52,"x2":533482.27,"y2":6469572.05,"z2":11.99,"nx":-0.657,"ny":-0.754,"nz":0.0},{"area":20.16,"x0":533482.27,"y0":6469572.05,"z0":11.99,"x1":533477.18,"y1":6469576.49,"z1":7.52,"x2":533486.41,"y2":6469568.43,"z2":9.66,"nx":-0.658,"ny":-0.753,"nz":0.001},{"area":36.21,"x0":533486.41,"y0":6469568.43,"z0":9.66,"x1":533477.18,"y1":6469576.49,"z1":7.52,"x2":533486.41,"y2":6469568.43,"z2":3.75,"nx":-0.658,"ny":-0.753,"nz":0.0},{"area":26.517,"x0":533486.41,"y0":6469568.43,"z0":3.75,"x1":533477.18,"y1":6469576.49,"z1":7.52,"x2":533475.82,"y2":6469577.69,"z2":3.75,"nx":-0.658,"ny":-0.753,"nz":-0.002},{"area":3.41,"x0":533475.82,"y0":6469577.69,"z0":3.75,"x1":533477.18,"y1":6469576.49,"z1":7.52,"x2":533475.82,"y2":6469577.69,"z2":7.51,"nx":-0.662,"ny":-0.75,"nz":0.0},{"area":24.565,"x0":533484.11,"y0":6469587.79,"z0":3.75,"x1":533475.82,"y1":6469577.69,"z1":3.75,"x2":533475.82,"y2":6469577.69,"z2":7.51,"nx":-0.773,"ny":0.634,"nz":0.0},{"area":25.872,"x0":533484.11,"y0":6469587.79,"z0":3.75,"x1":533475.82,"y1":6469577.69,"z1":7.51,"x2":533484.11,"y2":6469587.79,"z2":7.71,"nx":-0.773,"ny":0.634,"nz":0.0},{"area":3.595,"x0":533484.11,"y0":6469587.79,"z0":7.71,"x1":533485.49,"y1":6469586.61,"z1":7.72,"x2":533484.11,"y2":6469587.79,"z2":3.75,"nx":0.65,"ny":0.76,"nz":0.0},{"area":3.228,"x0":533485.49,"y0":6469586.61,"z0":9.07,"x1":533489.14,"y1":6469583.52,"z1":11.08,"x2":533485.49,"y2":6469586.61,"z2":7.72,"nx":0.646,"ny":0.763,"nz":0.0},{"area":17.527,"x0":533489.14,"y0":6469583.52,"z0":11.08,"x1":533489.14,"y1":6469583.52,"z1":3.75,"x2":533485.49,"y2":6469586.61,"z2":7.72,"nx":0.646,"ny":0.763,"nz":0.0},{"area":13.097,"x0":533489.14,"y0":6469583.52,"z0":3.75,"x1":533484.11,"y1":6469587.79,"z1":3.75,"x2":533485.49,"y2":6469586.61,"z2":7.72,"nx":0.647,"ny":0.762,"nz":0.002},{"area":4.801,"x0":533490.73,"y0":6469585.4,"z0":3.75,"x1":533489.14,"y1":6469583.52,"z1":3.75,"x2":533490.0,"y2":6469584.54,"z2":7.65,"nx":-0.764,"ny":0.646,"nz":-0.001},{"area":2.2,"x0":533490.73,"y0":6469585.4,"z0":3.75,"x1":533490.0,"y1":6469584.54,"z1":7.65,"x2":533490.73,"y2":6469585.4,"z2":7.65,"nx":-0.762,"ny":0.647,"nz":0.0},{"area":2.288,"x0":533490.0,"y0":6469584.54,"z0":11.08,"x1":533490.0,"y1":6469584.54,"z1":7.65,"x2":533489.14,"y2":6469583.52,"z2":11.08,"nx":-0.765,"ny":0.645,"nz":0.0},{"area":4.89,"x0":533489.14,"y0":6469583.52,"z0":11.08,"x1":533490.0,"y1":6469584.54,"z1":7.65,"x2":533489.14,"y2":6469583.52,"z2":3.75,"nx":-0.765,"ny":0.645,"nz":0.0},{"area":5.271,"x0":533492.79,"y0":6469583.65,"z0":3.75,"x1":533490.73,"y1":6469585.4,"z1":3.75,"x2":533490.73,"y2":6469585.4,"z2":7.65,"nx":0.647,"ny":0.762,"nz":0.0},{"area":5.217,"x0":533492.79,"y0":6469583.65,"z0":3.75,"x1":533490.73,"y1":6469585.4,"z1":7.65,"x2":533492.79,"y2":6469583.65,"z2":7.61,"nx":0.647,"ny":0.762,"nz":0.0},{"area":6.971,"x0":533495.12,"y0":6469586.41,"z0":3.75,"x1":533492.79,"y1":6469583.65,"z1":3.75,"x2":533492.79,"y2":6469583.65,"z2":7.61,"nx":-0.764,"ny":0.645,"nz":0.0},{"area":6.971,"x0":533495.12,"y0":6469586.41,"z0":3.75,"x1":533492.79,"y1":6469583.65,"z1":7.61,"x2":533495.12,"y2":6469586.41,"z2":7.61,"nx":-0.764,"ny":0.645,"nz":0.0},{"area":9.625,"x0":533498.92,"y0":6469583.18,"z0":3.75,"x1":533495.12,"y1":6469586.41,"z1":3.75,"x2":533495.12,"y2":6469586.41,"z2":7.61,"nx":0.648,"ny":0.762,"nz":0.0},{"area":9.401,"x0":533498.92,"y0":6469583.18,"z0":3.75,"x1":533495.12,"y1":6469586.41,"z1":7.61,"x2":533498.92,"y2":6469583.18,"z2":7.52,"nx":0.648,"ny":0.762,"nz":0.0},{"area":36.457,"x0":533498.92,"y0":6469583.18,"z0":3.75,"x1":533495.97,"y1":6469579.71,"z1":7.52,"x2":533486.41,"y2":6469568.43,"z2":3.75,"nx":0.763,"ny":-0.647,"nz":0.001},{"area":8.585,"x0":533498.92,"y0":6469583.18,"z0":3.75,"x1":533498.92,"y1":6469583.18,"z1":7.52,"x2":533495.97,"y2":6469579.71,"z2":7.52,"nx":0.762,"ny":-0.648,"nz":0.0},{"area":15.821,"x0":533495.97,"y0":6469579.71,"z0":9.66,"x1":533486.41,"y1":6469568.43,"z1":9.66,"x2":533495.97,"y2":6469579.71,"z2":7.52,"nx":0.763,"ny":-0.647,"nz":0.0},{"area":43.693,"x0":533486.41,"y0":6469568.43,"z0":9.66,"x1":533486.41,"y1":6469568.43,"z1":3.75,"x2":533495.97,"y2":6469579.71,"z2":7.52,"nx":0.763,"ny":-0.647,"nz":0.0},{"area":3.731,"x0":533491.69,"y0":6469583.17,"z0":7.61,"x1":533490.0,"y1":6469584.54,"z1":7.65,"x2":533490.0,"y2":6469584.54,"z2":11.08,"nx":0.63,"ny":0.777,"nz":0.0},{"area":4.764,"x0":533491.69,"y0":6469583.17,"z0":7.61,"x1":533490.0,"y1":6469584.54,"z1":11.08,"x2":533491.69,"y2":6469583.17,"z2":11.99,"nx":0.63,"ny":0.777,"nz":0.0},{"area":10.672,"x0":533485.49,"y0":6469586.61,"z0":7.72,"x1":533477.18,"y1":6469576.49,"z1":7.52,"x2":533477.18,"y2":6469576.49,"z2":9.15,"nx":-0.773,"ny":0.635,"nz":0.0},{"area":8.839,"x0":533485.49,"y0":6469586.61,"z0":7.72,"x1":533477.18,"y1":6469576.49,"z1":9.15,"x2":533485.49,"y2":6469586.61,"z2":9.07,"nx":-0.773,"ny":0.635,"nz":0.0},{"area":12.053,"x0":533495.97,"y0":6469579.71,"z0":7.52,"x1":533491.69,"y1":6469583.17,"z1":7.61,"x2":533491.69,"y2":6469583.17,"z2":11.99,"nx":0.629,"ny":0.778,"nz":0.0},{"area":5.889,"x0":533495.97,"y0":6469579.71,"z0":7.52,"x1":533491.69,"y1":6469583.17,"z1":11.99,"x2":533495.97,"y2":6469579.71,"z2":9.66,"nx":0.629,"ny":0.778,"nz":0.0},{"area":11.862,"x0":533485.49,"y0":6469586.61,"z0":7.72,"x1":533484.11,"y1":6469587.79,"z1":7.71,"x2":533475.82,"y2":6469577.69,"z2":7.51,"nx":-0.014,"ny":-0.008,"nz":1.0},{"area":11.869,"x0":533485.49,"y0":6469586.61,"z0":7.72,"x1":533475.82,"y1":6469577.69,"z1":7.51,"x2":533477.18,"y2":6469576.49,"z2":7.52,"nx":-0.014,"ny":-0.008,"nz":1.0},{"area":1.525,"x0":533490.73,"y0":6469585.4,"z0":7.65,"x1":533490.0,"y1":6469584.54,"z1":7.65,"x2":533492.79,"y2":6469583.65,"z2":7.61,"nx":0.011,"ny":-0.01,"nz":1.0},{"area":9.008,"x0":533495.12,"y0":6469586.41,"z0":7.61,"x1":533492.79,"y1":6469583.65,"z1":7.61,"x2":533498.92,"y2":6469583.18,"z2":7.52,"nx":0.014,"ny":-0.012,"nz":1.0},{"area":11.331,"x0":533498.92,"y0":6469583.18,"z0":7.52,"x1":533492.79,"y1":6469583.65,"z1":7.61,"x2":533495.97,"y2":6469579.71,"z2":7.52,"nx":0.014,"ny":-0.012,"nz":1.0},{"area":4.082,"x0":533495.97,"y0":6469579.71,"z0":7.52,"x1":533492.79,"y1":6469583.65,"z1":7.61,"x2":533490.0,"y2":6469584.54,"z2":7.65,"nx":0.009,"ny":-0.015,"nz":1.0},{"area":33.961,"x0":533485.49,"y0":6469586.61,"z0":9.07,"x1":533477.18,"y1":6469576.49,"z1":9.15,"x2":533489.14,"y2":6469583.52,"z2":11.08,"nx":-0.296,"ny":0.25,"nz":0.922},{"area":1.573,"x0":533490.0,"y0":6469584.54,"z0":11.08,"x1":533489.14,"y1":6469583.52,"z1":11.08,"x2":533491.69,"y2":6469583.17,"z2":11.99,"nx":-0.295,"ny":0.249,"nz":0.923},{"area":17.159,"x0":533491.69,"y0":6469583.17,"z0":11.99,"x1":533489.14,"y1":6469583.52,"z1":11.08,"x2":533482.27,"y2":6469572.05,"z2":11.99,"nx":-0.295,"ny":0.25,"nz":0.922},{"area":48.212,"x0":533482.27,"y0":6469572.05,"z0":11.99,"x1":533489.14,"y1":6469583.52,"z1":11.08,"x2":533477.18,"y2":6469576.49,"z2":9.15,"nx":-0.296,"ny":0.25,"nz":0.922},{"area":43.54,"x0":533495.97,"y0":6469579.71,"z0":9.66,"x1":533491.69,"y1":6469583.17,"z1":11.99,"x2":533482.27,"y2":6469572.05,"z2":11.99,"nx":0.298,"ny":-0.252,"nz":0.921},{"area":44.152,"x0":533495.97,"y0":6469579.71,"z0":9.66,"x1":533482.27,"y1":6469572.05,"z1":11.99,"x2":533486.41,"y2":6469568.43,"z2":9.66,"nx":0.298,"ny":-0.252,"nz":0.921},{"area":43.101,"x0":533484.11,"y0":6469587.79,"z0":3.75,"x1":533489.14,"y1":6469583.52,"z1":3.75,"x2":533475.82,"y2":6469577.69,"z2":3.75,"nx":0.0,"ny":0.0,"nz":-1.0},{"area":9.007,"x0":533495.12,"y0":6469586.41,"z0":3.75,"x1":533498.92,"y1":6469583.18,"z1":3.75,"x2":533492.79,"y2":6469583.65,"z2":3.75,"nx":0.0,"ny":0.0,"nz":-1.0},{"area":48.149,"x0":533498.92,"y0":6469583.18,"z0":3.75,"x1":533486.41,"y1":6469568.43,"z1":3.75,"x2":533492.79,"y2":6469583.65,"z2":3.75,"nx":0.0,"ny":0.0,"nz":-1.0},{"area":27.362,"x0":533486.41,"y0":6469568.43,"z0":3.75,"x1":533489.14,"y1":6469583.52,"z1":3.75,"x2":533492.79,"y2":6469583.65,"z2":3.75,"nx":0.0,"ny":0.0,"nz":-1.0},{"area":92.541,"x0":533486.41,"y0":6469568.43,"z0":3.75,"x1":533475.82,"y1":6469577.69,"z1":3.75,"x2":533489.14,"y2":6469583.52,"z2":3.75,"nx":0.0,"ny":0.0,"nz":-1.0},{"area":3.328,"x0":533489.14,"y0":6469583.52,"z0":3.75,"x1":533490.73,"y1":6469585.4,"z1":3.75,"x2":533492.79,"y2":6469583.65,"z2":3.75,"nx":0.0,"ny":0.0,"nz":-1.0}]}];
+const b = DATA.find(d => d.ehr === '121388566') || DATA[0];
+const P = b.particles;
+
+// keskpunkt ja maapind
+let cx=0, cy=0, zmin=Infinity, zmax=-Infinity;
+P.forEach(t => { cx += (t.x0+t.x1+t.x2)/3; cy += (t.y0+t.y1+t.y2)/3;
+  zmin = Math.min(zmin,t.z0,t.z1,t.z2); zmax = Math.max(zmax,t.z0,t.z1,t.z2); });
+cx/=P.length; cy/=P.length;
+const v = (x,y,z) => new THREE.Vector3(x-cx, z-zmin, -(y-cy)); // ida=x, üles=y, põhi=-z
+
+const deg = r => r*180/Math.PI;
+const dirName = a => ['P','KI','I','KA','L','EL','LÄ','LO'][Math.round(a/45)%8];
+function classify(t){
+  if (t.nz < -0.1) return {kind:'põhi'};
+  if (Math.abs(t.nz) <= 0.1) return {kind:'sein'};
+  const tilt = deg(Math.acos(Math.min(1,t.nz)));
+  if (tilt < 5) return {kind:'katus', tilt:0, az:null, key:'lame'};
+  const az = (deg(Math.atan2(t.nx,t.ny))+360)%360;
+  return {kind:'katus', tilt, az, key:`${Math.round(tilt)}|${Math.round(az/10)*10}`};
+}
+const COL = { sein:0xd9cbb4, põhi:0x8a8f96 };
+const ROOF = [0xb5523b, 0x3f6fb5, 0x4f9a63, 0xc28a2e, 0x8a5bb0];
+
+const facets = {}; let sums = {katus:0, sein:0, põhi:0};
+P.forEach(t => { const c = classify(t); t.c = c; sums[c.kind] += t.area;
+  if (c.kind==='katus') { (facets[c.key] ??= {area:0, tilt:c.tilt, az:c.az}).area += t.area; } });
+const fKeys = Object.keys(facets).sort((a,b)=>facets[b].area-facets[a].area);
+fKeys.forEach((k,i)=> facets[k].color = ROOF[i%ROOF.length]);
+
+// tabelid
+const f1 = n => n.toLocaleString('et-EE',{maximumFractionDigits:1});
+document.getElementById('sum').innerHTML = `
+  <tr><td>Katus</td><td>${f1(sums.katus)} m²</td></tr>
+  <tr><td>Seinad (koos avadega)</td><td>${f1(sums.sein)} m²</td></tr>
+  <tr><td>Ehitisealune pind</td><td>${f1(sums.põhi)} m²</td></tr>
+  <tr><td>Kõrgus harjani</td><td>${f1(zmax-zmin)} m</td></tr>`;
+document.getElementById('facets').innerHTML = fKeys.map(k => { const f=facets[k];
+  const lbl = f.az==null ? 'Lame' : `${Math.round(f.tilt)}° · ${dirName(f.az)} (${Math.round(f.az)}°)`;
+  return `<tr><td><span class="sw" style="background:#${f.color.toString(16).padStart(6,'0')}"></span>${lbl}</td><td>${f1(f.area)} m²</td></tr>`; }).join('');
+
+// stseen
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+camera.position.set(-24, 19, 28);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 3, 0); controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(15, 30, 20); sun.castShadow = true;
+Object.assign(sun.shadow.camera, {left:-25,right:25,top:25,bottom:-25});
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({color:0x9bb08a, roughness:1}));
+ground.rotation.x = -Math.PI/2; ground.position.y = -0.01; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(60, 60, 0x6f8062, 0x86997a); grid.material.opacity=.35; grid.material.transparent=true; scene.add(grid);
+
+// põhjanool
+const arrow = new THREE.ArrowHelper(new THREE.Vector3(0,0,-1), new THREE.Vector3(14,0.05,10), 4, 0xd03030, 1, .6);
+scene.add(arrow);
+
+const meshes = [], wallMeshes = [], edges = [];
+P.forEach(t => {
+  const g = new THREE.BufferGeometry().setFromPoints([v(t.x0,t.y0,t.z0), v(t.x1,t.y1,t.z1), v(t.x2,t.y2,t.z2)]);
+  g.computeVertexNormals();
+  const color = t.c.kind==='katus' ? facets[t.c.key].color : COL[t.c.kind];
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color, side:THREE.DoubleSide, roughness:.85}));
+  m.castShadow = m.receiveShadow = true; m.userData = t;
+  scene.add(m); meshes.push(m); if (t.c.kind==='sein') wallMeshes.push(m);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color:0x222222, transparent:true, opacity:.35}));
+  e.userData.kind = t.c.kind; scene.add(e); edges.push(e);
+});
+
+// ---- Fotode põhjal: räästad, materjalid, avad ----
+const EAVE = 0.6, VERGE = 0.4;               // m, hinnatud fotodelt (nähtavad sarikaotsad)
+const MAT = { katus:0x2e3136, lame:0x3b3d40, sein:0xd9d7d0, põhi:0x8a8f96 };
+const eaveMeshes = [];
+let tileArea = 0;
+fKeys.filter(k => facets[k].az != null).forEach(k => {
+  const f = facets[k], tris = P.filter(t => t.c.key === k);
+  const pts = tris.flatMap(t => [[t.x0,t.y0,t.z0],[t.x1,t.y1,t.z1],[t.x2,t.y2,t.z2]]);
+  const zlo = Math.min(...pts.map(p=>p[2]));
+  const low = pts.filter(p => p[2] < zlo + 0.2);   // LOD2 räästas võib kõikuda ~10 cm
+  let a = low[0], b = low[0], best = 0;   // räästajoone otspunktid
+  low.forEach(p => low.forEach(q => { const d = Math.hypot(p[0]-q[0], p[1]-q[1]); if (d > best) { best = d; a = p; b = q; } }));
+  const t0 = tris[0], h = Math.hypot(t0.nx, t0.ny), dx = t0.nx/h, dy = t0.ny/h;   // allapoole kalde suund
+  const ex = (b[0]-a[0])/best, ey = (b[1]-a[1])/best, drop = EAVE*Math.tan(f.tilt*Math.PI/180);
+  const A = [a[0]-ex*VERGE, a[1]-ey*VERGE, zlo], B = [b[0]+ex*VERGE, b[1]+ey*VERGE, zlo];
+  const quad = [A, B, [B[0]+dx*EAVE, B[1]+dy*EAVE, zlo-drop], [A[0]+dx*EAVE, A[1]+dy*EAVE, zlo-drop]].map(p => v(...p));
+  const g = new THREE.BufferGeometry().setFromPoints([quad[0],quad[1],quad[2], quad[0],quad[2],quad[3]]);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:MAT.katus, side:THREE.DoubleSide, roughness:.85}));
+  m.castShadow = true; m.userData = {eave:true, k}; scene.add(m); eaveMeshes.push(m);
+  // kaldpinna pindala koos räästa ja otsaräästastega
+  const slopeLen = f.area / best;          // ligikaudne kaldpikkus
+  f.withEaves = (slopeLen + EAVE/Math.cos(f.tilt*Math.PI/180)) * (best + 2*VERGE);
+  tileArea += f.withEaves;
+});
+const flatArea = fKeys.filter(k => facets[k].az == null).reduce((s,k)=>s+facets[k].area, 0);
+
+// ---- Autovarjualune (fotod 3–5; LOD2-s ja EHR-is puudub) ----
+// Hoone teljestik: u = piki harja (KI suunas), n = tänava poole (LO). Nullpunkt (533480, 6469580).
+const U = [0.647, 0.763], N = [-0.763, 0.647];
+const un2xy = (u, n) => [533480 + u*U[0] + n*N[0], 6469580 + u*U[1] + n*N[1]];
+// Katab KI-otsa astmelise nurga tiiva (u=15,25) ja põhimahu (u=9,18) vahel ning ulatub ~3 m tänava poole üle LO-seina (n=2,73).
+const CARPORT_UN = [[9.18,-3.87],[11.65,-3.87],[11.65,-6.57],[15.25,-6.57],[15.25,5.7],[9.18,5.7]];
+const POSTS_UN = [[9.4,5.5],[12.3,5.5],[15.05,5.5],[15.05,1.0]];
+const CP_TOP = 7.52 - zmin, CP_T = 0.35;      // katus lamekatustega samal kõrgusel (~3,8 m)
+const cpShape = new THREE.Shape(CARPORT_UN.map(([u,n]) => { const [x,y] = un2xy(u,n); return new THREE.Vector2(x-cx, y-cy); }));
+const cpGeo = new THREE.ExtrudeGeometry(cpShape, {depth:CP_T, bevelEnabled:false});
+cpGeo.rotateX(-Math.PI/2); cpGeo.translate(0, CP_TOP - CP_T, 0);
+const carport = new THREE.Group();
+const cpRoof = new THREE.Mesh(cpGeo, [new THREE.MeshStandardMaterial({color:0x3b3d40, roughness:.9}),    // pealt: rullmaterjal
+                                       new THREE.MeshStandardMaterial({color:0xe6e4de, roughness:.8})]);  // otsalaud: hele vooder
+cpRoof.castShadow = cpRoof.receiveShadow = true; carport.add(cpRoof);
+const carportArea = Math.abs(THREE.ShapeUtils.area(cpShape.getPoints()));
+cpRoof.userData = {carport:true, area:carportArea};
+POSTS_UN.forEach(([u,n]) => { const [x,y] = un2xy(u,n), h = CP_TOP - CP_T;
+  const p = new THREE.Mesh(new THREE.BoxGeometry(.15, h, .15), new THREE.MeshStandardMaterial({color:0x1c1c1c}));
+  p.position.copy(v(x, y, zmin + h/2)); p.castShadow = true; carport.add(p); });
+const cpEdges = new THREE.LineSegments(new THREE.EdgesGeometry(cpGeo), new THREE.LineBasicMaterial({color:0x222222, transparent:true, opacity:.35}));
+carport.add(cpEdges);
+scene.add(carport); meshes.push(cpRoof);
+const OPEN = 40;   // m², avade hinnang fotodelt: aed (KA) ~17, tänav (LO) ~15, otsad ~5–8
+document.getElementById('refined').innerHTML = `
+  <tr><td>Kivikatus koos räästastega</td><td>≈ ${f1(tileArea)} m²</td></tr>
+  <tr><td>Lamekatus (rullmaterjal)</td><td>${f1(flatArea)} m²</td></tr>
+  <tr><td>Autovarjualuse katus*</td><td>≈ ${f1(carportArea)} m²</td></tr>
+  <tr><td>Aknad + uksed</td><td>≈ ${OPEN} m²</td></tr>
+  <tr><td>Seinad ilma avadeta</td><td>≈ ${f1(sums.sein-OPEN)} m²</td></tr>
+  <tr><td colspan="2" style="color:var(--muted);font-size:12px">*Puudub LOD2-s ja EHR-is. Paigutus ja mõõdud fotode 3–5 järgi, ±1 m.</td></tr>`;
+
+function applyMat(){ const real = document.getElementById('mat').checked;
+  meshes.forEach(m => { const t = m.userData, c = t.c; if (!c) return;
+    const col = real ? (c.kind==='katus' ? (c.az==null ? MAT.lame : MAT.katus) : MAT[c.kind])
+                     : (c.kind==='katus' ? facets[c.key].color : COL[c.kind]);
+    m.material.color.setHex(col); });
+  eaveMeshes.forEach(m => m.material.color.setHex(real ? MAT.katus : facets[m.userData.k].color));
+}
+document.getElementById('mat').onchange = applyMat; applyMat();
+document.getElementById('eaves').onchange = e => eaveMeshes.forEach(m => m.visible = e.target.checked);
+document.getElementById('cp').onchange = e => carport.visible = cpRoof.visible = e.target.checked;
+
+document.getElementById('wire').onchange =e => edges.forEach(l => l.visible = e.target.checked && (l.userData.kind!=='sein' || wallsOn()));
+const wallsOn = () => document.getElementById('walls').checked;
+document.getElementById('walls').onchange = e => { wallMeshes.forEach(m => m.visible = e.target.checked);
+  edges.forEach(l => { if (l.userData.kind==='sein') l.visible = e.target.checked && document.getElementById('wire').checked; }); };
+
+// hõljumine
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip');
+let hover = null;
+canvas.addEventListener('pointermove', ev => {
+  mouse.set(ev.clientX/innerWidth*2-1, -ev.clientY/innerHeight*2+1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(meshes.filter(m=>m.visible))[0];
+  if (hover) [].concat(hover.material).forEach(m => m.emissive.setHex(0));
+  hover = hit ? hit.object : null;
+  if (hover) { [].concat(hover.material).forEach(m => m.emissive.setHex(0x333333)); const t = hover.userData, c = t.c || {};
+    let s = t.carport ? `<b>autovarjualune</b> · lamekatus ≈ ${f1(t.area)} m²<br>fotode põhjal, LOD2-s puudub`
+                      : `<b>${c.kind}</b> · kolmnurk ${f1(t.area)} m²`;
+    if (c.kind==='katus') { const f = facets[c.key];
+      s += c.az==null ? '<br>lame osa' : `<br>kalle ${f1(c.tilt)}°, suund ${dirName(c.az)} ${Math.round(c.az)}°`;
+      s += `<br>tahk kokku ${f1(f.area)} m²`; }
+    tip.innerHTML = s; tip.style.display='block'; tip.style.left = ev.clientX+14+'px'; tip.style.top = ev.clientY+14+'px';
+  } else tip.style.display='none';
+});
+
+function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

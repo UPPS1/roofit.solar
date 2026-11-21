@@ -22,8 +22,8 @@
 
 | ID | Vaheetapp | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|
-| 0.1 | Monorepo skelett | — | vaba | | |
-| 0.2 | Rakenduste karkassid | ← | vaba | | |
+| 0.1 | Monorepo skelett | — | valmis | Lead (FE-meeskond) | frontend |
+| 0.2 | Rakenduste karkassid | ← | töös | Lead (FE-meeskond) | frontend |
 | 0.3 | Leping v0.1, lint, tüübid | ← | vaba | | |
 | 0.4 | Fixture'id ja mockid | ← | vaba | | |
 | 0.5 | Infra ja CI | 0.2 | vaba | | |
@@ -151,3 +151,9 @@ Järgmisele: …
 Tehtud: MVP plaan, agentide kontekst, lepingu mustand v0.1.0.
 Jäi: repo pole veel loodud; Faas 0 alustab Lead-agent.
 Järgmisele: Lead alustab 0.1-st; BE-uurija võib samal ajal alustada BE-0.1-ga.
+
+2026-11-21 · 0.1 · Lead (FE-meeskond) · valmis
+Tehtud: pnpm workspaces + Turborepo, tsconfig.base (strict, noUncheckedIndexedAccess), ESLint flat config + Prettier, .editorconfig, .nvmrc (22), .gitignore, .env.example. `pnpm install && pnpm lint && pnpm typecheck` roheline.
+Otsused: Lead-rolli (Faas 0) teeb frontendi meeskond. Erand reeglist 3: kogu frontendi ja Faas 0 töö käib ühes harus `frontend`, mitte iga vaheetapp eraldi harus. Prettier ei vorminda `*.md` ega `openapi.yaml` faile (jagatud tabelid, konfliktide vältimine). 3D-prototüüp (Pilliroo tn 11, EHR LOD2) on kaustas `docs/prototypes/pilliroo-3d/`.
+Faas 0 plaan (häkaton): 0.2 web + tühi api karkass → 0.3 leping v0.1 + lisav muudatus v0.2.0 (`Facet.vertexHeightsM` 3D-vaate jaoks, tuleb backendiga kooskõlastada) → 0.4 fixture'id (5 sünteetilist katust + Pilliroo tn 11 LOD2-st) ja MSW mockid → 0.5 minimaalne CI → 0.6 kaustastruktuur, M0.
+Järgmisele: backend saab alustada BE-1-ga pärast 0.6; BE-5 (geomeetria) pärast 0.2.
