@@ -2,7 +2,8 @@
   "meta": {
     "title": "Katuse mõõtmine ja päikesepaneelid aadressi järgi",
     "buildingTitle": "Kinnita oma maja",
-    "contactTitle": "Sinu kontaktandmed"
+    "contactTitle": "Sinu kontaktandmed",
+    "statusTitle": "Päringu seis"
   },
   "flow": {
     "label": "Päringu sammud",
@@ -87,6 +88,36 @@
     "manualTitle": "Mõõdame sinu katuse käsitsi",
     "manualText": "Sinu maja polnud kaardil. Roofiti meeskond leiab hoone ise ja mõõdab katuse käsitsi.",
     "changeBuilding": "Muuda hoonet",
-    "formComing": "Kontaktivorm"
+    "name": "Nimi",
+    "email": "E-post",
+    "phone": "Telefon (valikuline)",
+    "phoneHint": "Helistame ainult pakkumise täpsustamiseks.",
+    "notes": "Lisainfo (valikuline)",
+    "notesHint": "Nt katusekate, plaanitud remont või soovitud paneelide arv.",
+    "consent": "Nõustun, et Roofit kasutab minu andmeid katuse mõõtmiseks ja pakkumise tegemiseks. <link>Privaatsustingimused</link>",
+    "honeypot": "Veebileht",
+    "submit": "Saada päring",
+    "afterSubmit": "Mõõdame katuse kohe. Tulemust näed järgmisel lehel.",
+    "alreadySentTitle": "Päring on juba saadetud",
+    "alreadySentText": "Selle maja kohta saatsid päringu juba. Mõõtmise seisu näed staatuse lehel.",
+    "openStatus": "Ava staatuse leht",
+    "errors": {
+      "nameTooShort": "Sisesta nimi (vähemalt 2 märki).",
+      "nameTooLong": "Nimi on liiga pikk (kuni 120 märki).",
+      "emailRequired": "Sisesta e-posti aadress.",
+      "emailInvalid": "Kontrolli e-posti aadressi, nt nimi@domeen.ee.",
+      "emailTooLong": "E-posti aadress on liiga pikk.",
+      "phoneTooLong": "Telefoninumber on liiga pikk.",
+      "phoneInvalid": "Telefoninumbris võivad olla ainult numbrid, tühikud ja märgid + ( ) -.",
+      "notesTooLong": "Lisainfo on liiga pikk (kuni 2000 märki).",
+      "consentRequired": "Päringu saatmiseks on vaja sinu nõusolekut.",
+      "generic": "Päringu saatmine ebaõnnestus. Proovi uuesti."
+    }
+  },
+  "status": {
+    "title": "Aitäh! Päring on saadetud",
+    "lead": "Mõõdame sinu katust. Tulemus ilmub siia mõne minuti jooksul.",
+    "requestLabel": "Päringu number",
+    "comingSoon": "Mõõtmise seis"
   }
 }

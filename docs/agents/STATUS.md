@@ -85,14 +85,14 @@
 | FE-1.1 | Avaleht | FE-klient | FE-0.5 | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-1.3 | Voo olek | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-2.3 | Hoone kinnitamine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-2.4 | Mobiil ja testid | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
-| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | töös | FE-klient (FE-meeskond) | frontend |
-| FE-3.2 | Saatmine | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
-| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | vaba | | |
-| FE-4.2 | Olekuvaated | FE-klient | ← | vaba | | |
+| FE-2.1 | Kaardikomponent | FE-klient | FE-1.3 | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.2 | Hoonete kuvamine ja valik | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.3 | Hoone kinnitamine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-2.4 | Mobiil ja testid | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
+| FE-3.1 | Kontaktivorm | FE-klient | FE-2.3 | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-3.2 | Saatmine | FE-klient | ← | ülevaatusel | FE-klient (FE-meeskond) | frontend |
+| FE-4.1 | Olekupäring | FE-klient | FE-3.2 | töös | FE-klient (FE-meeskond) | frontend |
+| FE-4.2 | Olekuvaated | FE-klient | ← | töös | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | vaba | | |
@@ -348,3 +348,12 @@ Järgmisele: **FE-3** (FE-klient): vorm tuleb `ContactStep.tsx` kohatäite aseme
 
 2026-11-21 · FE-3.1–3.2 · FE-klient (FE-meeskond) · töös
 Märkus: FE-2.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#17). Kasutaja palus FE-3-ga kohe jätkata. FE-3 ehitab samas harus `frontend` FE-2 koodi peale (reegli 3 erand, vt 0.1 logi), nii et FE-3 commit'id lähevad samasse PR-i, kui see on veel avatud.
+
+2026-11-21 · FE-3.1–3.2 · FE-klient (FE-meeskond) · ülevaatusel
+Tehtud: FE-2.1–2.4 on `valmis` (PR UPPS1/roofit.solar#17 merge'itud, CI roheline). **FE-3.1** `ContactForm.tsx`: nimi, e-post, telefon (valikuline), lisainfo (valikuline), nõusoleku märkeruut koos privaatsuslingiga (`NEXT_PUBLIC_PRIVACY_URL`; kui see puudub, on tekst ilma lingita). `CONSENT_TEXT_VERSION = 'privacy-2026-11'` (sama mis fixture'ites). Valideerimine: react-hook-form 7.91.0 + zod 4.6.7 (sama versioon mis `apps/api`-s) + @hookform/resolvers 7.0.3, piirangud lepingust (`contact-form.ts`). Veateated on välja juures (`aria-invalid`, `aria-describedby`), fookus läheb esimesele vigasele väljale, tekstid on `customer.contact.errors.*`-is. Peidetud honeypot `website` on ekraanilt väljas, `aria-hidden` ja `tabIndex=-1`; tühja välja ei saadeta. `Textarea` on `features/customer/components`-is (tõstetakse `ui`-sse, kui admin seda vajab). **FE-3.2** `useCreateRoofRequest` (`POST /v1/roof-requests`). 202 → `{ id, publicToken }` salvestatakse voo olekusse (`submitted`, sessionStorage) ja URL-i, seejärel suunatakse `/paring/{id}?token=…` lehele. 422 → serveri teated vormi väljade juurde (`contact.email` → E-post jne), tundmatud väljad kuvatakse nupu kohal. 429 → „Proovi uuesti N sekundi pärast“ (`Retry-After`). Võrgu- ja muud vead → üldine teade. Topeltsaatmist takistab ref + nupu laadimisolek; kui päring on juba saadetud, näitab kontaktileht „Päring on juba saadetud“ ja linki staatuse lehele. Uus hoone või aadress unustab varasema saatmise. `/paring/[id]` on sammu 4 kest (`StatusStep.tsx`, `robots: noindex`); FE-4 lisab sinna olekupäringu. 4 komponenditesti: kliendipoolne valideerimine (päringut ei tehta), 202 (topeltklõps → 1 päring, keha vastab lepingule, `website` puudub), 422, 429. Brauseris kontrollitud: tühi vorm → vead ja fookus; Pilliroo 11 → 202 → staatuse leht; tagasi → „juba saadetud“; `?mock=errors` → 429 teade; 375 px ilma horisontaalse kerimiseta. `pnpm --filter @roofit/web lint/typecheck/test` (28), `build` ja `format:check` rohelised.
+Oletused: lisainfo ja telefon on valikulised (leping lubab `null`-i). Telefonis on lubatud ainult numbrid, tühikud ja `+ ( ) -`. Kõigi väljade väärtustelt eemaldatakse algus- ja lõputühikud.
+Jäi: Playwrighti läbimäng tuleb pärast FE-4.
+Järgmisele: **FE-4** (FE-klient): `StatusStep.tsx` saab `requestId` ja `token` (URL-ist; varuks on voo olekus `submitted.publicToken`). Päring: `GET /v1/roof-requests/{id}?token=`. Mock: queued 2 s → measuring 6 s → lõplik olek (stsenaarium küpsisest). Lõppolekute tekstid on `customer.status.*` all.
+
+2026-11-21 · FE-4.1–4.2 · FE-klient (FE-meeskond) · töös
+Märkus: FE-3.2 on veel `ülevaatusel` (PR UPPS1/roofit.solar#18). Kasutaja palus FE-4-ga kohe jätkata. Töö käib samas harus `frontend` FE-3 peal, nii et commit'id lähevad PR-i #18, kui see on veel avatud.
