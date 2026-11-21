@@ -1,0 +1,28 @@
+{
+  "id": "9ca74650-66ab-4672-9dbd-40af8bb6a430",
+  "address": {
+    "id": "fixture-addr-2",
+    "label": "Kase tn 12, Tartu linn, Tartu maakond",
+    "lat": 58.351,
+    "lng": 26.718
+  },
+  "buildingId": "fixture-bld-hip-12x8-25",
+  "contact": {
+    "name": "Märt Kuusk",
+    "email": "mart.kuusk@example.ee",
+    "phone": null
+  },
+  "notes": null,
+  "consent": {
+    "acceptedAt": "2026-11-21T09:17:00.000Z",
+    "textVersion": "privacy-2026-11"
+  },
+  "measurementStatus": "measuring",
+  "measurementError": null,
+  "salesStatus": "new",
+  "internalNotes": null,
+  "createdAt": "2026-11-21T09:17:00.000Z",
+  "updatedAt": "2026-11-21T09:17:00.000Z",
+  "measurement": null,
+  "layout": null
+}
