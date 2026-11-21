@@ -98,8 +98,8 @@
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-6.3 | Mõõtmistabelid | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
-| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | ülevaatusel | FE-admin (FE-meeskond) | frontend |
-| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
 | FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
 | FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
@@ -411,3 +411,6 @@ Järgmisele: **FE-8.2** (prinditav aruanne) saab alustada: vaheleht „Aruanne�
 Tehtud (kasutaja soov): päises on mock-režiimis lüliti **Admin | Klient** (`apps/web/src/features/demo/ViewSwitcher.tsx`), admin-päises kirja „Admin“ ja kliendi päises „ET“ asemel. Admini detaililehelt viib „Klient“ **sama päringu** kliendi staatuselehele (token fixture'ist `request-tokens.json`, dünaamiline import), kliendi staatuselehelt „Admin“ sama päringu admin-vaatesse. Muudel lehtedel: „Admin“ → Pilliroo demopäring, „Klient“ → avaleht. Väljaspool mock-režiimi lülitit pole (päris klient ei näe admini linki), päised on nagu enne. Tekstid `common.viewSwitcher`.
 Muudetud teiste rollide failid (palun vaadake üle): `src/app/admin/layout.tsx` (FE-admin), `src/features/customer/components/SiteHeader.tsx` (FE-klient), `messages/et/common.json` (FE-alus).
 Kontroll: lint, typecheck, format, build ja kõik testid (web 52, sh 4 uut) rohelised; klõpsitud läbi Chrome'is.
+
+2026-11-21 · FE-6 täiendus: 3D mõõtmine · FE-admin (FE-meeskond) · töös
+FE-7.1–7.2 on `valmis` (PR UPPS1/roofit.solar#22 merge'itud). Kasutaja soov: admin-vaate 3D-mudelil peab saama mõõta punktist punkti. Töös `apps/web/src/features/admin/components/Roof3D.tsx`, `RequestDetail.tsx` (3D-vaheleht), `plan-geometry.ts` ja `messages/et/admin.json` (`view3d.*`) — palun ärge neid praegu muutke. Haru `frontend`.
