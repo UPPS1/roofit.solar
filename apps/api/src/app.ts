@@ -17,7 +17,8 @@ import { buildingRoutes } from './modules/buildings/routes';
 import { healthRoutes } from './modules/health/routes';
 import { adminRoofRequestRoutes } from './modules/roof-requests/admin-routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
-import { queuePlugin } from './plugins/queue';
+import { queuePlugin, type QueuePluginOptions } from './plugins/queue';
+import { refinementRoutes } from './modules/refinements/routes';
 
 /** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
 export const LOG_REDACT_PATHS = [
@@ -47,6 +48,8 @@ export type BuildAppOptions = {
    * their own handler for a contract operation, which would otherwise collide with the real route.
    */
   featureRoutes?: boolean;
+  /** Tests replace the AI refiner's Managed Agents client and orthophoto service (AI-1). */
+  refiner?: QueuePluginOptions['refiner'];
 };
 
 export async function buildApp(config: Config, opts: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -76,7 +79,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   // No database in a test that does not need one (`DATABASE_URL` unset); `app.db` is then absent.
   if (config.databaseUrl !== null) {
     await app.register(dbPlugin);
-    await app.register(queuePlugin, {});
+    await app.register(queuePlugin, opts.refiner ? { refiner: opts.refiner } : {});
     await app.register(authPlugin);
   }
   await app.register(contractPlugin, { mode: config.contractValidation });
@@ -92,6 +95,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
       await app.register(productRoutes);
       await app.register(layoutRoutes, { production: createProductionEstimator(config) });
       await app.register(adminRoofRequestRoutes);
+      await app.register(refinementRoutes);
     }
   }
   return app;
