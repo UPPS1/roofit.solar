@@ -38,10 +38,10 @@
 
 | Nõue (BE-0.1) | Kirjed |
 |---|---|
-| viil | `kakumae-tee-37`, `koidula-12a`, `raekoja-plats-1` |
+| viil | `koidula-12a`, `raekoja-plats-1` |
 | kelp | `voru-70-tartu`, `sihi-127`, `kreutzwaldi-31-voru`, `palmse-mois` |
 | L-kujuline | `peetri-urvaste` |
-| mansard | `sagadi-moisa` |
+| mansard | `sagadi-moisa`, `kakumae-tee-37` (murdviil) |
 | lame | `sopruse-pst-200`, `mustakivi-tee-13`, `puisniidu-tee-4` |
 | korstnaga | `voru-70-tartu`, `sagadi-moisa` |
 | katuseakende / katusekuplitega | `kakumae-tee-50`, `peetri-urvaste`, `sagadi-moisa`, `palmse-mois` |

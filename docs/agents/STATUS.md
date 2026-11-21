@@ -34,7 +34,7 @@
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | BE-0.1 | Testaadresside komplekt | BE-uurija | — | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | töös | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-0.2 | Andmeallikate hindamine | BE-uurija | ← | ülevaatusel | BE-uurija (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-0.3 | Prototüüp + toorandmed | BE-uurija | ← | vaba | | |
 | BE-0.4 | Otsus (ADR 0001) → **M1** | BE-uurija | ← | vaba | | |
 | BE-1.1 | Rakenduse struktuur, konfiguratsioon | BE-API | 0.6 | vaba | | |
@@ -156,3 +156,8 @@ Järgmisele: Lead alustab 0.1-st; BE-uurija võib samal ajal alustada BE-0.1-ga.
 Tehtud: `apps/api/test-data/addresses.json`, 15 hoonet (viil, kelp, L, mansard, lame, pult, mitmeosaline; korstnad, katuseaknad, katusekuplid; ridaelamu, kortermaja, talu, kaubanduskeskus; 3 maal, 10 vana / 5 uut). Kõik geokodeeritud In-ADS-iga (hoone aadress, EHR-kood kaasas), katusetüüp kontrollitud Maa- ja Ruumiameti ortofoto ja nDSM-i järgi. Abiskript `spikes/roof-data/inspect-address.mjs`.
 Jäi: inimene peab kirjed üle vaatama ja võimalusel asendama osa avalikke hooneid Roofiti käsitsi mõõdetud objektidega (`manual` väli on kõigil `null`). Ehitusaasta on osal kirjetel hinnanguline.
 Järgmisele: BE-0.2 vt `spikes/roof-data/README.md` tähelepanekud (EHR-kood In-ADS-ist, WMS-i nDSM on ainult pilt, ortofoto pole true-ortho). `roofType` jt liigitused on testandmete sisesed. Kui neid hakatakse kasutama API-s, tuleb ettepanek sõnastikku lisamiseks (Lead).
+
+2026-11-21 · BE-0.2 · BE-uurija · ülevaatusel
+Tehtud: `docs/decisions/0001-roof-data-source.md` jaotis „Valikud“ (staatus `proposed`). Hinnatud: Maa- ja Ruumiameti LOD2 3D-hoonemudelid, ALS/LiDAR ja kõrgusmudelid, Google Solar API, kommertsteenused (EagleView, Nearmap, Vexcel jt). LOD2 katvus kontrollitud kõigil 15 testaadressil (15/15 leitud EHR-koodi järgi), skript `spikes/roof-data/lod2_coverage.py`. Soovitus BE-0.3-le: LOD2 põhikandidaat, Google Solar teine (võrdlus), LiDAR varuks.
+Jäi: Google Solari katvus testaadressidel kontrollimata, sest API võtit pole (vt ADR „Avatud küsimused“ 1). LOD2 täpsus mõõtmata. Oletus: alustasin enne, kui BE-0.1 oli `valmis` (kasutaja palvel; BE-0.2 kasutab testaadresse ainult kontrollpunktidena).
+Järgmisele: BE-0.3 — LOD2 pinnad on tüüpimata `lod2MultiSurface`, `posList` on N, E, H järjekorras (vt `spikes/roof-data/README.md`). BE-0.1 parandus: `kakumae-tee-37` on murdviilkatus (`mansard`), mitte viil. Maa- ja Ruumiamet kolis domeenile `maaruum.ee` (vanad `maaamet.ee` lingid suunatakse ümber). BE-5 jaoks: LOD2 katusepolügoonid sobivad otse `RoofModel.facets` sisendiks.
