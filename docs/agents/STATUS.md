@@ -95,11 +95,11 @@
 | FE-4.2 | Olekuvaated | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
-| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | ülevaatusel | FE-admin (FE-meeskond) | frontend |
-| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
-| FE-6.3 | Mõõtmistabelid | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
-| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | töös | FE-admin (FE-meeskond) | frontend |
-| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | töös | FE-admin (FE-meeskond) | frontend |
+| FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-6.3 | Mõõtmistabelid | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | ülevaatusel | FE-admin (FE-meeskond) | frontend |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
 | FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
 | FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
@@ -400,3 +400,9 @@ Järgmisele: **FE-7** (paigutuse parameetrid, „Arvuta uuesti“, paigutuse tab
 
 2026-11-21 · FE-7.1–7.2 · FE-admin (FE-meeskond) · töös
 Märkus: FE-6.3 on veel `ülevaatusel` (PR UPPS1/roofit.solar#21). Kasutaja palus FE-7-ga kohe jätkata. Töö käib samas harus `frontend` FE-6 peal, nii et commit'id lähevad PR-i #21, kui see on veel avatud. `main` (testide parandused Windowsi ja Node 24 jaoks) on harusse merge'itud, STATUS.md logist on mõlemad pooled alles.
+
+2026-11-21 · FE-7.1–7.2 · FE-admin (FE-meeskond) · ülevaatusel
+Tehtud: FE-6.1–6.3 on `valmis` (PR UPPS1/roofit.solar#21 merge'itud). Vaheleht **Paigutus** (`features/admin/components/LayoutTab.tsx`). **FE-7.1** parameetrite vorm (`layout-form.ts`, react-hook-form + zod, piirangud lepingust): paneel (`GET /v1/products`, `useProducts`), 5 servakaugust (0–3 m, koma või punkt kümnendmärgina), paigaldussuund (piki või risti kallet), väikseim tahk (m²), tahkude valik (automaatne või käsitsi märkeruutudega; automaatse väljalülitamisel valitakse eeltäiteks praegu kaasatud tahud). Algväärtused tulevad kehtiva paigutuse `params`-ist või lepingu vaikeväärtustest. „Arvuta uuesti“ → `POST /v1/admin/roof-requests/{id}/layout` (`useRecomputeLayout`). Vastus kirjutatakse otse detaili päringu vahemällu, nii et kaart, 3D ja tabelid uuenevad ilma lehte värskendamata. Laadimisolek, teade õnnestumise kohta, muudatuste märge („Parameetrid on muutunud“). 409 → põhjus, 422 → serveri teated väljade juurde (`setbacks.eaveM` → Räästas jne). **FE-7.2** kokkuvõte (paneelid, tipuvõimsus, aastane toodang, sobiv pind), `RoofMap` koos paneelidega, tabel tahkude kaupa (kaasatud või välistatud koos põhjusega, paneelid, kWp, kWh; rida valib tahu), toodangu arvutuse meetod ja eeldused. 3 testi: ümberarvutus (16 → vähem paneele, ilma lehte laadimata), piirangud enne saatmist (5 m → viga, päringut ei tehta), 409. Brauseris kontrollitud: `gable-chimney` korstna ümber on vaba ala kaardil näha; takistuste servakaugus 0,3 → 1,0 m → 16 → 13 paneeli (kaart ja tabel uuenesid); Pilliroo 11 paneel 180 → 210 W → 66 paneeli, 13,86 kWp, ka 3D-s; vigane väärtus → „Lubatud on 0–3 m.“ `pnpm --filter @roofit/web lint/typecheck/test` (48), `build` ja `format:check` rohelised. `apps/web/HANDOFF.md` §1 FE-6/FE-7 read uuendatud.
+Oletused: `along_slope` = „Piki kallet“, `across_slope` = „Risti kallet“. Mock arvutab muudetud parameetritega paigutuse ligikaudselt (fixture'i paigutus tuleb ainult samade parameetritega). Päris arvutuse teeb BE-6.3.
+Jäi: admin töötab ainult mockidega, kuni BE-7 (admin-API) ja FE-5 on tehtud.
+Järgmisele: **FE-8.2** (prinditav aruanne) saab alustada: vaheleht „Aruanne“ on `RequestDetail.tsx`-is veel välja lülitatud. Aruande jaoks on andmed `RoofRequestDetail`-is (`measurement`, `layout`), tabelid `MeasurementTables.tsx`-is ja paigutuse tabel `LayoutTab.tsx`-is.
