@@ -39,6 +39,11 @@ export function createRefinementRepo(db: Db) {
       });
     },
 
+    /** The customer photos the agent is shown (CC-7), newest first. */
+    setPhotoIds(id: string, photoIds: string[]) {
+      return db.roofRefinement.update({ where: { id }, data: { photoIds } });
+    },
+
     /** queued → running. False when the refinement was not queued (a redelivered job). */
     async start(id: string): Promise<boolean> {
       const { count } = await db.roofRefinement.updateMany({

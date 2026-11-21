@@ -68,3 +68,26 @@ export function autoRefine(
     }
   };
 }
+
+/**
+ * AI_REFINEMENT=auto after the customer added photos (CC-7): queue a refinement that sees them.
+ * Nothing to do when the measurement is not ready yet (the refinement after measuring sees the photos),
+ * or when a refinement is queued (it picks the photos when it starts). A running one misses them, so
+ * the refine-roof job starts another when it ends (`afterRun`).
+ */
+export function autoRefineForPhotos(
+  db: Db,
+  opts: { queue: Queue; ai: NonNullable<Config['ai']> },
+  log?: { info: (o: object, m: string) => void },
+): (requestId: string) => Promise<void> {
+  const service = createRefinementService(db, opts);
+  return async (requestId) => {
+    try {
+      const r = await service.start(requestId);
+      log?.info({ requestId, refinementId: r.id }, 'refine-roof: queued after customer photos');
+    } catch (err) {
+      if (err instanceof ConflictError && ['REFINEMENT_RUNNING', 'NO_MEASUREMENT'].includes(err.code)) return;
+      throw err;
+    }
+  };
+}

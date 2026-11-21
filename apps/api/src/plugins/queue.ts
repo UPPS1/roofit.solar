@@ -10,7 +10,7 @@ import { MEASURE_ROOF_JOB, createMeasureRoofHandler } from '../jobs/measure-roof
 import { createPgBossQueue } from '../jobs/pg-boss-queue';
 import { createInlineQueue, type Queue } from '../jobs/queue';
 import { REFINE_ROOF_JOB, createRefineRoofHandler } from '../jobs/refine-roof';
-import { autoRefine } from '../modules/refinements/service';
+import { autoRefine, autoRefineForPhotos } from '../modules/refinements/service';
 import { createMaaametOrthophoto, type OrthophotoProvider } from '../providers/imagery/orthophoto';
 import { createRoofDataProvider } from '../providers/roof-data';
 
@@ -53,6 +53,10 @@ export const queuePlugin = fp(async (app: FastifyInstance, opts: QueuePluginOpti
           imagery: opts.refiner?.imagery ?? createMaaametOrthophoto(),
           sessions: opts.refiner?.sessions ?? sdkSessions(new Anthropic()),
           log: app.log,
+          photos: app.photoStorage,
+          ...(ai.mode === 'auto'
+            ? { onPhotosMissed: autoRefineForPhotos(app.db, { queue, ai }, app.log) }
+            : {}),
         }),
       );
     }

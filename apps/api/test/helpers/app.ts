@@ -23,7 +23,11 @@ export const TEST_DATABASE_URL = testDatabaseUrl();
 export async function buildTestApp(
   env: Record<string, string> = {},
   setup?: (app: FastifyInstance) => void | Promise<void>,
-  opts: { featureRoutes?: boolean; refiner?: BuildAppOptions['refiner'] } = {},
+  opts: {
+    featureRoutes?: boolean;
+    refiner?: BuildAppOptions['refiner'];
+    photoStorage?: BuildAppOptions['photoStorage'];
+  } = {},
 ): Promise<TestApp> {
   const logs: Record<string, unknown>[] = [];
   const stream = new Writable({
@@ -37,6 +41,7 @@ export async function buildTestApp(
     logger: { level: 'info', stream, redact: { paths: LOG_REDACT_PATHS, censor: '[redacted]' } },
     ...(opts.featureRoutes === undefined ? {} : { featureRoutes: opts.featureRoutes }),
     ...(opts.refiner === undefined ? {} : { refiner: opts.refiner }),
+    ...(opts.photoStorage === undefined ? {} : { photoStorage: opts.photoStorage }),
   });
   if (setup) await setup(app);
   await app.ready();
