@@ -52,7 +52,7 @@
 | BE-4.3 | Olekumasin | BE-API | ← | vaba | | |
 | BE-4.4 | Avalik GET /roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-4.5 | Rämpspostikaitse | BE-API | ← | vaba | | |
-| BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | töös | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-5.1 | Tüübid ja projektsioon | BE-geomeetria | 0.2 | ülevaatusel | BE-geomeetria (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-5.2 | Tahu mõõdud + testkatused | BE-geomeetria | ← | vaba | | |
 | BE-5.3 | Servade klassifitseerimine | BE-geomeetria | ← | vaba | | |
 | BE-5.4 | Kokkuvõtted ja vihmaveesüsteem | BE-geomeetria | ← | vaba | | |
@@ -191,3 +191,8 @@ Järgmisele:
 - BE-3.3: `BuildingProvider` imporditud LOD2 jalajälgedest (EHR-koodiga). Vaja LOD2 importi (`data:import-lod2`, vt ADR „Tagajärjed“).
 - BE-5.6: adapter `lod2-ee` — teljed N,E→E,N; pinnad normaali järgi; z maapinnast; samatasandiliste polügoonide liitmine; `OBSTACLES_UNKNOWN` alati; kvaliteet §4 järgi (enamasti `medium`). Testandmed `apps/api/test-data/raw/maaamet-lod2/`.
 - FE (admin) ja pakkumise mall: litsentsiviide „Ehitiste 3D-mudelid: Maa- ja Ruumiamet, <aasta>“.
+
+2026-11-21 · BE-5.1 · BE-geomeetria · ülevaatusel
+Tehtud: `packages/roof-geometry`: tüübid (`RoofModel`, `Vec3` jt, lepingu tüübid re-eksporditud `@roofit/contracts`-ist), projektsioon `toLocal`/`toWgs84` (proj4, EPSG:3301), GeoJSON-i abifunktsioonid ja `facetToGeoJson`, mis annab CC-1 `vertexHeightsM`. 17 testi. Edasi-tagasi viga < 1 mm, tulemus klapib sõltumatu EPSG 9802 valemiga < 1 mm piires. README-s on avalik API.
+Jäi: —
+Järgmisele: BE-5.2 saab alustada. Tähelepanek: In-ADS-i `viitepunkt_l/_b` ja `viitepunkt_x/_y` erinevad üksteisest kuni ~0,5 m, seega need ei sobi millimeetri tasemel võrdluspunktiks. Uued sõltuvused: `proj4` 2.12.1, `@types/proj4`, `@roofit/contracts` (workspace), mistõttu muutus `pnpm-lock.yaml`. Küsimus Leadile: CC-1 nimetab „EHR-i LOD2 3D-kaksiku API-t“. Kui sellel on hoone kaupa päring, võib see ADR 0001 hulgiimpordi asendada. Palun kirjutage selle URL logisse.

@@ -1,5 +1,17 @@
 // @roofit/roof-geometry — pure TypeScript, no I/O. Owned by BE-geomeetria (BE-5).
-// Placeholder from 0.2 so the package builds and the test runner works.
+// Public API is documented in README.md.
+
+export * from './types';
+export { EPSG_3301, toLocal, toWgs84 } from './projection';
+export {
+  ensureCounterClockwise,
+  facetToGeoJson,
+  geoJsonToRing,
+  isCounterClockwise,
+  openRing,
+  ringToGeoJson,
+  signedArea2,
+} from './geojson';
 
 /** Area of a simple polygon in plan view (shoelace formula), square metres. */
 export function polygonAreaM2(points: ReadonlyArray<readonly [number, number]>): number {
