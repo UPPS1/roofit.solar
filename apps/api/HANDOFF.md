@@ -1,6 +1,6 @@
 # Üleandmine järgmisele backendi sessioonile
 
-**Kuupäev:** 2026-11-21 · **Roll:** backend (BE-uurija → BE-geomeetria → BE-API) · **Haru:** `claude/sweet-davinci-a05ubz`
+**Kuupäev:** 2026-11-21 · **Roll:** backend (BE-uurija → BE-geomeetria → BE-API) · **Haru:** `claude/loving-einstein-kpzo3e`
 
 Kasutaja palve: **tee ainult backendi**. Frontendi ja Faas 0 teeb eraldi meeskond (Lead = FE-meeskond, haru `frontend`).
 
@@ -15,35 +15,36 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/backend.md](../.
 | BE-0 andmeallikas (M1) | valmis. ADR 0001 `accepted`: **Maa- ja Ruumiameti LOD2** (`lod2-ee`), In-ADS aadressiotsing, LiDAR pärast MVP-d, Google Solar API-t ei kasutata |
 | BE-0.1 testaadressid | `ülevaatusel`: ootab, et **kasutaja** vaataks 15 aadressi üle (`apps/api/test-data/addresses.json`) |
 | BE-5 katusegeomeetria (`packages/roof-geometry`) | **valmis kõik 5.1–5.8** (merge'itud) |
-| BE-1 API karkass | **valmis, PR [UPPS1/roofit.solar#12](https://github.com/UPPS1/roofit.solar/pull/12) avatud** (STATUS: `ülevaatusel`) |
-| BE-2.1 Prisma skeem | **töös** (vt §2) |
-| BE-2.2, 2.3, BE-3, BE-4, BE-6, BE-7, BE-8 | vaba |
+| BE-1 API karkass | **valmis** (PR [UPPS1/roofit.solar#12](https://github.com/UPPS1/roofit.solar/pull/12) oli veel avatud; selle haru sisaldab seda tööd) |
+| BE-2 andmebaas (2.1 skeem, 2.2 seed, 2.3 repositooriumid) | **valmis kõik 3** (vt §2) |
+| BE-3, BE-4, BE-6, BE-7, BE-8 | vaba |
 
 Merge'itud PR-id: #1–#3 (BE-0), #5–#7, #9, #11 (BE-5). FE-meeskonna #4, #8, #10 (Faas 0, M0 valmis).
 
-## 2. Pooleli: BE-2.1 Prisma skeem
+## 2. Tehtud: BE-2 andmebaas (2.1, 2.2, 2.3)
 
-**Tehtud (selles commit'is):**
-- `apps/api/prisma/schema.prisma`: mudelid `User`, `Session`, `Product`, `RoofRequest`, `RoofMeasurement`, `PanelLayout` + enumid. JSONB lepingu kujul. Indeksid `createdAt`, `measurementStatus`, `salesStatus`, `(contactEmail, createdAt)`. `publicTokenHash` (sha256 hex, unique). `Session.tokenHash`.
-- `apps/api/prisma.config.ts` (Prisma 7: URL configis, mitte skeemis; laeb juur-`.env`-i `process.loadEnvFile`-iga).
-- Sõltuvused (`apps/api/package.json`): `prisma`, `@prisma/client`, `@prisma/adapter-pg` 7.10.1, `@node-rs/argon2` 2.2.2.
-- `npx prisma validate` ja `npx prisma generate` töötavad. Klient genereeritakse kausta `src/generated/prisma/` (gitis ei ole: `apps/api/.gitignore`).
+**BE-2.1 skeem ja migratsioon**
+- `apps/api/prisma/schema.prisma`: `User`, `Session`, `Product`, `RoofRequest`, `RoofMeasurement`, `PanelLayout`. JSONB lepingu kujul.
+- Migratsioon `prisma/migrations/20261121144139_init`. Lõpus on **käsitsi lisatud** osaline unikaalne indeks `panel_layouts_one_current` („üks kehtiv paigutus päringu kohta“) — Prisma ei oska seda skeemis väljendada. `prisma migrate dev` ei näe selles triivi, aga **kui muudad skeemi ja genereerid uue migratsiooni, kontrolli, et indeks jääb alles.**
+- Skriptid: juurest `pnpm db:migrate` (`migrate deploy`), `pnpm db:seed`; `apps/api`-s ka `db:migrate:dev`, `db:generate`. `postinstall` käivitab `prisma generate` (CI vajab klienti).
+- `src/db.ts`: `createDb(config)` → klient `PrismaPg` adapteriga. **Tüübid:** `Db` = `Prisma.TransactionClient` (repositooriumid võtavad selle — töötab ka testi transaktsioonis), `DbConnection` = täisklient.
+- `DATABASE_URL` on nüüd **kohustuslik, kui `NODE_ENV !== 'test'`**.
 
-**Järgmised sammud (BE-2.1 lõpuni):**
-1. Käivita Postgres (vt §4), siis `cd apps/api && npx prisma migrate dev --name init`. Lisa tekkinud migratsiooni SQL-i lõppu osaline unikaalne indeks: `CREATE UNIQUE INDEX "panel_layouts_one_current" ON "panel_layouts" ("requestId") WHERE "isCurrent";` (Prisma ei oska seda skeemis väljendada).
-2. Skriptid:
-   - `apps/api/package.json`: `"db:migrate": "prisma migrate deploy"`, `"db:migrate:dev": "prisma migrate dev"`, `"db:generate": "prisma generate"`, `"postinstall": "prisma generate"` (CI vajab klienti typecheck'iks, kui kood seda impordib).
-   - Juur-`package.json`: `"db:migrate": "pnpm --filter @roofit/api db:migrate"` ja `"db:seed": "pnpm --filter @roofit/api db:seed"` (AGENTS.md järgi lisab need BE-2.1/2.2).
-3. `src/db.ts`: `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })`, import kaustast `./generated/prisma/client`. `config.ts`-is muuta `DATABASE_URL` vähemalt `NODE_ENV !== 'test'` korral kohustuslikuks (praegu valikuline).
-4. Valmis kui: `pnpm db:migrate` loob skeemi puhtale andmebaasile. Kontrolli: `dropdb` → `createdb` → `pnpm db:migrate`.
+**BE-2.2 seed** — `pnpm db:seed`
+- Loogika on `src/seed.ts`-is (typecheck'itud ja testitav), `prisma/seed.ts` on õhuke sisend. Koodist: `seed(db, { email, password })`.
+- Andmed lepingu fixture'itest: 2 toodet, 2 töötajat (`staff.json`) + admin env-ist (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, argon2id), 10 päringut (kõik olekud, 6 koos mõõtmise ja paigutusega).
+- `publicTokenHash = sha256(token)` — **FE fixture-tokenid töötavad ka päris API vastu.**
+- Idempotentne (upsert unikaalse võtme järgi). Nullitavad JSON-veerud: kasuta `Prisma.DbNull`, mitte `null`.
 
-**Siis BE-2.2 (seed, `prisma/seed.ts`):**
-- Tooted: `packages/contracts/fixtures/products.json`.
-- Admin env-ist: `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (argon2id, `@node-rs/argon2`). Kui pole seatud, jäta vahele koos hoiatusega.
-- Päringud: `packages/contracts/fixtures/requests/*.json` (`RoofRequestDetail` kujul, kõik olekud, 6 koos mõõtmise ja paigutusega). `publicTokenHash = sha256(token)` failist `fixtures/request-tokens.json`, siis töötavad FE fixture-tokenid ka päris API vastu.
-- Idempotentne: `upsert` ID järgi (fixture'ite ID-d on fikseeritud UUID-d).
+**BE-2.3 repositooriumid ja mapperid**
+- `src/modules/{roof-requests,products,auth}/{repo,mapper}.ts`. Marsruudis: `createRoofRequestRepo(app.db)`.
+- `app.db` tuleb `src/plugins/db.ts`-st (registreeritakse ainult siis, kui `DATABASE_URL` on seatud; ühendus suletakse `onClose`-is).
+- Mapperid vastendavad DB-kirje lepingu DTO-ks: `toDetail`, `toListItem`, `toPublic`, `toMeasurement`, `toLayout`, `toProduct`, `toStaffUser`.
+- **Testandmebaas:** eraldi andmebaas `roofit_test` (`TEST_DATABASE_URL`, muidu `DATABASE_URL` + `_test`). `test/global-setup.ts` loob selle, migreerib ja seemnendab üks kord jooksu kohta. Kirjutavad testid: `withRollback(db, async (tx) => …)` (`test/helpers/db.ts`). Lugevad testid kasutavad seemnes olevaid andmeid.
+- **`pnpm --filter @roofit/api test` vajab nüüd töötavat Postgresit** (vt §4). CI-s on Postgres-service olemas ja `DATABASE_URL` seatud, nii et CI ei vaja muudatusi.
+- DTO kontroll testis: `expectMatchesSchema(value, 'RoofRequestDetail')` (`test/helpers/contract.ts`).
 
-**Siis BE-2.3:** `src/modules/<feature>/{repo,mapper}.ts`. Mapperi testid: DB-kirje → DTO vastab lepingule (`expectSchema`-laadne kontroll `src/plugins/contract-validator.ts`-i `compileSchema`-ga). Testandmebaas isoleeritakse eraldi andmebaasi `roofit_test` või transaktsiooni tagasivõtuga.
+**Järgmine töö:** BE-3.1 (geokodeerija liides) või BE-7.1 (autentimine) — mõlemad sõltuvad BE-2.3-st. Vt `docs/agents/backend.md`.
 
 ## 3. Oluline kood, mida järgmine sessioon kasutab
 
@@ -69,6 +70,8 @@ cd apps/api && npx prisma generate
 ```
 
 - `DATABASE_URL=postgresql://roofit:roofit@localhost:5432/roofit` (sama mis `docker-compose.yml`-is ja `.env.example`-s).
+- Testid kasutavad eraldi andmebaasi `roofit_test`, mille `test/global-setup.ts` loob ise (rollil `roofit` on `CREATEDB`). Pärast skeemi muutmist: `dropdb roofit_test` ja järgmine testijooks loob selle uuesti.
+- Skeemi nullist: `su postgres -c "psql -c 'DROP DATABASE IF EXISTS roofit;' -c 'CREATE DATABASE roofit OWNER roofit;'"` → `pnpm db:migrate` → `pnpm db:seed`.
 - Docker'it konteineris pole, seepärast `pnpm db:up` ei tööta. Kasuta ülaltoodud kohalikku Postgresi.
 - Võrk: pilvekeskkonnas **roofit.solar** on lubatud `inaadress.maaamet.ee`, `kaart.maaamet.ee`, `geoportaal.maaamet.ee`, `geoportaal.maaruum.ee`, `developers.google.com`, `cloud.google.com` + paketiregistrid. Node'i `fetch` vajab proksi jaoks `NODE_USE_ENV_PROXY=1` (spike-skriptid).
 - Pythoni spike'id (`spikes/roof-data/`): `pip install laspy lazrs numpy scipy`.
@@ -88,6 +91,7 @@ cd apps/api && npx prisma generate
 | CC-3 | Lead (FE) | `login` ja `listRoofRequests` vajavad 400/422 vastust lepingus |
 | §3.2/§3.3 | Lead | täpsustused STATUS logis: horisontaalsuse kaldereegel, lame tahu serv jalajälje sees → `wall`, torude pikkus lõigu kaupa |
 | BE-0.1 | kasutaja | vaata 15 testaadressi üle, ideaalis lisa Roofiti käsitsi mõõdetud objektid (INT-4.1) |
+| CI | Integraator | CI ei jooksuta migratsioone; kaaluge `pnpm db:migrate` sammu (Postgres-service on olemas). Testid seadistavad oma andmebaasi ise. |
 | toodang | Roofit / Lead | `simple` suuna- ja kaldetegurid on ligikaudsed; kinnitada PVGIS-iga (BE-6.2) |
 | tooted | Roofit | moodulite vahe (praegu 0), NuClick mõõdud on fixture'is „ajutine“ |
 | EHR 3D-kaksiku API | Lead | CC-1 viitab sellele, URL on teadmata. Kui sellel on hoone kaupa päring, võib see LOD2 hulgiimpordi asendada |
@@ -97,7 +101,7 @@ cd apps/api && npx prisma generate
 ```
 Oled roofit.solar projekti BE-API agent. Tee ainult backendi. Loe AGENTS.md, apps/api/HANDOFF.md,
 docs/agents/backend.md ja docs/agents/STATUS.md (logi lõpp). Seadista keskkond HANDOFF.md §4 järgi.
-Kontrolli, kas PR UPPS1/roofit.solar#12 on merge'itud, ja too main oma harusse.
-Jätka BE-2.1-st (HANDOFF.md §2: migratsioon, skriptid, db.ts), siis BE-2.2 ja BE-2.3.
+BE-1 ja BE-2 on valmis. Vali STATUS.md-st oma rolli esimene vaba vaheetapp, mille sõltuvused on
+valmis (BE-3.1 geokodeerija või BE-7.1 autentimine), märgi see töös ja commit'i.
 Iga vaheetapi lõpus: lint, typecheck, test, format:check, STATUS.md, PR. Küsi enne järgmise raja alustamist.
 ```

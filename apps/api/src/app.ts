@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { CONTRACT_VERSION } from '@roofit/contracts';
 import type { Config } from './config';
 import { contractPlugin } from './plugins/contract';
+import { dbPlugin } from './plugins/db';
 import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/errors';
 import { healthRoutes } from './modules/health/routes';
@@ -54,6 +55,8 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   });
 
   await app.register(errorHandlerPlugin);
+  // No database in a test that does not need one (`DATABASE_URL` unset); `app.db` is then absent.
+  if (config.databaseUrl !== null) await app.register(dbPlugin);
   await app.register(contractPlugin, { mode: config.contractValidation });
   if (config.env !== 'production') await app.register(docsPlugin);
 

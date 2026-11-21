@@ -7,6 +7,13 @@ import { loadConfig } from '../../src/config';
 export type TestApp = { app: FastifyInstance; logs: Record<string, unknown>[] };
 
 /**
+ * The database of the test configuration (BE-2.1). Tests that need no database never connect, and
+ * `DATABASE_URL` is required outside `NODE_ENV=test`, so tests that override `NODE_ENV` need a value.
+ * The name differs from the development database so that an accidental query cannot touch dev data.
+ */
+export const TEST_DATABASE_URL = 'postgresql://roofit:roofit@localhost:5432/roofit_test';
+
+/**
  * Builds the app with NODE_ENV=test (contract validation `strict`: a response that does not match
  * the contract fails the request). `setup` can register extra test-only routes before `ready()`.
  */
@@ -21,7 +28,7 @@ export async function buildTestApp(
       cb();
     },
   });
-  const config = loadConfig({ NODE_ENV: 'test', ...env });
+  const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL, ...env });
   const app = await buildApp(config, {
     logger: { level: 'info', stream, redact: { paths: LOG_REDACT_PATHS, censor: '[redacted]' } },
   });
