@@ -1,22 +1,21 @@
 'use client';
 
-// CC-5: the selected building's roof on the building step, with the same tabs as the admin detail:
-// Kaart · 3D · Mõõdud · Paigutus. "Arvuta uuesti" previews the layout; nothing is saved.
+// CC-5: loads the selected building's roof for the active tab. Recalculating previews a layout locally.
 import type { PanelLayout } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState } from '@/components/ui/States';
-import { RoofExplorer } from '@/features/admin/components/RequestDetail';
+import { RoofTabContent, type RoofTab } from '@/features/admin/components/RequestDetail';
 import type { LayoutRecompute } from '@/features/admin/roof-source';
 import { ApiError } from '@/lib/api';
 import { useBuildingRoof, usePreviewLayout } from '../api/building-roof';
 
-export function RoofPreview({ buildingId }: { buildingId: string }) {
+export function RoofPreview({ buildingId, tab }: { buildingId: string; tab: RoofTab | null }) {
   const t = useTranslations('customer.building.roof');
   const tc = useTranslations('common');
-  const roof = useBuildingRoof(buildingId);
+  const roof = useBuildingRoof(buildingId, tab !== null);
   const preview = usePreviewLayout(buildingId);
   const [layout, setLayout] = useState<PanelLayout | null>(null);
 
@@ -52,7 +51,8 @@ export function RoofPreview({ buildingId }: { buildingId: string }) {
       );
   } else {
     body = (
-      <RoofExplorer
+      <RoofTabContent
+        tab={tab}
         source={{ measurement: roof.data.measurement, layout: layout ?? roof.data.layout }}
         recompute={recompute}
       />
@@ -60,12 +60,8 @@ export function RoofPreview({ buildingId }: { buildingId: string }) {
   }
 
   return (
-    <section className="flex flex-col gap-6 border-t border-line pt-10" data-testid="roof-preview">
-      <div className="flex flex-col gap-2">
-        <h2 className="font-display text-4xl italic">{t('title')}</h2>
-        <p className="max-w-3xl text-ink-muted">{t('lead')}</p>
-      </div>
+    <div hidden={tab === null} data-testid="roof-preview">
       {body}
-    </section>
+    </div>
   );
 }

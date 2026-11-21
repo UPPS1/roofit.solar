@@ -522,3 +522,10 @@ Haru: be/trim-review-regression-tests. Eemaldan PR-i #28 kattuvad regressioonite
 2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · ülevaatusel
 Tehtud: eemaldatud kaks andmebaasi tagasipööramist matkivat kontrolli ja mõõtmise vahekatse kontroll, mis läbis ka vigase teostuse. Alles on kaheksa regressioonitesti, sh mõlemad PostgreSQL-i integratsioonitestid.
 Kontroll: 47 sihitud API testi, API lint, typecheck ja vorming rohelised. Täiskomplekt vajab ühendust testandmebaasiga ja jookseb GitHubi CI-s.
+
+2026-11-21 · FE-2 / CC-5 ühised vahelehed · FE-klient ja FE-admin (Codex) · töös
+Haru: fe/building-roof-view-tabs. Toon hoone valiku ja katuse vaated hoone sammus ühele vaheleheribale.
+
+2026-11-21 · FE-2 / CC-5 ühised vahelehed · FE-klient ja FE-admin (Codex) · ülevaatusel
+Tehtud: /paring/hoone kuvab ühel ribal Hoone kaart, Katuseplaan, 3D, Mõõdud ja Paigutus. Aadress ja kinnitamine jäävad kõigis vaadetes kättesaadavaks. Sama hoone valik ja paigutuse eelvaade säilivad vaate vahetamisel. Katuse andmeid küsitakse katuse vaate avamisel.
+Kontroll: kõik 66 veebitesti, lint ja tüübikontroll rohelised. Kohaliku rakenduse näidisandmetega kontrollitud Hoone kaart → Katuseplaan → Paigutus → Hoone kaart.

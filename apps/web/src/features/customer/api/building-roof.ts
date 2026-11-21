@@ -7,11 +7,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, unwrap } from '@/lib/api';
 
 /** GET /v1/buildings/{buildingId}/roof — measurement and default layout of one building. */
-export function useBuildingRoof(buildingId: string) {
+export function useBuildingRoof(buildingId: string, enabled: boolean) {
   return useQuery({
     queryKey: ['building-roof', buildingId],
     queryFn: ({ signal }): Promise<BuildingRoof> =>
       unwrap(api.GET('/v1/buildings/{buildingId}/roof', { params: { path: { buildingId } }, signal })),
+    enabled,
     staleTime: 10 * 60_000,
   });
 }

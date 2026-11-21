@@ -54,7 +54,8 @@ const SALES_TONE: Record<SalesStatus, BadgeTone> = {
 };
 const QUALITY_TONE = { high: 'success', medium: 'warning', low: 'danger' } as const;
 
-type Tab = 'map' | 'view3d' | 'measurements' | 'layout' | 'report';
+export type RoofTab = 'map' | 'view3d' | 'measurements' | 'layout';
+type Tab = RoofTab | 'report';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -424,8 +425,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
 }
 
 /**
- * The roof tabs Kaart · 3D · Mõõdud · Paigutus (· Aruanne). Used by the admin detail and, through CC-5,
- * by the customer's building step. One facet selection is shared by all tabs.
+ * The admin roof tabs Kaart · 3D · Mõõdud · Paigutus (· Aruanne).
  */
 export function RoofExplorer({
   source,
@@ -438,10 +438,6 @@ export function RoofExplorer({
 }) {
   const t = useTranslations('admin.detail');
   const [tab, setTab] = useState<Tab>('map');
-  const [selected, setSelected] = useState<string | null>(null);
-  // 3D measurements live here so they survive switching tabs.
-  const [measures, setMeasures] = useState<Measure3D[]>([]);
-  const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
   const later = (label: string) => (
     <span className="flex items-baseline gap-2">
       {label}
@@ -469,26 +465,52 @@ export function RoofExplorer({
       <section role="tabpanel" aria-label={t(`tabs.${tab}`)}>
         {!source ? (
           <EmptyState title={t('noMeasurement')} />
-        ) : tab === 'map' ? (
-          <MapTab r={source} selected={selected} onSelect={select} />
-        ) : tab === 'view3d' ? (
-          <View3DTab
-            r={source}
-            selected={selected}
-            onSelect={select}
-            measures={measures}
-            setMeasures={setMeasures}
-          />
-        ) : tab === 'layout' ? (
-          <LayoutTab r={source} recompute={recompute} selected={selected} onSelect={select} />
         ) : (
-          <MeasurementTables
-            measurement={source.measurement}
-            selectedFacetId={selected}
-            onSelectFacet={select}
-          />
+          <RoofTabContent tab={tab === 'report' ? null : tab} source={source} recompute={recompute} />
         )}
       </section>
     </div>
   );
+}
+
+/** Shared roof views. Keep the selected facet and 3D measurements across tab switches. */
+export function RoofTabContent({
+  tab,
+  source,
+  recompute,
+}: {
+  tab: RoofTab | null;
+  source: RoofSource;
+  recompute: LayoutRecompute;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [measures, setMeasures] = useState<Measure3D[]>([]);
+  const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
+
+  switch (tab) {
+    case 'map':
+      return <MapTab r={source} selected={selected} onSelect={select} />;
+    case 'view3d':
+      return (
+        <View3DTab
+          r={source}
+          selected={selected}
+          onSelect={select}
+          measures={measures}
+          setMeasures={setMeasures}
+        />
+      );
+    case 'layout':
+      return <LayoutTab r={source} recompute={recompute} selected={selected} onSelect={select} />;
+    case 'measurements':
+      return (
+        <MeasurementTables
+          measurement={source.measurement}
+          selectedFacetId={selected}
+          onSelectFacet={select}
+        />
+      );
+    case null:
+      return null;
+  }
 }

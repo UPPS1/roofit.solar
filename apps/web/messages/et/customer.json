@@ -65,6 +65,14 @@
     "continueWithout": "Jätka ilma hooneta",
     "notOnMap": "Minu maja pole kaardil",
     "chooseFirst": "Vali kaardilt või nimekirjast oma maja.",
+    "views": {
+      "label": "Hoone ja katuse vaated",
+      "building": "Hoone kaart",
+      "map": "Katuseplaan",
+      "view3d": "3D",
+      "measurements": "Mõõdud",
+      "layout": "Paigutus"
+    },
     "map": {
       "title": "Kaart: hooned aadressi ümber",
       "attribution": "Ortofoto © Maa- ja Ruumiamet",
@@ -79,8 +87,6 @@
       "gestureMobile": "Kaardi liigutamiseks kasuta kahte sõrme."
     },
     "roof": {
-      "title": "Sinu katus",
-      "lead": "Mõõtsime valitud hoone katuse Maa- ja Ruumiameti 3D-hooneandmetest. Vaata katust kaardil ja 3D-s, mõõte ja paneelide paigutust. Paigutust saad parameetritega muuta.",
       "loading": "Mõõdame katust…",
       "noDataTitle": "Selle hoone katust ei saa automaatselt mõõta",
       "noData": "Hoone kohta pole sobivaid 3D-andmeid. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",

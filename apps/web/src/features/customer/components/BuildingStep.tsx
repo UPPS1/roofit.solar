@@ -2,8 +2,7 @@
 
 // Step 2 (FE-2): confirm the building on the map. Candidates come from GET /v1/buildings; the one with
 // the address point inside (else the nearest) is preselected. "Not on the map" continues with
-// buildingId = null, and Roofit measures the roof by hand. Below the map: the selected building's roof
-// (CC-5) with the same tabs as the admin view.
+// buildingId = null, and Roofit measures the roof by hand. The map and roof views share one tab list.
 import type { BuildingCandidate } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
@@ -13,6 +12,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState } from '@/components/ui/States';
+import { Tabs } from '@/components/ui/Tabs';
+import type { RoofTab } from '@/features/admin/components/RequestDetail';
 import { cn } from '@/lib/cn';
 import { formatArea, formatLength } from '@/lib/format';
 import { MOCK_ENABLED } from '@/lib/mock/config';
@@ -24,6 +25,8 @@ import { RoofPreview } from './RoofPreview';
 export const CONTACT_PATH = '/paring/kontakt';
 
 const MAP_SIZE = 'h-[58vh] min-h-[320px] w-full lg:h-[560px]';
+type BuildingTab = 'building' | RoofTab;
+const VIEWS = ['building', 'map', 'view3d', 'measurements', 'layout'] as const;
 
 function MapPlaceholder() {
   return (
@@ -107,9 +110,11 @@ export function BuildingStep() {
 
   // undefined = the customer hasn't clicked anything yet, so the default pick applies.
   const [picked, setPicked] = useState<string | undefined>(undefined);
+  const [view, setView] = useState<BuildingTab>('building');
   const [showChooseError, setShowChooseError] = useState(false);
   const selectedId =
     picked && items.some((b) => b.id === picked) ? picked : pickDefaultBuilding(items, buildingId);
+  const tab = selectedId ? view : 'building';
 
   if (!ready || !address) {
     return (
@@ -148,101 +153,118 @@ export function BuildingStep() {
         <p className="max-w-2xl text-lg text-ink-muted">{t('lead')}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
-        <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-panel sm:border sm:border-ink/80">
-          <BuildingMap
-            className={MAP_SIZE}
-            center={address}
-            buildings={items}
-            selectedId={selectedId}
-            onSelect={select}
-          />
-          {buildings.isPending && (
-            <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
-              <Spinner className="rounded-full bg-surface/95 px-3 py-1.5 shadow" label={t('loading')} />
-            </div>
-          )}
-        </div>
-
-        <aside className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-4">
-            <div className="flex flex-col gap-1">
-              <span className="font-mono text-xs tracking-label text-ink-muted">{t('addressLabel')}</span>
-              <span className="font-medium" data-testid="flow-address">
-                {address.label}
-              </span>
-            </div>
-            <Link href="/" className="text-sm underline underline-offset-4 hover:text-accent-strong">
-              {t('changeAddress')}
-            </Link>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-xs tracking-label text-ink-muted">{t('addressLabel')}</span>
+            <span className="font-medium" data-testid="flow-address">
+              {address.label}
+            </span>
           </div>
-
-          {buildings.isError ? (
-            <ErrorState
-              title={t('error')}
-              description={t('errorText')}
-              action={
-                <Button size="sm" variant="secondary" onClick={() => void buildings.refetch()}>
-                  {tc('actions.retry')}
-                </Button>
-              }
-            />
-          ) : empty ? (
-            <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
-          ) : items.length > 0 ? (
-            <CandidateList items={items} selectedId={selectedId} onSelect={select} />
-          ) : null}
-
-          {/* Phones: a bar fixed to the bottom, within thumb reach. Desktop: part of the side panel. */}
-          <div
-            className={cn(
-              'fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur',
-              'lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none',
-              // Keep the last action above the floating mock badge (mock mode only).
-              MOCK_ENABLED && 'pb-16 lg:pb-0',
-            )}
-          >
-            {showChooseError && (
-              <p role="alert" className="text-sm text-danger">
-                {t('chooseFirst')}
-              </p>
-            )}
-            {empty || buildings.isError ? (
+          <Link href="/" className="text-sm underline underline-offset-4 hover:text-accent-strong">
+            {t('changeAddress')}
+          </Link>
+        </div>
+        {/* Phones: a bar fixed to the bottom, within thumb reach. Desktop: alongside the address. */}
+        <div
+          className={cn(
+            'fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur',
+            'lg:static lg:z-auto lg:items-end lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none',
+            // Keep the last action above the floating mock badge (mock mode only).
+            MOCK_ENABLED && 'pb-16 lg:pb-0',
+          )}
+        >
+          {showChooseError && (
+            <p role="alert" className="text-sm text-danger">
+              {t('chooseFirst')}
+            </p>
+          )}
+          {empty || buildings.isError ? (
+            <Button
+              variant="accent"
+              size="lg"
+              trailingArrow
+              className="w-full [&>svg]:text-ink"
+              onClick={notOnMap}
+            >
+              {t('continueWithout')}
+            </Button>
+          ) : (
+            <>
               <Button
                 variant="accent"
                 size="lg"
                 trailingArrow
                 className="w-full [&>svg]:text-ink"
+                disabled={buildings.isPending}
+                onClick={confirm}
+              >
+                {t('confirm')}
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full text-sm underline underline-offset-4"
                 onClick={notOnMap}
               >
-                {t('continueWithout')}
+                {t('notOnMap')}
               </Button>
-            ) : (
-              <>
-                <Button
-                  variant="accent"
-                  size="lg"
-                  trailingArrow
-                  className="w-full [&>svg]:text-ink"
-                  disabled={buildings.isPending}
-                  onClick={confirm}
-                >
-                  {t('confirm')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full text-sm underline underline-offset-4"
-                  onClick={notOnMap}
-                >
-                  {t('notOnMap')}
-                </Button>
-              </>
-            )}
-          </div>
-        </aside>
+            </>
+          )}
+        </div>
       </div>
 
-      {selectedId && <RoofPreview key={selectedId} buildingId={selectedId} />}
+      <Tabs
+        label={t('views.label')}
+        value={tab}
+        onChange={setView}
+        items={VIEWS.map((value) => ({
+          value,
+          label: t(`views.${value}`),
+          disabled: value !== 'building' && !selectedId,
+        }))}
+        className="gap-x-5 sm:gap-x-8"
+      />
+      <section role="tabpanel" aria-label={t(`views.${tab}`)}>
+        {tab === 'building' && (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+            <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-panel sm:border sm:border-ink/80">
+              <BuildingMap
+                className={MAP_SIZE}
+                center={address}
+                buildings={items}
+                selectedId={selectedId}
+                onSelect={select}
+              />
+              {buildings.isPending && (
+                <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
+                  <Spinner className="rounded-full bg-surface/95 px-3 py-1.5 shadow" label={t('loading')} />
+                </div>
+              )}
+            </div>
+
+            <aside className="flex flex-col gap-6">
+              {buildings.isError ? (
+                <ErrorState
+                  title={t('error')}
+                  description={t('errorText')}
+                  action={
+                    <Button size="sm" variant="secondary" onClick={() => void buildings.refetch()}>
+                      {tc('actions.retry')}
+                    </Button>
+                  }
+                />
+              ) : empty ? (
+                <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
+              ) : items.length > 0 ? (
+                <CandidateList items={items} selectedId={selectedId} onSelect={select} />
+              ) : null}
+            </aside>
+          </div>
+        )}
+        {selectedId && (
+          <RoofPreview key={selectedId} buildingId={selectedId} tab={tab === 'building' ? null : tab} />
+        )}
+      </section>
     </div>
   );
 }
