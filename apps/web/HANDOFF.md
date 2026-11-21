@@ -20,7 +20,7 @@ Kõik vaheetapid on STATUS.md jaotises „Katuse täiendamine (ADR 0003)“.
 | ADR 0003 kinnitus, mvp-plan, STATUS read | valmis | `frontend` (GitHubis) |
 | **CC-4 (meie numbriga) → peab saama numbri CC-6 / v0.5.0** | tehtud, aga **numbrikonflikt main-iga** (vt §2 samm 1) | `frontend` (GitHubis, commit fadc0d1) |
 | **BE-5.9** `applyCorrections`, `measurementToRoofModel` | valmis, testid rohelised (212), **merge'imata** | haru `geo/BE-5.9-corrections` (cc4bab5, GitHubis) |
-| **BE-0.5** lidari juurdepääs | töös (agent selles sessioonis) | lokaalne haru `be/BE-0.5-lidar-access`, worktree `.claude/worktrees/agent-a438…` |
+| **BE-0.5** lidari juurdepääs | valmis, **merge'imata** | haru `be/BE-0.5-lidar-access` (090ccd1, GitHubis) |
 | **FE-10.1** parandusrežiim | valmis, web testid rohelised (92), **merge'imata** | haru `fe/FE-10.1-correction-mode` (22a0442, GitHubis) |
 | BE-9.1, FE-10.2, BE-5.10, CC-7, BE-9.2–9.3, FE-10.3, INT-7 | vabad | vt ADR 0003 |
 
@@ -30,7 +30,13 @@ Kõik vaheetapid on STATUS.md jaotises „Katuse täiendamine (ADR 0003)“.
 - lidari automaatne parandus muudab ka kliendile näidatavat pindala;
 - Pilliroo võrdlusväärtus on AutoCAD-i 193 m² koos räästastega.
 
-**Pilliroo numbrid ei klapi:** LOD2 kaldkatus on ilma räästata 188,6 m² (sisselõige täidetud: 195,5 m²), ehk juba üle 193. Kahtlus: LOD2 loodekalde räästas on 0,55 m madalamal kui kagukalde oma. Lidar (BE-0.5) ja joonise mõõdud (kalle, harja pikkus, räästad, kas 193 on kaldpind) peavad selle lahendama.
+**Pilliroo on lidariga lahendatud (BE-0.5, 2024. aasta madallend, 10,5 punkti/m²):**
+- **Sisselõige on päris katus.** Sisselõike kohal on 61 katusetasandi punkti klassis 6 ning tihedus on sama mis mujal tahul. `fillNotches` loodekaldele oleks `confidence: high`.
+- **LOD2 kontuur on juba katuse serv.** Räästa ja otsaserva taha ulatub katust ainult 0–0,15 m. Fotodel nähtav ~0,5 m räästas on mõõdetud seinast. **Pillirool räästast juurde lisada ei tohi.**
+- **Ebasümmeetria on päris.** Lidari järgi on loodekalde räästas 5,37 m ja kagukalde räästas 5,93 m kõrgusel, hari 8,20 m ja kalded 22,8–22,9°. Need kattuvad LOD2-ga, seega kahtlus „LOD2 loodekalle on liiga suur“ ei pidanud paika.
+- **Kokku:** LOD2 + täidetud sisselõige = **195,5 m²** (lidar ±4 m²) ja AutoCAD-i joonis on **193 m²** ehk −1,3%. See klapib.
+- **Leitud lisaks:** ~60 m² lamekatust 3,8–4,1 m kõrgusel on põhjajoonest väljas ja LOD2-st puudu. Loodepoolne riba on 1,0–1,2 m laiem ja kirdepoolne lame katus jätkub ~6 × 7–8 m alal. Ükski praegune operatsioon seda ei kata.
+- **Maja on alles 2024. aasta punktipilves.** 2017–2022 pilvedes maja pole, 2023 august näitab ainult vundamenti. Seega peab kontrollima, kas hoone on pilves olemas.
 
 **Varasem seis:** FE-0…FE-7 on valmis ja main-is. Backend: BE-6.x/7.x on main-is (päris LOD2, admin API). Main-is on ka teise sessiooni CC-4 (`roofView` kliendi 3D, v0.3.0) ja CC-5 (katuse eelvaade hoone sammus, v0.4.0).
 
@@ -49,13 +55,22 @@ Kõik vaheetapid on STATUS.md jaotises „Katuse täiendamine (ADR 0003)“.
 2. **Merge `geo/BE-5.9-corrections`** (põhineb e8f1922 peal, muudab ainult `packages/roof-geometry/**`). Seejärel asenda ajutine `tools/fixtures/src/corrections.ts` (`TODO(BE-5.9)`) kutsega `applyCorrections(model, [{ type: 'fillNotches', facetId }])` ja kustuta ajutine fail. `pnpm fixtures:build` ei tohiks `pilliroo-11-corrected`-i muuta (agent kontrollis: kattub kolme komakohani). STATUS: BE-5.9 → valmis.
 3. **FE-10.1 merge** (`fe/FE-10.1-correction-mode`, 22a0442). **Konflikt:** main-is on `Roof3D.tsx` ja `plan-geometry.ts` (+ test) kolinud kausta `src/components/roof/` (kontrollitud origin/main-ist; varasem märge „features/roof“ oli vale). FE-10.1 muutis neid failis `features/admin/`: `Roof3D`-l on uued valikulised propsid `ghost` ja `highlightFacetIds`, `plan-geometry`-l pöördprojektsioon ja haakumise abifunktsioonid. Vii need muudatused uude asukohta ja paranda importid (`CorrectionMode`, `PlanEditor`). Sisenemiskoht: vaheleht „Mõõdud“, nupp „Paranda katust“. FE-10.2 haakekoht: `postCorrection` failis `features/admin/api/correction.ts`, nupp on märgitud `TODO(FE-10.2)`. Teadaolev erinevus: mock arvestab `moveVertex.vertexIndex`-i baaspolügooni järgi, FE aga eelvaate polügooni järgi, nii et pärast `fillNotches`-i samal tahul võib mock liigutada vale tippu (BE-5.9 kasutab praegust rõngast, ehk sama mis FE). Paranda mock (`src/mocks/corrections.ts`, moveVertex: kasuta `w.ring`).
    **Merge'i risk (FE-10.1):** `git merge` ei leia faile üles, vaid annab modify/delete konflikti (main kustutas `features/admin/components/Roof3D.tsx`, `features/admin/plan-geometry.ts` ja selle testi, FE-10.1 muutis neid). Ära vali kummagi poole faili tervikuna. Tee nii: võta main-i versioon kausta `src/components/roof/`, kanda FE-10.1 diff (`git diff e8f1922 22a0442 -- apps/web/src/features/admin/components/Roof3D.tsx apps/web/src/features/admin/plan-geometry.ts apps/web/src/features/admin/plan-geometry.test.ts`) käsitsi sinna, seejärel `git rm` vanad asukohad. Kontrolli `grep -rn "features/admin/plan-geometry\|features/admin/components/Roof3D" apps/web/src`, et ükski import (`CorrectionMode`, `PlanEditor`, `RoofMap` jt) ei viitaks vanale teele, ning käivita web testid (oodatud 92 + main-i omad).
-4. **BE-0.5 (ja varem FE-10.1):** agendid töötavad eelmises sessioonis ja commit'ivad harudesse `be/BE-0.5-lidar-access` ja `fe/FE-10.1-correction-mode`.
+4. **BE-0.5 merge** (`be/BE-0.5-lidar-access`, 090ccd1). Muudab ainult `spikes/**`, `apps/api/test-data/**` ja ADR 0003 (uus alajaotis „BE-0.5 tulemused“). Pärast merge'i **uuenda ADR 0003**:
+   - **Kontekst p. 1:** „LOD2-l pole räästaid“ ei kehti alati. Pillirool on kontuur katuse serv, Võrul ulatub katus 0,2–0,4 m ja Sagadis kuni ~1 m üle kontuuri. Räästas sõltub hoonest ja tuleb lidarist.
+   - **BE-5.10 „Valmis kui“:** Pilliroo räästa hinnang on ~0 m (≤ 0,15 m), mitte 0,3–0,7 m. Lisa nõue, et kui hoonet punktipilves pole, on tulemus „andmed ebapiisavad“, mitte `LIDAR_MISMATCH`.
+   - **INT-7.1:** räästas 0,5 / 0,3 m Pillirool viiks üle joonise. Testi `fillNotches` + väike räästas või lihtsalt `fillNotches`.
+   - **Lahknevuse jaotis:** lahendatud (195,5 vs 193 m², −1,3%).
+   - **Uus avatud küsimus:** puuduvad katuseosad väljaspool põhjajoont (Pillirool ~60 m² lamekatust). Kas töötaja teeb `replaceFacet` või tuleb uus ettepaneku liik (BE-5.10 / CC-7)?
+   - **BE-9.2 otsus:** Node `laz-perf@0.0.7` töötab (LAS 1.4, punktivorming 8). Dekodeerimine peab käima `worker_threads`-is (madallennu ruut võtab 24–44 s). Iga ruut dekodeeritakse üks kord kõigi ootel hoonete jaoks; väljalõige salvestatakse andmebaasi (~140 KB hoone kohta) ja ruudufailid LRU vahemällu ETag-iga.
+   - **Ruudu valik:** uusim aasta, madallend enne tavalendu ja metsalend viimasena. Ruutude nimekiri on HTML ja parsitakse regexiga `f=(\d{6})_(\d{4})_(madal|tava|mets)\.laz`. Allalaadimise URL ja detailid on failis `spikes/roof-data/README.md`.
+   Prototüüp `spikes/roof-data/lidar_evidence.py` (joondus, tasandi kontroll, sisselõige, punktid servade taga) ja selle Pilliroo väljund `spikes/roof-data/results/pilliroo-11-lidar-evidence.json` on BE-5.10 lähtepunkt. Testandmed: `apps/api/test-data/raw/maaamet-lidar/pilliroo-11.laz` (10 477 punkti, 116 KB). Täisruudud on BE-0.5 arvutis väljaspool repot.
+5. **Varem merge'imata harude kontroll:** agendid töötavad eelmises sessioonis ja commit'ivad harudesse `be/BE-0.5-lidar-access` ja `fe/FE-10.1-correction-mode`.
    - Kontrolli `git log --oneline e8f1922..be/BE-0.5-lidar-access` (ja FE). Kui commit'e pole, pole agent veel lõpetanud.
    - Kui oled samas arvutis, saad oodata või töö worktree'st `.claude/worktrees/agent-*` üle võtta. Teises arvutis neid harusid pole (neid pole push'itud).
    - Kui harud on valmis: vaata diff üle, merge `frontend`-i, käivita kontrollid ja märgi STATUS.md-s valmis.
    - **BE-0.5 aruandest kanna Pilliroo tulemused** (punktitihedus, nihe, kas sisselõike kohal on punkte, räästa laius, kalle ja räästaste kõrgused) ADR 0003 jaotisse „Pilliroo tn 11 lahknevus“.
-5. **Kontrollid ja push:** `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && pnpm fixtures:check`. Backendi testid vajavad Postgresit, mida selles arvutis pole, seega kontrollib neid CI. Seejärel STATUS.md logikirje ja push. Main-i jaoks PR (`frontend` → `main`) brauseri paanist.
-6. Edasi: **BE-9.1** (paranduse endpoint, backendi meeskond või kasutaja loal meie), **FE-10.2** (salvestamine, võrdlus, ajalugu; FE-10.1 jätab `TODO(FE-10.2)` kohad), **BE-5.10 / CC-7** (lidari ettepanekud).
+6. **Kontrollid ja push:** `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && pnpm fixtures:check`. Backendi testid vajavad Postgresit, mida selles arvutis pole, seega kontrollib neid CI. Seejärel STATUS.md logikirje ja push. Main-i jaoks PR (`frontend` → `main`) brauseri paanist.
+7. Edasi: **BE-9.1** (paranduse endpoint, backendi meeskond või kasutaja loal meie), **FE-10.2** (salvestamine, võrdlus, ajalugu; FE-10.1 jätab `TODO(FE-10.2)` kohad), **BE-5.10 / CC-7** (lidari ettepanekud).
 
 ## 3. Oluline kood
 
@@ -108,7 +123,8 @@ pnpm --filter @roofit/web exec playwright install chromium   # esimesel korral, 
 | | Kellele | Mis |
 |---|---|---|
 | Lepingu numbrikonflikt | Lead (meie) | §2 samm 1: meie CC-4 → CC-6 / v0.5.0 |
-| Pilliroo 193 vs 188,6 m² | kasutaja | joonise mõõdud: kalle, harja pikkus, räästaste kõrgus ja üleulatus, kas 193 on kaldpind ja mis osad |
+| Pilliroo 193 vs 188,6 m² | lahendatud (BE-0.5) | sisselõige on katus, räästast juurde ei tule: 195,5 vs 193 m² (−1,3%). ADR 0003 tuleb uuendada (§2 samm 4) |
+| Puuduvad katuseosad põhjajoonest väljas | Lead + BE-geomeetria | Pillirool ~60 m² lamekatust; `replaceFacet` töötajale või uus lidari ettepaneku liik |
 | `MANUALLY_CORRECTED` hoiatus | otsustatud | ei lisata (murraks roof-geometry `Record<WarningCode>`); signaal on `measurement.correction` |
 | BE-9.1 | backend | kasuta `measurementToRoofModel` → `applyCorrections` → `measureRoof`; `CorrectionInputError` → 422 `VALIDATION_FAILED` (`field`), `CorrectionGeometryError` → 422 `GEOMETRY_INVALID` (`field`, `facetId`) |
 | BE-5.9 piirangud | teadmiseks | `moveVertex.vertexIndex` = tahu praeguse rõnga indeks (pärast `fillNotches`/`overhang` samal tahul võib nihkuda); `overhang` liigutab ainult täielikult räästa/otsaserva lõike |
@@ -124,7 +140,7 @@ ja logi lõpp). Töötad harus `frontend`: alusta `git fetch origin && git merge
 Tee HANDOFF §2 järjekorras: (1) merge origin/main → frontend ja nummerda meie paranduse leping ümber
 CC-6 / v0.5.0 (operatsioone 18), (2) merge geo/BE-5.9-corrections ja asenda tools/fixtures ajutine
 fillNotches roof-geometry applyCorrections'iga, (3) merge fe/FE-10.1-correction-mode (Roof3D ja
-plan-geometry on main-is kolinud features/roof alla), (4) merge be/BE-0.5-lidar-access, kui see on
-valmis (kontrolli git log e8f1922..be/BE-0.5-lidar-access), ning kanna lidari Pilliroo tulemused ADR 0003-sse. Iga sammu järel: lint, typecheck, test, format:check, fixtures:check,
+plan-geometry on main-is kolinud features/roof alla), (4) merge be/BE-0.5-lidar-access ja uuenda
+ADR 0003 lidari tulemustega (HANDOFF §2 samm 4: Pillirool räästas ~0 m, sisselõige on katus, 195,5 vs 193 m²). Iga sammu järel: lint, typecheck, test, format:check, fixtures:check,
 STATUS.md logikirje, push. Küsi enne BE-9.1 / FE-10.2 alustamist.
 ```
