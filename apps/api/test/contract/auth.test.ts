@@ -205,8 +205,10 @@ describe('secured operations (requireStaff)', () => {
         'getMe',
         'getRoofRequest',
         'listRoofRequests',
+        'listRoofRefinements',
         'recomputeLayout',
         'remeasureRoofRequest',
+        'startRoofRefinement',
         'updateRoofRequest',
       ].sort(),
     );

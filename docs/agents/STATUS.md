@@ -561,3 +561,6 @@ Jäi:
 - Ettepanekute rakendamine („Rakenda“) ja täpsuse mõõtmine (INT-4) on hilisemad sammud.
 - AI-2 (kliendi fotod) on vaba.
 Järgmisele: agendi käitumine on `src/ai/refiner/agent-config.ts`-is. Pärast muutmist käivita `ai:setup` uuesti (agent saab uue versiooni). Dockeris on vaja fonti (nt `fonts-dejavu-core`), muidu pildilt puuduvad tahkude ID-d.
+
+2026-11-21 · turvaviga: API-võti gitis · kasutaja + Claude · **vajab tegevust**
+Commit `6831c4f` („Update .env.example“) pani `.env.example`-sse päris Anthropicu API-võtme. Väärtus eemaldati failist, aga see jääb git-ajalukku: **võti tuleb Anthropicu konsoolis (platform.claude.com → API keys) kohe tühistada** ja uus panna ainult kohalikku `.env`-i (AGENTS.md reegel 8). Lisaks parandatud AI-1 järel aegunud testid: `auth.test.ts` (kaitstud operatsioonid + `listRoofRefinements`, `startRoofRefinement`) ja `app.test.ts` (16 teed pärast CC-5 + CC-6). Kõik testid rohelised (api 232, web 70, contracts 39, roof-geometry 179).
