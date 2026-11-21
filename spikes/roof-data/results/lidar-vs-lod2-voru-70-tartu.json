@@ -1,0 +1,73 @@
+{
+ "id": "voru-70-tartu",
+ "laz": "473659_2024_madal.laz",
+ "cropPoints": 8306,
+ "roofPoints": 5074,
+ "pointDensityPerM2": 19.0,
+ "gridCellM": 0.5,
+ "classesInRoof": {
+  "1": 88,
+  "5": 1,
+  "6": 4985
+ },
+ "unassignedPoints": 49,
+ "lidarPlanes": [
+  {
+   "points": 1607,
+   "pitch": 29.2,
+   "azimuth": 91,
+   "planAreaM2": 88.8,
+   "rmsM": 0.025,
+   "zMean": 62.8
+  },
+  {
+   "points": 1336,
+   "pitch": 29.1,
+   "azimuth": 271,
+   "planAreaM2": 80.0,
+   "rmsM": 0.024,
+   "zMean": 62.92
+  },
+  {
+   "points": 826,
+   "pitch": 29.2,
+   "azimuth": 360,
+   "planAreaM2": 45.2,
+   "rmsM": 0.021,
+   "zMean": 62.66
+  },
+  {
+   "points": 722,
+   "pitch": 29.4,
+   "azimuth": 180,
+   "planAreaM2": 43.2,
+   "rmsM": 0.024,
+   "zMean": 62.63
+  }
+ ],
+ "lod2": {
+  "planAreaM2": 267.1,
+  "facets": [
+   {
+    "pitch": 29.0,
+    "azimuth": 90,
+    "planAreaM2": 83.7
+   },
+   {
+    "pitch": 28.8,
+    "azimuth": 271,
+    "planAreaM2": 82.2
+   },
+   {
+    "pitch": 29.7,
+    "azimuth": 180,
+    "planAreaM2": 50.8
+   },
+   {
+    "pitch": 29.7,
+    "azimuth": 1,
+    "planAreaM2": 50.4
+   }
+  ]
+ }
+}

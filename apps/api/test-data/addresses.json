@@ -76,8 +76,8 @@
       "label": "Kakumäe tee 37, Tallinn",
       "lat": 59.444719,
       "lng": 24.591665,
-      "roofType": "gable",
-      "roofTypeConfidence": "high",
+      "roofType": "mansard",
+      "roofTypeConfidence": "medium",
       "setting": "urban",
       "era": "new",
       "buildingUse": "detached",
@@ -85,7 +85,7 @@
       "tags": [
         "existing_pv"
       ],
-      "notes": "Viilkatus, millel on juba päikesepaneelid. Kontrollib olemasolevate paneelide käsitlemist. Ehitusaasta hinnanguline.",
+      "notes": "Murdviilkatus (gambrel): LOD2 mudel näitab mõlemal pool 21° ülemist ja 51° alumist osa (BE-0.2; ortofoto järgi oli liigitatud viilkatuseks). Katusel on juba päikesepaneelid, kontrollib olemasolevate paneelide käsitlemist. Ehitusaasta hinnanguline.",
       "ads": {
         "address": "Harju maakond, Tallinn, Haabersti linnaosa, Kakumäe tee 37",
         "adsOid": "ME00655928",
