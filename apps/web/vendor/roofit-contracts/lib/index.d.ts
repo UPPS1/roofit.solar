@@ -1,7 +1,7 @@
 import * as openapi_fetch from 'openapi-fetch';
 import { ClientOptions } from 'openapi-fetch';
-import { c as components, p as paths } from './schema.d-BRI841Dg.js';
-export { o as operations } from './schema.d-BRI841Dg.js';
+import { c as components, p as paths } from './schema.d-BhXxcxA8.js';
+export { o as operations } from './schema.d-BhXxcxA8.js';
 
 type AddressSuggestion = components['schemas']['AddressSuggestion'];
 type BuildingCandidate = components['schemas']['BuildingCandidate'];
@@ -56,6 +56,7 @@ type RoofTotals = components['schemas']['RoofTotals'];
 type SalesStatus = components['schemas']['SalesStatus'];
 type Setbacks = components['schemas']['Setbacks'];
 type StaffUser = components['schemas']['StaffUser'];
+type StartBuildingRefinement = components['schemas']['StartBuildingRefinement'];
 type UpdateRoofRequest = components['schemas']['UpdateRoofRequest'];
 type ValidationProblem = components['schemas']['ValidationProblem'];
 type Warning = components['schemas']['Warning'];
@@ -72,4 +73,4 @@ declare const CONTRACT_VERSION: string;
 declare function createApiClient(baseUrl: string, options?: Omit<ClientOptions, 'baseUrl'>): openapi_fetch.Client<paths, `${string}/${string}`>;
 type ApiClient = ReturnType<typeof createApiClient>;
 
-export { type AddressSuggestion, type ApiClient, type BuildingCandidate, type BuildingInfo, type BuildingRoof, CONTRACT_VERSION, type Consent, type Contact, type CreateRoofRequest, type CreateRoofRequestResponse, type DataSource, type Drainage, type Edge, type EdgeLengths, type EdgeType, type Facet, type FacetFinding, type FacetFindingKind, type FacetLayout, type GeoJsonLineString, type GeoJsonPolygon, type GutterRun, type LayoutParams, type LoginRequest, type MeasurementError, type MeasurementStatus, type Obstacle, type ObstacleType, type Orientation, type PanelLayout, type PlacedPanel, type Position, type Problem, type Product, type PublicRoofPhoto, type PublicRoofRequest, type PublicRoofView, type RefinementLayoutImpact, type RefinementObstacle, type RefinementStatus, type RoofMeasurement, type RoofPhoto, type RoofPhotoList, type RoofPhotoUpload, type RoofPhotoUploadResult, type RoofRefinement, type RoofRefinementList, type RoofRequestDetail, type RoofRequestList, type RoofRequestListItem, type RoofSummary, type RoofTotals, type SalesStatus, type Setbacks, type StaffUser, type UpdateRoofRequest, type ValidationProblem, type Warning, type WarningCode, components, createApiClient, openapiDocument, paths };
+export { type AddressSuggestion, type ApiClient, type BuildingCandidate, type BuildingInfo, type BuildingRoof, CONTRACT_VERSION, type Consent, type Contact, type CreateRoofRequest, type CreateRoofRequestResponse, type DataSource, type Drainage, type Edge, type EdgeLengths, type EdgeType, type Facet, type FacetFinding, type FacetFindingKind, type FacetLayout, type GeoJsonLineString, type GeoJsonPolygon, type GutterRun, type LayoutParams, type LoginRequest, type MeasurementError, type MeasurementStatus, type Obstacle, type ObstacleType, type Orientation, type PanelLayout, type PlacedPanel, type Position, type Problem, type Product, type PublicRoofPhoto, type PublicRoofRequest, type PublicRoofView, type RefinementLayoutImpact, type RefinementObstacle, type RefinementStatus, type RoofMeasurement, type RoofPhoto, type RoofPhotoList, type RoofPhotoUpload, type RoofPhotoUploadResult, type RoofRefinement, type RoofRefinementList, type RoofRequestDetail, type RoofRequestList, type RoofRequestListItem, type RoofSummary, type RoofTotals, type SalesStatus, type Setbacks, type StaffUser, type StartBuildingRefinement, type UpdateRoofRequest, type ValidationProblem, type Warning, type WarningCode, components, createApiClient, openapiDocument, paths };

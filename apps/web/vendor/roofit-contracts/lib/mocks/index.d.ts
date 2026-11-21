@@ -1,5 +1,5 @@
 import { HttpHandler } from 'msw';
-import { o as operations } from '../schema.d-BRI841Dg.js';
+import { o as operations } from '../schema.d-BhXxcxA8.js';
 
 type OperationId = keyof operations;
 declare const MOCK_LOGIN: {

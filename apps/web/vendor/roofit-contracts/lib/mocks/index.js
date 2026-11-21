@@ -1,6 +1,6 @@
 import {
   CONTRACT_VERSION
-} from "../chunk-7OOGC5SX.js";
+} from "../chunk-S2YBN32O.js";
 
 // src/mocks/handlers.ts
 import { delay, http, HttpResponse } from "msw";
@@ -27718,6 +27718,36 @@ var handlersByOperation = {
       const buildingId = String(params.buildingId);
       const roofId = roofIdOf(buildingId);
       return HttpResponse.json({ items: roofId ? buildingRefinementsOf(buildingId, roofId) : [] });
+    }
+  ),
+  // CC-9: photos on the building step (before a request). Checked like uploadRoofPhotos, not stored.
+  uploadBuildingPhotos: http.post(
+    "*/v1/buildings/:buildingId/photos",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const roofId = roofIdOf(String(params.buildingId));
+      if (!roofId || !measurements[roofId])
+        return problem(404, "Hoone kohta pole katuse 3D-andmeid", "NO_ROOF_DATA");
+      const form = await request.formData().catch(() => null);
+      const files = (form?.getAll("photos") ?? []).filter((f) => typeof f !== "string");
+      const errors = [];
+      if (form?.get("consent") !== "true")
+        errors.push({ field: "consent", message: "Fotode saatmiseks on vaja n\xF5usolekut" });
+      if (files.length === 0) errors.push({ field: "photos", message: "Lisa v\xE4hemalt \xFCks foto" });
+      if (errors.length) return validation(errors);
+      if (files.length > MAX_PHOTOS || files.some((f) => f.size > MAX_PHOTO_BYTES))
+        return problem(413, "Foto on liiga suur (kuni 10 MB) v\xF5i fotosid on liiga palju", "PHOTO_TOO_LARGE");
+      if (files.some((f) => !PHOTO_TYPES.has(f.type)))
+        return problem(415, "Fotot ei saa avada (JPEG, PNG, WebP v\xF5i HEIC)", "PHOTO_TYPE_UNSUPPORTED");
+      const createdAt = new Date(now()).toISOString();
+      return HttpResponse.json(
+        {
+          items: files.map(() => ({ id: crypto.randomUUID(), createdAt })),
+          photoCount: files.length,
+          maxPhotos: MAX_PHOTOS
+        },
+        { status: 201 }
+      );
     }
   ),
   startBuildingRefinement: http.post(
