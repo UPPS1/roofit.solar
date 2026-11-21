@@ -13,6 +13,8 @@
     "lint": "turbo run lint && eslint .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
     "contract:lint": "pnpm --filter @roofit/contracts contract:lint",
     "contract:gen": "pnpm --filter @roofit/contracts contract:gen",
     "contract:test": "pnpm --filter @roofit/contracts contract:test",
