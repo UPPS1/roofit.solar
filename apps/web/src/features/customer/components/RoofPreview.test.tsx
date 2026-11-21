@@ -31,6 +31,16 @@ describe('RoofPreview (CC-5)', () => {
     );
   });
 
+  it('starts the AI review by itself once the roof is measured (CC-8)', async () => {
+    renderWithProviders(<RoofPreview buildingId="ehr-121388566" />);
+    const preview = await screen.findByTestId('roof-preview');
+    await userEvent.setup().click(await within(preview).findByRole('tab', { name: 'AI', exact: true }));
+    // the review is already there without pressing the button
+    expect(
+      await within(preview).findByText(/AI-ülevaade on järjekorras|AI-agent vaatab katust ortofotol/),
+    ).toBeVisible();
+  });
+
   it('a building without roof data says it is measured by hand', async () => {
     renderWithProviders(<RoofPreview buildingId="fixture-bld-gable-10x8-30-shed" />);
     expect(await screen.findByText('Selle hoone katust ei saa automaatselt mõõta')).toBeVisible();

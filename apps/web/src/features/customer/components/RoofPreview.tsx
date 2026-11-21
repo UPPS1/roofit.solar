@@ -4,11 +4,12 @@
 // Kaart · 3D · Mõõdud · Paigutus. "Arvuta uuesti" previews the layout; nothing is saved.
 import type { PanelLayout } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { RoofExplorer } from '@/features/admin/components/RequestDetail';
+import { useStartRefinement } from '@/features/admin/api/refinements';
 import type { LayoutRecompute } from '@/features/admin/roof-source';
 import { ApiError } from '@/lib/api';
 import { useBuildingRoof, usePreviewLayout } from '../api/building-roof';
@@ -19,6 +20,17 @@ export function RoofPreview({ buildingId }: { buildingId: string }) {
   const roof = useBuildingRoof(buildingId);
   const preview = usePreviewLayout(buildingId);
   const [layout, setLayout] = useState<PanelLayout | null>(null);
+
+  // CC-8: the AI review starts by itself once the roof is measured, so its result is ready in the
+  // "AI" tab. The API reuses a running or recent review of the same building and limits the starts;
+  // a refusal (AI off, daily limit) only means the tab shows no review.
+  const startAi = useStartRefinement({ kind: 'building', id: buildingId });
+  const aiStarted = useRef(false);
+  useEffect(() => {
+    if (!roof.isSuccess || aiStarted.current) return;
+    aiStarted.current = true;
+    startAi.mutate(undefined, { onError: () => undefined });
+  }, [roof.isSuccess, startAi]);
 
   const recompute: LayoutRecompute = {
     isPending: preview.isPending,
