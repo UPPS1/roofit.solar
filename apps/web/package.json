@@ -16,6 +16,7 @@
   "dependencies": {
     "@roofit/contracts": "workspace:^",
     "@tanstack/react-query": "5.62.7",
+    "maplibre-gl": "6.17.0",
     "msw": "2.6.8",
     "next": "15.1.0",
     "next-intl": "3.26.3",

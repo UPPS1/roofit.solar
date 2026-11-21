@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Katuse mõõtmine ja päikesepaneelid aadressi järgi",
-    "buildingTitle": "Kinnita oma maja"
+    "buildingTitle": "Kinnita oma maja",
+    "contactTitle": "Sinu kontaktandmed"
   },
   "flow": {
     "label": "Päringu sammud",
@@ -47,9 +48,45 @@
   },
   "building": {
     "title": "Kas see on sinu maja?",
-    "lead": "Kinnita kaardil hoone, mille katust mõõdame.",
+    "lead": "Märkisime kaardil aadressile kõige lähema hoone. Kui see pole õige, vali kaardilt või nimekirjast teine.",
     "addressLabel": "Aadress",
     "changeAddress": "Muuda aadressi",
-    "mapComing": "Hoone valik kaardil"
+    "listLabel": "Hooned aadressi juures",
+    "candidate": "Hoone {number}",
+    "atAddress": "aadressipunkt on hoone sees",
+    "distance": "{distance} aadressist",
+    "loading": "Otsime aadressi juurest hooneid…",
+    "error": "Hoonete laadimine ebaõnnestus.",
+    "errorText": "Proovi uuesti või jätka ilma hooneta, siis mõõdab Roofiti meeskond katuse käsitsi.",
+    "emptyTitle": "Hooneid ei leitud",
+    "emptyText": "Aadressi juurest ei leitud ühtegi hoonet. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",
+    "confirm": "See on minu maja",
+    "continueWithout": "Jätka ilma hooneta",
+    "notOnMap": "Minu maja pole kaardil",
+    "chooseFirst": "Vali kaardilt või nimekirjast oma maja.",
+    "map": {
+      "title": "Kaart: hooned aadressi ümber",
+      "attribution": "Ortofoto © Maa- ja Ruumiamet",
+      "unavailable": "Kaarti ei saanud kuvada. Vali oma maja nimekirjast.",
+      "zoomIn": "Suurenda",
+      "zoomOut": "Vähenda",
+      "resetBearing": "Põhi üles",
+      "toggleAttribution": "Näita allikaid",
+      "mapFeedback": "Anna kaardi kohta tagasisidet",
+      "gestureWindows": "Kaardi suumimiseks hoia all Ctrl-klahvi ja keri.",
+      "gestureMac": "Kaardi suumimiseks hoia all ⌘-klahvi ja keri.",
+      "gestureMobile": "Kaardi liigutamiseks kasuta kahte sõrme."
+    }
+  },
+  "contact": {
+    "title": "Sinu kontaktandmed",
+    "lead": "Kuhu saadame katuse mõõdud ja paneelide paigutuse?",
+    "buildingLabel": "Hoone",
+    "buildingChosen": "Valitud kaardilt",
+    "buildingManual": "Pole kaardil, mõõdame käsitsi",
+    "manualTitle": "Mõõdame sinu katuse käsitsi",
+    "manualText": "Sinu maja polnud kaardil. Roofiti meeskond leiab hoone ise ja mõõdab katuse käsitsi.",
+    "changeBuilding": "Muuda hoonet",
+    "formComing": "Kontaktivorm"
   }
 }
