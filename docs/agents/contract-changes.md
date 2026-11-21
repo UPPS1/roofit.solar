@@ -40,6 +40,14 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: mockides muutuvad numbrid (renni pikkus, torud, toodang, ühe paneeli võrra paigutus), kuju ei muutu. BE: API ja mockid annavad samad numbrid; BE-8 lepingutestides saab võrrelda täpselt. Fixture'id: genereerida uuesti, `pnpm --filter @roofit/roof-geometry fixtures:check` peab olema roheline.
 - Olek: ettepanek
 
+### CC-3: valideerimisvea vastus `login` ja `listRoofRequests` jaoks
+- Esitaja: BE-API · 2026-11-21 · seotud vaheetapp: BE-1.3 (ja BE-7.1, BE-7.2)
+- Tüüp: lisav (uus vastuse kood ainult väljundis)
+- Muudatus: `POST /v1/auth/login` lisada `'400': $ref BadRequest` (või `'422': ValidationFailed`). `GET /v1/admin/roof-requests` lisada `'400': $ref BadRequest`.
+- Põhjus: API valideerib iga päringu lepingu vastu (BE-1.3). Neil kahel operatsioonil pole dokumenteeritud vastust vigase sisendi jaoks: login ilma `email`/`password` väljata, vigane `status` või `limit` filter. Praegu vastab API 400 `ValidationProblem`, aga range kontroll (testid) loeb selle dokumenteerimata staatuseks. Teised operatsioonid on kaetud: 422 → `ValidationProblem`, 400 → `Problem`, ainult 404 → 404 (vale ID/token, BE-4.4).
+- Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
+- Olek: ettepanek
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
