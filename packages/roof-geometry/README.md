@@ -63,7 +63,7 @@ Kokkulepped:
 `test/shapes/index.ts` ehitab roof-measurements.md §6 katused päris koordinaatidel Tartus (alguspunkt `659000, 6473000`, räästas 3 m). Oodatavad väärtused on failides `test/expected/<id>.json`. Need arvutab `test/expected/generate.mjs` suletud kujul valemitest, ilma `src/`-i koodi kasutamata:
 
 ```bash
-node packages/roof-geometry/test/expected/generate.mjs
+node packages/roof-geometry/test/expected/generate.mjs && npx prettier --write packages/roof-geometry/test/expected
 ```
 
 | ID | Tahke | Plaanis (m²) | Kaldes (m²) |
@@ -78,9 +78,30 @@ node packages/roof-geometry/test/expected/generate.mjs
 
 Need failid on mõeldud ka Leadile fixture'ite (0.4) jaoks: tahkude tipud on `test/shapes/index.ts`-is, WGS84 polügooni ja `vertexHeightsM` annab `toContractFacet`.
 
+### Servad (BE-5.3)
+
+| Funktsioon | Tähendus |
+|---|---|
+| `classifyEdges(facets, rules?, measurements?) → RoofEdge[]` | leiab ja liigitab kõik servad: `ridge`, `hip`, `valley`, `eave`, `rake`, `wall` (roof-measurements.md §3.2). `RoofEdge`: `id`, `type`, `start`, `end`, `lengthM` (3D), `facetIds` |
+| `toContractEdge(edge) → Edge` | lepingu `Edge` (WGS84 `LineString`) |
+| `DEFAULT_EDGE_RULES` | `vertexToleranceM` 0,05 · `horizontalToleranceM` 0,15 **[vaikimisi]** · `coplanarToleranceDeg` 1 |
+
+Kuidas see töötab:
+1. Iga tahu rõnga lõik jagatakse nendes kohtades, kus teise tahu tipp on lõigul (T-ristmik). Näiteks `l-shape-valley` põhiharja 10 m lõik jagatakse 6 + 4 m osaks, sest lõunapoolsel küljel on kaks tahku.
+2. Lõigud, mille otspunktid langevad kokku (0,05 m piires), on ühisservad.
+3. **Ühisserv:** kumer, kui teise tahu sisemus jääb esimese tahu tasandist allapoole. Kumer + horisontaalne = `ridge`, kumer + kaldu = `hip`, nõgus = `valley`.
+4. **Välisserv:** `FLAT` tahul alati `eave`. Muidu: kaldu = `rake`, horisontaalne tahu madalaimal kõrgusel = `eave`, horisontaalne kõrgemal = `wall`.
+
+Kokkulepped (domeenidokument ei kata neid otse):
+- **Horisontaalne nõgus ühisserv** (liblikkatus) on `valley`.
+- **Ühe kaldega katuse ülemine horisontaalne serv** on `wall`. `RoofModel` ei tea, kas selle taga on kõrgem hooneosa, aga mõlemal juhul pole seal renni.
+- **Samatasandilised tahud ühise servaga** annavad `GeometryError`: need tuleb enne liita (adapter, BE-5.6). Sama kehtib serva kohta, mida jagab üle kahe tahu.
+
+Testid: kõigi 5 testkatuse servatüübid ja 3D-pikkused klapivad analüütiliste väärtustega (`test/expected/*.json` väljad `edges` ja `edgeTotalsM`). Omaduspõhine test kontrollib, et iga tahu iga lõik on täpselt ühes servas ja et tahu servade summa võrdub tema 3D-ümbermõõduga.
+
 ### Tulekul
 
-Servad (BE-5.3), kokkuvõtted ja vihmaveesüsteem (BE-5.4), takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
+Kokkuvõtted ja vihmaveesüsteem (BE-5.4), takistused ja hoiatused ning `measureRoof` (BE-5.5), adapter `lod2-ee` (BE-5.6), `layoutPanels` (BE-5.7).
 
 ## Käsud
 

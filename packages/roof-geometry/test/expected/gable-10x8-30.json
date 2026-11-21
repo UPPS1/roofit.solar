@@ -38,5 +38,47 @@
     "eaveM": 20,
     "rakeEachM": 4.618802153517006,
     "rakeCount": 4
+  },
+  "edges": [
+    {
+      "type": "ridge",
+      "facetIds": ["F1", "F2"],
+      "lengthM": 10
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 10
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F2"],
+      "lengthM": 10
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F1"],
+      "lengthM": 4.618802153517006
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F1"],
+      "lengthM": 4.618802153517006
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F2"],
+      "lengthM": 4.618802153517006
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F2"],
+      "lengthM": 4.618802153517006
+    }
+  ],
+  "edgeTotalsM": {
+    "ridge": 10,
+    "eave": 20,
+    "rake": 18.475208614068023
   }
 }

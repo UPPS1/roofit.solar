@@ -67,5 +67,88 @@
     "valleyEachM": 6.31226184065991,
     "insideGutterCorners": 1,
     "note": "Neelud: sisenurgast (2, 0) harjani (6, 4) ja idaseina nurgast (10, 0) harjani (6, 4). Külgtiib jagab põhitiiva lõunatahu kaheks samatasandiliseks tahuks (F2, F3)."
+  },
+  "edges": [
+    {
+      "type": "ridge",
+      "facetIds": ["F1", "F2"],
+      "lengthM": 6
+    },
+    {
+      "type": "ridge",
+      "facetIds": ["F1", "F3"],
+      "lengthM": 4
+    },
+    {
+      "type": "ridge",
+      "facetIds": ["F4", "F5"],
+      "lengthM": 10
+    },
+    {
+      "type": "valley",
+      "facetIds": ["F2", "F4"],
+      "lengthM": 6.31226184065991
+    },
+    {
+      "type": "valley",
+      "facetIds": ["F3", "F5"],
+      "lengthM": 6.31226184065991
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 10
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F2"],
+      "lengthM": 2
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F4"],
+      "lengthM": 6
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F5"],
+      "lengthM": 6
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F1"],
+      "lengthM": 4.883098355045824
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F1"],
+      "lengthM": 4.883098355045824
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F2"],
+      "lengthM": 4.883098355045824
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F3"],
+      "lengthM": 4.883098355045824
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F4"],
+      "lengthM": 4.883098355045824
+    },
+    {
+      "type": "rake",
+      "facetIds": ["F5"],
+      "lengthM": 4.883098355045824
+    }
+  ],
+  "edgeTotalsM": {
+    "ridge": 20,
+    "valley": 12.62452368131982,
+    "eave": 24,
+    "rake": 29.298590130274945
   }
 }

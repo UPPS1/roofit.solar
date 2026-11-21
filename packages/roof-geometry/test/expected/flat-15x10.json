@@ -25,5 +25,30 @@
   ],
   "derived": {
     "expectedWarning": "FLAT_ROOF"
+  },
+  "edges": [
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 15
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 15
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 10.006095442988219
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 10.006095442988219
+    }
+  ],
+  "edgeTotalsM": {
+    "eave": 50.01219088597644
   }
 }

@@ -16,6 +16,14 @@ export {
   type Plane,
 } from './facet';
 export {
+  DEFAULT_EDGE_RULES,
+  classifyEdges,
+  toContractEdge,
+  type EdgeRules,
+  type EdgeType,
+  type RoofEdge,
+} from './edges';
+export {
   ensureCounterClockwise,
   facetToGeoJson,
   geoJsonToRing,

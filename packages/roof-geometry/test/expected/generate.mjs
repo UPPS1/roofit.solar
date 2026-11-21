@@ -135,6 +135,79 @@ const shapes = [
   ),
 ];
 
+// ---------- Edges (BE-5.3) ----------
+// One entry per Edge: type, facet ids (sorted) and 3D length. Rakes run from the eave (3 m) up
+// to the ridge over a plan distance of half the span; sloped lengths use hypot(plan, rise).
+const edge = (type, facetIds, lengthM) => ({ type, facetIds: [...facetIds].sort(), lengthM });
+
+const EDGES = {
+  'gable-10x8-30': (() => {
+    const rake = Math.hypot(4, 4 * tan(30));
+    return [
+      edge('ridge', ['F1', 'F2'], 10),
+      edge('eave', ['F1'], 10),
+      edge('eave', ['F2'], 10),
+      edge('rake', ['F1'], rake),
+      edge('rake', ['F1'], rake),
+      edge('rake', ['F2'], rake),
+      edge('rake', ['F2'], rake),
+    ];
+  })(),
+  'hip-12x8-25': (() => {
+    const hip = Math.hypot(4 * Math.SQRT2, 4 * tan(25));
+    return [
+      edge('ridge', ['F1', 'F3'], 4),
+      edge('hip', ['F1', 'F2'], hip),
+      edge('hip', ['F2', 'F3'], hip),
+      edge('hip', ['F3', 'F4'], hip),
+      edge('hip', ['F4', 'F1'], hip),
+      edge('eave', ['F1'], 12),
+      edge('eave', ['F2'], 8),
+      edge('eave', ['F3'], 12),
+      edge('eave', ['F4'], 8),
+    ];
+  })(),
+  'l-shape-valley': (() => {
+    const rake = Math.hypot(4, 4 * tan(35));
+    const valley = Math.hypot(4 * Math.SQRT2, 4 * tan(35));
+    return [
+      // main ridge is split by the side wing's ridge end at (6, 4)
+      edge('ridge', ['F1', 'F2'], 6),
+      edge('ridge', ['F1', 'F3'], 4),
+      edge('ridge', ['F4', 'F5'], 10),
+      edge('valley', ['F2', 'F4'], valley),
+      edge('valley', ['F3', 'F5'], valley),
+      edge('eave', ['F1'], 10),
+      edge('eave', ['F2'], 2),
+      edge('eave', ['F4'], 6),
+      edge('eave', ['F5'], 6),
+      edge('rake', ['F1'], rake),
+      edge('rake', ['F1'], rake),
+      edge('rake', ['F2'], rake),
+      edge('rake', ['F3'], rake),
+      edge('rake', ['F4'], rake),
+      edge('rake', ['F5'], rake),
+    ];
+  })(),
+  // FLAT facets: every outer edge is an eave (roof-measurements.md §3.2 rule 3)
+  'flat-15x10': (() => {
+    const side = Math.hypot(10, 10 * tan(2));
+    return [
+      edge('eave', ['F1'], 15),
+      edge('eave', ['F1'], 15),
+      edge('eave', ['F1'], side),
+      edge('eave', ['F1'], side),
+    ];
+  })(),
+};
+EDGES['gable-chimney'] = EDGES['gable-10x8-30'];
+
+for (const s of shapes) {
+  s.edges = EDGES[s.id];
+  s.edgeTotalsM = {};
+  for (const e of s.edges) s.edgeTotalsM[e.type] = (s.edgeTotalsM[e.type] ?? 0) + e.lengthM;
+}
+
 for (const s of shapes) {
   writeFileSync(join(OUT, `${s.id}.json`), JSON.stringify(s, null, 2) + '\n');
 }

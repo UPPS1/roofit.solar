@@ -57,5 +57,57 @@
     "hipPlanEachM": 5.656854249492381,
     "hipEachM": 5.956432263768638,
     "hipCount": 4
+  },
+  "edges": [
+    {
+      "type": "ridge",
+      "facetIds": ["F1", "F3"],
+      "lengthM": 4
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F1", "F2"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F2", "F3"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F3", "F4"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "hip",
+      "facetIds": ["F1", "F4"],
+      "lengthM": 5.956432263768638
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F1"],
+      "lengthM": 12
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F2"],
+      "lengthM": 8
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F3"],
+      "lengthM": 12
+    },
+    {
+      "type": "eave",
+      "facetIds": ["F4"],
+      "lengthM": 8
+    }
+  ],
+  "edgeTotalsM": {
+    "ridge": 4,
+    "hip": 23.825729055074554,
+    "eave": 40
   }
 }
