@@ -52,10 +52,14 @@ jobs:
           pnpm contract:gen
           git diff --exit-code -- packages/contracts/src/generated
 
-      - name: Fixtures are up to date
+      - name: Fixtures are up to date (built with roof-geometry, CC-2)
         run: |
-          pnpm --filter @roofit/contracts fixtures:build
+          pnpm --filter @roofit/roof-geometry build
+          pnpm fixtures:build
           git diff --exit-code -- packages/contracts/fixtures
+
+      - name: Fixtures agree with roof-geometry
+        run: pnpm fixtures:check
 
       - name: Format
         run: pnpm format:check

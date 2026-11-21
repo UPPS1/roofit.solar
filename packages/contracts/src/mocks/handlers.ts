@@ -14,7 +14,7 @@ import type {
 } from '../index';
 import { CONTRACT_VERSION } from '../index';
 import { DEFAULT_SETBACKS, layoutPanels } from '../fixture-engine/layout';
-import { addresses, buildings, products, staff } from './data';
+import { addresses, buildings, layouts, measurements, products, staff } from './data';
 import { scenarioOf, type Scenario } from './scenario';
 import * as store from './store';
 
@@ -64,6 +64,18 @@ function summaryOf(d: RoofRequestDetail): PublicRoofRequest['summary'] {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function sameParams(a: LayoutParams, b: LayoutParams): boolean {
+  const norm = (p: LayoutParams) =>
+    JSON.stringify({
+      productId: p.productId,
+      setbacks: { ...DEFAULT_SETBACKS, ...p.setbacks },
+      mounting: p.mounting ?? 'along_slope',
+      includeFacetIds: p.includeFacetIds ? [...p.includeFacetIds].sort() : null,
+      minFacetAreaM2: p.minFacetAreaM2 ?? 4,
+    });
+  return norm(a) === norm(b);
+}
 
 export const handlersByOperation: Record<OperationId, HttpHandler> = {
   getHealth: http.get('*/health', () =>
@@ -307,10 +319,16 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
         includeFacetIds: body?.includeFacetIds ?? null,
         minFacetAreaM2: body?.minFacetAreaM2 ?? 4,
       };
-      const layout = layoutPanels(e.detail.measurement, product, params2, {
-        id: crypto.randomUUID(),
-        createdAt: new Date(store.now()).toISOString(),
-      });
+      const meta = { id: crypto.randomUUID(), createdAt: new Date(store.now()).toISOString() };
+      // Same parameters as the fixture layout → return it (computed by roof-geometry, identical to the API).
+      // Changed parameters → approximate with the mock layout engine.
+      const measurementId = e.detail.measurement.id;
+      const roofId = Object.keys(measurements).find((k) => measurements[k]!.id === measurementId);
+      const reference = roofId ? layouts[roofId] : undefined;
+      const layout =
+        reference && sameParams(reference.params, params2)
+          ? { ...structuredClone(reference), ...meta }
+          : layoutPanels(e.detail.measurement, product, params2, meta);
       e.detail.layout = layout;
       e.detail.updatedAt = layout.createdAt;
       return HttpResponse.json(layout);

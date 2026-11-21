@@ -77,11 +77,11 @@
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| FE-0.1 | Struktuur ja kujundus | FE-alus | 0.6 | vaba | | |
-| FE-0.2 | API klient | FE-alus | ← | vaba | | |
-| FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | vaba | | |
-| FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | vaba | | |
-| FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | vaba | | |
+| FE-0.1 | Struktuur ja kujundus | FE-alus | 0.6 | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.2 | API klient | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.3 | Mock-režiim + stsenaariumid | FE-alus | ← | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.4 | i18n ja vormindamine | FE-alus | FE-0.1 | valmis | FE-alus (FE-meeskond) | frontend |
+| FE-0.5 | Testiraamistik | FE-alus | FE-0.3, FE-0.4 | valmis | FE-alus (FE-meeskond) | frontend |
 | FE-1.1 | Avaleht | FE-klient | FE-0.5 | vaba | | |
 | FE-1.2 | Aadressi automaatne täitmine | FE-klient | ← | vaba | | |
 | FE-1.3 | Voo olek | FE-klient | ← | vaba | | |
@@ -238,6 +238,11 @@ Tehtud: `layoutPanels(model, product, input, options)` → lepingu `PanelLayout`
 Jäi: `simple` toodangu suuna- ja kaldetegurid on ligikaudsed [vaikimisi] ja tuleb PVGIS-iga üle kontrollida. Moodulite vahe = 0 [kinnitada tooteandmetega].
 Järgmisele: BE-6.3 (paigutuse API): `layoutPanels(model, product, params)`. PVGIS-i toodangu jaoks anna `options.specificYield` või arvuta `annualKwh` ümber ja pane `production.method = 'pvgis'`. Signatuur erineb backend.md-st (`layoutPanels(m, model, …)`): mõõtmist ei anta sisse, sest `analyzeRoof` arvutab selle sama mudeli põhjal ise, nii et mõõtmine ja paigutus ei saa erineda. BE-5.8 ootab Leadi 0.4.
 
+2026-11-21 · BE-5.8 · BE-geomeetria · ülevaatusel
+Tehtud: `pnpm --filter @roofit/roof-geometry fixtures:check` (`scripts/fixtures-check.ts`, tsx). Skript taastab fixture'ist `RoofModel`-i, arvutab `measureRoof`-i ja `layoutPanels`-i ning võrdleb neid `packages/contracts/fixtures/{measurements,layouts}`-iga. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Parandasin oma kaks viga: torude arv ei tõuse koordinaatide ümardamise tõttu (1 cm tolerants); „räästas hoone sees → wall“ kehtib nüüd ainult jalajälje **sees** olevale **lame** tahu servale (varem kehtis ka üleulatusele ja kaldkatusele). 179 testi.
+Jäi: ülejäänud lahknevused (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` EHR-i jalajälg vs LOD2, 1 paneel) → **CC-2** contract-changes.md-s. Fixture'eid ei muutnud.
+Järgmisele: Lead (FE-meeskond): palun vaadake CC-2 üle. Ettepanek on genereerida fixture'id `@roofit/roof-geometry`-ga, siis on `fixtures:check` roheline ja mockid annavad samad numbrid kui API. Pärast `git pull` tuleb käivitada `pnpm install` (muidu annab `@roofit/contracts` typecheck vea „Cannot find type definition file for 'node'“).
+
 2026-11-21 · 0.5 · Lead (FE-meeskond) · valmis
 Tehtud: CI läks GitHubis esimesel jooksul roheliseks (push `frontend`, PR UPPS1/roofit.solar#8).
 Jäi: `pnpm db:up` kohapeal kontrollimata (arvutis pole Dockerit); CI Postgres-service töötab.
@@ -267,3 +272,15 @@ Järgmisele: BE-2 (Prisma) — `DATABASE_URL` on configis valikuline, BE-2.1 tee
 Tehtud: `apps/api/prisma/schema.prisma` (6 mudelit, enumid, indeksid, JSONB lepingu kujul), `apps/api/prisma.config.ts` (Prisma 7), sõltuvused Prisma 7.10.1 + `@prisma/adapter-pg` + `@node-rs/argon2`. `prisma validate` ja `prisma generate` töötavad.
 Jäi: init-migratsioon (`prisma migrate dev --name init` + osaline unikaalne indeks „üks kehtiv paigutus päringu kohta“), `db:*` skriptid, `src/db.ts`, `DATABASE_URL` kohustuslikuks. PR #12 (BE-1) on veel avatud.
 Järgmisele: **loe `apps/api/HANDOFF.md`**: täpsed sammud, keskkonna seadistus (kohalik Postgres, `pnpm install`), lõksud ja avatud küsimused.
+
+
+2026-11-21 · FE-0 · FE-alus (FE-meeskond) · valmis
+Tehtud: **FE-0.1** kujundus — tokenid `apps/web/src/app/globals.css` (paper/surface/ink/line/graphite, Roofiti oranž `accent` #EE7623, AA-kontrastiga olekuvärvid), fondid `next/font`-iga (Inter Tight, Instrument Serif, IBM Plex Mono), 13 komponenti `src/components/ui` (Button, Input, Select, Checkbox, Card, Badge, Table, Tabs, Dialog, Toast, Spinner, EmptyState, ErrorState), stiilijuhend `docs/design/README.md` (eeskujud Roofit.Solar + Talsinki; 3D-vaade FE-6 järgib Talsinki paigutust: filtrid vasakul, mudel keskel, tabel paremal), näidisleht `/dev/ui` koos 3-veerulise eelvaatega Pilliroo fixture'iga. **FE-0.2** `src/lib/api.ts` (`api`, `unwrap`, `ApiError` väljavigade ja Retry-After'iga), `src/lib/query.tsx` (retry ainult 5xx/võrk, 401 admin-lehel → `/admin/login?next=`). **FE-0.3** `pnpm dev:web:mock`, MSW käivitub enne rakendust (`src/lib/mock/`), stsenaarium `?mock=` → küpsis `mock_scenario`, mock-tööriistariba. **FE-0.4** next-intl ilma lokaadiruutimiseta, `messages/et/{common,customer,admin}.json` (ilmakaared, servatüübid, olekud, hoiatused sõnastikust), tüübitud võtmed, `src/lib/format.ts`. **FE-0.5** Vitest + Testing Library + MSW node (16 testi), Playwright `e2e-mock/` + axe (3 testi, tõsiseid ligipääsetavuse vigu pole).
+Oletused: rõhuvärv #EE7623 (Roofiti lehelt silma järgi), kuni bränd annab täpse väärtuse. `accent` taustal must tekst (valge ei läbi AA-d). et-EE grupeerib tuhandeid alates 5 kohast (1234, 12 345) — nii on CLDR-is. MSW serveribuildis alias `msw/browser: false` (next.config).
+Jäi: Playwright ei jookse veel CI-s (vajab brauseri installi) → FE-9.3. CC-2 (BE-5.8 ettepanek genereerida fixture'id `roof-geometry`-ga) ootab Leadi otsust.
+Järgmisele: FE-1 (FE-klient) ja FE-5 (FE-admin) võivad alustada. Andmed ainult TanStack Query hookidega `features/<x>/api/*.ts` (`useQuery({ queryFn: () => unwrap(api.GET(...)) })`), tekstid `messages/et/*.json`, numbrid `format.ts`. Komponendid `@/components/ui`, stiil `docs/design/README.md`.
+
+2026-11-21 · CC-2 · Lead (FE-meeskond) · rakendatud
+Tehtud: fixture'id genereerib nüüd `tools/fixtures` (`@roofit/fixture-builder`, `pnpm fixtures:build`) `@roofit/roof-geometry` funktsioonidega `measureRoof` ja `layoutPanels`; vana generaator ja mõõtmiskood eemaldati `packages/contracts`-ist. `pnpm fixtures:check`: 6 fixture'it, 0 lahknevust. `pilliroo-11` jalajälg on LOD2 põhjapinnast (räästa kõrgus 3,76 m, torude pikkus lõigu kaupa 33,24 m, renn 61,6 m, 74 paneeli nagu API-s). Domeenidokument: §1 `eaveHeightM` = madalaim räästas, §3.3 torude arv 1 cm tolerantsiga ja pikkus lõigu kaupa, §3.5 `simple` toodangu tabelid. CI: `fixtures:build` + diff ja `fixtures:check`. MSW „Arvuta uuesti“: samade parameetritega fixture'i paigutus, muudetud parameetritega lähend sama toodangutabeliga.
+Oletused: fixture'ites on mõõdud 3 komakohaga, koordinaadid ja tippude kõrgused täpsusega (ümardamine muutis `pilliroo-11` F4 paneelide arvu). Leping v0.2.0 ei muutunud.
+Järgmisele: **BE-geomeetria**: kui muudate `measureRoof`/`layoutPanels` tulemust, käivitage `pnpm fixtures:build` ja lisage fixture'ite muudatus samasse PR-i (CI kontrollib). `tools/fixtures` on Leadi oma, aga generaatori kasutamine on kõigile lubatud.

@@ -30,8 +30,7 @@
     "contract:lint": "spectral lint openapi.yaml --ruleset .spectral.yaml --fail-severity=warn",
     "contract:gen": "node scripts/gen.mjs",
     "contract:test": "vitest run",
-    "contract:mock": "prism mock openapi.yaml -p 4010",
-    "fixtures:build": "tsx scripts/build-fixtures.ts"
+    "contract:mock": "prism mock openapi.yaml -p 4010"
   },
   "peerDependencies": {
     "msw": "^2.6.0"
@@ -52,7 +51,6 @@
     "msw": "2.6.8",
     "openapi-typescript": "7.4.4",
     "tsup": "8.3.5",
-    "tsx": "4.19.2",
     "typescript": "5.6.3",
     "vitest": "2.1.8",
     "yaml": "2.6.1"

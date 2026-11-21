@@ -3,8 +3,8 @@
   "address": {
     "id": "fixture-addr-x3",
     "label": "Kase tn 1, Pärnu linn, Pärnu maakond",
-    "lat": 58.35301066,
-    "lng": 26.72814699
+    "lat": 58.353,
+    "lng": 26.728
   },
   "buildingId": null,
   "contact": {

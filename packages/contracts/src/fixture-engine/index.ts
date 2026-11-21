@@ -1,6 +1,4 @@
-// Fixture engine: deterministic measurement + layout used to build fixtures (scripts/build-fixtures.ts)
-// and by the MSW mocks. Not the production geometry — that is packages/roof-geometry (BE-5).
+// Mock layout engine for the MSW "recompute layout" handler. Fixtures are built with @roofit/roof-geometry
+// (tools/fixtures, CC-2); measurement code no longer lives here.
 export * from './geo';
-export * from './ids';
 export * from './layout';
-export * from './measure';

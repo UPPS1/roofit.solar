@@ -1,0 +1,89 @@
+{
+  "brand": "roofit.solar",
+  "actions": {
+    "retry": "Proovi uuesti",
+    "close": "Sulge",
+    "cancel": "Tühista",
+    "save": "Salvesta",
+    "confirm": "Kinnita",
+    "back": "Tagasi"
+  },
+  "states": {
+    "loading": "Laadib…",
+    "empty": "Siin pole veel midagi",
+    "error": "Midagi läks valesti",
+    "networkError": "Võrguühendus katkes. Kontrolli internetiühendust ja proovi uuesti.",
+    "rateLimited": "Liiga palju päringuid. Proovi uuesti {seconds, plural, one {# sekundi} other {# sekundi}} pärast."
+  },
+  "orientation": {
+    "N": "põhi",
+    "NE": "kirre",
+    "E": "ida",
+    "SE": "kagu",
+    "S": "lõuna",
+    "SW": "edel",
+    "W": "lääs",
+    "NW": "loe",
+    "FLAT": "lame"
+  },
+  "edgeType": {
+    "ridge": "hari",
+    "hip": "nurgahari",
+    "valley": "neel",
+    "eave": "räästas",
+    "rake": "otsaserv",
+    "wall": "seinaliide"
+  },
+  "obstacleType": {
+    "chimney": "korsten",
+    "skylight": "katuseaken",
+    "vent": "ventilatsioon",
+    "dormer": "katusekupel",
+    "other": "muu"
+  },
+  "measurementStatus": {
+    "queued": "Järjekorras",
+    "measuring": "Mõõdame",
+    "measured": "Mõõdetud",
+    "needs_manual_review": "Käsitsi mõõtmisel",
+    "failed": "Ebaõnnestus"
+  },
+  "salesStatus": {
+    "new": "Uus",
+    "in_progress": "Töös",
+    "quoted": "Pakkumine tehtud",
+    "closed": "Suletud"
+  },
+  "warning": {
+    "LOW_QUALITY_SOURCE": "Andmeallika kvaliteet on madal, kontrolli mõõte.",
+    "BUILDING_AMBIGUOUS": "Aadressi juures on mitu sarnast hoonet.",
+    "FLAT_ROOF": "Lame katuseosa, äravool võib olla sisemine.",
+    "STEEP_FACET": "Tahk on järsem kui 60°.",
+    "SMALL_FACET": "Tahk on väiksem kui 2 m².",
+    "OBSTACLES_UNKNOWN": "Andmeallikas ei sisalda takistusi (korstnad, katuseaknad).",
+    "EAVE_HEIGHT_ESTIMATED": "Räästa kõrgus on hinnanguline.",
+    "PARTIAL_COVERAGE": "Osa hoonest pole andmetes kaetud.",
+    "GEOMETRY_REPAIRED": "Lähtegeomeetriat parandati automaatselt."
+  },
+  "excludedReason": {
+    "NORTH_FACING": "põhjasuunaline",
+    "TOO_SMALL": "liiga väike",
+    "TOO_STEEP": "liiga järsk",
+    "EXCLUDED_BY_USER": "välja jäetud"
+  },
+  "mock": {
+    "title": "MOCK API",
+    "badge": "Mock · {scenario}",
+    "close": "Sulge mock-paneel",
+    "scenario": "Stsenaarium",
+    "starting": "Mock API käivitub…",
+    "scenarios": {
+      "happy": "tavaline",
+      "needs_manual": "käsitsi mõõtmine",
+      "failed": "ebaõnnestub",
+      "slow": "aeglane",
+      "empty": "tühi",
+      "errors": "vead"
+    }
+  }
+}

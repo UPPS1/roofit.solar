@@ -1,41 +1,68 @@
-// fixtures:build — writes packages/contracts/fixtures/** from the roof models (scripts/fixtures/roofs.ts).
-// Output is committed. Run: pnpm --filter @roofit/contracts fixtures:build
+// fixtures:build — writes packages/contracts/fixtures/** using @roofit/roof-geometry (CC-2), so the mocks
+// return exactly what the API will. Output is committed; CI checks it is up to date.
+//   pnpm fixtures:build      (root)   ·   check: pnpm --filter @roofit/roof-geometry fixtures:check
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
   AddressSuggestion,
   BuildingCandidate,
+  LayoutParams,
   MeasurementStatus,
+  PanelLayout,
   Product,
   RoofMeasurement,
   RoofRequestDetail,
   SalesStatus,
   StaffUser,
-} from '../src/generated/aliases';
+} from '@roofit/contracts';
 import {
-  defaultLayoutParams,
-  dist2,
+  DEFAULT_SETBACKS,
+  ensureCounterClockwise,
   layoutPanels,
   measureRoof,
-  pointInPolygon,
-  polygon,
-  round,
-  signedArea,
-  toLonLat,
-  type V2,
-} from '../src/fixture-engine';
-import { fixtureUuid } from '../src/fixture-engine/ids';
-import { allRoofs, PILLIROO9_FOOTPRINT } from './fixtures/roofs';
+  ringToGeoJson,
+  toWgs84,
+  type RoofModel,
+  type Vec2,
+} from '@roofit/roof-geometry';
+import { fixtureUuid } from './ids';
+import { allRoofs, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT } from './roofs';
 
-const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const repoRoot = resolve(pkgRoot, '../..');
-const out = resolve(pkgRoot, 'fixtures');
+const toolRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = resolve(toolRoot, '../..');
+const out = resolve(repoRoot, 'packages/contracts/fixtures');
 
+// Measured values get at most 3 decimals (roof-measurements.md §2). Array items (coordinates, vertex heights)
+// stay at full precision: rounding them even to ~1 mm can flip knife-edge panel fits (e.g. pilliroo-11 F4),
+// and fixtures:check rebuilds the model from these coordinates.
+const replacer = (key: string, value: unknown) =>
+  typeof value === 'number' && !Number.isInteger(value) && !/^\d+$/.test(key) ? round(value, 3) : value;
 const write = (rel: string, data: unknown) => {
   const file = resolve(out, rel);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+  writeFileSync(file, JSON.stringify(data, replacer, 2) + '\n');
+};
+const round = (n: number, d = 3) => Math.round(n * 10 ** d) / 10 ** d;
+const area = (ring: Vec2[]) =>
+  Math.abs(
+    ring.reduce(
+      (s, p, i) => s + p.x * ring[(i + 1) % ring.length]!.y - ring[(i + 1) % ring.length]!.x * p.y,
+      0,
+    ),
+  ) / 2;
+const inside = (p: Vec2, poly: Vec2[]) => {
+  let r = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]!;
+    const b = poly[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) r = !r;
+  }
+  return r;
+};
+const lonLat = (p: Vec2) => {
+  const [lng, lat] = toWgs84(p);
+  return { lat: round(lat!, 7), lng: round(lng!, 7) };
 };
 
 rmSync(out, { recursive: true, force: true });
@@ -59,16 +86,33 @@ const products: Product[] = [
 ];
 write('products.json', products);
 
-// ---------- Staff ----------
 const staff: StaffUser[] = [
   { id: fixtureUuid('staff-admin'), email: 'admin@roofit.test', name: 'Testi Admin', role: 'admin' },
   { id: fixtureUuid('staff-sales'), email: 'myyk@roofit.test', name: 'Testi Müük', role: 'sales' },
 ];
 write('staff.json', staff);
 
-// ---------- Measurements + default layouts ----------
+// ---------- Measurements + default layouts (roof-geometry) ----------
+export const defaultParams = (productId: string): LayoutParams => ({
+  productId,
+  setbacks: { ...DEFAULT_SETBACKS },
+  mounting: 'along_slope',
+  includeFacetIds: null,
+  minFacetAreaM2: 4,
+});
+
 const roofs = allRoofs(repoRoot);
 const measurements = new Map<string, RoofMeasurement>();
+const layouts = new Map<string, PanelLayout>();
+const layoutFor = (roofId: string, model: RoofModel): PanelLayout => {
+  const params = defaultParams(products[0]!.id);
+  return {
+    id: fixtureUuid(`layout-${roofId}`),
+    createdAt: '2026-11-20T10:00:05.000Z',
+    ...layoutPanels(model, products[0]!, params),
+    params,
+  };
+};
 for (const roof of roofs) {
   const m: RoofMeasurement = {
     id: fixtureUuid(`measurement-${roof.id}`),
@@ -77,18 +121,34 @@ for (const roof of roofs) {
   };
   measurements.set(roof.id, m);
   write(`measurements/${roof.id}.json`, m);
-  const layout = layoutPanels(m, products[0]!, defaultLayoutParams(products[0]!.id), {
-    id: fixtureUuid(`layout-${roof.id}`),
-    createdAt: '2026-11-20T10:00:05.000Z',
-  });
+  const layout = layoutFor(roof.id, roof.model);
+  layouts.set(roof.id, layout);
   write(`layouts/${roof.id}.json`, layout);
 }
 
 // ---------- Addresses and building candidates ----------
-const centroid = (pts: V2[]): V2 => [
-  pts.reduce((s, p) => s + p[0], 0) / pts.length,
-  pts.reduce((s, p) => s + p[1], 0) / pts.length,
+const centroid = (pts: Vec2[]): Vec2 => ({
+  x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+  y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+});
+const candidate = (id: string, footprint: Vec2[], point: Vec2): BuildingCandidate => {
+  const fp = ensureCounterClockwise(footprint);
+  const isInside = inside(point, fp);
+  return {
+    id,
+    footprint: ringToGeoJson(fp),
+    areaM2: round(area(fp)),
+    distanceM: isInside ? 0 : round(Math.min(...fp.map((p) => Math.hypot(p.x - point.x, p.y - point.y))), 1),
+    containsAddressPoint: isInside,
+  };
+};
+const rectAround = (c: Vec2, w: number, h: number): Vec2[] => [
+  { x: c.x - w / 2, y: c.y - h / 2 },
+  { x: c.x + w / 2, y: c.y - h / 2 },
+  { x: c.x + w / 2, y: c.y + h / 2 },
+  { x: c.x - w / 2, y: c.y + h / 2 },
 ];
+
 const synthetic: { roofId: string; label: string }[] = [
   { roofId: 'gable-10x8-30', label: 'Tamme tn 5, Tartu linn, Tartu maakond' },
   { roofId: 'hip-12x8-25', label: 'Kase tn 12, Tartu linn, Tartu maakond' },
@@ -99,41 +159,21 @@ const synthetic: { roofId: string; label: string }[] = [
 const addresses: (AddressSuggestion & { roofId: string })[] = [];
 const buildingsByAddress: { addressId: string; candidates: BuildingCandidate[] }[] = [];
 
-const candidate = (id: string, footprint: V2[], point: V2): BuildingCandidate => {
-  const fp = signedArea(footprint) < 0 ? [...footprint].reverse() : footprint;
-  const inside = pointInPolygon(point, fp);
-  const distance = inside ? 0 : Math.min(...fp.map((p) => dist2(p, point)));
-  return {
-    id,
-    footprint: polygon(fp),
-    areaM2: round(Math.abs(signedArea(fp))),
-    distanceM: round(distance, 1),
-    containsAddressPoint: inside,
-  };
-};
-const rectAround = ([cx, cy]: V2, w: number, h: number): V2[] => [
-  [cx - w / 2, cy - h / 2],
-  [cx + w / 2, cy - h / 2],
-  [cx + w / 2, cy + h / 2],
-  [cx - w / 2, cy + h / 2],
-];
-
 synthetic.forEach(({ roofId, label }, i) => {
   const roof = roofs.find((r) => r.id === roofId)!;
   const point = centroid(roof.model.footprint);
-  const [lng, lat] = toLonLat(point);
   const id = `fixture-addr-${i + 1}`;
-  addresses.push({ id, label, lat, lng, roofId });
+  addresses.push({ id, label, ...lonLat(point), roofId });
   buildingsByAddress.push({
     addressId: id,
     candidates: [
       candidate(`fixture-bld-${roofId}`, roof.model.footprint, point),
-      candidate(`fixture-bld-${roofId}-shed`, rectAround([point[0] + 14, point[1] - 9], 4, 3), point),
+      candidate(`fixture-bld-${roofId}-shed`, rectAround({ x: point.x + 14, y: point.y - 9 }, 4, 3), point),
       ...(i === 0
         ? [
             candidate(
               `fixture-bld-${roofId}-neighbour`,
-              rectAround([point[0] - 22, point[1] + 4], 9, 7),
+              rectAround({ x: point.x - 22, y: point.y + 4 }, 9, 7),
               point,
             ),
           ]
@@ -142,43 +182,42 @@ synthetic.forEach(({ roofId, label }, i) => {
   });
 });
 
-// Pilliroo tn 11 — real address point (In-ADS) and EHR footprints.
+// Pilliroo tn 11 — real address point (In-ADS) and EHR footprints (building registry, as BE-3.3 will return).
 {
-  const roof = roofs.find((r) => r.id === 'pilliroo-11')!;
-  const point: V2 = [533489.1, 6469581.43];
-  const [lng, lat] = toLonLat(point);
+  const point: Vec2 = { x: 533489.1, y: 6469581.43 };
   addresses.push({
     id: 'ads-3759881',
     label: 'Pilliroo tn 11, Tammiste küla, Tori vald, Pärnu maakond',
-    lat,
-    lng,
-    roofId: roof.id,
+    ...lonLat(point),
+    roofId: 'pilliroo-11',
   });
   buildingsByAddress.push({
     addressId: 'ads-3759881',
     candidates: [
-      candidate('ehr-121388566', roof.model.footprint, point),
+      candidate('ehr-121388566', PILLIROO_EHR_FOOTPRINT, point),
       candidate('ehr-121413139', PILLIROO9_FOOTPRINT, point),
     ].sort((a, b) => a.distanceM - b.distanceM),
   });
 }
 // Extra suggestions without roof data (autocomplete only; requests go to needs_manual_review).
-const extra = [
+[
   'Tamme tn 5a, Tartu linn, Tartu maakond',
   'Tamme pst 10, Tallinn, Harju maakond',
   'Kase tn 1, Pärnu linn, Pärnu maakond',
   'Pilliroo tn 9, Tammiste küla, Tori vald, Pärnu maakond',
-];
-extra.forEach((label, i) => {
-  const [lng, lat] = toLonLat([659000 + 600 + i * 40, 6471000 + 300]);
-  addresses.push({ id: `fixture-addr-x${i + 1}`, label, lat, lng, roofId: '' });
+].forEach((label, i) => {
+  addresses.push({
+    id: `fixture-addr-x${i + 1}`,
+    label,
+    ...lonLat({ x: 659600 + i * 40, y: 6471300 }),
+    roofId: '',
+  });
 });
 write(
   'addresses.json',
   addresses.map(({ roofId: _r, ...a }) => a),
 );
 write('buildings.json', buildingsByAddress);
-// Which roof fixture a new mock request measures, per address (MSW mocks only).
 write(
   'address-roofs.json',
   Object.fromEntries(addresses.filter((a) => a.roofId).map((a) => [a.id, a.roofId])),
@@ -209,7 +248,6 @@ interface RequestSpec {
   notes?: string;
   internalNotes?: string;
 }
-const addr = (id: string) => addresses.find((a) => a.id === id)!;
 const specs: RequestSpec[] = [
   {
     key: 'measured-pilliroo-11',
@@ -307,16 +345,9 @@ const specs: RequestSpec[] = [
 const tokens: Record<string, string> = {};
 specs.forEach((s, i) => {
   const [name, email, phone] = people[i % people.length]!;
-  const a = addr(s.addressId);
+  const a = addresses.find((x) => x.id === s.addressId)!;
   const id = fixtureUuid(`request-${s.key}`);
   const createdAt = `2026-11-${String(s.day).padStart(2, '0')}T09:${String(10 + i).padStart(2, '0')}:00.000Z`;
-  const measurement = s.roofId ? measurements.get(s.roofId)! : null;
-  const layout = s.roofId
-    ? layoutPanels(measurement!, products[0]!, defaultLayoutParams(products[0]!.id), {
-        id: fixtureUuid(`layout-${s.roofId}`),
-        createdAt: '2026-11-20T10:00:05.000Z',
-      })
-    : null;
   const detail: RoofRequestDetail = {
     id,
     address: { id: a.id, label: a.label, lat: a.lat, lng: a.lng },
@@ -332,8 +363,8 @@ specs.forEach((s, i) => {
     internalNotes: s.internalNotes ?? null,
     createdAt,
     updatedAt: createdAt,
-    measurement,
-    layout,
+    measurement: s.roofId ? measurements.get(s.roofId)! : null,
+    layout: s.roofId ? layouts.get(s.roofId)! : null,
   };
   write(`requests/${s.key}.json`, detail);
   tokens[id] = `fixture-token-${s.key}`.padEnd(24, '0');
@@ -341,13 +372,14 @@ specs.forEach((s, i) => {
 write('request-tokens.json', tokens);
 
 console.log(
-  `fixtures:build — ${roofs.length} roofs, ${specs.length} requests, ${addresses.length} addresses → fixtures/`,
+  `fixtures:build (roof-geometry) — ${roofs.length} roofs, ${specs.length} requests, ${addresses.length} addresses`,
 );
 for (const roof of roofs) {
   const m = measurements.get(roof.id)!;
+  const l = layouts.get(roof.id)!;
   console.log(
-    `  ${roof.id.padEnd(16)} facets=${m.totals.facetCount} plan=${m.totals.areaPlanM2} sloped=${m.totals.areaSlopedM2} ` +
-      `edges=${JSON.stringify(m.totals.edgeLengthsM)} gutter=${m.drainage.gutterLengthM} runs=${m.drainage.gutterRuns.length} ` +
-      `in=${m.drainage.insideCorners} out=${m.drainage.outsideCorners} caps=${m.drainage.endCaps} pipes=${m.drainage.downpipes}`,
+    `  ${roof.id.padEnd(15)} facets=${m.totals.facetCount} sloped=${m.totals.areaSlopedM2} eave=${m.building.eaveHeightM} ` +
+      `gutter=${m.drainage.gutterLengthM} runs=${m.drainage.gutterRuns.length} pipes=${m.drainage.downpipes} ` +
+      `pipeLen=${m.drainage.downpipeLengthM} panels=${l.totals.panelCount} kWh=${l.totals.annualKwh} warn=${m.warnings.map((w) => w.code).join(',')}`,
   );
 }
