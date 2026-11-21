@@ -20,6 +20,7 @@ import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLengt
 import { useRecomputeLayout } from '../api/layout';
 import { useRefinements, type RefinementTarget } from '../api/refinements';
 import { useRoofRequest } from '../api/request-detail';
+import { SETBACK_KEYS } from '../layout-form';
 import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { AiRefinementTab } from './AiRefinementTab';
 import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-geometry';
@@ -456,13 +457,18 @@ export function RoofExplorer({
   // CC-9: the AI review's corrections go into the views: its obstacles on the map and in 3D, the
   // layout laid out around them. The "AI" tab itself keeps showing the original model.
   const refinements = useRefinements(aiTarget);
-  const latest = refinements.data?.[0];
+  const reviews =
+    aiTarget?.kind === 'request'
+      ? refinements.data?.filter((review) => review.measurementId === source?.measurement.id)
+      : refinements.data;
+  const latest = reviews?.[0];
   const aiRunning = latest?.status === 'queued' || latest?.status === 'running';
-  const ai = refinements.data?.find((r) => r.status === 'completed') ?? null;
+  const ai = reviews?.find((r) => r.status === 'completed') ?? null;
   const [withAi, setWithAi] = useState(true);
+  const aiLayout = matchingRefinedLayout(source?.layout ?? null, ai?.refinedLayout ?? null);
   const view = useMemo(
-    () => (source && ai && withAi ? withCorrections(source, ai) : source),
-    [source, ai, withAi],
+    () => (source && ai && withAi ? withCorrections(source, ai, aiLayout) : source),
+    [source, ai, aiLayout, withAi],
   );
   // the AI's remarks as facet colours in 3D (shaded blue, not matching the photo orange-red)
   const notes = useMemo(() => (ai && withAi ? ai.facetFindings : []), [ai, withAi]);
@@ -471,7 +477,14 @@ export function RoofExplorer({
     [notes],
   );
   const ta = useTranslations('admin.ai');
-  const aiLayout = ai && source ? (ai.refinedLayout ?? source.layout) : null;
+  const recalculate: LayoutRecompute = {
+    isPending: recompute.isPending,
+    mutateAsync: async (params) => {
+      const result = await recompute.mutateAsync(params);
+      setWithAi(false);
+      return result;
+    },
+  };
   const later = (label: string) => (
     <span className="flex items-baseline gap-2">
       {label}
@@ -491,15 +504,19 @@ export function RoofExplorer({
           ) : (
             <Spinner />
           )}
-          <span className="text-sm text-ink-muted">
-            {ai
-              ? t('aiToggleHint', {
-                  count: ai.obstacles.length,
-                  panels: aiLayout?.totals.panelCount ?? 0,
-                  kwp: formatKwp(aiLayout?.totals.kwp ?? 0),
-                })
-              : t('aiToggleRunning')}
-          </span>
+          <div className="text-sm text-ink-muted">
+            <p>{ai ? t('aiToggleHint', { count: ai.obstacles.length }) : t('aiToggleRunning')}</p>
+            {ai && withAi && (
+              <p>
+                {aiLayout
+                  ? t('aiLayoutPreview', {
+                      panels: aiLayout.totals.panelCount,
+                      kwp: formatKwp(aiLayout.totals.kwp),
+                    })
+                  : ai.refinedLayout && t('aiLayoutOutdated')}
+              </p>
+            )}
+          </div>
           {notes.length > 0 && (
             <div className="flex w-full flex-col gap-2 border-t border-line pt-3" data-testid="ai-notes">
               <p className="font-mono text-xs tracking-label text-ink-muted">
@@ -562,7 +579,12 @@ export function RoofExplorer({
             facetTints={facetTints}
           />
         ) : tab === 'layout' ? (
-          <LayoutTab r={view} recompute={recompute} selected={selected} onSelect={select} />
+          <>
+            {aiTarget?.kind === 'building' && (
+              <p className="mb-4 text-sm text-ink-muted">{t('buildingLayoutPreview')}</p>
+            )}
+            <LayoutTab r={view} recompute={recalculate} selected={selected} onSelect={select} />
+          </>
         ) : tab === 'ai' && aiTarget ? (
           <AiRefinementTab target={aiTarget} source={source ?? view} selected={selected} onSelect={select} />
         ) : (
@@ -577,8 +599,28 @@ export function RoofExplorer({
   );
 }
 
-/** CC-9: the roof with an AI review's obstacles added and its layout (when it has one). */
-function withCorrections(source: RoofSource, ai: RoofRefinement): RoofSource {
+/** An AI layout only applies to the product and placement settings used during the review. */
+function matchingRefinedLayout(
+  layout: RoofSource['layout'],
+  refined: RoofSource['layout'],
+): RoofSource['layout'] {
+  if (!layout || !refined || layout.productId !== refined.productId) return null;
+  const a = layout.params;
+  const b = refined.params;
+  if (a.mounting !== b.mounting || a.minFacetAreaM2 !== b.minFacetAreaM2) return null;
+  if (SETBACK_KEYS.some((key) => a.setbacks[key] !== b.setbacks[key])) return null;
+  const aIds = a.includeFacetIds;
+  const bIds = b.includeFacetIds;
+  if (aIds && bIds) {
+    if (aIds.length !== bIds.length || aIds.some((id) => !bIds.includes(id))) return null;
+  } else if (aIds || bIds) {
+    return null;
+  }
+  return refined;
+}
+
+/** CC-9: overlay the AI's findings without changing the stored measurement. */
+function withCorrections(source: RoofSource, ai: RoofRefinement, aiLayout: RoofSource['layout']): RoofSource {
   return {
     measurement: {
       ...source.measurement,
@@ -593,7 +635,7 @@ function withCorrections(source: RoofSource, ai: RoofRefinement): RoofSource {
         })),
       ],
     },
-    layout: ai.refinedLayout ?? source.layout,
+    layout: aiLayout ?? source.layout,
   };
 }
 

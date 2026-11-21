@@ -26,8 +26,12 @@ describe('pickDefaultBuilding (FE-2.2)', () => {
     expect(pickDefaultBuilding([b('shed', 3), b('house', 0, true)])).toBe('house');
   });
 
-  it('falls back to the nearest building', () => {
-    expect(pickDefaultBuilding([b('far', 30), b('near', 8), b('mid', 15)])).toBe('near');
+  it('leaves the choice to the customer when the address point misses every building', () => {
+    expect(pickDefaultBuilding([b('far', 30), b('near', 8), b('mid', 15)])).toBeNull();
+  });
+
+  it('leaves the choice to the customer when footprints overlap at the address point', () => {
+    expect(pickDefaultBuilding([b('annex', 0, true), b('house', 0, true)])).toBeNull();
   });
 
   it('keeps an earlier choice when it is still a candidate', () => {

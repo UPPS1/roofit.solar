@@ -628,3 +628,7 @@ Parandatud käigu pealt: katkenud (serveri taaskäivitus) `queued`/`running` ül
 
 2026-11-22 · AI märkused ja takistused 3D-s · kasutaja + Claude · ülevaatusel
 Tehtud: `Roof3D` joonistab takistused (varem polnud 3D-s ühtegi): korstnad ja katuseakna-kujulised väljaehitised püsti, katuseaknad/ventid katuse tasandil; AI takistused (`AI…`) aktsendivärviga. Valikuline `facetTints`: AI märkuste järgi värvitud tahud (varjus sinine, fotoga mittesobiv oranžikaspunane), `RoofExplorer` loetleb märkused lüliti all (klõps valib tahu). Agendi kastid joondatakse nüüd tahu pikima serva suunas (`alignToFacet`, `ai/refiner/submission.ts`): varem järgisid need ortofoto põhjasuunalist ruudustikku ja olid pööratud katusel viltu. Olemasolevad 3 ülevaatust joondati ühekordse skriptiga ümber (`refinedLayout` uuesti arvutatud). Kontrollitud Chrome'is: Pilliroo tn 63 (Laagri) — F1 varjus sinine, 2 katuseakent mööda harja.
+
+2026-11-22 · FE-2 / FE-6.3 / FE-7.2 · mõõtude ja paigutuse täpsus · ülevaatusel
+Tehtud: kahemõttelise aadressipunkti korral valib hoone kasutaja. Mõõtude vaade selgitab pindala plaanis ja kaldes ning näitab pööratud takistuse mõõte selle enda suunas. AI paigutuse eelvaade järgib kehtivaid seadeid, uus ümberarvutus jääb nähtavaks. Kliendivaade täpsustab paneelidega kaetud pinda, salvestatavaid seadeid ja aastatoodangu hinnangut.
+Kontroll: 81 veebitesti, lint, tüübikontroll ja kliendivoo brauserikontroll telefonivaates läbisid kontrolli. Füüsiline mõõtmistäpsus vajab endiselt INT-4 võrdlusandmeid.

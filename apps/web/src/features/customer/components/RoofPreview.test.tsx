@@ -1,7 +1,11 @@
+import layoutFixture from '@roofit/contracts/fixtures/layouts/pilliroo-11.json';
+import reviews from '@roofit/contracts/fixtures/refinements/pilliroo-11.json';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/render';
+import { server } from '../../../../test/server';
 import { RoofPreview } from './RoofPreview';
 
 // jsdom has no origin for relative fetch URLs: point the shared client at an absolute base.
@@ -39,6 +43,34 @@ describe('RoofPreview (CC-5)', () => {
     expect(
       await within(preview).findByText(/AI-ülevaade on järjekorras|AI-agent vaatab katust ortofotol/),
     ).toBeVisible();
+  });
+
+  it('shows the new calculation when a completed AI review used different layout settings', async () => {
+    const review = {
+      ...reviews[0],
+      refinedLayout: { ...layoutFixture, totals: { ...layoutFixture.totals, panelCount: 42 } },
+    };
+    server.use(
+      http.get('*/v1/buildings/:buildingId/refinements', () => HttpResponse.json({ items: [review] })),
+      http.post('*/v1/buildings/:buildingId/refinements', () => HttpResponse.json(review)),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<RoofPreview buildingId="ehr-121388566" />);
+    await screen.findByText(/AI paigutuse eelvaade: 42 paneeli/);
+    await user.click(screen.getByRole('tab', { name: 'Paigutus' }));
+    const summary = await screen.findByTestId('layout-summary');
+    expect(within(summary).getByText('42', { exact: true })).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText('Paneel'), 'roofit-nuclick-210');
+    await user.click(screen.getByRole('button', { name: /Arvuta uuesti/ }));
+    const showAi = screen.getByRole('checkbox', { name: 'Näita AI ettepanekuid' });
+    await vi.waitFor(() => expect(showAi).not.toBeChecked());
+    const recalculated = summary.textContent;
+    expect(within(summary).queryByText('42', { exact: true })).not.toBeInTheDocument();
+
+    await user.click(showAi);
+    expect(screen.getByTestId('layout-summary').textContent).toBe(recalculated);
+    expect(screen.getByText(/AI paigutus kasutab varasemaid seadeid/)).toBeVisible();
   });
 
   it('a building without roof data says it is measured by hand', async () => {

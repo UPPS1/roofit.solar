@@ -19,17 +19,14 @@ export function useBuildings(address: AddressSuggestion | null) {
 }
 
 /**
- * Which building to preselect: the one chosen before (customer came back), else the one containing the
- * address point, else the nearest. null when there are no candidates.
+ * Keep a previous choice or preselect a unique footprint containing the address point.
+ * For an ambiguous address point, let the customer choose from the map or list.
  */
 export function pickDefaultBuilding(
   items: readonly BuildingCandidate[],
   previousId?: string | null,
 ): string | null {
   if (previousId && items.some((b) => b.id === previousId)) return previousId;
-  const inside = items.find((b) => b.containsAddressPoint);
-  if (inside) return inside.id;
-  let nearest: BuildingCandidate | undefined;
-  for (const b of items) if (!nearest || b.distanceM < nearest.distanceM) nearest = b;
-  return nearest?.id ?? null;
+  const matches = items.filter((b) => b.containsAddressPoint);
+  return matches.length === 1 ? matches[0]!.id : null;
 }

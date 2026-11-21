@@ -223,7 +223,10 @@ export function BuildingStep() {
           ) : empty ? (
             <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
           ) : items.length > 0 ? (
-            <CandidateList items={items} selectedId={selectedId} onSelect={select} />
+            <div className="flex flex-col gap-3">
+              {!selectedId && <p className="text-sm text-ink-muted">{t('addressAmbiguous')}</p>}
+              <CandidateList items={items} selectedId={selectedId} onSelect={select} />
+            </div>
           ) : null}
 
           {/* Phones: a bar fixed to the bottom, within thumb reach. Desktop: part of the side panel. */}
