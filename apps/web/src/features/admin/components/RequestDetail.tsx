@@ -2,7 +2,7 @@
 
 // Request detail (FE-6.1): header (address, customer, statuses, source + quality), status banners and the
 // tabs Kaart · 3D · Mõõdud (· Paigutus FE-7 · Aruanne FE-8.2). One facet selection is shared by all tabs.
-import type { MeasurementStatus, RoofRequestDetail, SalesStatus } from '@roofit/contracts';
+import type { MeasurementStatus, RoofRefinement, RoofRequestDetail, SalesStatus } from '@roofit/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -18,7 +18,7 @@ import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRecomputeLayout } from '../api/layout';
-import type { RefinementTarget } from '../api/refinements';
+import { useRefinements, type RefinementTarget } from '../api/refinements';
 import { useRoofRequest } from '../api/request-detail';
 import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { AiRefinementTab } from './AiRefinementTab';
@@ -449,6 +449,15 @@ export function RoofExplorer({
   // 3D measurements live here so they survive switching tabs.
   const [measures, setMeasures] = useState<Measure3D[]>([]);
   const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
+  // CC-9: the AI review's corrections go into the views: its obstacles on the map and in 3D, the
+  // layout laid out around them. The "AI" tab itself keeps showing the original model.
+  const refinements = useRefinements(aiTarget);
+  const latest = refinements.data?.[0];
+  const aiRunning = latest?.status === 'queued' || latest?.status === 'running';
+  const ai = refinements.data?.find((r) => r.status === 'completed') ?? null;
+  const [withAi, setWithAi] = useState(true);
+  const view = source && ai && withAi ? withCorrections(source, ai) : source;
+  const aiLayout = ai && source ? (ai.refinedLayout ?? source.layout) : null;
   const later = (label: string) => (
     <span className="flex items-baseline gap-2">
       {label}
@@ -458,6 +467,27 @@ export function RoofExplorer({
 
   return (
     <div className="flex flex-col gap-8">
+      {source && (ai || aiRunning) && (
+        <div
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-line bg-surface px-4 py-3"
+          data-testid="ai-corrections"
+        >
+          {ai ? (
+            <Checkbox label={t('aiToggle')} checked={withAi} onChange={() => setWithAi((v) => !v)} />
+          ) : (
+            <Spinner />
+          )}
+          <span className="text-sm text-ink-muted">
+            {ai
+              ? t('aiToggleHint', {
+                  count: ai.obstacles.length,
+                  panels: aiLayout?.totals.panelCount ?? 0,
+                  kwp: formatKwp(aiLayout?.totals.kwp ?? 0),
+                })
+              : t('aiToggleRunning')}
+          </span>
+        </div>
+      )}
       <Tabs
         label={t('tabsLabel')}
         value={tab}
@@ -475,25 +505,25 @@ export function RoofExplorer({
       />
 
       <section role="tabpanel" aria-label={t(`tabs.${tab}`)}>
-        {!source ? (
+        {!view ? (
           <EmptyState title={t('noMeasurement')} />
         ) : tab === 'map' ? (
-          <MapTab r={source} selected={selected} onSelect={select} />
+          <MapTab r={view} selected={selected} onSelect={select} />
         ) : tab === 'view3d' ? (
           <View3DTab
-            r={source}
+            r={view}
             selected={selected}
             onSelect={select}
             measures={measures}
             setMeasures={setMeasures}
           />
         ) : tab === 'layout' ? (
-          <LayoutTab r={source} recompute={recompute} selected={selected} onSelect={select} />
+          <LayoutTab r={view} recompute={recompute} selected={selected} onSelect={select} />
         ) : tab === 'ai' && aiTarget ? (
-          <AiRefinementTab target={aiTarget} source={source} selected={selected} onSelect={select} />
+          <AiRefinementTab target={aiTarget} source={source ?? view} selected={selected} onSelect={select} />
         ) : (
           <MeasurementTables
-            measurement={source.measurement}
+            measurement={view.measurement}
             selectedFacetId={selected}
             onSelectFacet={select}
           />
@@ -501,4 +531,24 @@ export function RoofExplorer({
       </section>
     </div>
   );
+}
+
+/** CC-9: the roof with an AI review's obstacles added and its layout (when it has one). */
+function withCorrections(source: RoofSource, ai: RoofRefinement): RoofSource {
+  return {
+    measurement: {
+      ...source.measurement,
+      obstacles: [
+        ...source.measurement.obstacles,
+        ...ai.obstacles.map((o) => ({
+          id: o.id,
+          type: o.type,
+          polygon: o.polygon,
+          facetId: o.facetId,
+          heightM: o.heightM,
+        })),
+      ],
+    },
+    layout: ai.refinedLayout ?? source.layout,
+  };
 }

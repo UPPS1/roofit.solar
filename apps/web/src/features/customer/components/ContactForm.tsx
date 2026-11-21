@@ -41,10 +41,12 @@ const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL;
 export interface ContactFormProps {
   address: AddressSuggestion;
   buildingId: string | null;
+  /** CC-9: photos uploaded on the building step. */
+  photoIds?: string[];
   onSubmitted: (request: SubmittedRequest) => void;
 }
 
-export function ContactForm({ address, buildingId, onSubmitted }: ContactFormProps) {
+export function ContactForm({ address, buildingId, photoIds = [], onSubmitted }: ContactFormProps) {
   const t = useTranslations('customer.contact');
   const tc = useTranslations('common.states');
   const create = useCreateRoofRequest();
@@ -76,7 +78,7 @@ export function ContactForm({ address, buildingId, onSubmitted }: ContactFormPro
     inFlight.current = true;
     setFormError(null);
     try {
-      const res = await create.mutateAsync(toCreateRequest(values, address, buildingId));
+      const res = await create.mutateAsync(toCreateRequest(values, address, buildingId, photoIds));
       setDone(true); // stay disabled while the status page loads
       onSubmitted({ id: res.id, publicToken: res.publicToken });
     } catch (err) {

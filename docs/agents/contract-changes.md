@@ -49,6 +49,14 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
 - Olek: ettepanek
 
+### CC-9: AI-parandused 3D-mudelis ja fotod hoone sammus
+- Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: AI-1, AI-2, CC-8
+- Tüüp: lisav (uus endpoint, uued valikulised väljad, uus skeem `StartBuildingRefinement`)
+- Muudatus: `RoofRefinement.refinedLayout` (valikuline, `PanelLayout | null`): kehtiv paigutus koos agendi takistustega. `POST /v1/buildings/{buildingId}/photos` (`uploadBuildingPhotos`, multipart nagu `uploadRoofPhotos`) → 201 `RoofPhotoUploadResult`. `startBuildingRefinement` valikuline keha `StartBuildingRefinement { photoIds }`. `CreateRoofRequest.photoIds` (valikuline): hoone sammu fotod seotakse päringuga.
+- Põhjus: kasutaja otsus 2026-11-21: AI peab 3D-mudelit päriselt täiustama (takistused 3D-s, paigutus nendega), mitte ainult ettepanekuid näitama; fotod lisatakse hoone sammus enne 3D-mudeli nägemist, et AI arvestaks neid kohe.
+- Mõju: FE: hoone sammus fotode samm enne katuse eelvaadet; `RoofExplorer`-is lüliti „AI-parandustega“ (takistused 3D-s ja kaardil, paigutus `refinedLayout`). BE: `roof_refinements.refinedLayout`, `roof_photos.buildingId` (+ `requestId` valikuline, siduta foto kustub 7 päeva pärast); ülevaatust sama fotokomplektiga kasutatakse uuesti. Varjurežiim jääb: salvestatud mõõtmine ja paigutus ei muutu.
+- Olek: rakendatud v0.8.0
+
 ### CC-8: AI-ülevaatus katuse eelvaates (hoone kinnitamise samm)
 - Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: AI-1, CC-5
 - Tüüp: lisav (kaks uut avalikku endpointi, olemasolevad skeemid)
@@ -109,3 +117,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.5.0 | 2026-11-21 | CC-6: `GET`/`POST /v1/admin/roof-requests/{requestId}/refinements` (AI-agendi täpsustused, varjurežiim) |
 | 0.6.0 | 2026-11-21 | CC-7: `POST /v1/roof-requests/{requestId}/photos`, `GET /v1/admin/roof-requests/{requestId}/photos[/{photoId}]`, `PublicRoofRequest.photoCount`, `RoofRefinement.photoIds` (kliendi fotod AI-agendile) |
 | 0.7.0 | 2026-11-21 | CC-8: `GET`/`POST /v1/buildings/{buildingId}/refinements` (AI-ülevaatus katuse eelvaates) |
+| 0.8.0 | 2026-11-21 | CC-9: `RoofRefinement.refinedLayout`, `POST /v1/buildings/{buildingId}/photos`, `StartBuildingRefinement.photoIds`, `CreateRoofRequest.photoIds` (AI-parandused 3D-s, fotod hoone sammus) |

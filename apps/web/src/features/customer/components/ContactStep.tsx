@@ -19,7 +19,7 @@ export function ContactStep() {
   const tc = useTranslations('common.states');
   const tb = useTranslations('customer.building');
   const router = useRouter();
-  const { address, buildingId, submitted, setSubmitted, ready } = useRequireAddress();
+  const { address, buildingId, photos, submitted, setSubmitted, ready } = useRequireAddress();
 
   // The building step must come first: undefined means it was skipped (e.g. typed URL).
   const buildingMissing = ready && buildingId === undefined;
@@ -96,7 +96,12 @@ export function ContactStep() {
         </div>
       ) : (
         <div className="max-w-3xl">
-          <ContactForm address={address} buildingId={buildingId} onSubmitted={onSubmitted} />
+          <ContactForm
+            address={address}
+            buildingId={buildingId}
+            photoIds={photos && photos.buildingId === buildingId ? photos.ids : []}
+            onSubmitted={onSubmitted}
+          />
         </div>
       )}
     </div>

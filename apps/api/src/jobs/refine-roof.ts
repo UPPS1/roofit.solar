@@ -104,15 +104,19 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
       const ctx = await buildRefinementContext(await inputOf(refinement), deps.imagery);
       imagery = ctx.imagery;
       // CC-7 (AI-2): the newest customer photos (ids only are stored; the pixels go to the agent).
-      // A building-step review (CC-8) has no request and so no photos.
-      const photos =
-        deps.photos && refinement.requestId
-          ? await createPhotoService(db, deps.photos, { retentionMonths: 0, now }).forAgent(
-              refinement.requestId,
-            )
-          : null;
-      if (photos && photos.ids.length > 0) await repo.setPhotoIds(refinementId, photos.ids);
-      photosSelectedAt = photos?.selectedAt ?? null;
+      // A building-step review (CC-8) sees the photos chosen when it was started (CC-9).
+      const photoService = deps.photos
+        ? createPhotoService(db, deps.photos, { retentionMonths: 0, now })
+        : null;
+      let photos: { ids: string[]; images: Buffer[] } | null = null;
+      if (photoService && refinement.requestId) {
+        const selected = await photoService.forAgent(refinement.requestId);
+        photos = selected;
+        photosSelectedAt = selected.selectedAt;
+        if (selected.ids.length > 0) await repo.setPhotoIds(refinementId, selected.ids);
+      } else if (photoService && refinement.photoIds.length > 0) {
+        photos = await photoService.imagesFor(refinement.photoIds);
+      }
       const result = await refineRoof(
         deps.sessions,
         ctx,

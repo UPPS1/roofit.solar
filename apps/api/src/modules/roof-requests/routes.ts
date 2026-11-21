@@ -7,6 +7,7 @@ import { createRateLimiter } from '../../lib/rate-limit';
 import { MEASURE_ROOF_JOB, type MeasureRoofJob } from '../../jobs/measure-roof';
 import type { Queue } from '../../jobs/queue';
 import { createPhotoRepo } from '../photos/repo';
+import { MAX_PHOTOS, photoExpiry } from '../photos/service';
 import { createRoofRequestRepo, newPublicToken } from './repo';
 import { toPublic } from './mapper';
 
@@ -56,6 +57,16 @@ export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestR
       consent: { acceptedAt: new Date().toISOString(), textVersion: body.consent.textVersion },
       publicToken,
     });
+
+    // CC-9: photos from the building step belong to this request from now on
+    if (body.buildingId && body.photoIds && body.photoIds.length > 0) {
+      await photos.attach(
+        body.photoIds.slice(0, MAX_PHOTOS),
+        body.buildingId,
+        created.id,
+        photoExpiry(created.createdAt, app.config.retentionMonths),
+      );
+    }
 
     // measuring runs in the background; the customer gets the token straight away
     try {

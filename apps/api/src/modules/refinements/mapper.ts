@@ -19,6 +19,14 @@ export function toRefinement(r: RoofRefinement): RoofRefinementDto {
     layoutImpact: (r.layoutImpact ?? null) as RoofRefinementDto['layoutImpact'],
     costUsd: r.costUsd,
     error: r.error,
+    // CC-9: the AI-corrected layout; ids for the contract (it is not stored as its own row)
+    refinedLayout: r.refinedLayout
+      ? ({
+          ...(r.refinedLayout as object),
+          id: r.id,
+          createdAt: (r.finishedAt ?? r.createdAt).toISOString(),
+        } as RoofRefinementDto['refinedLayout'])
+      : null,
     // CC-8: only when the agent saw customer photos
     ...(r.photoIds.length > 0 ? { photoIds: r.photoIds } : {}),
   };

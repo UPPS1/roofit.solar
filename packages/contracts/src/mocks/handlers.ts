@@ -499,6 +499,37 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
     },
   ),
 
+  // CC-9: photos on the building step (before a request). Checked like uploadRoofPhotos, not stored.
+  uploadBuildingPhotos: http.post(
+    '*/v1/buildings/:buildingId/photos',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const roofId = roofIdOf(String(params.buildingId));
+      if (!roofId || !measurements[roofId])
+        return problem(404, 'Hoone kohta pole katuse 3D-andmeid', 'NO_ROOF_DATA');
+      const form = await request.formData().catch(() => null);
+      const files = (form?.getAll('photos') ?? []).filter((f): f is File => typeof f !== 'string');
+      const errors: ValidationProblem['errors'] = [];
+      if (form?.get('consent') !== 'true')
+        errors.push({ field: 'consent', message: 'Fotode saatmiseks on vaja nõusolekut' });
+      if (files.length === 0) errors.push({ field: 'photos', message: 'Lisa vähemalt üks foto' });
+      if (errors.length) return validation(errors);
+      if (files.length > store.MAX_PHOTOS || files.some((f) => f.size > store.MAX_PHOTO_BYTES))
+        return problem(413, 'Foto on liiga suur (kuni 10 MB) või fotosid on liiga palju', 'PHOTO_TOO_LARGE');
+      if (files.some((f) => !PHOTO_TYPES.has(f.type)))
+        return problem(415, 'Fotot ei saa avada (JPEG, PNG, WebP või HEIC)', 'PHOTO_TYPE_UNSUPPORTED');
+      const createdAt = new Date(store.now()).toISOString();
+      return HttpResponse.json(
+        {
+          items: files.map(() => ({ id: crypto.randomUUID(), createdAt })),
+          photoCount: files.length,
+          maxPhotos: store.MAX_PHOTOS,
+        },
+        { status: 201 },
+      );
+    },
+  ),
+
   startBuildingRefinement: http.post(
     '*/v1/buildings/:buildingId/refinements',
     async ({ request, params, cookies }) => {

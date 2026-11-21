@@ -6,7 +6,8 @@ export function createPhotoRepo(db: Db | DbConnection) {
     createMany(
       rows: {
         id: string;
-        requestId: string;
+        requestId: string | null;
+        buildingId?: string | null;
         storageKey: string;
         widthPx: number;
         heightPx: number;
@@ -16,6 +17,30 @@ export function createPhotoRepo(db: Db | DbConnection) {
       }[],
     ) {
       return db.roofPhoto.createMany({ data: rows });
+    },
+
+    /** CC-9: building-step photos (not attached to a request) among `ids`. */
+    unattachedOfBuilding(buildingId: string, ids: string[]) {
+      return db.roofPhoto.findMany({
+        where: { id: { in: ids }, buildingId, requestId: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      });
+    },
+
+    /** CC-9: photos by id, newest first (for the agent). */
+    byIds(ids: string[]) {
+      return db.roofPhoto.findMany({
+        where: { id: { in: ids } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      });
+    },
+
+    /** CC-9: attaches the building's unattached photos to a request, with the request's retention. */
+    attach(ids: string[], buildingId: string, requestId: string, expiresAt: Date) {
+      return db.roofPhoto.updateMany({
+        where: { id: { in: ids }, buildingId, requestId: null },
+        data: { requestId, expiresAt },
+      });
     },
 
     /** Oldest first (upload order). */

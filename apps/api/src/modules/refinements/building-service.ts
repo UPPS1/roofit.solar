@@ -10,6 +10,8 @@ import { AGENT_MODEL } from '../../ai/refiner/agent-config';
 import { REFINE_ROOF_JOB, type RefineRoofJob } from '../../jobs/refine-roof';
 import type { Queue } from '../../jobs/queue';
 import type { RoofDataProvider } from '../../providers/roof-data';
+import type { PhotoStorage } from '../../storage/photo-storage';
+import { createPhotoService, MAX_AGENT_PHOTOS } from '../photos/service';
 import { measureBuilding } from '../buildings/roof-preview';
 import { toRefinement } from './mapper';
 import { createRefinementRepo } from './repo';
@@ -19,9 +21,16 @@ export const REUSE_DAYS = 30;
 
 export function createBuildingRefinementService(
   db: Db,
-  opts: { queue: Queue; ai: Config['ai']; roofData: RoofDataProvider; now?: () => Date },
+  opts: {
+    queue: Queue;
+    ai: Config['ai'];
+    roofData: RoofDataProvider;
+    photoStorage?: PhotoStorage;
+    now?: () => Date;
+  },
 ) {
   const refinements = createRefinementRepo(db);
+  const photos = opts.photoStorage ? createPhotoService(db, opts.photoStorage, { retentionMonths: 0 }) : null;
   const now = opts.now ?? (() => new Date());
 
   return {
@@ -29,12 +38,19 @@ export function createBuildingRefinementService(
       return (await refinements.listByBuilding(buildingId)).map(toRefinement);
     },
 
-    async start(buildingId: string): Promise<RoofRefinement> {
+    /** `photoIds`: building-step photos (CC-9); unknown or other buildings' ids are ignored. */
+    async start(buildingId: string, photoIds: string[] = []): Promise<RoofRefinement> {
       if (opts.ai === null) {
         throw new ConflictError('AI-agent pole seadistatud (AI_REFINEMENT=off)', 'AI_DISABLED');
       }
       const reuseSince = new Date(now().getTime() - REUSE_DAYS * 24 * 3600 * 1000);
-      const reusable = await refinements.findReusableForBuilding(buildingId, reuseSince);
+      // the agent sees the newest MAX_AGENT_PHOTOS photos; only those are stored and compared
+      const seen = photos
+        ? (await photos.ofBuilding(buildingId, photoIds)).slice(0, MAX_AGENT_PHOTOS).sort()
+        : [];
+      // a queued or running review older than its time limit was cut off (e.g. a restart): not reused
+      const activeSince = new Date(now().getTime() - opts.ai.timeoutMs - 5 * 60_000);
+      const reusable = await refinements.findReusableForBuilding(buildingId, reuseSince, seen, activeSince);
       if (reusable !== null) return toRefinement(reusable);
 
       const dayStart = new Date(now());
@@ -45,7 +61,7 @@ export function createBuildingRefinementService(
       // 404 before anything is queued when the building has no roof to review
       await measureBuilding(opts.roofData, buildingId);
 
-      const row = await refinements.create({ buildingId, model: AGENT_MODEL });
+      const row = await refinements.create({ buildingId, model: AGENT_MODEL, photoIds: seen });
       await opts.queue.publish<RefineRoofJob>(REFINE_ROOF_JOB, { refinementId: row.id });
       return toRefinement(row);
     },

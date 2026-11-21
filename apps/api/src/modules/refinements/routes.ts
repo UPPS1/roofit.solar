@@ -33,6 +33,7 @@ export async function refinementRoutes(app: FastifyInstance) {
     queue: app.queue,
     ai: app.config.ai,
     roofData: createRoofDataProvider(app.config, app.db),
+    photoStorage: app.photoStorage,
   });
   const startLimiter = createRateLimiter(START_LIMIT);
   const listLimiter = createRateLimiter(LIST_LIMIT);
@@ -50,6 +51,7 @@ export async function refinementRoutes(app: FastifyInstance) {
   app.operation('startBuildingRefinement', async (req, reply) => {
     limit(startLimiter, req);
     const { buildingId } = req.params as { buildingId: string };
-    return reply.status(202).send(await building.start(buildingId));
+    const body = (req.body ?? {}) as { photoIds?: string[] };
+    return reply.status(202).send(await building.start(buildingId, body.photoIds ?? []));
   });
 }

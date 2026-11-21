@@ -17,8 +17,10 @@ import { cn } from '@/lib/cn';
 import { formatArea, formatLength } from '@/lib/format';
 import { MOCK_ENABLED } from '@/lib/mock/config';
 import { pickDefaultBuilding, useBuildings } from '../api/buildings';
+import { useFlow } from '../flow-store';
 import { useRequireAddress } from '../use-require-address';
 import { FlowSteps } from './FlowSteps';
+import { PhotoUpload } from './PhotoUpload';
 import { RoofPreview } from './RoofPreview';
 
 export const CONTACT_PATH = '/paring/kontakt';
@@ -94,6 +96,37 @@ function CandidateList({
         );
       })}
     </fieldset>
+  );
+}
+
+/**
+ * CC-9: optional photos first, then the roof (3D, measurements, layout, AI). The AI review starts
+ * with the photos, so it can add what the aerial photo does not show.
+ */
+function RoofSection({ buildingId }: { buildingId: string }) {
+  const t = useTranslations('customer.building.photos');
+  const { photos, addPhotos } = useFlow();
+  const [showRoof, setShowRoof] = useState(false);
+  const ids = photos?.buildingId === buildingId ? photos.ids : [];
+
+  if (showRoof) return <RoofPreview buildingId={buildingId} photoIds={ids} />;
+  return (
+    <section className="flex flex-col gap-5 border-t border-line pt-10" data-testid="building-photos">
+      <PhotoUpload
+        target={{ kind: 'building', buildingId }}
+        photoCount={ids.length}
+        onUploaded={(newIds) => addPhotos(buildingId, newIds)}
+      />
+      <p className="max-w-3xl text-sm text-ink-muted">{t('note')}</p>
+      <Button
+        variant="accent"
+        trailingArrow
+        className="self-start [&>svg]:text-ink"
+        onClick={() => setShowRoof(true)}
+      >
+        {ids.length > 0 ? t('showRoof') : t('skip')}
+      </Button>
+    </section>
   );
 }
 
@@ -242,7 +275,7 @@ export function BuildingStep() {
         </aside>
       </div>
 
-      {selectedId && <RoofPreview key={selectedId} buildingId={selectedId} />}
+      {selectedId && <RoofSection key={selectedId} buildingId={selectedId} />}
     </div>
   );
 }

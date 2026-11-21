@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -343,6 +343,16 @@
             "$ref": "#/components/parameters/BuildingId"
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBuildingRefinement"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Ülevaatus järjekorras (või olemasolev ülevaatus)",
@@ -373,6 +383,84 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/buildings/{buildingId}/photos": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "uploadBuildingPhotos",
+        "summary": "Kliendi fotod katusest hoone sammus, enne päringut (CC-9)",
+        "description": "Sama mis `uploadRoofPhotos`, aga hoone kinnitamise sammus enne 3D-mudeli nägemist: AI-ülevaade\n(`startBuildingRefinement` koos `photoIds`-iga) kasutab neid kohe. Fotod seotakse päringuga, kui\n`CreateRoofRequest.photoIds` need saadab; siduta fotod kustutatakse 7 päeva pärast.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RoofPhotoUpload"
+              },
+              "encoding": {
+                "photos": {
+                  "contentType": "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fotod salvestatud (`photoCount` = selle üleslaadimise fotod)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofPhotoUploadResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -1478,6 +1566,15 @@
             "type": "string",
             "maxLength": 200,
             "description": "Honeypot (UI-s peidetud). Inimene jätab tühjaks. Kui väli on täidetud, vastab server 202 võltsitud ID-ga ja ei salvesta midagi (vt BE-4.1)."
+          },
+          "photoIds": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "CC-9. Hoone sammus üles laaditud fotod (`uploadBuildingPhotos`), mis seotakse selle päringuga.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -2220,6 +2317,20 @@
           }
         }
       },
+      "StartBuildingRefinement": {
+        "type": "object",
+        "description": "CC-9. Fotod (`uploadBuildingPhotos`), mida agent näeb. Teiste fotodega alustatakse uus ülevaade.",
+        "properties": {
+          "photoIds": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "BuildingRoof": {
         "type": "object",
         "required": [
@@ -2835,6 +2946,17 @@
               "format": "uuid"
             },
             "description": "Kliendi fotod, mida agent nägi (CC-7). Puudub, kui fotosid polnud."
+          },
+          "refinedLayout": {
+            "description": "CC-9. Kehtiv paigutus uuesti arvutatud koos agendi leitud takistustega (AI-parandustega 3D-vaade).\nToodang tahu kohta skaleeritud kehtiva paigutuse kWh/kWp järgi. Puudub, kui paigutust polnud.\n",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PanelLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

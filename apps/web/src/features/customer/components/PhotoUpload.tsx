@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ApiError } from '@/lib/api';
-import { MAX_PHOTO_BYTES, MAX_PHOTOS, useUploadPhotos } from '../api/photos';
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, useUploadPhotos, type PhotoTarget } from '../api/photos';
 
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL;
 /** The API's default RETENTION_MONTHS: photos are deleted with the request's data. */
@@ -53,19 +53,21 @@ function Preview({ items, onRemove }: { items: Picked[]; onRemove: (i: number) =
 }
 
 export function PhotoUpload({
-  requestId,
-  token,
+  target,
   photoCount,
+  onUploaded,
 }: {
-  requestId: string;
-  token: string;
+  /** The sent request (status page) or the building (building step, CC-9). */
+  target: PhotoTarget;
   /** Photos already on the request (PublicRoofRequest.photoCount). */
   photoCount: number;
+  /** CC-9: the ids of the photos just stored. */
+  onUploaded?: (ids: string[]) => void;
 }) {
   const t = useTranslations('customer.status.photos');
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const upload = useUploadPhotos(requestId, token);
+  const upload = useUploadPhotos(target);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
@@ -112,8 +114,10 @@ export function PhotoUpload({
       picked.map((p) => p.file),
       {
         onSuccess: (res) => {
-          setStored(res.photoCount);
+          // a building-step upload answers with the photos of this upload only
+          setStored((s) => (target.kind === 'building' ? s + res.photoCount : res.photoCount));
           setPicked([]);
+          onUploaded?.(res.items.map((i) => i.id));
         },
       },
     );

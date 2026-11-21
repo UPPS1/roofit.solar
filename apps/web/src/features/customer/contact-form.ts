@@ -37,10 +37,13 @@ export function toCreateRequest(
   values: ContactFormValues,
   address: AddressSuggestion,
   buildingId: string | null,
+  photoIds: string[] = [],
 ): CreateRoofRequest {
   return {
     address,
     buildingId,
+    // CC-9: photos from the building step
+    ...(buildingId && photoIds.length > 0 ? { photoIds } : {}),
     contact: { name: values.name, email: values.email, phone: values.phone || null },
     notes: values.notes || null,
     consent: { accepted: true, textVersion: CONSENT_TEXT_VERSION },

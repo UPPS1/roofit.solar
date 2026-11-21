@@ -124,7 +124,9 @@ function StatusBody({
 }) {
   const t = useTranslations('customer.status');
   // AI-2: optional photos once the request is measured or goes to a person
-  const photos = <PhotoUpload requestId={data.id} token={token} photoCount={data.photoCount ?? 0} />;
+  const photos = (
+    <PhotoUpload target={{ kind: 'request', requestId: data.id, token }} photoCount={data.photoCount ?? 0} />
+  );
   switch (data.measurementStatus) {
     case 'queued':
     case 'measuring':

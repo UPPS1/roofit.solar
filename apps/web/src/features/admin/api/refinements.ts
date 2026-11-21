@@ -31,16 +31,18 @@ async function fetchList(t: RefinementTarget, signal?: AbortSignal): Promise<Roo
 }
 
 /** The AI reviews, newest first. Polls while one runs. */
-export function useRefinements(target: RefinementTarget) {
+export function useRefinements(target: RefinementTarget | undefined) {
   return useQuery({
-    queryKey: keyOf(target),
-    queryFn: ({ signal }) => fetchList(target, signal),
+    queryKey: target ? keyOf(target) : ['refinements', 'none'],
+    queryFn: ({ signal }) => fetchList(target!, signal),
+    enabled: target !== undefined,
     refetchInterval: (q) => (active(q.state.data?.[0]) ? REFINEMENT_POLL_MS : false),
   });
 }
 
 /** Starts a new AI review (the building step may get an earlier one back); it goes on top of the list. */
-export function useStartRefinement(target: RefinementTarget) {
+/** `photoIds`: building-step photos the review should see (CC-9). */
+export function useStartRefinement(target: RefinementTarget, photoIds: string[] = []) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () =>
@@ -53,6 +55,7 @@ export function useStartRefinement(target: RefinementTarget) {
         : unwrap(
             api.POST('/v1/buildings/{buildingId}/refinements', {
               params: { path: { buildingId: target.id } },
+              body: { photoIds },
             }),
           ),
     onSuccess: (r: RoofRefinement) => {

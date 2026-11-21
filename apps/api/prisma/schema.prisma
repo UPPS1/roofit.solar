@@ -197,6 +197,8 @@ model RoofRefinement {
   facetFindings  Json             @default("[]")
   /// RefinementLayoutImpact | null (contract)
   layoutImpact   Json?
+  /// CC-9: PanelLayout without id/createdAt, the layout with the agent's obstacles
+  refinedLayout  Json?
   /// Session list cost in USD and token usage
   costUsd        Float?
   usage          Json?
@@ -216,17 +218,21 @@ model RoofRefinement {
 /// so a row exists only with consent. The JPEG (metadata stripped, ≤ 1568 px) is in the photo storage
 /// under `storageKey`; both are deleted after `expiresAt` (RETENTION_MONTHS).
 model RoofPhoto {
-  id         String      @id @default(uuid()) @db.Uuid
-  requestId  String      @db.Uuid
-  request    RoofRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  storageKey String      @unique
+  id         String       @id @default(uuid()) @db.Uuid
+  /// null while a building-step photo (CC-9) is not yet attached to a request
+  requestId  String?      @db.Uuid
+  request    RoofRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// CC-9: the building the photo was uploaded for on the building step
+  buildingId String?
+  storageKey String       @unique
   widthPx    Int
   heightPx   Int
   sizeBytes  Int
-  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
-  expiresAt  DateTime    @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime     @db.Timestamptz(3)
 
   @@index([requestId, createdAt])
+  @@index([buildingId, createdAt])
   @@index([expiresAt])
   @@map("roof_photos")
 }

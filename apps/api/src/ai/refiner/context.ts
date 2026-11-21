@@ -135,14 +135,17 @@ export async function buildRefinementContext(
   };
 }
 
+type AddedObstacle = { type: RoofModel['obstacles'][number]['type']; ring: Vec2[]; heightM: number | null };
+
 /**
- * Panels and kWp of the current layout with the agent's obstacles added. Not saved: shadow mode
- * only shows the employee what the suggestion would change.
+ * The current layout laid out again with the agent's obstacles added (CC-9): what the AI-corrected
+ * 3D view shows. Production per facet is scaled from the current layout's kWh per kWp (same facet,
+ * same pitch and azimuth), so no estimator call is needed. Null without a current layout.
  */
-export function layoutImpact(
+export function refinedLayout(
   ctx: Pick<RefinementInput, 'model' | 'layout'>,
-  added: { type: RoofModel['obstacles'][number]['type']; ring: Vec2[]; heightM: number | null }[],
-): { panelCountBefore: number; panelCountAfter: number; kwpBefore: number; kwpAfter: number } | null {
+  added: AddedObstacle[],
+): Omit<PanelLayoutDto, 'id' | 'createdAt'> | null {
   if (ctx.layout === null) return null;
   const { layout, product } = ctx.layout;
   const params: LayoutParams = layout.params;
@@ -164,11 +167,36 @@ export function layoutImpact(
     includeFacetIds: params.includeFacetIds,
     minFacetAreaM2: params.minFacetAreaM2,
   });
+  const yieldOf = new Map(
+    layout.perFacet.map((pf) => [pf.facetId, pf.kwp > 0 ? pf.annualKwh / pf.kwp : null]),
+  );
+  const perFacet = after.perFacet.map((pf) => {
+    const specific = yieldOf.get(pf.facetId);
+    return { ...pf, annualKwh: specific == null ? pf.annualKwh : pf.kwp * specific };
+  });
+  return {
+    ...after,
+    perFacet,
+    totals: { ...after.totals, annualKwh: perFacet.reduce((sum, pf) => sum + pf.annualKwh, 0) },
+    production: layout.production,
+  };
+}
+
+/**
+ * Panels and kWp of the current layout with the agent's obstacles added. Not saved: shadow mode
+ * only shows the employee what the suggestion would change.
+ */
+export function layoutImpact(
+  ctx: Pick<RefinementInput, 'model' | 'layout'>,
+  added: AddedObstacle[],
+): { panelCountBefore: number; panelCountAfter: number; kwpBefore: number; kwpAfter: number } | null {
+  const after = refinedLayout(ctx, added);
+  if (ctx.layout === null || after === null) return null;
   const kw = (v: number) => Math.round(v * 1000) / 1000;
   return {
-    panelCountBefore: layout.totals.panelCount,
+    panelCountBefore: ctx.layout.layout.totals.panelCount,
     panelCountAfter: after.totals.panelCount,
-    kwpBefore: kw(layout.totals.kwp),
+    kwpBefore: kw(ctx.layout.layout.totals.kwp),
     kwpAfter: kw(after.totals.kwp),
   };
 }

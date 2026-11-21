@@ -12,6 +12,8 @@ export interface FlowState {
   buildingId?: string | null;
   /** The request sent in step 3 (FE-3.2): the status page needs both, the token is shown only once. */
   submitted?: SubmittedRequest;
+  /** CC-9: photos uploaded on the building step, sent with the request when the building matches. */
+  photos?: { buildingId: string; ids: string[] };
 }
 
 export interface SubmittedRequest {
@@ -50,6 +52,14 @@ export function parseFlowState(raw: string | null): FlowState {
     const sub = d.submitted as Record<string, unknown> | undefined;
     if (sub && typeof sub.id === 'string' && typeof sub.publicToken === 'string')
       next.submitted = { id: sub.id, publicToken: sub.publicToken };
+    const ph = d.photos as Record<string, unknown> | undefined;
+    if (
+      ph &&
+      typeof ph.buildingId === 'string' &&
+      Array.isArray(ph.ids) &&
+      ph.ids.every((i) => typeof i === 'string')
+    )
+      next.photos = { buildingId: ph.buildingId, ids: ph.ids as string[] };
     return next;
   } catch {
     return EMPTY;
@@ -100,7 +110,14 @@ export const flowStore = {
   setBuilding(buildingId: string | null): void {
     load();
     if (state.buildingId === buildingId) return;
-    emit({ address: state.address, buildingId });
+    // photos of this building (uploaded before it was confirmed) stay; others are dropped
+    const photos = state.photos && state.photos.buildingId === buildingId ? { photos: state.photos } : {};
+    emit({ address: state.address, buildingId, ...photos });
+  },
+  addPhotos(buildingId: string, ids: string[]): void {
+    load();
+    const before = state.photos?.buildingId === buildingId ? state.photos.ids : [];
+    emit({ ...state, photos: { buildingId, ids: [...before, ...ids] } });
   },
   setSubmitted(submitted: SubmittedRequest): void {
     load();
@@ -129,7 +146,8 @@ export function useFlow() {
   const setAddress = useCallback((a: AddressSuggestion) => flowStore.setAddress(a), []);
   const setBuilding = useCallback((id: string | null) => flowStore.setBuilding(id), []);
   const setSubmitted = useCallback((s: SubmittedRequest) => flowStore.setSubmitted(s), []);
-  return { ...flow, hydrated, setAddress, setBuilding, setSubmitted, reset: flowStore.reset };
+  const addPhotos = useCallback((b: string, ids: string[]) => flowStore.addPhotos(b, ids), []);
+  return { ...flow, hydrated, setAddress, setBuilding, setSubmitted, addPhotos, reset: flowStore.reset };
 }
 
 /** Test helper: forget the in-memory copy so the next read comes from sessionStorage again. */

@@ -8,6 +8,8 @@ import { NotFoundError, TooManyRequestsError, ValidationError, type FieldError }
 import { createRateLimiter } from '../../lib/rate-limit';
 import type { PhotoStorage } from '../../storage/photo-storage';
 import { createRoofRequestRepo } from '../roof-requests/repo';
+import { createRoofDataProvider } from '../../providers/roof-data';
+import { measureBuilding } from '../buildings/roof-preview';
 import { createPhotoService, MAX_PHOTO_BYTES, MAX_PHOTOS, PhotoTooLargeError } from './service';
 
 /** Upload attempts per IP and hour (wrong tokens count too, so tokens cannot be guessed here). */
@@ -95,6 +97,25 @@ export async function photoRoutes(app: FastifyInstance, opts: PhotoRoutesOptions
         req.log.warn({ requestId, err: String(err) }, 'refinement after photo upload failed');
       });
     }
+    return reply.status(201).send(result);
+  });
+
+  // CC-9: photos on the building step, before a request (public, same limits as uploadRoofPhotos)
+  const roofData = createRoofDataProvider(app.config, app.db);
+  app.operation('uploadBuildingPhotos', async (req, reply) => {
+    const { buildingId } = req.params as { buildingId: string };
+    const ip = ipLimiter.check(req.ip);
+    if (!ip.allowed) throw new TooManyRequestsError(ip.retryAfterSeconds, 'Too many photo uploads');
+
+    const { consent, files } = await readForm(req);
+    await measureBuilding(roofData, buildingId); // 404 without a roof
+    const errors: FieldError[] = [];
+    if (!consent) errors.push({ field: 'consent', message: 'consent to process the photos is required' });
+    if (files.length === 0) errors.push({ field: 'photos', message: 'at least one photo is required' });
+    if (errors.length > 0) throw new ValidationError(errors);
+
+    const result = await service.uploadForBuilding(buildingId, files);
+    req.log.info({ buildingId, photos: result.items.length }, 'building-step photos stored');
     return reply.status(201).send(result);
   });
 

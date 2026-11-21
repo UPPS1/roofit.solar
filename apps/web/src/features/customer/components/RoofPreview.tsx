@@ -14,7 +14,7 @@ import type { LayoutRecompute } from '@/features/admin/roof-source';
 import { ApiError } from '@/lib/api';
 import { useBuildingRoof, usePreviewLayout } from '../api/building-roof';
 
-export function RoofPreview({ buildingId }: { buildingId: string }) {
+export function RoofPreview({ buildingId, photoIds = [] }: { buildingId: string; photoIds?: string[] }) {
   const t = useTranslations('customer.building.roof');
   const tc = useTranslations('common');
   const roof = useBuildingRoof(buildingId);
@@ -24,7 +24,7 @@ export function RoofPreview({ buildingId }: { buildingId: string }) {
   // CC-8: the AI review starts by itself once the roof is measured, so its result is ready in the
   // "AI" tab. The API reuses a running or recent review of the same building and limits the starts;
   // a refusal (AI off, daily limit) only means the tab shows no review.
-  const startAi = useStartRefinement({ kind: 'building', id: buildingId });
+  const startAi = useStartRefinement({ kind: 'building', id: buildingId }, photoIds);
   const aiStarted = useRef(false);
   useEffect(() => {
     if (!roof.isSuccess || aiStarted.current) return;

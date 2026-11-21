@@ -1,5 +1,10 @@
 // Database access for AI refinements (AI-1, CC-6).
-import type { FacetFinding, RefinementLayoutImpact, RefinementObstacle } from '@roofit/contracts';
+import type {
+  FacetFinding,
+  PanelLayout,
+  RefinementLayoutImpact,
+  RefinementObstacle,
+} from '@roofit/contracts';
 import type { Prisma } from '../../generated/prisma/client';
 import type { Db } from '../../db';
 
@@ -9,6 +14,8 @@ export type RefinementOutcome = {
   obstacles: RefinementObstacle[];
   facetFindings: FacetFinding[];
   layoutImpact: RefinementLayoutImpact | null;
+  /** CC-9: the layout with the agent's obstacles. */
+  refinedLayout?: Omit<PanelLayout, 'id' | 'createdAt'> | null;
 };
 
 export type RefinementRunInfo = {
@@ -23,7 +30,7 @@ export function createRefinementRepo(db: Db) {
     create(
       input:
         | { requestId: string; measurementId: string; model: string }
-        | { buildingId: string; model: string },
+        | { buildingId: string; model: string; photoIds?: string[] },
     ) {
       return db.roofRefinement.create({ data: input });
     },
@@ -37,12 +44,17 @@ export function createRefinementRepo(db: Db) {
     },
 
     /** CC-8: a running review, or one completed since `since`, that a new start reuses. */
-    findReusableForBuilding(buildingId: string, since: Date) {
+    findReusableForBuilding(buildingId: string, since: Date, photoIds: string[] = [], activeSince = since) {
       return db.roofRefinement.findFirst({
         where: {
           buildingId,
           requestId: null,
-          OR: [{ status: { in: ['queued', 'running'] } }, { status: 'completed', createdAt: { gte: since } }],
+          // CC-9: only a review that saw the same photos (ids are stored sorted)
+          photoIds: { equals: [...photoIds].sort() },
+          OR: [
+            { status: { in: ['queued', 'running'] }, createdAt: { gte: activeSince } },
+            { status: 'completed', createdAt: { gte: since } },
+          ],
         },
         orderBy: { createdAt: 'desc' },
       });
@@ -94,6 +106,7 @@ export function createRefinementRepo(db: Db) {
           obstacles: outcome.obstacles as unknown as Prisma.InputJsonValue,
           facetFindings: outcome.facetFindings as unknown as Prisma.InputJsonValue,
           layoutImpact: (outcome.layoutImpact ?? undefined) as Prisma.InputJsonValue | undefined,
+          refinedLayout: (outcome.refinedLayout ?? undefined) as Prisma.InputJsonValue | undefined,
           ...run,
           error: null,
           finishedAt,

@@ -85,6 +85,11 @@
       "noDataTitle": "Selle hoone katust ei saa automaatselt mõõta",
       "noData": "Hoone kohta pole sobivaid 3D-andmeid. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",
       "error": "Katuse mõõtmine ebaõnnestus."
+    },
+    "photos": {
+      "showRoof": "Näita minu katust",
+      "skip": "Jätka ilma fotodeta",
+      "note": "Fotod aitavad AI-l leida korstnad, katuseaknad ja muud takistused, mida õhufotol pole näha. Need lähevad arvesse katuse 3D-mudelis."
     }
   },
   "contact": {

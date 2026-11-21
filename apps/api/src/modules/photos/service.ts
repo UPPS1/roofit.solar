@@ -13,6 +13,8 @@ export const MAX_PHOTOS = 10;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 /** The AI agent sees the newest photos, at most this many per refinement. */
 export const MAX_AGENT_PHOTOS = 4;
+/** CC-9: building-step photos not attached to a request are deleted after this many days. */
+export const BUILDING_PHOTO_DAYS = 7;
 
 export class PhotoTooLargeError extends AppError {
   constructor(detail = 'A photo is larger than 10 MB or there are more than 10 photos') {
@@ -102,6 +104,90 @@ export function createPhotoService(
         photoCount: total,
         maxPhotos: MAX_PHOTOS,
       };
+    },
+
+    /**
+     * CC-9: photos on the building step, before a request. Kept for BUILDING_PHOTO_DAYS unless a
+     * request attaches them (`attachToRequest`). The key is `<photoId>/<photoId>.jpg`, so it stays the
+     * same when the photo is attached.
+     */
+    async uploadForBuilding(buildingId: string, files: Buffer[]): Promise<RoofPhotoUploadResult> {
+      if (files.length > MAX_PHOTOS || files.some((f) => f.length > MAX_PHOTO_BYTES)) {
+        throw new PhotoTooLargeError();
+      }
+      const normalized = [];
+      for (const [i, file] of files.entries()) {
+        try {
+          normalized.push(await normalizePhoto(file));
+        } catch (err) {
+          if (err instanceof UnsupportedPhotoError)
+            throw new PhotoTypeError(`Photo ${i + 1}: ${err.message}`);
+          throw err;
+        }
+      }
+      const createdAt = now();
+      const expiresAt = new Date(createdAt.getTime() + BUILDING_PHOTO_DAYS * 24 * 3600 * 1000);
+      const rows = normalized.map((p) => {
+        const id = randomUUID();
+        return {
+          id,
+          requestId: null,
+          buildingId,
+          storageKey: photoKey(id, id),
+          widthPx: p.widthPx,
+          heightPx: p.heightPx,
+          sizeBytes: p.jpeg.length,
+          createdAt,
+          expiresAt,
+          jpeg: p.jpeg,
+        };
+      });
+      try {
+        for (const r of rows) await storage.put(r.storageKey, r.jpeg);
+        await repo.createMany(rows.map(({ jpeg: _jpeg, ...row }) => row));
+      } catch (err) {
+        await Promise.allSettled(rows.map((r) => storage.delete(r.storageKey)));
+        throw err;
+      }
+      return {
+        items: rows.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString() })),
+        photoCount: rows.length,
+        maxPhotos: MAX_PHOTOS,
+      };
+    },
+
+    /** CC-9: the building's unattached photos among `ids` (the rest are ignored), newest first. */
+    async ofBuilding(buildingId: string, ids: string[]): Promise<string[]> {
+      if (ids.length === 0) return [];
+      return (await repo.unattachedOfBuilding(buildingId, ids)).map((r) => r.id);
+    },
+
+    /** CC-9: attaches building-step photos to the new request; returns how many were attached. */
+    async attachToRequest(
+      ids: string[],
+      buildingId: string,
+      request: { id: string; createdAt: Date },
+    ): Promise<number> {
+      if (ids.length === 0) return 0;
+      const { count } = await repo.attach(
+        ids.slice(0, MAX_PHOTOS),
+        buildingId,
+        request.id,
+        photoExpiry(request.createdAt, opts.retentionMonths),
+      );
+      return count;
+    },
+
+    /** CC-9: the images of the given photos for the agent (at most MAX_AGENT_PHOTOS, newest first). */
+    async imagesFor(ids: string[]): Promise<{ ids: string[]; images: Buffer[] }> {
+      const out = { ids: [] as string[], images: [] as Buffer[] };
+      for (const row of (await repo.byIds(ids)).slice(0, MAX_AGENT_PHOTOS)) {
+        const data = await storage.get(row.storageKey);
+        if (data === null) continue;
+        out.ids.push(row.id);
+        out.images.push(data);
+      }
+      return out;
     },
 
     count(requestId: string): Promise<number> {

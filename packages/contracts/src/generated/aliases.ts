@@ -54,6 +54,7 @@ export type RoofTotals = components['schemas']['RoofTotals'];
 export type SalesStatus = components['schemas']['SalesStatus'];
 export type Setbacks = components['schemas']['Setbacks'];
 export type StaffUser = components['schemas']['StaffUser'];
+export type StartBuildingRefinement = components['schemas']['StartBuildingRefinement'];
 export type UpdateRoofRequest = components['schemas']['UpdateRoofRequest'];
 export type ValidationProblem = components['schemas']['ValidationProblem'];
 export type Warning = components['schemas']['Warning'];

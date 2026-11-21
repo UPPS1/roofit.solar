@@ -38,7 +38,12 @@ export async function preparePhoto(file: File): Promise<Blob> {
   }
 }
 
-export function useUploadPhotos(requestId: string, token: string) {
+/** Where the photos go: a sent request (status page, CC-7) or a building on the building step (CC-9). */
+export type PhotoTarget =
+  | { kind: 'request'; requestId: string; token: string }
+  | { kind: 'building'; buildingId: string };
+
+export function useUploadPhotos(target: PhotoTarget) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (files: File[]): Promise<RoofPhotoUploadResult> => {
@@ -49,17 +54,28 @@ export function useUploadPhotos(requestId: string, token: string) {
         // no original file names: they can carry personal details
         form.append('photos', blob, blob === file ? `foto-${i + 1}` : `foto-${i + 1}.jpg`);
       }
-      return unwrap(
-        api.POST('/v1/roof-requests/{requestId}/photos', {
-          params: { path: { requestId }, query: { token } },
-          body: form as unknown as RoofPhotoUpload,
-          bodySerializer: (body) => body as unknown as FormData,
-        }),
-      );
+      const body = form as unknown as RoofPhotoUpload;
+      const bodySerializer = (b: RoofPhotoUpload) => b as unknown as FormData;
+      return target.kind === 'request'
+        ? unwrap(
+            api.POST('/v1/roof-requests/{requestId}/photos', {
+              params: { path: { requestId: target.requestId }, query: { token: target.token } },
+              body,
+              bodySerializer,
+            }),
+          )
+        : unwrap(
+            api.POST('/v1/buildings/{buildingId}/photos', {
+              params: { path: { buildingId: target.buildingId } },
+              body,
+              bodySerializer,
+            }),
+          );
     },
     onSuccess: () => {
       // photoCount on the status page
-      void qc.invalidateQueries({ queryKey: ['roof-request-status', requestId] });
+      if (target.kind === 'request')
+        void qc.invalidateQueries({ queryKey: ['roof-request-status', target.requestId] });
     },
   });
 }

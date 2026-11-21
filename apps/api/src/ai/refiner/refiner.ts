@@ -2,9 +2,14 @@
 //
 // Tools run here, in the API process: `zoom_image` fetches a sharper crop of the orthophoto,
 // `submit_refinement` validates and converts the answer and reports its effect on the layout.
-import type { FacetFinding, RefinementLayoutImpact, RefinementObstacle } from '@roofit/contracts';
+import type {
+  FacetFinding,
+  PanelLayout,
+  RefinementLayoutImpact,
+  RefinementObstacle,
+} from '@roofit/contracts';
 import { frameForBbox, fromPixel, type OrthophotoProvider } from '../../providers/imagery/orthophoto';
-import { layoutImpact, type RefinementContext } from './context';
+import { layoutImpact, refinedLayout, type RefinementContext } from './context';
 import { annotate } from './overlay';
 import {
   runAgentSession,
@@ -32,6 +37,8 @@ export type RefinementResult = {
     obstacles: RefinementObstacle[];
     facetFindings: FacetFinding[];
     layoutImpact: RefinementLayoutImpact | null;
+    /** CC-9: the layout with the agent's obstacles (the AI-corrected 3D view). */
+    refinedLayout: Omit<PanelLayout, 'id' | 'createdAt'> | null;
   } | null;
   errors: string[];
 };
@@ -132,16 +139,19 @@ export function refinerTools(
     if (name === 'submit_refinement') {
       try {
         const s = convertSubmission(input, { frame: ctx.frame, facets: ctx.model.facets });
-        const impact = layoutImpact(
-          ctx,
-          s.obstacles.map((o, i) => ({ type: o.type, ring: s.localRings[i]!, heightM: o.heightM })),
-        );
+        const added = s.obstacles.map((o, i) => ({
+          type: o.type,
+          ring: s.localRings[i]!,
+          heightM: o.heightM,
+        }));
+        const impact = layoutImpact(ctx, added);
         state.submission = {
           summary: s.summary,
           confidence: s.confidence,
           obstacles: s.obstacles,
           facetFindings: s.facetFindings,
           layoutImpact: impact,
+          refinedLayout: refinedLayout(ctx, added),
         };
         const effect = impact
           ? `Panels ${impact.panelCountBefore} → ${impact.panelCountAfter}, ${impact.kwpBefore} → ${impact.kwpAfter} kWp.`
