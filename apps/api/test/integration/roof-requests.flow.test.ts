@@ -111,9 +111,16 @@ describe('measure-roof worker (BE-4.2)', () => {
       url: `/v1/roof-requests/${id}?token=${encodeURIComponent(publicToken)}`,
     });
     expectMatchesContract(status, 'getRoofRequestPublic', 200);
-    const published = status.json() as { measurementStatus: string; summary: { kwp: number } | null };
+    const published = status.json() as {
+      measurementStatus: string;
+      summary: { kwp: number } | null;
+      roofView: { facets: unknown[]; panels: unknown[] } | null;
+    };
     expect(published.measurementStatus).toBe('measured');
     expect(published.summary?.kwp).toBeGreaterThan(0);
+    // CC-4: the customer gets the roof and the panels for the 3D view
+    expect(published.roofView?.facets.length).toBeGreaterThan(0);
+    expect(published.roofView?.panels.length).toBeGreaterThan(0);
   });
 
   it('no building → needs_manual_review with CUSTOMER_SKIPPED_BUILDING', async () => {
@@ -194,6 +201,7 @@ describe('GET /v1/roof-requests/{id} (BE-4.4)', () => {
 
     expectMatchesContract(status, 'getRoofRequestPublic', 200);
     expect((status.json() as { summary: unknown }).summary).toBeNull();
+    expect((status.json() as { roofView: unknown }).roofView).toBeNull();
     // the customer's own data never appears in the public answer
     expect(status.body).not.toContain('jaan@flow.test');
   });
