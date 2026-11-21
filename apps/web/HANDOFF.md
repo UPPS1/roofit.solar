@@ -16,9 +16,10 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/frontend.md](../
 | Leping | **v0.2.0** (CC-1: `Facet.vertexHeightsM` 3D jaoks). CC-2 rakendatud: fixture'id tulevad `@roofit/roof-geometry`-st (`tools/fixtures`) |
 | FE-0 karkass (kujundus, komponendid, API klient, mock-režiim, i18n, testid) | valmis, `main`-is |
 | FE-1 – FE-4 kliendi voog (avaleht → aadress → hoone kaardil → kontakt → staatus) | valmis, `main`-is (PR-id #16–#19). Töötab nii mockidega kui **päris API vastu** (kontrollitud brauseris) |
-| FE-6.1–6.3 admin-detail + **3D-vaade** | `ülevaatusel`. Commit `1c7bfa5` on harus `frontend`, **`main`-is veel mitte — PR tegemata** |
+| FE-6.1–6.3 admin-detail + **3D-vaade** | `ülevaatusel`, PR [UPPS1/roofit.solar#21](https://github.com/UPPS1/roofit.solar/pull/21) (avatud) |
+| FE-7.1–7.2 paigutus („Arvuta uuesti“, tabel) | **`töös` teise arendaja käes** (Alex33196, samas harus, commit'id lähevad PR-i #21). **Ära võta FE-7-t** |
 | FE-5 sisselogimine + päringute nimekiri | **vahele jäetud kasutaja otsusel** (mock-režiimis logib admin automaatselt sisse, `TODO(FE-5)`) |
-| FE-7 paigutus („Arvuta uuesti“, tabel), FE-8.2 aruanne | vaba (häkatoni 3. päev) |
+| FE-8.2 prinditav aruanne | vaba, sõltub FE-7.2-st (häkatoni 3. päev, kui aega jääb) |
 | FE-8.1/8.3/8.4, FE-9 | pärast häkatoni (vt frontend.md) |
 | Backend | BE-0…BE-5 valmis, BE-1–BE-4 valmis (kliendi voog päris API-ga). **Admin-API (BE-7) ja päris LOD2 mõõtmine (BE-6.1) puuduvad** — admin-vaade töötab praegu ainult mockidega |
 
@@ -26,11 +27,13 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/frontend.md](../
 
 ## 2. Järgmised sammud (soovitatud järjekord)
 
-1. **PR `frontend` → `main` FE-6 jaoks.** Enne: `git fetch origin && git merge origin/main` (main-is on 2 uut commit'i: Windowsi/Node 24 testiparandused). STATUS.md konflikt → säilita mõlemad pooled (vt §5).
-2. **FE-7** (FE-admin): paigutuse parameetrid + „Arvuta uuesti“ (`POST /v1/admin/roof-requests/{id}/layout`) + paigutuse tabel. Vaheleht „Paigutus“ on `RequestDetail.tsx`-is välja lülitatud; valik `selected`/`select` samas failis; `RoofMap` toetab `layers.panels`; `Roof3D` uueneb uue `layout`-iga ise. Mock tagastab samade parameetritega fixture'i paigutuse, muudetud parameetritega lähendi.
-3. **Leadi ülesanded** (vt §6): `addresses.json` täpsed koordinaadid, mocki pood sessionStorage'i, CC-3.
-4. **Playwrighti läbimäng** (häkatoni ainus E2E): kliendi voog → kokkuvõte, `apps/web/e2e-mock/`.
-5. Kui aega jääb: **FE-5** (kui backend teeb BE-7, saab admin päris API-ga töötada) ja **FE-8.2** prinditav aruanne.
+FE-7 teeb teine arendaja, PR #21 on avatud. Järgmine sessioon võtab **Leadi ülesanded ja testid**, mis FE-7 faile ei puuduta:
+
+1. **Leadi parandused** (vt §6): `addresses.json` täpsed koordinaadid (`tools/fixtures`), mocki pood sessionStorage'i (`packages/contracts/src/mocks/store.ts`), CC-3 (lepingusse 400/422 `login` ja `listRoofRequests` jaoks), värske klooni build (`pnpm dev:web:mock` ilma eelneva buildita). Iga parandus eraldi commit'ina; leping → minor-versioon + `contract:gen` + fixture'id + `contract-changes.md`.
+2. **Playwrighti läbimäng** (häkatoni ainus E2E): kliendi voog `/` → Pilliroo tn 11 → hoone → kontakt → staatus → kokkuvõte, `apps/web/e2e-mock/`.
+3. Kui FE-7 on valmis ja aega jääb: **FE-8.2** prinditav aruanne. **FE-5**, kui backend teeb BE-7 (admin päris API-ga).
+
+Ära muuda `src/features/admin/**`-i ega `src/app/admin/**`-i, kuni FE-7 on `töös` (konfliktid teise arendajaga).
 
 ## 3. Oluline kood
 
@@ -79,7 +82,7 @@ pnpm --filter @roofit/web exec playwright install chromium   # esimesel korral, 
 
 | | Kellele | Mis |
 |---|---|---|
-| FE-6 PR | meie | `1c7bfa5` on harus `frontend`, PR `main`-i tegemata |
+| FE-6/FE-7 PR | meie | PR #21 avatud; FE-7 commit'id lähevad samasse PR-i. Merge'ib kasutaja / UPPS1 |
 | `addresses.json` koordinaadid | Lead (meie) | ümardatud 3 kohani (~100 m) → aadressipunkt pole üheski hoones, UI valib naaberhoone (63 m² vs 80 m²). Anna täpsed koordinaadid (`tools/fixtures/src/build.ts`), siis `pnpm fixtures:build` |
 | Mocki pood | Lead (meie) | MSW pood on brauseri mälus → loodud päring kaob täisvärskendusel. Ettepanek: hoida sessionStorage'is |
 | CC-3 | Lead (meie) | backend: `login` ja `listRoofRequests` vajavad lepingus 400/422 vastust |
@@ -95,9 +98,9 @@ pnpm --filter @roofit/web exec playwright install chromium   # esimesel korral, 
 Oled roofit.solar projekti frontendi agent (FE-meeskond, kes on ka Lead). Tee ainult frontendi ja
 Leadi tööd, backendi (apps/api, packages/roof-geometry) ära muuda. Loe AGENTS.md, apps/web/HANDOFF.md,
 docs/agents/frontend.md (häkatoni plaan lõpus) ja docs/agents/STATUS.md (logi lõpp).
-Töötad harus `frontend`: alusta `git fetch origin && git merge --ff-only origin/frontend`.
-Esimene samm: merge origin/main harusse frontend ja tee PR frontend → main FE-6 jaoks (HANDOFF §2.1).
-Seejärel lukusta STATUS.md-s FE-7 ja tee see raja faili "Valmis kui" järgi.
-Iga vaheetapi lõpus: lint, typecheck, test, format:check, STATUS.md logikirje, push, PR.
-Küsi enne järgmise vaheetapi alustamist.
+Töötad harus `frontend` (teine arendaja töötab samas harus FE-7 kallal — ära puuduta admin-kaustu):
+alusta `git fetch origin && git merge --ff-only origin/frontend`, enne iga push'i merge uuesti.
+Tee HANDOFF §2 järgi: Leadi parandused (addresses.json koordinaadid, mocki pood sessionStorage'i,
+CC-3, värske klooni build) ja Playwrighti läbimäng kliendi voole. Iga töö lõpus: lint, typecheck,
+test, format:check (+ fixtures:check), STATUS.md logikirje, push. Küsi enne järgmise töö alustamist.
 ```
