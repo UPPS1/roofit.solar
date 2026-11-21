@@ -1,6 +1,11 @@
 // BE-3.1 / BE-3.3: the providers and the geometry behind the building candidates.
 import { describe, expect, it, vi } from 'vitest';
-import { createFixtureGeocoder, createInAdsGeocoder, toSuggestions } from '../../src/providers/geocoding';
+import {
+  createFixtureGeocoder,
+  createInAdsGeocoder,
+  streetFirst,
+  toSuggestions,
+} from '../../src/providers/geocoding';
 import { createFixtureBuildingProvider, distanceToPolygonM } from '../../src/providers/buildings';
 import { UpstreamError } from '../../src/errors';
 
@@ -39,6 +44,18 @@ describe('In-ADS geocoder (BE-3.1)', () => {
     expect(toSuggestions(body)).toEqual([
       { id: 'ADS-1', label: 'Tamme tn 5, Tartu linn, Tartu maakond', lat: 58.3506, lng: 26.7164 },
     ]);
+  });
+
+  it('puts the street first and drops the repeated city (real In-ADS order is county first)', () => {
+    expect(streetFirst('Tartu maakond, Tartu linn, Tartu linn, Raekoja plats 1')).toBe(
+      'Raekoja plats 1, Tartu linn, Tartu maakond',
+    );
+    expect(streetFirst('Harju maakond, Tallinn, Kesklinna linnaosa, Raekoja plats 1')).toBe(
+      'Raekoja plats 1, Kesklinna linnaosa, Tallinn, Harju maakond',
+    );
+    expect(streetFirst('Tamme tn 5, Tartu linn, Tartu maakond')).toBe(
+      'Tamme tn 5, Tartu linn, Tartu maakond',
+    );
   });
 
   it('calls the gazetteer with the query and the limit', async () => {
