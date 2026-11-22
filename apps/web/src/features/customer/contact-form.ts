@@ -38,14 +38,17 @@ export function toCreateRequest(
   address: AddressSuggestion,
   buildingId: string | null,
   photoIds: string[] = [],
+  /** The 3D planner's choices (product, quantities, gutters, prices), after the customer's own notes. */
+  extraNotes = '',
 ): CreateRoofRequest {
+  const notes = [values.notes, extraNotes].filter(Boolean).join('\n\n').slice(0, 2000);
   return {
     address,
     buildingId,
     // CC-9: photos from the building step
     ...(buildingId && photoIds.length > 0 ? { photoIds } : {}),
     contact: { name: values.name, email: values.email, phone: values.phone || null },
-    notes: values.notes || null,
+    notes: notes || null,
     consent: { accepted: true, textVersion: CONSENT_TEXT_VERSION },
     ...(values.website ? { website: values.website } : {}),
   };

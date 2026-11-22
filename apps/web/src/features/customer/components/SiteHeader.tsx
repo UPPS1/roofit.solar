@@ -1,9 +1,15 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
+import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { ViewSwitcher } from '@/features/demo/ViewSwitcher';
 
-/** House X navigation: dark green bar, word mark, section links and the green "start" pill. */
+export const MEASURE_PATH = '/paring';
+
+/**
+ * House X navigation: dark green bar, word mark, section links, language and the green "start" pill.
+ * On phones the pill is hidden (the page's own buttons lead into the flow) so the bar fits 360 px.
+ */
 export async function SiteHeader() {
   const t = await getTranslations('common');
   const tn = await getTranslations('customer.nav');
@@ -26,9 +32,10 @@ export async function SiteHeader() {
           >
             {tn('about')}
           </Link>
+          <LanguageSwitch />
           <Link
-            href="/#aadress"
-            className="inline-flex rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-strong sm:px-5 sm:py-2.5"
+            href={MEASURE_PATH}
+            className="hidden rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-strong sm:inline-flex sm:px-5 sm:py-2.5"
           >
             {tn('start')}
           </Link>

@@ -2,12 +2,18 @@
 // numbers; only the UI rounds: length 0.1 m · area 0.1 m² · angle 1° · kWp 0.01 · kWh whole.
 // Estonian format: comma as decimal mark, (no-break) space between thousands.
 
+// English (second language) uses a decimal point; set once per render by the providers.
+let numberLocale = 'et-EE';
+export function setNumberLocale(locale: string): void {
+  numberLocale = locale;
+}
+
 const cache = new Map<string, Intl.NumberFormat>();
 function nf(digits: number): Intl.NumberFormat {
-  const key = String(digits);
+  const key = `${numberLocale}:${digits}`;
   let f = cache.get(key);
   if (!f) {
-    f = new Intl.NumberFormat('et-EE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    f = new Intl.NumberFormat(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
     cache.set(key, f);
   }
   return f;

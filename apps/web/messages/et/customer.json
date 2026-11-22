@@ -1,59 +1,51 @@
 {
   "meta": {
-    "title": "Katuse mõõtmine ja päikesepaneelid aadressi järgi",
-    "buildingTitle": "Kinnita oma maja",
+    "title": "Katuse mõõtmine ja renoveerimine aadressi järgi",
     "contactTitle": "Sinu kontaktandmed",
-    "statusTitle": "Päringu seis"
+    "statusTitle": "Päringu seis",
+    "addressTitle": "Kus sinu kinnistu asub?",
+    "photosTitle": "Näita meile oma hoonet",
+    "plannerTitle": "Sinu katus 3D-s"
   },
   "flow": {
     "label": "Päringu sammud",
-    "step": "Samm {current}/{total}",
     "steps": {
       "address": "Aadress",
-      "building": "Hoone",
-      "contact": "Kontakt",
-      "result": "Tulemus"
+      "photos": "Fotod",
+      "model": "3D-mudel"
     }
   },
   "home": {
-    "eyebrow": "Päikesepaneelid katusele",
     "title": "Sinu katus. Uue pilguga.",
-    "lead": "Mõõda oma katus, vaata seda 3D-s koos päikesepaneelidega ja leia oma kodule sobiv lahendus.",
-    "submit": "Mõõda minu katus",
-    "chooseAddress": "Vali aadress soovituste nimekirjast.",
-    "source": "Mõõdame katuse Maa- ja Ruumiameti avalike 3D-hooneandmete põhjal.",
-    "stepsTitle": "Aadressist pakkumiseni neljas sammus.",
+    "lead": "Mõõda oma katus, vaata renoveerimisvõimalusi 3D-s ja leia oma kodule sobiv katuselahendus.",
+    "stepsTitle": "Aadressist hinnapakkumiseni nelja sammuga.",
     "steps": {
       "address": {
         "title": "Sisesta aadress",
-        "text": "Ütle, millist hoonet soovid mõõta."
+        "text": "Ütle meile, millist hoonet soovid mõõta."
       },
       "photos": {
         "title": "Lisa fotod",
-        "text": "Lisa pilte oma majast. See on vabatahtlik, aga aitab AI-l katust täpsemalt hinnata."
+        "text": "Lisa pildid oma hoonest."
       },
       "roof3d": {
-        "title": "Vaata katust 3D-s",
-        "text": "Näed katuse kuju, mõõte, päikesepaneelide paigutust ja AI parandusi."
+        "title": "Uuri oma katust 3D-s",
+        "text": "Vaata katuse kuju ja võimalikke renoveerimislahendusi."
       },
       "quote": {
-        "title": "Küsi pakkumist",
-        "text": "Saada päring ja Roofiti meeskond teeb sulle täpse pakkumise."
+        "title": "Vali lahendus ja küsi hinnapakkumist",
+        "text": "Vali katusetooted pakkujate valikust ja saada päring."
       }
     },
     "ctaMeasure": "Mõõda minu katus",
-    "ctaHow": "Kuidas see käib",
-    "heroCaption": "Näidismaja Roofit.Solari päikesekatusega · sünteetiline 3D-mudel",
+    "ctaHow": "Kuidas see töötab",
     "heroLabel": "Heleda fassaadi, puitdetailide ja päikesepaneelidega näidismaja",
     "heroHint": "Pööra lohistades või nooleklahvidega · Home taastab vaate",
-    "stepsEyebrow": "Kuidas see käib",
+    "stepsEyebrow": "Kuidas see töötab",
     "aboutEyebrow": "Meist",
-    "aboutTitle": "Üks koht sinu katuse jaoks.",
-    "about1": "House X toob kokku katuse mõõtmise, 3D-planeerimise ja päikesepaneelide paigutuse. Selle asemel, et oodata esimest hinnangut objektikülastusel, näed kohe oma katust ja saad küsida pakkumist.",
-    "about2": "Iga mudel tehakse Maa- ja Ruumiameti 3D-hooneandmetest ja sinu lisatud fotodest. AI vaatab katuse ortofotol üle ja leiab näiteks korstnad ja katuseaknad, mida 3D-andmetes pole.",
-    "addressEyebrow": "Alusta",
-    "addressTitle": "Kus su kinnisvara asub?",
-    "addressLead": "Hakka aadressi kirjutama ja vali see nimekirjast."
+    "aboutTitle": "Kogu katuse renoveerimine ühes kohas.",
+    "about1": "House X toob kokku katuse mõõtmise, 3D-planeerimise ja katusematerjalide pakkujad. Esimese hinnangu saamiseks ei pea ootama objektikülastust: näed oma katust, proovid sellel eri materjale ja küsid pakkumisi just sinu valitud ettevõtetelt.",
+    "about2": "Iga mudel põhineb Maa- ja Ruumiameti 3D-hooneandmetel ja sinu lisatud fotodel. Tutvu eri pakkujate metall- ja päikesekatuse lahendustega, võrdle tooteid ja planeeri renoveerimist täpsete 3D-katusemõõtude põhjal."
   },
   "address": {
     "label": "Maja aadress",
@@ -65,11 +57,10 @@
     "results": "{count, plural, one {# aadress} other {# aadressi}} leitud. Vali nooleklahvidega."
   },
   "building": {
-    "title": "Kas see on sinu maja?",
+    "title": "Vali õige hoone",
     "lead": "Kontrolli, et kaardil oleks valitud õige hoone. Hoone saad valida kaardilt või nimekirjast.",
     "addressAmbiguous": "Aadressipunkti järgi ei saa üht hoonet kindlalt valida. Vali hoone enne jätkamist.",
     "addressLabel": "Aadress",
-    "changeAddress": "Muuda aadressi",
     "listLabel": "Hooned aadressi juures",
     "candidate": "Hoone {number}",
     "atAddress": "aadressipunkt on hoone sees",
@@ -79,7 +70,6 @@
     "errorText": "Proovi uuesti või jätka ilma hooneta, siis mõõdab Roofiti meeskond katuse käsitsi.",
     "emptyTitle": "Hooneid ei leitud",
     "emptyText": "Aadressi juurest ei leitud ühtegi hoonet. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",
-    "confirm": "See on minu maja",
     "continueWithout": "Jätka ilma hooneta",
     "notOnMap": "Minu maja pole kaardil",
     "chooseFirst": "Vali kaardilt või nimekirjast oma maja.",
@@ -95,24 +85,10 @@
       "gestureWindows": "Kaardi suumimiseks hoia all Ctrl-klahvi ja keri.",
       "gestureMac": "Kaardi suumimiseks hoia all ⌘-klahvi ja keri.",
       "gestureMobile": "Kaardi liigutamiseks kasuta kahte sõrme."
-    },
-    "roof": {
-      "title": "Sinu katus",
-      "lead": "Mõõtsime valitud hoone katuse Maa- ja Ruumiameti 3D-hooneandmetest. Vaata katust kaardil ja 3D-s, mõõte ja paneelide paigutust. Paigutust saad parameetritega muuta.",
-      "loading": "Mõõdame katust…",
-      "noDataTitle": "Selle hoone katust ei saa automaatselt mõõta",
-      "noData": "Hoone kohta pole sobivaid 3D-andmeid. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",
-      "error": "Katuse mõõtmine ebaõnnestus."
-    },
-    "photos": {
-      "showRoof": "Näita minu katust",
-      "skip": "Jätka ilma fotodeta",
-      "note": "Fotod aitavad AI-l leida korstnad, katuseaknad ja muud takistused, mida õhufotol pole näha. Need lähevad arvesse katuse 3D-mudelis."
     }
   },
   "contact": {
     "title": "Sinu kontaktandmed",
-    "lead": "Kuhu saadame katuse mõõdud ja paneelide paigutuse?",
     "buildingLabel": "Hoone",
     "buildingChosen": "Valitud kaardilt",
     "buildingManual": "Pole kaardil, mõõdame käsitsi",
@@ -143,7 +119,8 @@
       "notesTooLong": "Lisainfo on liiga pikk (kuni 2000 märki).",
       "consentRequired": "Päringu saatmiseks on vaja sinu nõusolekut.",
       "generic": "Päringu saatmine ebaõnnestus. Proovi uuesti."
-    }
+    },
+    "lead": "Kuhu saadame katuse mõõdud ja pakkumise?"
   },
   "status": {
     "eyebrow": "Päring on saadetud",
@@ -229,9 +206,331 @@
     }
   },
   "nav": {
-    "how": "Kuidas see käib",
+    "how": "Kuidas see töötab",
     "about": "Meist",
     "start": "Alusta mõõtmist",
     "copyright": "© 2026 House X"
+  },
+  "addressStep": {
+    "title": "Kus sinu kinnistu asub?",
+    "lead": "Hakka trükkima ja vali aadress nimekirjast.",
+    "home": "Avaleht",
+    "continue": "Jätka",
+    "chooseAddress": "Vali aadress soovituste nimekirjast."
+  },
+  "photosStep": {
+    "title": "Näita meile oma hoonet",
+    "lead": "Pildista hoonet igast küljest ja igast nurgast.",
+    "manualLead": "Sinu maja polnud kaardil, seega mõõdab Roofiti meeskond katuse käsitsi. Fotod saad lisada pärast päringu saatmist.",
+    "generate": "Loo minu 3D-mudel",
+    "continueManual": "Jätka kontaktandmetega"
+  },
+  "planner": {
+    "loading": "Loome sinu 3D-mudelit…",
+    "noDataTitle": "Selle hoone katust ei saa automaatselt mõõta",
+    "noData": "Hoone kohta pole sobivaid 3D-andmeid. Saada päring ja Roofiti meeskond mõõdab katuse käsitsi.",
+    "error": "3D-mudeli laadimine ebaõnnestus.",
+    "contactInstead": "Saada päring ilma 3D-mudelita",
+    "back": "Tagasi",
+    "editDetails": "Muuda andmeid",
+    "hint": "Lohista pööramiseks · keri või näpi suumimiseks",
+    "panelLabel": "Katus ja pakkumine",
+    "roof": {
+      "title": "Sinu katus",
+      "totalArea": "Katuse kogupindala",
+      "pitch": "Katuse kalle",
+      "material": "Vajalik materjal",
+      "cost": "Hinnanguline maksumus",
+      "more": "Rohkem mõõte",
+      "faces": "Tahud",
+      "planArea": "Pindala plaanis",
+      "ridges": "Harjad",
+      "hips": "Nurgaharjad",
+      "valleys": "Neelud",
+      "eaves": "Räästad ja rennid",
+      "rakes": "Otsaservad",
+      "walls": "Seinaliited",
+      "downpipes": "Vihmaveetorud",
+      "eaveHeight": "Räästa kõrgus",
+      "ridgeHeight": "Harja kõrgus",
+      "estimated": "hinnanguline"
+    },
+    "measure": {
+      "title": "Mõõtmine",
+      "mode": "Mõõtmisviis",
+      "distance": "Kaugus",
+      "area": "Pindala",
+      "areaMethod": "Pindala mõõtmise viis",
+      "surfaces": "Vali katusetahud",
+      "points": "Märgi punktid",
+      "hintDistance": "Klõpsa mudelil kahte punkti. Katuse nurkades haakub kursor punkti külge. Esc katkestab.",
+      "hintSurfaces": "Klõpsa katusetahkudel nende valimiseks. Uus klõps tühistab valiku.",
+      "hintPoints": "Klõpsa punktid ala ümber, seejärel klõpsa esimest punkti või „Lõpeta kujund“.",
+      "undo": "Võta tagasi",
+      "clear": "Tühjenda",
+      "finish": "Lõpeta kujund",
+      "save": "Salvesta mõõt",
+      "savedList": "Salvestatud mõõdud",
+      "delete": "Kustuta: {name}",
+      "distanceName": "Kaugus {n}",
+      "areaName": "Pindala {n}",
+      "pointsCount": "{count, plural, one {# punkt} other {# punkti}}. Lisa vähemalt 3.",
+      "heightDiff": "kõrguste vahe {length}",
+      "surfacesCount": "{count, plural, one {# katusetahk} other {# katusetahku}}, pindala kaldes",
+      "sloped": "pindala kaldes",
+      "notClosed": "kujund pole veel suletud",
+      "estimate": "Hinnang: mõni punkt on seinal või maapinnal või ei asu ühel tasasel pinnal.",
+      "note": "Mõõdetud meetrites 3D-mudelil, mis põhineb Maa- ja Ruumiameti 3D-hooneandmetel. Seinad on joonistatud katuse kontuuri järgi, seega on nende mõõdud hinnangulised.",
+      "noteDemo": "Mõõdetud meetrites 3D-mudelil, mis põhineb testkatusel. Seinad on joonistatud katuse kontuuri järgi, seega on nende mõõdud hinnangulised."
+    },
+    "solar": {
+      "title": "Katuse suund ja päikesepotentsiaal",
+      "intro": "Maa- ja Ruumiameti 3D-hooneandmetest. Suund näitab ilmakaart, kuhu tahk on suunatud; pindala on kaldes pindala. Vali tahk, et see mudelil esile tõsta.",
+      "introDemo": "Testkatus. Suund näitab ilmakaart, kuhu tahk on suunatud; pindala on kaldes pindala. Vali tahk, et see mudelil esile tõsta.",
+      "demoTag": "Demoandmed",
+      "surface": "Tahk {n}",
+      "pitch": "kalle {pitch}°",
+      "panels": "{count, plural, one {# paneel} other {# paneeli}}",
+      "total": "Päikesepaneelid",
+      "totalValue": "{panels, plural, one {# paneel} other {# paneeli}} {surfaces, plural, one {# tahul} other {# tahul}}",
+      "noLayout": "paigutust pole",
+      "reason": {
+        "NORTH_FACING": "Põhjasuunaline",
+        "TOO_SMALL": "Liiga väike",
+        "TOO_STEEP": "Liiga järsk",
+        "EXCLUDED_BY_USER": "Välja jäetud"
+      }
+    },
+    "direction": {
+      "N": "Põhi",
+      "NE": "Kirre",
+      "E": "Ida",
+      "SE": "Kagu",
+      "S": "Lõuna",
+      "SW": "Edel",
+      "W": "Lääs",
+      "NW": "Loode",
+      "FLAT": "Lame"
+    },
+    "products": {
+      "title": "Katusetooted",
+      "category": {
+        "solar": "Päikesekatused",
+        "metal": "Metallkatused"
+      },
+      "manufacturer": "Tootja",
+      "price": "X €/m²"
+    },
+    "product": {
+      "replaced": "Asendatud: {name}. Katusel saab olla üks katusesüsteem ja eri süsteeme ei saa kombineerida.",
+      "blurb": {
+        "nuclick": "Integreeritud päikesekatus. TOPCon-päikeseelemendid on lamineeritud 0,6 mm teraskatuse plekkidele, mis klõpsatakse kokku, nii et moodulid ongi katus.",
+        "velario": "Topeltvaltsiga integreeritud päikesekatus. Õhukesed mustad päikesemoodulid valtskatuse puhaste joontega.",
+        "coloured": "Värviline päikeseklaas ajaloolistesse piirkondadesse ja kaitsealustele hoonetele. Pigment sulatatakse klaasi 600 °C juures, nii et värv püsib ühtlane igast nurgast."
+      },
+      "colour": "Värv",
+      "colourChosen": "Värv: {colour}",
+      "colourName": {
+        "black": "must",
+        "ironGrey": "raudhall",
+        "paleGreen": "kahvaturoheline",
+        "terracotta": "terrakota"
+      },
+      "system": "Katusesüsteem",
+      "profile": {
+        "clickSeam": "Klõpsvalts, Ruukki Classic profiil",
+        "doubleSeam": "Topeltvalts"
+      },
+      "power": "Mooduli võimsus",
+      "coverage": "Efektiivne kattepind",
+      "weight": "Mooduli kaal",
+      "efficiency": "Mooduli kasutegur",
+      "cells": "Elemendid",
+      "minPitch": "Minimaalne katuse kalle",
+      "fire": "Tuleohutusklass",
+      "powerWarranty": "Võimsuse garantii",
+      "productWarranty": "Tootegarantii",
+      "years": "{n} aastat",
+      "also": "Saadaval ka {power} W, {length} × {width} mm, {weight} kg",
+      "dataSheet": "Andmeleht",
+      "coloursDataSheet": "Värvide andmeleht",
+      "tooFlat": "{area} sellest katusest on selle toote jaoks liiga lame (alla {pitch}°). See osa on hall ja vajab membraani, mida pole arvestatud.",
+      "noFit": "See katus on selle toote jaoks liiga lame.",
+      "modules": "Päikesemoodulid",
+      "peakPower": "Tipuvõimsus",
+      "yearly": "Aastane toodang",
+      "sheets": "Sobivad tavaplekid",
+      "price": "Hind",
+      "estimateNote": "Hinnatud sinu 3D-katuse põhjal. Päikesepaneelideta aladel kasutatakse sama profiili ja värvi plekki; Roofit.Solar kinnitab paigutuse ja hinna."
+    },
+    "gutter": {
+      "title": "Vihmaveesüsteem",
+      "note": "Rennide pikkused tulevad 3D-katuse räästastest. Hallid arvud on arvutatud; nende muutmiseks sisesta oma väärtus.",
+      "pick": "Vali räästad mudelil",
+      "pickDone": "Valmis",
+      "pickHint": "Klõpsa räästal, et renn lisada või eemaldada",
+      "all": "Kõik räästad",
+      "info": "{selected} räästast {eaves}-st valitud · {length} renni {runs} lõigus · {downpipes} vihmaveetoru",
+      "type": "Tüüp",
+      "types": {
+        "half": "Poolümar",
+        "box": "Kandiline"
+      },
+      "material": "Materjal",
+      "materials": {
+        "steel": "Värvitud teras",
+        "alu": "Alumiinium",
+        "zinc": "Titaantsink",
+        "copper": "Vask",
+        "pvc": "PVC"
+      },
+      "size": "Profiili suurus",
+      "sizes": {
+        "125": "125 mm renn",
+        "150": "150 mm renn"
+      },
+      "colour": "Värv",
+      "colours": {
+        "black": "Must",
+        "graphite": "Grafiit",
+        "brown": "Pruun",
+        "brickRed": "Tellispunane",
+        "white": "Valge",
+        "matchRoof": "Katusega sama"
+      },
+      "downpipes": "Vihmaveetorud",
+      "pipeLength": "Ühe pikkus (m)",
+      "diameter": "Läbimõõt",
+      "placement": "Paigutus",
+      "placements": {
+        "ends": "Renni otstes",
+        "even": "Piki räästast"
+      },
+      "components": "Rennisüsteemi komponendid",
+      "component": "Komponent",
+      "qty": "Kogus",
+      "unitPrice": "Ühik €",
+      "total": "Kokku",
+      "qtyLabel": "{part}: kogus",
+      "priceLabel": "{part}: ühiku hind",
+      "parts": {
+        "sections": "Rennid, 3 m",
+        "brackets": "Rennikonksud",
+        "connectors": "Renniühendused",
+        "endCaps": "Otsakorgid",
+        "outsideCorners": "Välisnurgad",
+        "insideCorners": "Sisenurgad",
+        "outlets": "Lehtrid",
+        "downpipe": "Vihmaveetoru",
+        "elbows": "Torupõlved",
+        "pipeBrackets": "Torukinnitused",
+        "shoes": "Toru väljavooluotsad"
+      },
+      "units": {
+        "pcs": "tk",
+        "m": "m"
+      },
+      "materialsTotal": "Rennimaterjalid",
+      "priceNote": "Hindu pole määratud. Sisesta ühikuhinnad käsitsi; kogusumma näitab X-i, kuni igal kasutatud komponendil on hind."
+    },
+    "install": {
+      "title": "Paigalduskulud",
+      "roofing": "Katusetööd",
+      "labourPriced": "Töö hinnastamine",
+      "roofArea": "katusepind {area}",
+      "perM2": "m² kohta",
+      "perHour": "tunnitasu",
+      "rate": "Hind",
+      "hours": "Tunnid",
+      "remove": "Vana katuse eemaldamine ja utiliseerimine",
+      "gutters": "Rennid ja torud",
+      "gutterInstall": "Rennide paigaldus",
+      "downpipeInstall": "Torude paigaldus",
+      "pieces": "{count} tk",
+      "perPiece": "€/tk",
+      "fixed": "Kindel summa",
+      "site": "Objekt",
+      "scaffolding": "Tellingud",
+      "eavesStoreys": "räästad {length} m · {storeys, plural, one {# korrus} other {# korrust}}",
+      "lifting": "Tõstetehnika",
+      "transport": "Transport ja kohaletoimetamine",
+      "additional": "Lisatööd",
+      "additionalDescription": "Lisatööde kirjeldus",
+      "solar": "Päikesekatus",
+      "solarInstall": "Päikesekatuse paigaldus",
+      "electrical": "Elektrikomponendid",
+      "electricalHint": "inverter, kaablid, kaitseseadmed",
+      "total": "Paigaldus ja lisad",
+      "optional": "valikuline",
+      "note": "Hindu pole määratud. Sisesta need käsitsi; ridade summad kasutavad mõõdetud koguseid ja näitavad X-i, kuni hind on sisestatud. Tühjaks jäetud valikulisi ridu ei arvestata.",
+      "fields": {
+        "rateM2": "Hind m² kohta",
+        "rateHour": "Tunnihind",
+        "hours": "Tunnid",
+        "removePerM2": "Eemaldamise hind m² kohta",
+        "gutterPerM": "Rennide paigaldus meetri kohta",
+        "downpipeEach": "Torude paigaldus tüki kohta",
+        "gutterFixed": "Kindel summa",
+        "scaffolding": "Tellingud",
+        "lifting": "Tõstetehnika",
+        "transport": "Transport",
+        "custom": "Lisatööd",
+        "solarPerKwp": "Päikesekatuse paigaldus kWp kohta",
+        "electrical": "Elektrikomponendid",
+        "mode": "Töö hinnastamine",
+        "removeOld": "Vana katuse eemaldamine",
+        "customText": "Lisatööde kirjeldus",
+        "solarOn": "Päikesekatuse paigaldus"
+      }
+    },
+    "access": {
+      "title": "Kättesaadavus",
+      "lowestEave": "Madalaima räästa kõrgus",
+      "ridge": "Harja kõrgus",
+      "steepest": "Suurim katuse kalle",
+      "storeys": "Korruseid",
+      "scaffoldLength": "Räästa pikkus tellingute jaoks",
+      "vehicle": "Juurdepääs sõidukiga",
+      "vehicles": {
+        "good": "Veok pääseb majani",
+        "limited": "Piiratud juurdepääs",
+        "none": "Sõidukiga ei pääse"
+      },
+      "crane": "Vaja on kraanat või tõstukit",
+      "notes": "Märkused juurdepääsu kohta",
+      "notesPlaceholder": "Värava laius, õhuliinid, naabrid, parkimine",
+      "note": "Kõrgused ja kalle tulevad 3D-mudelist. Korruste arv on hinnatud räästa kõrguse järgi."
+    },
+    "quote": {
+      "title": "Hinnad ja pakkumine",
+      "roofing": "Katusematerjalid",
+      "gutters": "Rennimaterjalid",
+      "labour": "Paigaldustöö",
+      "extra": "Lisakulud",
+      "adjustment": "Käsitsi korrektsioon",
+      "subtotal": "Vahesumma ilma käibemaksuta",
+      "vatLabel": "Käibemaks",
+      "vat": "Käibemaks {pct}%",
+      "total": "Koguhind",
+      "note": "Hindu ei arvutata automaatselt. Sisesta need siin ning jaotistes „Vihmaveesüsteem“ ja „Paigalduskulud“; summa näitab X-i, kuni kõik selle hinnad on sisestatud. Roofit.Solar annab hinnad päringu peale. Kogused tulevad 3D-mudelist.",
+      "request": "Küsi pakkumist",
+      "formTitle": "Küsi pakkumist ettevõttelt {company}",
+      "formLead": "Saadame su valitud toote, kogused ja hinnainfo koos 3D-mõõtudega. Kontaktandmeid küsime ainult pakkumise jaoks.",
+      "cancel": "Tühista",
+      "alreadySent": "Selle maja kohta saatsid päringu juba.",
+      "openStatus": "Ava päringu seis",
+      "mobileTotal": "Kokku {total}"
+    },
+    "notes": {
+      "header": "House X 3D-planeerija valikud:",
+      "product": "Toode",
+      "modules": "Päikesemoodulid",
+      "sheets": "tavaplekid",
+      "roofArea": "Katuse pindala",
+      "tooFlat": "liiga lame osa",
+      "gutters": "Rennid",
+      "downpipes": "vihmaveetoru",
+      "access": "Juurdepääs"
+    }
   }
 }

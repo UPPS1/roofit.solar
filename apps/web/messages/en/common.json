@@ -1,0 +1,103 @@
+{
+  "brand": "House X",
+  "actions": {
+    "retry": "Try again",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "confirm": "Confirm",
+    "back": "Back"
+  },
+  "states": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet",
+    "error": "Something went wrong",
+    "networkError": "The connection was lost. Check your internet connection and try again.",
+    "rateLimited": "Too many requests. Try again in {seconds, plural, one {# second} other {# seconds}}."
+  },
+  "orientation": {
+    "N": "north",
+    "NE": "north-east",
+    "E": "east",
+    "SE": "south-east",
+    "S": "south",
+    "SW": "south-west",
+    "W": "west",
+    "NW": "north-west",
+    "FLAT": "flat"
+  },
+  "edgeType": {
+    "ridge": "ridge",
+    "hip": "hip",
+    "valley": "valley",
+    "eave": "eave",
+    "rake": "rake",
+    "wall": "wall junction"
+  },
+  "obstacleType": {
+    "chimney": "chimney",
+    "skylight": "skylight",
+    "vent": "vent",
+    "dormer": "dormer",
+    "other": "other"
+  },
+  "measurementStatus": {
+    "queued": "Queued",
+    "measuring": "Measuring",
+    "measured": "Measured",
+    "needs_manual_review": "Manual measuring",
+    "failed": "Failed"
+  },
+  "salesStatus": {
+    "new": "New",
+    "in_progress": "In progress",
+    "quoted": "Quoted",
+    "closed": "Closed"
+  },
+  "warning": {
+    "LOW_QUALITY_SOURCE": "The data source quality is low; check the measurements.",
+    "BUILDING_AMBIGUOUS": "There are several similar buildings at the address.",
+    "FLAT_ROOF": "Flat roof part; drainage may be internal.",
+    "STEEP_FACET": "The roof surface is steeper than 60°.",
+    "SMALL_FACET": "The roof surface is smaller than 2 m².",
+    "OBSTACLES_UNKNOWN": "The data source has no obstacles (chimneys, roof windows).",
+    "EAVE_HEIGHT_ESTIMATED": "The eave height is estimated.",
+    "PARTIAL_COVERAGE": "Part of the building is not covered by the data.",
+    "GEOMETRY_REPAIRED": "The source geometry was repaired automatically."
+  },
+  "excludedReason": {
+    "NORTH_FACING": "north-facing",
+    "TOO_SMALL": "too small",
+    "TOO_STEEP": "too steep",
+    "EXCLUDED_BY_USER": "excluded"
+  },
+  "mock": {
+    "title": "MOCK API",
+    "badge": "Mock · {scenario}",
+    "close": "Close the mock panel",
+    "scenario": "Scenario",
+    "starting": "The mock API is starting…",
+    "scenarios": {
+      "happy": "normal",
+      "needs_manual": "manual measuring",
+      "failed": "fails",
+      "slow": "slow",
+      "empty": "empty",
+      "errors": "errors"
+    }
+  },
+  "viewSwitcher": {
+    "label": "View",
+    "admin": "Admin",
+    "customer": "Customer"
+  },
+  "roof3d": {
+    "label": "3D model of the roof",
+    "unavailable": "The 3D view could not be shown (the browser does not support WebGL)."
+  },
+  "language": {
+    "label": "Language",
+    "et": "Eesti keel",
+    "en": "English"
+  }
+}

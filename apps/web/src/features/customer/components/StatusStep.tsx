@@ -250,7 +250,7 @@ export function StatusStep({
   const data = status.data;
   return (
     <div className="flex flex-col gap-8 pt-6 sm:pt-10">
-      <FlowSteps current="result" />
+      <FlowSteps current="model" linkBack={false} />
       {!status.notFound && (
         <p className="-mb-4 font-mono text-xs tracking-label text-accent-strong">{t('eyebrow')}</p>
       )}
