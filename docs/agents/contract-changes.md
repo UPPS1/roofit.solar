@@ -49,9 +49,72 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
 - Olek: ettepanek
 
+### CC-9: AI-parandused 3D-mudelis ja fotod hoone sammus
+- Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: AI-1, AI-2, CC-8
+- Tüüp: lisav (uus endpoint, uued valikulised väljad, uus skeem `StartBuildingRefinement`)
+- Muudatus: `RoofRefinement.refinedLayout` (valikuline, `PanelLayout | null`): kehtiv paigutus koos agendi takistustega. `POST /v1/buildings/{buildingId}/photos` (`uploadBuildingPhotos`, multipart nagu `uploadRoofPhotos`) → 201 `RoofPhotoUploadResult`. `startBuildingRefinement` valikuline keha `StartBuildingRefinement { photoIds }`. `CreateRoofRequest.photoIds` (valikuline): hoone sammu fotod seotakse päringuga.
+- Põhjus: kasutaja otsus 2026-11-21: AI peab 3D-mudelit päriselt täiustama (takistused 3D-s, paigutus nendega), mitte ainult ettepanekuid näitama; fotod lisatakse hoone sammus enne 3D-mudeli nägemist, et AI arvestaks neid kohe.
+- Mõju: FE: hoone sammus fotode samm enne katuse eelvaadet; `RoofExplorer`-is lüliti „AI-parandustega“ (takistused 3D-s ja kaardil, paigutus `refinedLayout`). BE: `roof_refinements.refinedLayout`, `roof_photos.buildingId` (+ `requestId` valikuline, siduta foto kustub 7 päeva pärast); ülevaatust sama fotokomplektiga kasutatakse uuesti. Varjurežiim jääb: salvestatud mõõtmine ja paigutus ei muutu.
+- Olek: rakendatud v0.8.0
+
+### CC-8: AI-ülevaatus katuse eelvaates (hoone kinnitamise samm)
+- Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: AI-1, CC-5
+- Tüüp: lisav (kaks uut avalikku endpointi, olemasolevad skeemid)
+- Muudatus: `GET /v1/buildings/{buildingId}/refinements` (`listBuildingRefinements`) → `RoofRefinementList`; `POST /v1/buildings/{buildingId}/refinements` (`startBuildingRefinement`) → 202 `RoofRefinement`. Hoone ülevaatusel on `measurementId` = ülevaatuse enda id (eelvaate mõõtmist ei salvestata). 409 `AI_DISABLED` / `AI_DAILY_LIMIT`, 404 `NO_ROOF_DATA` / `GEOMETRY_INVALID`.
+- Põhjus: kasutaja otsus 2026-11-21: kõik admin-vaate vahekaardid, ka „AI“, peavad olema ka lehel `/paring/hoone`.
+- Kulukaitse (avalik endpoint, iga ülevaatus maksab kuni `AI_BUDGET_CENTS`): sama hoone lõpetatud või käiv ülevaatus (30 päeva) tagastatakse uue asemel; 3 käivitust/h/IP; päevas kokku `AI_PUBLIC_DAILY_LIMIT` (vaikimisi 20).
+- Mõju: FE: „AI“ vahekaart ühises katusevaates (`RoofExplorer`) nii adminis kui kliendil. BE: `roof_refinements.buildingId`, `requestId`/`measurementId` valikuliseks; refine-roof töö mõõdab hoone ise, kui päringut pole. Mockid mõlemale.
+- Olek: rakendatud v0.7.0
+
+### CC-5: katuse eelvaade hoone kinnitamise sammus (mõõdud, 3D, paigutus enne päringut)
+- Esitaja: kasutaja + Claude · 2026-11-21 · seotud vaheetapp: FE-2.3, BE-6.3
+- Tüüp: lisav (kaks uut avalikku endpointi, uus skeem `BuildingRoof`, uus parameeter `BuildingId`)
+- Muudatus: `GET /v1/buildings/{buildingId}/roof` (`getBuildingRoof`) → `BuildingRoof` (`buildingId`, `measurement: RoofMeasurement`, `layout: PanelLayout | null`, vaikepaigutus esimese aktiivse tootega). `POST /v1/buildings/{buildingId}/layout` (`previewBuildingLayout`, keha `LayoutParams`) → `PanelLayout`. Mõlemad arvutavad iga kord uuesti ega salvesta midagi, `id`-d on ajutised. 404 = `NO_ROOF_DATA` / `GEOMETRY_INVALID`.
+- Põhjus: kasutaja otsus 2026-11-21: klient peab juba hoone kinnitamise lehel (`/paring/hoone`) nägema kogu admin-vaate sisu: katuse kaarti, 3D-mudelit, mõõtmistabeleid ja paigutust koos parameetritega.
+- Mõju: FE: `/paring/hoone` näitab valitud hoone kohta samu vahekaarte kui admin (Kaart · 3D · Mõõdud · Paigutus). BE: mõõdab `RoofDataProvider`-iga (LOD2 / fixture) ilma andmebaasi kirjutamata, kiiruspiirang nagu `findBuildings`. Mockid: mõlemad operatsioonid fixture-hoonetele.
+- Olek: rakendatud v0.4.0
+
+### CC-4: katuse 3D-vaade ja paigutus kliendi staatuse lehel
+- Esitaja: Lead (FE-meeskond) · 2026-11-21 · seotud vaheetapp: FE-4.2, BE-4.4
+- Tüüp: lisav (uus valikuline väli ainult väljundis)
+- Muudatus: `PublicRoofRequest.roofView` (valikuline, `PublicRoofView | null`). Uus skeem `PublicRoofView` (`footprint`, `facets`, `edges`, `panels`, `perFacet`) kasutab olemasolevaid skeeme `GeoJsonPolygon`, `Facet` (koos `vertexHeightsM`-iga), `Edge`, `PlacedPanel` ja `FacetLayout`. `null` samadel tingimustel kui `summary` (mõõtmine pole valmis või `PUBLIC_SUMMARY_ENABLED=false`).
+- Põhjus: kasutaja otsus 2026-11-21: klient peab staatuse lehel alati nägema oma maja 3D-mudelit koos paneelidega ja paigutust, mitte ainult numbreid. Avalik vastus andis seni ainult kokkuvõtte. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad endiselt ainult töötajale.
+- Mõju: FE: staatuse lehel 3D-vaade ja paigutuse tabel, kui `roofView` on olemas. BE: `toPublic` täidab välja kehtivast mõõtmisest ja paigutusest. Kuni seda pole, väli puudub ja klient näeb ainult kokkuvõtet. Mockid: `getRoofRequestPublic` annab `roofView`. Fixture'id ei muutu.
+- Olek: rakendatud v0.3.0
+
+### CC-6: AI-agendi täpsustused (ortofoto järgi, varjurežiim)
+- Esitaja: Lead (FE-meeskond, AI-1) · 2026-11-21 · seotud vaheetapp: AI-1
+- Tüüp: lisav (kaks uut admin-endpointi, uued skeemid)
+- Muudatus: `GET /v1/admin/roof-requests/{requestId}/refinements` (`listRoofRefinements`) → `RoofRefinementList` (uusim esimesena). `POST …/refinements` (`startRoofRefinement`) → 202 `RoofRefinement` (`queued`); 409 `AI_DISABLED` / `NO_MEASUREMENT` / `REFINEMENT_RUNNING`. Uued skeemid: `RefinementStatus`, `RoofRefinement`, `RefinementObstacle`, `FacetFinding`, `FacetFindingKind`, `RefinementLayoutImpact`, `RoofRefinementList`. Mõisted lisatud roof-measurements.md §1-sse.
+- Põhjus: kasutaja otsus 2026-11-21: AI-agent (mitte töötaja) peab automaatset mõõtmist täpsustama. Esimene samm: agent võrdleb mõõtmist Maa- ja Ruumiameti ortofotoga ja teeb ettepanekuid; mudelit ei muudeta (varjurežiim), töötaja näeb ettepanekuid admin-vaates. Kliendi fotod tulevad AI-2-s.
+- Mõju: FE: admin-detailis vahekaart „AI“ (kokkuvõte, ettepanekud plaanil, tabelid, „Käivita AI-ülevaade“). Kliendile midagi ei muutu. BE: `refine-roof` töö (Claude Managed Agents), tabel `roof_refinements`. Mockid: mõlemad operatsioonid, Pilliroo tn 11-l on valmis ülevaade (`fixtures/refinements/pilliroo-11.json`, genereerib `tools/fixtures`), uus ülevaade valmib mockis 5 s-ga.
+- Olek: rakendatud v0.5.0
+
+### CC-7: kliendi fotod AI-agendile (vabatahtlik)
+- Esitaja: Lead (AI-2 sessioon) · 2026-11-21 · seotud vaheetapp: AI-2
+- Tüüp: lisav (uued endpointid, uued valikulised väljundväljad)
+- Muudatus:
+  - `POST /v1/roof-requests/{requestId}/photos?token=` (`uploadRoofPhotos`, avalik, `multipart/form-data`): `photos` (1–10 faili, igaüks ≤ 10 MB, JPEG/PNG/WebP/HEIC) ja `consent=true`. Vastus 201 `RoofPhotoUploadResult` (`items`, `photoCount`, `maxPhotos`). Vead: 404 (vale ID või token), 409 `PHOTO_LIMIT_REACHED` (> 10 fotot päringu kohta), 413 `PHOTO_TOO_LARGE`, 415 `PHOTO_TYPE_UNSUPPORTED`, 422 (nõusolek või fail puudub), 429.
+  - `GET /v1/admin/roof-requests/{requestId}/photos` (`listRoofPhotos`) → `RoofPhotoList` (vanim esimesena; `RoofPhoto`: `id`, `createdAt`, `expiresAt`, `widthPx`, `heightPx`, `sizeBytes`).
+  - `GET /v1/admin/roof-requests/{requestId}/photos/{photoId}` (`getRoofPhotoContent`) → `image/jpeg`.
+  - Valikulised väljad: `PublicRoofRequest.photoCount` ja `RoofRefinement.photoIds` (kuni 4 fotot, mida agent nägi).
+- Põhjus: kasutaja soov: kliendi fotod aitavad mudelit täpsustada (korstnad, katuseaknad, mida ortofotol pole näha). Fotode lisamine on kliendile vabatahtlik. Fotosid kasutab AI-agent, mitte töötaja.
+- Mõju:
+  - FE: staatuse lehel vabatahtlik fotode samm nõusolekureaga. Admin AI-vahekaardil pisipildid.
+  - BE: tabel `roof_photos`, salvestus kettale (`PHOTO_STORAGE_DIR`). Metaandmed (sh EXIF GPS) eemaldatakse, foto vähendatakse ≤ 1568 px-ni ja kustutatakse `RETENTION_MONTHS` järel. `refine-roof` saadab agendile kuni 4 uusimat fotot.
+  - Mockid: kõik kolm operatsiooni, Pilliroo tn 11-l on üks joonistatud näidisfoto.
+- Olek: rakendatud v0.6.0
+- NB: harul `frontend` on ettepanek „CC-4: mõõtmise parandus ja versioonid“, sealne leping on v0.3.0. `main`-is on CC-4 ja v0.3.0–v0.6.0 juba kasutusel, nii et merge'imisel tuleb see ettepanek ümber nummerdada (järgmine vaba on CC-8, versioon ≥ 0.7.0).
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
 |---|---|---|
 | 0.1.0 | 2026-11-21 | Esimene mustand (MVP plaan) |
 | 0.2.0 | 2026-11-21 | CC-1: `Facet.vertexHeightsM` (valikuline) 3D-vaate jaoks |
+| 0.3.0 | 2026-11-21 | CC-4: `PublicRoofRequest.roofView` (valikuline) kliendi 3D-vaate ja paigutuse jaoks |
+| 0.4.0 | 2026-11-21 | CC-5: `GET /v1/buildings/{buildingId}/roof`, `POST /v1/buildings/{buildingId}/layout` (katuse eelvaade enne päringut) |
+| 0.5.0 | 2026-11-21 | CC-6: `GET`/`POST /v1/admin/roof-requests/{requestId}/refinements` (AI-agendi täpsustused, varjurežiim) |
+| 0.6.0 | 2026-11-21 | CC-7: `POST /v1/roof-requests/{requestId}/photos`, `GET /v1/admin/roof-requests/{requestId}/photos[/{photoId}]`, `PublicRoofRequest.photoCount`, `RoofRefinement.photoIds` (kliendi fotod AI-agendile) |
+| 0.7.0 | 2026-11-21 | CC-8: `GET`/`POST /v1/buildings/{buildingId}/refinements` (AI-ülevaatus katuse eelvaates) |
+| 0.8.0 | 2026-11-21 | CC-9: `RoofRefinement.refinedLayout`, `POST /v1/buildings/{buildingId}/photos`, `StartBuildingRefinement.photoIds`, `CreateRoofRequest.photoIds` (AI-parandused 3D-s, fotod hoone sammus) |

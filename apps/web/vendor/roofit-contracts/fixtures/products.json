@@ -1,0 +1,16 @@
+[
+  {
+    "id": "roofit-nuclick-180",
+    "name": "Roofit Solar NuClick 180 W (ajutine)",
+    "widthM": 0.471,
+    "lengthM": 2.051,
+    "powerWp": 180
+  },
+  {
+    "id": "roofit-nuclick-210",
+    "name": "Roofit Solar NuClick 210 W (ajutine)",
+    "widthM": 0.471,
+    "lengthM": 2.351,
+    "powerWp": 210
+  }
+]

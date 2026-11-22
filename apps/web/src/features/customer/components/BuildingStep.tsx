@@ -2,7 +2,8 @@
 
 // Step 2 (FE-2): confirm the building on the map. Candidates come from GET /v1/buildings; the one with
 // the address point inside (else the nearest) is preselected. "Not on the map" continues with
-// buildingId = null, and Roofit measures the roof by hand.
+// buildingId = null, and Roofit measures the roof by hand. Below the map: the selected building's roof
+// (CC-5) with the same tabs as the admin view.
 import type { BuildingCandidate } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
@@ -16,8 +17,11 @@ import { cn } from '@/lib/cn';
 import { formatArea, formatLength } from '@/lib/format';
 import { MOCK_ENABLED } from '@/lib/mock/config';
 import { pickDefaultBuilding, useBuildings } from '../api/buildings';
+import { useFlow } from '../flow-store';
 import { useRequireAddress } from '../use-require-address';
 import { FlowSteps } from './FlowSteps';
+import { PhotoUpload } from './PhotoUpload';
+import { RoofPreview } from './RoofPreview';
 
 export const CONTACT_PATH = '/paring/kontakt';
 
@@ -66,8 +70,8 @@ function CandidateList({
           <label
             key={b.id}
             className={cn(
-              'flex cursor-pointer items-center gap-3 border px-4 py-3 transition-colors',
-              selected ? 'border-ink bg-accent/10' : 'border-line bg-surface hover:border-ink/60',
+              'flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
+              selected ? 'border-accent bg-accent/10' : 'border-line bg-surface hover:border-accent/50',
             )}
           >
             <input
@@ -92,6 +96,32 @@ function CandidateList({
         );
       })}
     </fieldset>
+  );
+}
+
+/**
+ * CC-9: optional photos first, then the roof (3D, measurements, layout, AI). The AI review starts
+ * with the photos, so it can add what the aerial photo does not show.
+ */
+function RoofSection({ buildingId }: { buildingId: string }) {
+  const t = useTranslations('customer.building.photos');
+  const { photos, addPhotos } = useFlow();
+  const [showRoof, setShowRoof] = useState(false);
+  const ids = photos?.buildingId === buildingId ? photos.ids : [];
+
+  if (showRoof) return <RoofPreview buildingId={buildingId} photoIds={ids} />;
+  return (
+    <section className="flex flex-col gap-5 border-t border-line pt-10" data-testid="building-photos">
+      <PhotoUpload
+        target={{ kind: 'building', buildingId }}
+        photoCount={ids.length}
+        onUploaded={(newIds) => addPhotos(buildingId, newIds)}
+      />
+      <p className="max-w-3xl text-sm text-ink-muted">{t('note')}</p>
+      <Button variant="accent" trailingArrow className="self-start" onClick={() => setShowRoof(true)}>
+        {ids.length > 0 ? t('showRoof') : t('skip')}
+      </Button>
+    </section>
   );
 }
 
@@ -147,7 +177,7 @@ export function BuildingStep() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
-        <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-panel sm:border sm:border-ink/80">
+        <div className="relative -mx-4 self-start overflow-hidden sm:mx-0 sm:rounded-panel sm:border sm:border-line">
           <BuildingMap
             className={MAP_SIZE}
             center={address}
@@ -188,7 +218,10 @@ export function BuildingStep() {
           ) : empty ? (
             <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
           ) : items.length > 0 ? (
-            <CandidateList items={items} selectedId={selectedId} onSelect={select} />
+            <div className="flex flex-col gap-3">
+              {!selectedId && <p className="text-sm text-ink-muted">{t('addressAmbiguous')}</p>}
+              <CandidateList items={items} selectedId={selectedId} onSelect={select} />
+            </div>
           ) : null}
 
           {/* Phones: a bar fixed to the bottom, within thumb reach. Desktop: part of the side panel. */}
@@ -206,13 +239,7 @@ export function BuildingStep() {
               </p>
             )}
             {empty || buildings.isError ? (
-              <Button
-                variant="accent"
-                size="lg"
-                trailingArrow
-                className="w-full [&>svg]:text-ink"
-                onClick={notOnMap}
-              >
+              <Button variant="accent" size="lg" trailingArrow className="w-full" onClick={notOnMap}>
                 {t('continueWithout')}
               </Button>
             ) : (
@@ -221,7 +248,7 @@ export function BuildingStep() {
                   variant="accent"
                   size="lg"
                   trailingArrow
-                  className="w-full [&>svg]:text-ink"
+                  className="w-full"
                   disabled={buildings.isPending}
                   onClick={confirm}
                 >
@@ -239,6 +266,8 @@ export function BuildingStep() {
           </div>
         </aside>
       </div>
+
+      {selectedId && <RoofSection key={selectedId} buildingId={selectedId} />}
     </div>
   );
 }

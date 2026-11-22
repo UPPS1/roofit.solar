@@ -12,6 +12,7 @@ import type {
   PanelLayout,
   Product,
   RoofMeasurement,
+  RoofRefinement,
   RoofRequestDetail,
   SalesStatus,
   StaffUser,
@@ -379,6 +380,61 @@ specs.forEach((s, i) => {
   tokens[id] = `fixture-token-${s.key}`.padEnd(24, '0');
 });
 write('request-tokens.json', tokens);
+
+// ---------- AI refinement (CC-6, AI-1, AI-1.1) ----------
+// A completed AI-agent review of pilliroo-11 for the admin mock: the answer of the real agent
+// (session sesn_01HCKRZemjneeY4a2yLEofR6, 21.11.2026, orthophoto + nDSM height map), copied as is.
+// It found no obstacles: the dark area north-west of F4 is ground on the height map, and a tall tree
+// to the east shades F3 and the east corner of F2. The layout impact is the current layout unchanged.
+{
+  const roof = roofs.find((r) => r.id === 'pilliroo-11')!;
+  const layout = layouts.get(roof.id)!;
+  const refinement: RoofRefinement = {
+    id: fixtureUuid('refinement-pilliroo-11'),
+    measurementId: measurements.get(roof.id)!.id,
+    status: 'completed',
+    createdAt: '2026-11-20T10:00:06.000Z',
+    finishedAt: '2026-11-20T10:00:58.000Z',
+    model: 'claude-opus-5-5',
+    imagery: 'Maa- ja Ruumiamet, ortofoto (EESTIFOTO) ja kõrgusmudel (nDSM)',
+    summary:
+      'Mudel vastab fotole üldjoontes hästi, nähtavaid korstnaid ega muid takistusi tahkudel ei leitud. Lame osa F3 ja F2 idanurk on idas kasvava kõrge puu varjus. F4 loodeküljel olev tume ala sinise ristkülikuga on kõrgusmudeli järgi madal (maapind või madal juurdeehitus) – kontrollida kohapeal.',
+    confidence: 0.55,
+    obstacles: [],
+    facetFindings: [
+      {
+        facetId: 'F3',
+        kind: 'shaded',
+        confidence: 0.6,
+        evidence:
+          'Lame osa F3 on fotol tume ja täpiline, idas kõrge puu (kõrgusmudelil 15–20 m) ja selle oksad varjutavad suure osa tahust.',
+      },
+      {
+        facetId: 'F2',
+        kind: 'shaded',
+        confidence: 0.35,
+        evidence:
+          'F2 idanurgas on puuokste varjujooned; puu võra ulatub kõrgusmudelil tahu idaservani. Ülejäänud F2 on päikese käes.',
+      },
+      {
+        facetId: 'F4',
+        kind: 'other',
+        confidence: 0.3,
+        evidence:
+          'F4 loodeserva taga on fotol hele pikk riba ja tume ala sinise ristkülikuga, kuid kõrgusmudelil on see enamasti alla 2 m (maapind/vari), seega katuseosana ei raporteeri. Kontrollida kohapeal, kas tegu on madala juurdeehitusega.',
+      },
+    ],
+    layoutImpact: {
+      panelCountBefore: layout.totals.panelCount,
+      panelCountAfter: layout.totals.panelCount,
+      kwpBefore: layout.totals.kwp,
+      kwpAfter: layout.totals.kwp,
+    },
+    costUsd: 0.16,
+    error: null,
+  };
+  write('refinements/pilliroo-11.json', [refinement]);
+}
 
 console.log(
   `fixtures:build (roof-geometry) — ${roofs.length} roofs, ${specs.length} requests, ${addresses.length} addresses`,

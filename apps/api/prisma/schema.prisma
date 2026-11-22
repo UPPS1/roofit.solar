@@ -32,6 +32,14 @@ enum SalesStatus {
   closed
 }
 
+/// AI-agent refinement run (AI-1, CC-6)
+enum RefinementStatus {
+  queued
+  running
+  completed
+  failed
+}
+
 /// Roofit staff (contract StaffUser).
 model User {
   id           String   @id @default(uuid()) @db.Uuid
@@ -109,6 +117,8 @@ model RoofRequest {
 
   measurements RoofMeasurement[]
   layouts      PanelLayout[]
+  refinements  RoofRefinement[]
+  photos       RoofPhoto[]
 
   @@index([createdAt])
   @@index([measurementStatus])
@@ -134,7 +144,8 @@ model RoofMeasurement {
   /// raw provider response, internal only (never sent through the API)
   raw        Json?
 
-  layouts PanelLayout[]
+  layouts     PanelLayout[]
+  refinements RoofRefinement[]
 
   @@index([requestId, measuredAt])
   @@map("roof_measurements")
@@ -164,6 +175,68 @@ model PanelLayout {
 /// LOD2 building model from the Land and Spatial Development Board (ADR 0001, BE-6.1),
 /// imported with `pnpm --filter @roofit/api data:import-lod2`. Source of the building candidates and
 /// of the roof geometry when BUILDINGS=lod2.
+/// AI-agent suggestions for one measurement (AI-1, CC-6). Shadow mode: never changes the measurement.
+/// A review on the building step (CC-8) has no request or stored measurement, only `buildingId`.
+model RoofRefinement {
+  id             String           @id @default(uuid()) @db.Uuid
+  requestId      String?          @db.Uuid
+  request        RoofRequest?     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  measurementId  String?          @db.Uuid
+  measurement    RoofMeasurement? @relation(fields: [measurementId], references: [id], onDelete: Cascade)
+  /// CC-8: the building of a review on the building step (no request yet)
+  buildingId     String?
+  status         RefinementStatus @default(queued)
+  model          String
+  agentSessionId String?
+  imagery        String?
+  summary        String?
+  confidence     Float?
+  /// RefinementObstacle[] (contract)
+  obstacles      Json             @default("[]")
+  /// FacetFinding[] (contract)
+  facetFindings  Json             @default("[]")
+  /// RefinementLayoutImpact | null (contract)
+  layoutImpact   Json?
+  /// CC-9: PanelLayout without id/createdAt, the layout with the agent's obstacles
+  refinedLayout  Json?
+  /// Session list cost in USD and token usage
+  costUsd        Float?
+  usage          Json?
+  error          String?
+  /// customer photos the agent saw (CC-7), newest first
+  photoIds       String[]         @default([]) @db.Uuid
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  finishedAt     DateTime?        @db.Timestamptz(3)
+
+  @@index([requestId, createdAt])
+  @@index([buildingId, createdAt])
+  @@index([status])
+  @@map("roof_refinements")
+}
+
+/// A customer photo of the roof (contract RoofPhoto, CC-7). Uploading requires the customer's consent,
+/// so a row exists only with consent. The JPEG (metadata stripped, ≤ 1568 px) is in the photo storage
+/// under `storageKey`; both are deleted after `expiresAt` (RETENTION_MONTHS).
+model RoofPhoto {
+  id         String       @id @default(uuid()) @db.Uuid
+  /// null while a building-step photo (CC-9) is not yet attached to a request
+  requestId  String?      @db.Uuid
+  request    RoofRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// CC-9: the building the photo was uploaded for on the building step
+  buildingId String?
+  storageKey String       @unique
+  widthPx    Int
+  heightPx   Int
+  sizeBytes  Int
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime     @db.Timestamptz(3)
+
+  @@index([requestId, createdAt])
+  @@index([buildingId, createdAt])
+  @@index([expiresAt])
+  @@map("roof_photos")
+}
+
 model Lod2Building {
   /// API building id: `ehr-<EHR code>`, or `lod2-<gml id>` for a building without an EHR code
   id           String   @id

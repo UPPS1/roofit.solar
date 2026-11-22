@@ -4,6 +4,7 @@ import type {
   MeasurementError,
   PanelLayout as PanelLayoutDto,
   PublicRoofRequest,
+  PublicRoofView,
   RoofMeasurement as RoofMeasurementDto,
   RoofRequestDetail,
   RoofRequestListItem,
@@ -92,16 +93,37 @@ export function toListItem(row: RoofRequestRow): RoofRequestListItem {
 }
 
 /**
- * The customer's status page (BE-4.4): no contact or internal data. `summary` needs both the
- * measurement and the current layout; `PUBLIC_SUMMARY_ENABLED=false` turns it off.
+ * The customer's status page (BE-4.4): no contact or internal data. `summary` and `roofView` (CC-4:
+ * roof shape and panels for the customer's 3D view) need both the measurement and the current
+ * layout; `PUBLIC_SUMMARY_ENABLED=false` turns both off.
  */
-export function toPublic(row: RoofRequestRow, opts: { summaryEnabled: boolean }): PublicRoofRequest {
+export function toPublic(
+  row: RoofRequestRow,
+  opts: { summaryEnabled: boolean; photoCount?: number },
+): PublicRoofRequest {
   return {
     id: row.id,
     addressLabel: addressOf(row).label,
     measurementStatus: row.measurementStatus,
     createdAt: iso(row.createdAt),
     summary: opts.summaryEnabled ? toSummary(row) : null,
+    roofView: opts.summaryEnabled ? toRoofView(row) : null,
+    // CC-7: how many photos the customer added (the status page shows the upload step with it)
+    ...(opts.photoCount === undefined ? {} : { photoCount: opts.photoCount }),
+  };
+}
+
+/** CC-4: what the customer's 3D view draws. Drainage, warnings, obstacles and the source stay staff-only. */
+function toRoofView(row: RoofRequestRow): PublicRoofView | null {
+  const measurement = currentMeasurement(row);
+  const layout = currentLayout(row);
+  if (measurement === null || layout === null) return null;
+  return {
+    footprint: (measurement.building as RoofMeasurementDto['building']).footprint,
+    facets: measurement.facets as RoofMeasurementDto['facets'],
+    edges: measurement.edges as RoofMeasurementDto['edges'],
+    panels: layout.panels as PanelLayoutDto['panels'],
+    perFacet: layout.perFacet as PanelLayoutDto['perFacet'],
   };
 }
 

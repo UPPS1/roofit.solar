@@ -25,11 +25,11 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
             type="checkbox"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
-            className="peer h-4 w-4 cursor-pointer appearance-none border border-ink bg-surface checked:bg-ink"
+            className="peer h-4 w-4 cursor-pointer appearance-none rounded border border-ink/40 bg-surface checked:border-accent checked:bg-accent"
             {...rest}
           />
           <svg
-            className="pointer-events-none absolute inset-0 hidden h-4 w-4 text-paper peer-checked:block"
+            className="pointer-events-none absolute inset-0 hidden h-4 w-4 text-white peer-checked:block"
             viewBox="0 0 16 16"
             fill="none"
             aria-hidden="true"

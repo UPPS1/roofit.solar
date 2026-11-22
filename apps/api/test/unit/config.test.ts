@@ -52,6 +52,38 @@ describe('loadConfig (BE-1.1)', () => {
     );
   });
 
+  it('AI refiner (AI-1): off by default; manual/auto need the key and the agent ids', () => {
+    expect(loadConfig({ NODE_ENV: 'test' }).ai).toBeNull();
+    let error: ConfigError | undefined;
+    try {
+      loadConfig({ NODE_ENV: 'test', AI_REFINEMENT: 'manual', AI_AGENT_ID: 'agent_1' });
+    } catch (e) {
+      error = e as ConfigError;
+    }
+    expect(error!.issues).toEqual([
+      'ANTHROPIC_API_KEY: is required when AI_REFINEMENT=manual (see .env.example)',
+      'AI_ENVIRONMENT_ID: is required when AI_REFINEMENT=manual (see .env.example)',
+    ]);
+    const c = loadConfig({
+      NODE_ENV: 'test',
+      AI_REFINEMENT: 'auto',
+      ANTHROPIC_API_KEY: 'sk-test',
+      AI_AGENT_ID: 'agent_1',
+      AI_ENVIRONMENT_ID: 'env_1',
+      AI_TIMEOUT_SECONDS: '120',
+    });
+    expect(c.ai).toEqual({
+      mode: 'auto',
+      agentId: 'agent_1',
+      environmentId: 'env_1',
+      budgetCents: 300,
+      timeoutMs: 120_000,
+      publicDailyLimit: 20,
+    });
+    // the key itself is not kept in the config (it could end up in a log)
+    expect(JSON.stringify(c)).not.toContain('sk-test');
+  });
+
   it('treats empty values as not set', () => {
     expect(loadConfig({ NODE_ENV: 'test', PORT: '', GEOCODER: '' }).port).toBe(4000);
   });

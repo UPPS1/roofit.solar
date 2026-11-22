@@ -30,6 +30,9 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 
+# customer photos (AI-2, PHOTO_STORAGE_DIR): personal data, never committed
+apps/api/data/
+
 # test artifacts
 playwright-report/
 test-results/

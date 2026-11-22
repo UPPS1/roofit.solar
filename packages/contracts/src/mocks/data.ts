@@ -5,6 +5,7 @@ import type {
   PanelLayout,
   Product,
   RoofMeasurement,
+  RoofRefinement,
   RoofRequestDetail,
   StaffUser,
 } from '../generated/aliases';
@@ -24,6 +25,7 @@ import mHip from '../../fixtures/measurements/hip-12x8-25.json';
 import mL from '../../fixtures/measurements/l-shape-valley.json';
 import mPilliroo from '../../fixtures/measurements/pilliroo-11.json';
 import productsJson from '../../fixtures/products.json';
+import refinementsPilliroo from '../../fixtures/refinements/pilliroo-11.json';
 import tokensJson from '../../fixtures/request-tokens.json';
 import rFailed from '../../fixtures/requests/failed.json';
 import rFlat from '../../fixtures/requests/measured-flat-15x10.json';
@@ -75,3 +77,8 @@ export const seedRequests = [
   rNeedsManual,
   rFailed,
 ] as RoofRequestDetail[];
+
+/** AI refinements (CC-6) by roof id, newest first. */
+export const refinements: Record<string, RoofRefinement[]> = {
+  'pilliroo-11': refinementsPilliroo as RoofRefinement[],
+};

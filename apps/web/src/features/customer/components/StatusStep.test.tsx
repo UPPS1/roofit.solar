@@ -12,6 +12,9 @@ vi.mock('@/lib/api', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@/lib/api')>();
   return { ...mod, api: mod.createClient('http://localhost/api') };
 });
+vi.mock('@/features/customer/components/LayoutOverlay3D', () => ({
+  default: () => <div data-testid="layout-overlay-3d" />,
+}));
 
 const fixture = (token: string) => {
   const id = Object.entries(tokens as Record<string, string>).find(([, t]) => t === token)?.[0];
@@ -61,6 +64,15 @@ describe('StatusStep (FE-4)', () => {
     expect(within(cards).getByText('Võimsus').nextSibling).toHaveTextContent(/^\d+,\d{2} kWp$/);
     expect(within(cards).getByText('Katuse pindala').nextSibling).toHaveTextContent(/^\d+,\d m²$/);
     expect(screen.getByText(/Roofiti meeskond võtab sinuga ühendust/)).toBeVisible();
+
+    // CC-4 + layout overlay: 3D building, Roofit panels, kWp HUD, layout per roof side
+    expect(screen.getByRole('heading', { name: 'Sinu katus ja paneelid' })).toBeVisible();
+    expect(screen.getByTestId('layout-overlay-legend')).toHaveTextContent('Hoone (LOD2)');
+    expect(screen.getByTestId('layout-overlay-stats')).toHaveTextContent(/74 paneeli · 13,32 kWp/);
+    const rows = within(screen.getByTestId('customer-layout-table')).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('paneele ei paigutata (põhjasuunaline)');
+    expect(rows[1]).toHaveTextContent(/kagu.*58.*kWp.*kWh/);
   });
 
   it('needs_manual_review and failed have their own messages', async () => {

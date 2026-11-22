@@ -1,0 +1,31 @@
+{
+  "id": "6435065c-7fe3-4b2a-8bbb-f94d8d8a834b",
+  "address": {
+    "id": "fixture-addr-x3",
+    "label": "Kase tn 1, Pärnu linn, Pärnu maakond",
+    "lat": 58.353,
+    "lng": 26.728
+  },
+  "buildingId": null,
+  "contact": {
+    "name": "Toomas Vaher",
+    "email": "toomas.vaher@example.ee",
+    "phone": null
+  },
+  "notes": null,
+  "consent": {
+    "acceptedAt": "2026-11-13T09:19:00.000Z",
+    "textVersion": "privacy-2026-11"
+  },
+  "measurementStatus": "failed",
+  "measurementError": {
+    "code": "PROVIDER_ERROR",
+    "message": "Andmeallikas ei vastanud pärast 3 katset."
+  },
+  "salesStatus": "new",
+  "internalNotes": null,
+  "createdAt": "2026-11-13T09:19:00.000Z",
+  "updatedAt": "2026-11-13T09:19:00.000Z",
+  "measurement": null,
+  "layout": null
+}

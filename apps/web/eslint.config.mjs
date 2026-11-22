@@ -5,6 +5,7 @@ import globals from 'globals';
 import base from '../../eslint.base.mjs';
 
 export default [
+  { ignores: ['vendor/**'] },
   ...base,
   {
     files: ['**/*.{ts,tsx}'],

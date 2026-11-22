@@ -3,7 +3,7 @@
 // "Paigutus" tab (FE-7): parameters + "Arvuta uuesti" (FE-7.1) and the result (FE-7.2): panels on the
 // roof map, summary, per-facet table, production method and assumptions. Facet selection is shared.
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { PanelLayout, Product, RoofMeasurement, RoofRequestDetail } from '@roofit/contracts';
+import type { PanelLayout, Product, RoofMeasurement } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -19,7 +19,7 @@ import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp } from '@/lib/format';
-import { useProducts, useRecomputeLayout } from '../api/layout';
+import { useProducts } from '../api/layout';
 import {
   formDefaults,
   layoutFormSchema,
@@ -29,17 +29,18 @@ import {
   type LayoutFormInput,
   type LayoutFormValues,
 } from '../layout-form';
+import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { RoofMap } from './RoofMap';
 
 type ErrorKey = 'product' | 'number' | 'range' | 'noFacets';
 
 function ParamsForm({
-  requestId,
+  recompute,
   measurement,
   layout,
   products,
 }: {
-  requestId: string;
+  recompute: LayoutRecompute;
   measurement: RoofMeasurement;
   layout: PanelLayout | null;
   products: readonly Product[];
@@ -47,7 +48,6 @@ function ParamsForm({
   const t = useTranslations('admin.layout');
   const t3 = useTranslations('admin.view3d');
   const toast = useToast();
-  const recompute = useRecomputeLayout(requestId);
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -179,13 +179,7 @@ function ParamsForm({
 
         {formError && <ErrorState title={formError} />}
         {isDirty && !recompute.isPending && <p className="text-sm text-warning">{t('dirty')}</p>}
-        <Button
-          type="submit"
-          variant="accent"
-          trailingArrow
-          loading={recompute.isPending}
-          className="[&>svg]:text-ink"
-        >
+        <Button type="submit" variant="accent" trailingArrow loading={recompute.isPending}>
           {t('recalculate')}
         </Button>
       </form>
@@ -199,7 +193,7 @@ function LayoutResult({
   onSelect,
   products,
 }: {
-  r: RoofRequestDetail & { measurement: RoofMeasurement };
+  r: RoofSource;
   selected: string | null;
   onSelect: (id: string) => void;
   products: readonly Product[];
@@ -224,7 +218,7 @@ function LayoutResult({
           ].map((s) => (
             <div
               key={s.label}
-              className="flex flex-col gap-1 rounded-panel border border-ink/80 bg-surface p-4"
+              className="flex flex-col gap-1 rounded-panel border border-line bg-surface p-4"
             >
               <dt className="font-mono text-xs tracking-label text-ink-muted">{s.label}</dt>
               <dd className="tabular font-display text-3xl leading-none">{s.value}</dd>
@@ -240,7 +234,7 @@ function LayoutResult({
         layout={layout}
         selectedFacetId={selected}
         onSelectFacet={onSelect}
-        className="h-[52vh] min-h-[320px] rounded-panel border border-ink/80 bg-surface p-4 lg:h-[480px]"
+        className="h-[52vh] min-h-[320px] rounded-panel border border-line bg-surface p-4 lg:h-[480px]"
       />
 
       {layout && (
@@ -274,7 +268,7 @@ function LayoutResult({
                         className="cursor-pointer hover:bg-ink/5"
                       >
                         <TD className="font-mono">{p.facetId}</TD>
-                        <TD>{f ? tc(`orientation.${f.orientation}`) : '—'}</TD>
+                        <TD>{f && f.orientation !== 'FLAT' ? tc(`orientation.${f.orientation}`) : '—'}</TD>
                         <TD numeric>{formatAngle(f?.pitchDeg)}</TD>
                         <TD>
                           {p.included ? (
@@ -312,10 +306,12 @@ function LayoutResult({
 
 export function LayoutTab({
   r,
+  recompute,
   selected,
   onSelect,
 }: {
-  r: RoofRequestDetail & { measurement: RoofMeasurement };
+  r: RoofSource;
+  recompute: LayoutRecompute;
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
@@ -344,7 +340,12 @@ export function LayoutTab({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <ParamsForm requestId={r.id} measurement={r.measurement} layout={r.layout} products={products.data} />
+      <ParamsForm
+        recompute={recompute}
+        measurement={r.measurement}
+        layout={r.layout}
+        products={products.data}
+      />
       <LayoutResult r={r} selected={selected} onSelect={onSelect} products={products.data} />
     </div>
   );

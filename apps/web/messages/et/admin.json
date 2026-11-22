@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Roofit · päringud",
-    "detailTitle": "Päring"
+    "detailTitle": "Päring",
+    "loginTitle": "Sisselogimine"
   },
   "shell": {
     "label": "Admin",
@@ -28,6 +29,7 @@
       "view3d": "3D",
       "measurements": "Mõõdud",
       "layout": "Paigutus",
+      "ai": "AI",
       "report": "Aruanne"
     },
     "comingLater": "tulekul",
@@ -45,7 +47,15 @@
       "GEOMETRY_INVALID": "Vigane geomeetria",
       "CUSTOMER_SKIPPED_BUILDING": "Klient ei leidnud hoonet kaardilt",
       "INTERNAL_ERROR": "Sisemine viga"
-    }
+    },
+    "aiToggle": "Näita AI ettepanekuid",
+    "aiToggleHint": "{count, plural, =0 {AI ei tuvastanud lisatakistusi} one {AI tuvastas # võimaliku takistuse} other {AI tuvastas # võimalikku takistust}}.",
+    "aiToggleRunning": "AI vaatab katust üle. Ettepanekud ilmuvad siia.",
+    "aiLayoutPreview": "AI paigutuse eelvaade: {panels, plural, one {# paneel} other {# paneeli}}, {kwp}.",
+    "aiLayoutOutdated": "Kuvatud paneelid on arvutatud praeguste seadete järgi. AI paigutus kasutab varasemaid seadeid.",
+    "buildingLayoutPreview": "Siin saad proovida eri paigutusi. Päringu saatmisel arvutatakse paigutus vaikeseadetega.",
+    "aiNotes": "AI märkused 3D-mudelil",
+    "aiNotesLegend": "Varjus tahud on sinised, fotoga mittesobivad oranžikaspunased, AI leitud takistused rohelised."
   },
   "map": {
     "label": "Katuse plaan",
@@ -66,6 +76,7 @@
     "facetCount": "Katusetahke",
     "areaPlan": "Pindala plaanis",
     "areaSloped": "Pindala kaldes",
+    "areaHelp": "Pindala plaanis on katuse pind otse ülalt vaadates. Pindala kaldes järgib katusepinda ja on kaldus tahul suurem.",
     "edgeLengths": "Servade pikkused",
     "facets": "Katusetahud",
     "facet": "Tahk",
@@ -73,6 +84,7 @@
     "azimuth": "Asimuut",
     "orientation": "Ilmakaar",
     "drainage": "Vihmaveesüsteem",
+    "drainageHelp": "Rennide ja torude mõõdud on räästaservade põhjal arvutatud hinnang. Lamekatusel võib äravool olla sisemine.",
     "gutterLength": "Vihmaveerenn kokku",
     "gutterRuns": "Rennilõigud",
     "run": "Lõik",
@@ -93,21 +105,29 @@
     "obstacles": "Takistused",
     "type": "Tüüp",
     "height": "Kõrgus",
-    "size": "Mõõdud",
+    "size": "Mõõdud plaanis",
     "noObstacles": "Takistusi pole.",
+    "obstaclesUnknown": "Andmeallikas ei näita takistusi. Katusel võib olla näiteks korsten või katuseaken.",
     "warnings": "Hoiatused",
     "noWarnings": "Hoiatusi pole."
   },
   "view3d": {
-    "label": "Katuse 3D-mudel",
     "layers": "Kihid",
     "walls": "Seinad",
     "panels": "Paneelid",
     "edges": "Servad",
     "hint": "Lohista pööramiseks, keri suumimiseks. Klõpsa tahul, et see valida.",
-    "unavailable": "3D-vaadet ei saanud kuvada (brauser ei toeta WebGL-i).",
     "noHeights": "Selle mõõtmise tahkudel pole kõrgusi, 3D-vaadet ei saa kuvada.",
-    "panelCount": "{count, plural, one {# paneel} other {# paneeli}}"
+    "panelCount": "{count, plural, one {# paneel} other {# paneeli}}",
+    "measureTitle": "Mõõtmine",
+    "measure": "Mõõda punktist punkti",
+    "measureStop": "Lõpeta mõõtmine",
+    "measureHint": "Klõpsa mudelil kahele punktile. Katuse nurkades ja nende all maapinnal haakub kursor punkti külge. Esc katkestab.",
+    "noMeasures": "Mõõtmisi pole.",
+    "horizontal": "horisontaalselt {length}",
+    "vertical": "kõrgusvahe {length}",
+    "remove": "Kustuta mõõtmine {n}",
+    "clear": "Tühjenda"
   },
   "layout": {
     "params": "Paigutuse parameetrid",
@@ -136,7 +156,7 @@
     "panels": "Paneele",
     "power": "Tipuvõimsus",
     "production": "Aastane toodang",
-    "usableArea": "Sobiv pind",
+    "usableArea": "Paneelidega kaetud pind",
     "perFacet": "Tahkude kaupa",
     "included": "Kaasatud",
     "yes": "jah",
@@ -152,6 +172,81 @@
       "noFacets": "Vali vähemalt üks tahk või automaatne valik.",
       "conflict": "Paigutust ei saa praegu arvutada: {message}",
       "generic": "Ümberarvutus ebaõnnestus. Proovi uuesti."
+    }
+  },
+  "login": {
+    "title": "Logi sisse",
+    "lead": "Roofiti töötajate vaade: päringud, mõõdud ja paigutus.",
+    "email": "E-post",
+    "password": "Parool",
+    "submit": "Logi sisse",
+    "invalid": "Vale e-post või parool.",
+    "failed": "Sisselogimine ebaõnnestus. Proovi uuesti.",
+    "required": "Sisesta e-post ja parool."
+  },
+  "ai": {
+    "title": "AI-agendi ülevaade",
+    "lead": "AI-agent võrdleb automaatset mõõtmist Maa- ja Ruumiameti ortofotoga ja otsib, mis mudelist puudub: korstnad, katuseaknad, ventilatsioon, valed tahud. Ettepanekud ei muuda mõõtmist ega paigutust, otsuse teed sina.",
+    "start": "Käivita AI-ülevaade",
+    "startAgain": "Käivita uuesti",
+    "startError": {
+      "AI_DISABLED": "AI-agent pole seadistatud (AI_REFINEMENT=off).",
+      "NO_MEASUREMENT": "Enne AI-ülevaadet peab katus olema mõõdetud.",
+      "REFINEMENT_RUNNING": "AI-ülevaade juba käib.",
+      "generic": "AI-ülevaadet ei õnnestunud käivitada. Proovi uuesti."
+    },
+    "loadError": "AI-ülevaateid ei saanud laadida.",
+    "emptyTitle": "AI-ülevaadet pole veel tehtud",
+    "emptyText": "Käivita AI-ülevaade: agent vaatab katuse ortofotol üle umbes 1–3 minutiga.",
+    "running": {
+      "queued": "AI-ülevaade on järjekorras",
+      "running": "AI-agent vaatab katust ortofotol"
+    },
+    "runningText": "See võtab tavaliselt 1–3 minutit. Tulemus ilmub siia ise.",
+    "failedTitle": "AI-ülevaade ebaõnnestus",
+    "failedText": "Agent ei esitanud tulemust.",
+    "outdated": "See ülevaade on tehtud varasema mõõtmise kohta. Käivita uus, et näha ettepanekuid praegusel plaanil.",
+    "mapHint": "Sinised katkendjoonega kastid on agendi ettepanekud, punased viirutatud takistused on mõõtmises.",
+    "confidence": "Kindlus",
+    "model": "Mudel",
+    "cost": "Hind",
+    "finished": "Valmis",
+    "imagery": "Pilt: {source}",
+    "impactLoss": "Kui need takistused lisada, mahub katusele {count, plural, one {# paneel} other {# paneeli}} vähem.",
+    "impactNone": "Ettepanekud paneelide arvu ei muuda.",
+    "impactNumbers": "Paneele {before} → {after} · {kwpBefore} → {kwpAfter}",
+    "obstaclesTitle": "Puuduvad takistused",
+    "findingsTitle": "Märkused tahkude kohta",
+    "noObstacles": "Agent ei leidnud takistusi, mida mõõtmises poleks.",
+    "noFindings": "Märkusi pole: tahud klapivad fotoga.",
+    "id": "ID",
+    "type": "Tüüp",
+    "facet": "Tahk",
+    "kind": "Märkus",
+    "evidence": "Mida agent nägi",
+    "outsideFacets": "tahkudest väljas",
+    "findingKind": {
+      "not_visible": "fotol pole",
+      "shape_mismatch": "kuju ei klapi",
+      "shaded": "varjus",
+      "existing_panels": "paneelid juba olemas",
+      "other": "muu"
+    },
+    "status": {
+      "queued": "järjekorras",
+      "running": "käib",
+      "completed": "valmis",
+      "failed": "ebaõnnestus"
+    },
+    "historyTitle": "Varasemad ülevaated",
+    "historyCounts": "{obstacles, plural, one {# takistus} other {# takistust}} · {findings, plural, one {# märkus} other {# märkust}}",
+    "photos": {
+      "title": "Kliendi fotod ({count})",
+      "none": "Klient pole fotosid lisanud. Fotode lisamine on kliendile vabatahtlik (staatuse lehel).",
+      "seen": "AI nägi",
+      "alt": "Kliendi foto {n}",
+      "open": "Ava kliendi foto {n} suurelt",
+      "retention": "Fotod on isikuandmed: asukoht ja muud metaandmed on eemaldatud. Need kustutatakse {date}."
     }
   }
 }

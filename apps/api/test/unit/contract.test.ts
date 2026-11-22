@@ -17,7 +17,7 @@ const suggestion = { id: 'ADS-1', label: 'Võru tn 70, Tartu', lat: 58.370206, l
 
 describe('operations from the contract (BE-1.3)', () => {
   it('knows every operationId in openapi.yaml with Fastify paths', () => {
-    expect(operations.size).toBe(14);
+    expect(operations.size).toBe(24); // + CC-5, CC-6, CC-7 photos, CC-8 building AI, CC-9 building photos
     expect(operations.get('getRoofRequest')).toEqual(
       expect.objectContaining({
         method: 'GET',
@@ -29,6 +29,10 @@ describe('operations from the contract (BE-1.3)', () => {
     expect(operations.get('listRoofRequests')!.validationStatus).toBe(400);
     expect(operations.get('createRoofRequest')!.validationStatus).toBe(422);
     expect(operations.get('getRoofRequestPublic')!.validationStatus).toBe(404);
+    expect(operations.get('startRoofRefinement')).toMatchObject({
+      method: 'POST',
+      url: '/v1/admin/roof-requests/:requestId/refinements',
+    });
   });
 
   it('refuses an operationId that is not in the contract', async () => {

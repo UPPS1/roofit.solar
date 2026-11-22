@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { formatAngle, formatArea, formatCount, formatLength } from '@/lib/format';
-import { bbox, EDGE_ORDER, localProjection, outerRing } from '../plan-geometry';
+import { bbox, EDGE_ORDER, localProjection, outerRing } from '@/components/roof/plan-geometry';
 import { EdgeSwatch } from './EdgeLegend';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -32,12 +32,28 @@ function Stat({ label, value, extra }: { label: ReactNode; value: string; extra?
   );
 }
 
-/** Obstacle footprint as "w × l" in metres (axis-aligned box in the local plane). */
+/** Obstacle footprint dimensions in the horizontal plane, independent of its angle on the map. */
 function obstacleSize(ring: readonly (readonly number[])[]): string {
+  if (ring.length < 4) return '—';
   const [lon0 = 0, lat0 = 0] = ring[0] ?? [];
   const project = localProjection(lon0, lat0);
-  const b = bbox(ring.map(project));
-  return `${formatLength(b.maxX - b.minX)} × ${formatLength(b.maxY - b.minY)}`;
+  const points = ring.map(project);
+  let best = { width: 0, length: 0, area: Infinity };
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x0, y0] = points[i]!;
+    const [x1, y1] = points[i + 1]!;
+    const distance = Math.hypot(x1 - x0, y1 - y0);
+    if (distance === 0) continue;
+    const c = (x1 - x0) / distance;
+    const s = (y1 - y0) / distance;
+    const bounds = bbox(points.map(([x, y]) => [x * c + y * s, -x * s + y * c]));
+    const width = bounds.maxX - bounds.minX;
+    const length = bounds.maxY - bounds.minY;
+    const area = width * length;
+    if (area < best.area) best = { width, length, area };
+  }
+  if (!Number.isFinite(best.area)) return '—';
+  return `${formatLength(Math.min(best.width, best.length))} × ${formatLength(Math.max(best.width, best.length))}`;
 }
 
 export function MeasurementTables({
@@ -52,6 +68,7 @@ export function MeasurementTables({
   const t = useTranslations('admin.tables');
   const tc = useTranslations('common');
   const d = m.drainage;
+  const obstaclesUnknown = m.warnings.some((warning) => warning.code === 'OBSTACLES_UNKNOWN');
 
   return (
     <div className="flex flex-col gap-10" data-testid="measurement-tables">
@@ -61,6 +78,7 @@ export function MeasurementTables({
           <Stat label={t('areaPlan')} value={formatArea(m.totals.areaPlanM2)} />
           <Stat label={t('areaSloped')} value={formatArea(m.totals.areaSlopedM2)} />
         </dl>
+        <p className="text-sm text-ink-muted">{t('areaHelp')}</p>
         <h3 className="mt-2 text-sm text-ink-muted">{t('edgeLengths')}</h3>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
           {EDGE_ORDER.map((type) => (
@@ -104,7 +122,7 @@ export function MeasurementTables({
                   <TD numeric>{formatArea(f.areaSlopedM2)}</TD>
                   <TD numeric>{formatAngle(f.pitchDeg)}</TD>
                   <TD numeric>{f.orientation === 'FLAT' ? '—' : formatAngle(f.azimuthDeg)}</TD>
-                  <TD>{tc(`orientation.${f.orientation}`)}</TD>
+                  <TD>{f.orientation === 'FLAT' ? '—' : tc(`orientation.${f.orientation}`)}</TD>
                 </TR>
               ))}
             </TBody>
@@ -113,6 +131,7 @@ export function MeasurementTables({
       </Section>
 
       <Section title={t('drainage')}>
+        <p className="text-sm text-ink-muted">{t('drainageHelp')}</p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label={t('gutterLength')} value={formatLength(d.gutterLengthM)} />
           <Stat label={t('downpipes')} value={formatCount(d.downpipes)} />
@@ -161,7 +180,7 @@ export function MeasurementTables({
 
       <Section title={t('obstacles')}>
         {m.obstacles.length === 0 ? (
-          <p className="text-ink-muted">{t('noObstacles')}</p>
+          <p className="text-ink-muted">{t(obstaclesUnknown ? 'obstaclesUnknown' : 'noObstacles')}</p>
         ) : (
           <div className="overflow-x-auto">
             <Table>

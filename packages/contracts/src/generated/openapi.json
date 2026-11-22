@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.2.0",
+    "version": "0.8.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -205,6 +205,269 @@
         }
       }
     },
+    "/v1/buildings/{buildingId}/roof": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "getBuildingRoof",
+        "summary": "Hoone katuse eelvaade enne päringut (mõõdud, 3D, vaikepaigutus), midagi ei salvestata (CC-5)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Katuse mõõtmine ja vaikepaigutus (esimene aktiivne toode). `id`-d on ajutised.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingRoof"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          }
+        }
+      }
+    },
+    "/v1/buildings/{buildingId}/layout": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "previewBuildingLayout",
+        "summary": "Arvuta hoone paneelide paigutus teiste parameetritega, midagi ei salvestata (CC-5)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Paigutus nende parameetritega. `id` on ajutine.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelLayout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          }
+        }
+      }
+    },
+    "/v1/buildings/{buildingId}/refinements": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "listBuildingRefinements",
+        "summary": "Hoone AI-ülevaatused katuse eelvaates (CC-8), uusim esimesena",
+        "description": "Sama AI-agent kui CC-6, aga hoone kinnitamise sammus enne päringut. Varjurežiim: ettepanekud ei\nmuuda mõõtmist ega paigutust. `measurementId` on siin ülevaatuse enda id (mõõtmine arvutati\neelvaate jaoks ega ole salvestatud).\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hoone ülevaatused, uusim esimesena",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofRefinementList"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "startBuildingRefinement",
+        "summary": "Käivita hoone AI-ülevaatus katuse eelvaates (CC-8)",
+        "description": "Kui hoonel on viimase 30 päeva jooksul lõpetatud või praegu käiv ülevaatus, tagastatakse see ja uut\nei alustata (iga ülevaatus maksab). Piirangud: käivitusi IP kohta tunnis ja päevas kokku.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBuildingRefinement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Ülevaatus järjekorras (või olemasolev ülevaatus)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofRefinement"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`AI_DISABLED` (AI-agent pole seadistatud) või `AI_DAILY_LIMIT` (päevane ülevaatuste piir täis)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/buildings/{buildingId}/photos": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "uploadBuildingPhotos",
+        "summary": "Kliendi fotod katusest hoone sammus, enne päringut (CC-9)",
+        "description": "Sama mis `uploadRoofPhotos`, aga hoone kinnitamise sammus enne 3D-mudeli nägemist: AI-ülevaade\n(`startBuildingRefinement` koos `photoIds`-iga) kasutab neid kohe. Fotod seotakse päringuga, kui\n`CreateRoofRequest.photoIds` need saadab; siduta fotod kustutatakse 7 päeva pärast.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BuildingId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RoofPhotoUpload"
+              },
+              "encoding": {
+                "photos": {
+                  "contentType": "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fotod salvestatud (`photoCount` = selle üleslaadimise fotod)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofPhotoUploadResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/v1/roof-requests": {
       "post": {
         "tags": [
@@ -249,7 +512,7 @@
         ],
         "operationId": "getRoofRequestPublic",
         "summary": "Päringu olek ja kokkuvõte kliendile",
-        "description": "Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.",
+        "description": "Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RequestId"
@@ -277,6 +540,96 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/roof-requests/{requestId}/photos": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "uploadRoofPhotos",
+        "summary": "Kliendi fotod katusest AI-agendile (vabatahtlik, CC-7)",
+        "description": "Klient võib staatuse lehel lisada kuni 10 fotot oma katusest (kokku päringu kohta). AI-agent\n(CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:\n`consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto\npikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.\nÜhes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF). HEIC-i teisendab\nbrauser enne saatmist JPEG-iks, kui oskab; kui server HEIC-faili avada ei oska, vastab ta 415.\nAI_REFINEMENT=auto korral käivitub pärast üleslaadimist AI-täpsustus (kui mõõtmine on valmis).\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RoofPhotoUpload"
+              },
+              "encoding": {
+                "photos": {
+                  "contentType": "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fotod salvestatud",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofPhotoUploadResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`PHOTO_LIMIT_REACHED`: päringul oleks rohkem kui 10 fotot",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -662,6 +1015,167 @@
           }
         }
       }
+    },
+    "/v1/admin/roof-requests/{requestId}/refinements": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listRoofRefinements",
+        "summary": "AI-agendi täpsustused (CC-6), uusim esimesena",
+        "description": "AI-agent võrdleb automaatset mõõtmist ortofotoga ja teeb ettepanekuid (puuduvad takistused,\ntahud, mis fotoga ei klapi). Varjurežiim: ettepanekud ei muuda mõõtmist ega paigutust.\n",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Päringu täpsustused, uusim esimesena",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofRefinementList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "startRoofRefinement",
+        "summary": "Käivita AI-agendi täpsustus uusima mõõtmise kohta (CC-6)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Täpsustus järjekorras",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofRefinement"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`AI_DISABLED` (AI-agent pole seadistatud), `NO_MEASUREMENT` (mõõtmist pole või see käib),\n`REFINEMENT_RUNNING` (täpsustus juba käib)\n",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/photos": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listRoofPhotos",
+        "summary": "Kliendi fotod (CC-7), vanim esimesena",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Päringu fotod",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoofPhotoList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/photos/{photoId}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "getRoofPhotoContent",
+        "summary": "Kliendi foto pilt (JPEG, CC-7)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/PhotoId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foto (JPEG, ilma metaandmeteta, pikem külg kuni 1568 px)",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -673,8 +1187,27 @@
       }
     },
     "parameters": {
+      "BuildingId": {
+        "name": "buildingId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
       "RequestId": {
         "name": "requestId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "PhotoId": {
+        "name": "photoId",
         "in": "path",
         "required": true,
         "schema": {
@@ -1033,6 +1566,15 @@
             "type": "string",
             "maxLength": 200,
             "description": "Honeypot (UI-s peidetud). Inimene jätab tühjaks. Kui väli on täidetud, vastab server 202 võltsitud ID-ga ja ei salvesta midagi (vt BE-4.1)."
+          },
+          "photoIds": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "CC-9. Hoone sammus üles laaditud fotod (`uploadBuildingPhotos`), mis seotakse selle päringuga.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -1090,6 +1632,63 @@
                 "type": "null"
               }
             ]
+          },
+          "roofView": {
+            "description": "Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicRoofView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photoCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Kliendi lisatud fotode arv (CC-7); puudub vanemate API-versioonide vastustes."
+          }
+        }
+      },
+      "PublicRoofView": {
+        "type": "object",
+        "description": "Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale).",
+        "required": [
+          "footprint",
+          "facets",
+          "edges",
+          "panels",
+          "perFacet"
+        ],
+        "properties": {
+          "footprint": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            }
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedPanel"
+            }
+          },
+          "perFacet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetLayout"
+            }
           }
         }
       },
@@ -1718,6 +2317,47 @@
           }
         }
       },
+      "StartBuildingRefinement": {
+        "type": "object",
+        "description": "CC-9. Fotod (`uploadBuildingPhotos`), mida agent näeb. Teiste fotodega alustatakse uus ülevaade.",
+        "properties": {
+          "photoIds": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "BuildingRoof": {
+        "type": "object",
+        "required": [
+          "buildingId",
+          "measurement",
+          "layout"
+        ],
+        "description": "Katuse eelvaade hoone kinnitamise sammus (CC-5). Arvutatakse iga kord uuesti, ei salvestata.",
+        "properties": {
+          "buildingId": {
+            "type": "string"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/RoofMeasurement"
+          },
+          "layout": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PanelLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "RoofMeasurement": {
         "type": "object",
         "required": [
@@ -2076,6 +2716,381 @@
               "admin",
               "sales"
             ]
+          }
+        }
+      },
+      "RefinementStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "completed",
+          "failed"
+        ]
+      },
+      "RefinementObstacle": {
+        "type": "object",
+        "description": "Takistus, mille agent leidis ortofotolt ja mida mõõtmises polnud",
+        "required": [
+          "id",
+          "type",
+          "polygon",
+          "facetId",
+          "heightM",
+          "confidence",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "AI1"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ObstacleType"
+          },
+          "polygon": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "facetId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heightM": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Mida agent fotol nägi (eesti keeles)"
+          }
+        }
+      },
+      "FacetFindingKind": {
+        "type": "string",
+        "enum": [
+          "not_visible",
+          "shape_mismatch",
+          "shaded",
+          "existing_panels",
+          "other"
+        ]
+      },
+      "FacetFinding": {
+        "type": "object",
+        "description": "Tahk, mis ortofotoga ei klapi või mille kohta on märkus",
+        "required": [
+          "facetId",
+          "kind",
+          "confidence",
+          "evidence"
+        ],
+        "properties": {
+          "facetId": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FacetFindingKind"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "RefinementLayoutImpact": {
+        "type": "object",
+        "description": "Kehtiv paigutus vs sama paigutus, kui agendi takistused lisada (ei salvestata)",
+        "required": [
+          "panelCountBefore",
+          "panelCountAfter",
+          "kwpBefore",
+          "kwpAfter"
+        ],
+        "properties": {
+          "panelCountBefore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "panelCountAfter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kwpBefore": {
+            "type": "number"
+          },
+          "kwpAfter": {
+            "type": "number"
+          }
+        }
+      },
+      "RoofRefinement": {
+        "type": "object",
+        "required": [
+          "id",
+          "measurementId",
+          "status",
+          "createdAt",
+          "finishedAt",
+          "model",
+          "imagery",
+          "summary",
+          "confidence",
+          "obstacles",
+          "facetFindings",
+          "layoutImpact",
+          "costUsd",
+          "error"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measurementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RefinementStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "model": {
+            "type": "string",
+            "description": "Agendi mudel, nt claude-opus-5-5"
+          },
+          "imagery": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pildi allikas, nt „Maa- ja Ruumiamet, ortofoto (EESTIFOTO)“"
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Agendi kokkuvõte eesti keeles"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "obstacles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefinementObstacle"
+            }
+          },
+          "facetFindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetFinding"
+            }
+          },
+          "layoutImpact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RefinementLayoutImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costUsd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Agendi sessiooni hind (hinnakirja järgi), USD"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "photoIds": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Kliendi fotod, mida agent nägi (CC-7). Puudub, kui fotosid polnud."
+          },
+          "refinedLayout": {
+            "description": "CC-9. Kehtiv paigutus uuesti arvutatud koos agendi leitud takistustega (AI-parandustega 3D-vaade).\nToodang tahu kohta skaleeritud kehtiva paigutuse kWh/kWp järgi. Puudub, kui paigutust polnud.\n",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PanelLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "RoofRefinementList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoofRefinement"
+            }
+          }
+        }
+      },
+      "RoofPhotoUpload": {
+        "type": "object",
+        "required": [
+          "photos",
+          "consent"
+        ],
+        "properties": {
+          "photos": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "description": "Fotofailid (JPEG, PNG, WebP, HEIC/HEIF), igaüks kuni 10 MB"
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Klient lubab fotosid töödelda (sh AI-agendil) pakkumise tegemiseks"
+          }
+        }
+      },
+      "PublicRoofPhoto": {
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoofPhotoUploadResult": {
+        "type": "object",
+        "required": [
+          "items",
+          "photoCount",
+          "maxPhotos"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicRoofPhoto"
+            }
+          },
+          "photoCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Päringu fotode arv kokku pärast üleslaadimist"
+          },
+          "maxPhotos": {
+            "type": "integer",
+            "description": "Suurim lubatud fotode arv päringu kohta (10)"
+          }
+        }
+      },
+      "RoofPhoto": {
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt",
+          "expiresAt",
+          "widthPx",
+          "heightPx",
+          "sizeBytes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Foto kustutatakse pärast seda (RETENTION_MONTHS)"
+          },
+          "widthPx": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "heightPx": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "RoofPhotoList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoofPhoto"
+            }
           }
         }
       }

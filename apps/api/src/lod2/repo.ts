@@ -28,14 +28,13 @@ export function createLod2Repo(db: Db) {
      * Buildings whose footprint centre lies within `marginM` of the point (EPSG:3301). The caller
      * filters by the exact footprint distance; the margin covers the centre-to-edge distance.
      */
-    async findNear(x: number, y: number, marginM: number, limit = 200): Promise<Lod2Candidate[]> {
+    async findNear(x: number, y: number, marginM: number): Promise<Lod2Candidate[]> {
       const rows = await db.lod2Building.findMany({
         where: {
           centerX: { gte: x - marginM, lte: x + marginM },
           centerY: { gte: y - marginM, lte: y + marginM },
         },
         select: { id: true, footprint: true, areaM2: true },
-        take: limit,
       });
       return rows.map((r) => ({
         id: r.id,

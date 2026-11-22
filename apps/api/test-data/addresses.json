@@ -12,13 +12,8 @@
       "setting": "rural",
       "era": "old",
       "buildingUse": "public",
-      "obstacles": [
-        "dormer",
-        "chimney"
-      ],
-      "tags": [
-        "heritage"
-      ],
+      "obstacles": ["dormer", "chimney"],
+      "tags": ["heritage"],
       "notes": "Murdkelpkatus (mansard) paljude katusekuplite ja korstnatega. Hea test takistuste ja mitme kaldega tahu jaoks.",
       "ads": {
         "address": "Lääne-Viru maakond, Haljala vald, Sagadi küla, Mõisa",
@@ -47,12 +42,8 @@
       "setting": "urban",
       "era": "new",
       "buildingUse": "detached",
-      "obstacles": [
-        "skylight"
-      ],
-      "tags": [
-        "tree_shading"
-      ],
+      "obstacles": ["skylight"],
+      "tags": ["tree_shading"],
       "notes": "Mitmeosaline kelp-/viilkatus neelude ja nurgaharjadega, katuseaknad. Ehitusaasta hinnanguline.",
       "ads": {
         "address": "Harju maakond, Tallinn, Haabersti linnaosa, Kakumäe tee 50",
@@ -82,9 +73,7 @@
       "era": "new",
       "buildingUse": "detached",
       "obstacles": [],
-      "tags": [
-        "existing_pv"
-      ],
+      "tags": ["existing_pv"],
       "notes": "Murdviilkatus (gambrel): LOD2 mudel näitab mõlemal pool 21° ülemist ja 51° alumist osa (BE-0.2; ortofoto järgi oli liigitatud viilkatuseks). Katusel on juba päikesepaneelid, kontrollib olemasolevate paneelide käsitlemist. Ehitusaasta hinnanguline.",
       "ads": {
         "address": "Harju maakond, Tallinn, Haabersti linnaosa, Kakumäe tee 37",
@@ -114,9 +103,7 @@
       "era": "old",
       "buildingUse": "detached",
       "obstacles": [],
-      "tags": [
-        "tree_shading"
-      ],
+      "tags": ["tree_shading"],
       "notes": "Kelpkatus ristuva osaga, ümber kõrged männid. Puude vari ja takistatud vaade ülalt. Ehitusaasta hinnanguline.",
       "ads": {
         "address": "Harju maakond, Tallinn, Nõmme linnaosa, Sihi tn 127",
@@ -145,12 +132,8 @@
       "setting": "rural",
       "era": "old",
       "buildingUse": "farm",
-      "obstacles": [
-        "skylight"
-      ],
-      "tags": [
-        "outbuildings"
-      ],
+      "obstacles": ["skylight"],
+      "tags": ["outbuildings"],
       "notes": "L-kujuline viilkatus ristuva tiivaga (neel), katuseaknad, õues kõrvalhooned. Ehitusaasta hinnanguline.",
       "ads": {
         "address": "Harju maakond, Rae vald, Urvaste küla, Peetri",
@@ -209,9 +192,7 @@
       "setting": "urban",
       "era": "old",
       "buildingUse": "detached",
-      "obstacles": [
-        "chimney"
-      ],
+      "obstacles": ["chimney"],
       "tags": [],
       "notes": "Kelpkatus mitme korstnaga. Klassikaline 4 tahuga juhtum, nagu sünteetiline hip-12x8-25.",
       "ads": {
@@ -241,12 +222,8 @@
       "setting": "urban",
       "era": "old",
       "buildingUse": "apartment",
-      "obstacles": [
-        "vent"
-      ],
-      "tags": [
-        "rooftop_structures"
-      ],
+      "obstacles": ["vent"],
+      "tags": ["rooftop_structures"],
       "notes": "Nõukogudeaegne paneelkortermaja, lamekatus trepikodade ja masinaruumide pealisehitistega. Korteriühistu juhtum.",
       "ads": {
         "address": "Harju maakond, Tallinn, Mustamäe linnaosa, Sõpruse pst 200",
@@ -275,13 +252,8 @@
       "setting": "urban",
       "era": "new",
       "buildingUse": "commercial",
-      "obstacles": [
-        "skylight",
-        "vent"
-      ],
-      "tags": [
-        "very_large"
-      ],
+      "obstacles": ["skylight", "vent"],
+      "tags": ["very_large"],
       "notes": "Kaubanduskeskus, suur lamekatus kümnete ventilatsiooniseadmete ja katuseakende ribaga. Takistuste tuvastamise test.",
       "ads": {
         "address": "Harju maakond, Tallinn, Lasnamäe linnaosa, Mustakivi tee 13",
@@ -311,9 +283,7 @@
       "era": "old",
       "buildingUse": "public",
       "obstacles": [],
-      "tags": [
-        "heritage"
-      ],
+      "tags": ["heritage"],
       "notes": "Väike kelpkatusega puumaja (Kreutzwaldi muuseum). Krundil on teine hoone, kontrolli, et valitakse õige.",
       "ads": {
         "address": "Võru maakond, Võru linn, F. R. Kreutzwaldi tn 31",
@@ -343,10 +313,7 @@
       "era": "old",
       "buildingUse": "public",
       "obstacles": [],
-      "tags": [
-        "tree_shading",
-        "heritage"
-      ],
+      "tags": ["tree_shading", "heritage"],
       "notes": "Lihtne viilkatusega puumaja Kadriorus (Tammsaare muuseum), lehtpuude vari.",
       "ads": {
         "address": "Harju maakond, Tallinn, Kesklinna linnaosa, L. Koidula tn 12a",
@@ -375,12 +342,8 @@
       "setting": "urban",
       "era": "new",
       "buildingUse": "public",
-      "obstacles": [
-        "skylight"
-      ],
-      "tags": [
-        "very_large"
-      ],
+      "obstacles": ["skylight"],
+      "tags": ["very_large"],
       "notes": "Eesti Rahva Muuseum, ühe tõusva kaldega (pult-) katus, ~350 m pikk. Äärmusjuhtum suuruse ja jõudluse jaoks.",
       "ads": {
         "address": "Tartu maakond, Tartu linn, Tartu linn, Muuseumi tee 2",
@@ -410,9 +373,7 @@
       "era": "old",
       "buildingUse": "public",
       "obstacles": [],
-      "tags": [
-        "heritage"
-      ],
+      "tags": ["heritage"],
       "notes": "Barokkloss, mitmeosaline kelpkatus ja lame keskosa. Muinsuskaitse: hoiatuse testimiseks, mitte tüüpiline klient.",
       "ads": {
         "address": "Harju maakond, Tallinn, Kesklinna linnaosa, A. Weizenbergi tn 37",
@@ -442,11 +403,7 @@
       "era": "old",
       "buildingUse": "public",
       "obstacles": [],
-      "tags": [
-        "heritage",
-        "tower",
-        "dense_neighbours"
-      ],
+      "tags": ["heritage", "tower", "dense_neighbours"],
       "notes": "Järsk keskaegne viilkatus, torn ja tihe naabrus vanalinnas. Kõrguste ja naabrite eraldamise test.",
       "ads": {
         "address": "Harju maakond, Tallinn, Kesklinna linnaosa, Raekoja plats 1",
@@ -475,12 +432,8 @@
       "setting": "rural",
       "era": "old",
       "buildingUse": "public",
-      "obstacles": [
-        "dormer"
-      ],
-      "tags": [
-        "heritage"
-      ],
+      "obstacles": ["dormer"],
+      "tags": ["heritage"],
       "notes": "Kelpkatus ristuva tiivaga. Geokodeerija leidis aadressi osalise vastega, kontrolli, et see on peahoone.",
       "ads": {
         "address": "Lääne-Viru maakond, Haljala vald, Palmse küla, Palmse mõisakompleks",

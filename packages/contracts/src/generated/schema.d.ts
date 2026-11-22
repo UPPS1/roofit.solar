@@ -51,6 +51,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/buildings/{buildingId}/roof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hoone katuse eelvaade enne päringut (mõõdud, 3D, vaikepaigutus), midagi ei salvestata (CC-5) */
+        get: operations["getBuildingRoof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/buildings/{buildingId}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arvuta hoone paneelide paigutus teiste parameetritega, midagi ei salvestata (CC-5) */
+        post: operations["previewBuildingLayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/buildings/{buildingId}/refinements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hoone AI-ülevaatused katuse eelvaates (CC-8), uusim esimesena
+         * @description Sama AI-agent kui CC-6, aga hoone kinnitamise sammus enne päringut. Varjurežiim: ettepanekud ei
+         *     muuda mõõtmist ega paigutust. `measurementId` on siin ülevaatuse enda id (mõõtmine arvutati
+         *     eelvaate jaoks ega ole salvestatud).
+         *
+         */
+        get: operations["listBuildingRefinements"];
+        put?: never;
+        /**
+         * Käivita hoone AI-ülevaatus katuse eelvaates (CC-8)
+         * @description Kui hoonel on viimase 30 päeva jooksul lõpetatud või praegu käiv ülevaatus, tagastatakse see ja uut
+         *     ei alustata (iga ülevaatus maksab). Piirangud: käivitusi IP kohta tunnis ja päevas kokku.
+         *
+         */
+        post: operations["startBuildingRefinement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/buildings/{buildingId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kliendi fotod katusest hoone sammus, enne päringut (CC-9)
+         * @description Sama mis `uploadRoofPhotos`, aga hoone kinnitamise sammus enne 3D-mudeli nägemist: AI-ülevaade
+         *     (`startBuildingRefinement` koos `photoIds`-iga) kasutab neid kohe. Fotod seotakse päringuga, kui
+         *     `CreateRoofRequest.photoIds` need saadab; siduta fotod kustutatakse 7 päeva pärast.
+         *
+         */
+        post: operations["uploadBuildingPhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roof-requests": {
         parameters: {
             query?: never;
@@ -77,11 +163,38 @@ export interface paths {
         };
         /**
          * Päringu olek ja kokkuvõte kliendile
-         * @description Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false.
+         * @description Ei tagasta kontaktandmeid ega täit mõõtmist. `summary` on null, kui mõõtmine pole valmis või PUBLIC_SUMMARY_ENABLED=false. `roofView` (CC-4) annab kliendi 3D-vaate jaoks katuse kuju ja paneelide paigutuse samadel tingimustel kui `summary`.
          */
         get: operations["getRoofRequestPublic"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roof-requests/{requestId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kliendi fotod katusest AI-agendile (vabatahtlik, CC-7)
+         * @description Klient võib staatuse lehel lisada kuni 10 fotot oma katusest (kokku päringu kohta). AI-agent
+         *     (CC-6) kasutab neid lisatõendina; töötaja näeb neid admin-vaates. Fotod on isikuandmed:
+         *     `consent` peab olema `true`. Server eemaldab metaandmed (sh EXIF GPS), vähendab foto
+         *     pikema külje 1568 pikslini, salvestab JPEG-ina ja kustutab selle RETENTION_MONTHS kuu pärast.
+         *     Ühes päringus 1–10 faili, igaüks kuni 10 MB (JPEG, PNG, WebP, HEIC/HEIF). HEIC-i teisendab
+         *     brauser enne saatmist JPEG-iks, kui oskab; kui server HEIC-faili avada ei oska, vastab ta 415.
+         *     AI_REFINEMENT=auto korral käivitub pärast üleslaadimist AI-täpsustus (kui mõõtmine on valmis).
+         *
+         */
+        post: operations["uploadRoofPhotos"];
         delete?: never;
         options?: never;
         head?: never;
@@ -219,6 +332,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/roof-requests/{requestId}/refinements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI-agendi täpsustused (CC-6), uusim esimesena
+         * @description AI-agent võrdleb automaatset mõõtmist ortofotoga ja teeb ettepanekuid (puuduvad takistused,
+         *     tahud, mis fotoga ei klapi). Varjurežiim: ettepanekud ei muuda mõõtmist ega paigutust.
+         *
+         */
+        get: operations["listRoofRefinements"];
+        put?: never;
+        /** Käivita AI-agendi täpsustus uusima mõõtmise kohta (CC-6) */
+        post: operations["startRoofRefinement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kliendi fotod (CC-7), vanim esimesena */
+        get: operations["listRoofPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kliendi foto pilt (JPEG, CC-7) */
+        get: operations["getRoofPhotoContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -302,6 +472,8 @@ export interface components {
             consent: components["schemas"]["Consent"];
             /** @description Honeypot (UI-s peidetud). Inimene jätab tühjaks. Kui väli on täidetud, vastab server 202 võltsitud ID-ga ja ei salvesta midagi (vt BE-4.1). */
             website?: string;
+            /** @description CC-9. Hoone sammus üles laaditud fotod (`uploadBuildingPhotos`), mis seotakse selle päringuga. */
+            photoIds?: string[];
         };
         CreateRoofRequestResponse: {
             /** Format: uuid */
@@ -318,6 +490,18 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             summary: components["schemas"]["RoofSummary"] | null;
+            /** @description Katuse kuju ja paneelide paigutus kliendi 3D-vaate jaoks (CC-4). null samadel tingimustel kui `summary`; puudub vanemate API-versioonide vastustes. */
+            roofView?: components["schemas"]["PublicRoofView"] | null;
+            /** @description Kliendi lisatud fotode arv (CC-7); puudub vanemate API-versioonide vastustes. */
+            photoCount?: number;
+        };
+        /** @description Joonistamiseks vajalik osa mõõtmisest ja kehtivast paigutusest. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad välja (need on Roofiti töötajale). */
+        PublicRoofView: {
+            footprint: components["schemas"]["GeoJsonPolygon"];
+            facets: components["schemas"]["Facet"][];
+            edges: components["schemas"]["Edge"][];
+            panels: components["schemas"]["PlacedPanel"][];
+            perFacet: components["schemas"]["FacetLayout"][];
         };
         RoofSummary: {
             roofAreaSlopedM2: number;
@@ -472,6 +656,16 @@ export interface components {
             message: string;
             facetId?: string | null;
         };
+        /** @description CC-9. Fotod (`uploadBuildingPhotos`), mida agent näeb. Teiste fotodega alustatakse uus ülevaade. */
+        StartBuildingRefinement: {
+            photoIds?: string[];
+        };
+        /** @description Katuse eelvaade hoone kinnitamise sammus (CC-5). Arvutatakse iga kord uuesti, ei salvestata. */
+        BuildingRoof: {
+            buildingId: string;
+            measurement: components["schemas"]["RoofMeasurement"];
+            layout: components["schemas"]["PanelLayout"] | null;
+        };
         RoofMeasurement: {
             /** Format: uuid */
             id: string;
@@ -570,6 +764,108 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "sales";
         };
+        /** @enum {string} */
+        RefinementStatus: "queued" | "running" | "completed" | "failed";
+        /** @description Takistus, mille agent leidis ortofotolt ja mida mõõtmises polnud */
+        RefinementObstacle: {
+            /** @example AI1 */
+            id: string;
+            type: components["schemas"]["ObstacleType"];
+            polygon: components["schemas"]["GeoJsonPolygon"];
+            facetId: string | null;
+            heightM: number | null;
+            confidence: number;
+            /** @description Mida agent fotol nägi (eesti keeles) */
+            evidence: string;
+        };
+        /** @enum {string} */
+        FacetFindingKind: "not_visible" | "shape_mismatch" | "shaded" | "existing_panels" | "other";
+        /** @description Tahk, mis ortofotoga ei klapi või mille kohta on märkus */
+        FacetFinding: {
+            facetId: string;
+            kind: components["schemas"]["FacetFindingKind"];
+            confidence: number;
+            evidence: string;
+        };
+        /** @description Kehtiv paigutus vs sama paigutus, kui agendi takistused lisada (ei salvestata) */
+        RefinementLayoutImpact: {
+            panelCountBefore: number;
+            panelCountAfter: number;
+            kwpBefore: number;
+            kwpAfter: number;
+        };
+        RoofRefinement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            measurementId: string;
+            status: components["schemas"]["RefinementStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** @description Agendi mudel, nt claude-opus-5-5 */
+            model: string;
+            /** @description Pildi allikas, nt „Maa- ja Ruumiamet, ortofoto (EESTIFOTO)“ */
+            imagery: string | null;
+            /** @description Agendi kokkuvõte eesti keeles */
+            summary: string | null;
+            confidence: number | null;
+            obstacles: components["schemas"]["RefinementObstacle"][];
+            facetFindings: components["schemas"]["FacetFinding"][];
+            layoutImpact: components["schemas"]["RefinementLayoutImpact"] | null;
+            /** @description Agendi sessiooni hind (hinnakirja järgi), USD */
+            costUsd: number | null;
+            error: string | null;
+            /** @description Kliendi fotod, mida agent nägi (CC-7). Puudub, kui fotosid polnud. */
+            photoIds?: string[];
+            /** @description CC-9. Kehtiv paigutus uuesti arvutatud koos agendi leitud takistustega (AI-parandustega 3D-vaade).
+             *     Toodang tahu kohta skaleeritud kehtiva paigutuse kWh/kWp järgi. Puudub, kui paigutust polnud.
+             *      */
+            refinedLayout?: components["schemas"]["PanelLayout"] | null;
+        };
+        RoofRefinementList: {
+            items: components["schemas"]["RoofRefinement"][];
+        };
+        RoofPhotoUpload: {
+            /** @description Fotofailid (JPEG, PNG, WebP, HEIC/HEIF), igaüks kuni 10 MB */
+            photos: string[];
+            /**
+             * @description Klient lubab fotosid töödelda (sh AI-agendil) pakkumise tegemiseks
+             * @enum {boolean}
+             */
+            consent: true;
+        };
+        PublicRoofPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RoofPhotoUploadResult: {
+            items: components["schemas"]["PublicRoofPhoto"][];
+            /** @description Päringu fotode arv kokku pärast üleslaadimist */
+            photoCount: number;
+            /** @description Suurim lubatud fotode arv päringu kohta (10) */
+            maxPhotos: number;
+        };
+        RoofPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Foto kustutatakse pärast seda (RETENTION_MONTHS)
+             */
+            expiresAt: string;
+            widthPx: number;
+            heightPx: number;
+            sizeBytes: number;
+        };
+        RoofPhotoList: {
+            items: components["schemas"]["RoofPhoto"][];
+        };
     };
     responses: {
         /** @description Vigane päring */
@@ -638,7 +934,9 @@ export interface components {
         };
     };
     parameters: {
+        BuildingId: string;
         RequestId: string;
+        PhotoId: string;
     };
     requestBodies: never;
     headers: never;
@@ -727,6 +1025,200 @@ export interface operations {
             502: components["responses"]["UpstreamError"];
         };
     };
+    getBuildingRoof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Katuse mõõtmine ja vaikepaigutus (esimene aktiivne toode). `id`-d on ajutised. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingRoof"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            502: components["responses"]["UpstreamError"];
+        };
+    };
+    previewBuildingLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutParams"];
+            };
+        };
+        responses: {
+            /** @description Paigutus nende parameetritega. `id` on ajutine. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelLayout"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            502: components["responses"]["UpstreamError"];
+        };
+    };
+    listBuildingRefinements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hoone ülevaatused, uusim esimesena */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinementList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startBuildingRefinement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartBuildingRefinement"];
+            };
+        };
+        responses: {
+            /** @description Ülevaatus järjekorras (või olemasolev ülevaatus) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinement"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `AI_DISABLED` (AI-agent pole seadistatud) või `AI_DAILY_LIMIT` (päevane ülevaatuste piir täis) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    uploadBuildingPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buildingId: components["parameters"]["BuildingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["RoofPhotoUpload"];
+            };
+        };
+        responses: {
+            /** @description Fotod salvestatud (`photoCount` = selle üleslaadimise fotod) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofPhotoUploadResult"];
+                };
+            };
+            /** @description Hoone kohta pole katuse 3D-andmeid (`NO_ROOF_DATA`) või neid ei õnnestu automaatselt mõõta (`GEOMETRY_INVALID`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     createRoofRequest: {
         parameters: {
             query?: never;
@@ -776,6 +1268,64 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    uploadRoofPhotos: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["RoofPhotoUpload"];
+            };
+        };
+        responses: {
+            /** @description Fotod salvestatud */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofPhotoUploadResult"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `PHOTO_LIMIT_REACHED`: päringul oleks rohkem kui 10 fotot */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `PHOTO_TOO_LARGE`: fail on suurem kui 10 MB või faile on rohkem kui 10 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `PHOTO_TYPE_UNSUPPORTED`: fail pole JPEG, PNG, WebP ega HEIC või seda ei saa avada */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listProducts: {
@@ -1002,6 +1552,114 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listRoofRefinements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Päringu täpsustused, uusim esimesena */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinementList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    startRoofRefinement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Täpsustus järjekorras */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofRefinement"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `AI_DISABLED` (AI-agent pole seadistatud), `NO_MEASUREMENT` (mõõtmist pole või see käib),
+             *     `REFINEMENT_RUNNING` (täpsustus juba käib)
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRoofPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Päringu fotod */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoofPhotoList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRoofPhotoContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Foto (JPEG, ilma metaandmeteta, pikem külg kuni 1568 px) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

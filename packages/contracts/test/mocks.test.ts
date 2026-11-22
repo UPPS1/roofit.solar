@@ -8,6 +8,7 @@ import {
   mockControl,
   MOCK_LOGIN,
   QUEUED_MS,
+  REFINING_MS,
 } from '../src/mocks';
 import { expectResponse, operationIds } from './contract';
 
@@ -190,5 +191,88 @@ describe('MSW mocks', () => {
 
     expect((await call('logout', '/v1/auth/logout', { method: 'POST' })).status).toBe(204);
     expect((await call('getMe', '/v1/auth/me')).status).toBe(401);
+  });
+
+  it('AI refinements (CC-6): seeded review, start → queued → running → completed, conflicts', async () => {
+    const list = (id: string) => call('listRoofRefinements', `/v1/admin/roof-requests/${id}/refinements`);
+    const start = (id: string) =>
+      call('startRoofRefinement', `/v1/admin/roof-requests/${id}/refinements`, { method: 'POST' });
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // fixtures/requests/measured-pilliroo-11.json
+    const queuedId = '3f30e55c-9687-414a-8618-4349822445d7'; // fixtures/requests/queued.json
+
+    expect((await list(id)).status).toBe(401);
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    const seeded = (await list(id)).body.items;
+    expect(seeded).toHaveLength(1);
+    expect(seeded[0]).toMatchObject({ status: 'completed', obstacles: [] });
+    expect(seeded[0].facetFindings.map((f: { facetId: string }) => f.facetId)).toEqual(['F3', 'F2', 'F4']);
+    expect(seeded[0].layoutImpact.panelCountBefore).toBe(74);
+
+    const started = await start(id);
+    expect(started.status).toBe(202);
+    expect(started.body.status).toBe('queued');
+    expect((await start(id)).status).toBe(409);
+    mockControl.advance(1500);
+    expect((await list(id)).body.items[0].status).toBe('running');
+    mockControl.advance(REFINING_MS);
+    const done = (await list(id)).body.items;
+    expect(done).toHaveLength(2);
+    expect(done[0]).toMatchObject({ id: started.body.id, status: 'completed' });
+    expect(done[0].summary).toBeTruthy();
+
+    expect((await start(queuedId)).status).toBe(409);
+    expect((await list('00000000-0000-4000-8000-000000000000')).status).toBe(404);
+  });
+
+  it('customer photos (CC-7): upload with consent, limits, admin list and content, agent sees them', async () => {
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // measured Pilliroo, one seeded photo
+    const token = (await import('../fixtures/request-tokens.json')).default[id as never] as string;
+    const jpeg = (n = 1) => new File([new Uint8Array(n).fill(0xff)], 'katus.jpg', { type: 'image/jpeg' });
+    const upload = async (files: File[], opts: { consent?: string; token?: string } = {}) => {
+      const form = new FormData();
+      if (opts.consent !== '') form.append('consent', opts.consent ?? 'true');
+      for (const f of files) form.append('photos', f);
+      const res = await fetch(`${BASE}/v1/roof-requests/${id}/photos?token=${opts.token ?? token}`, {
+        method: 'POST',
+        body: form,
+      });
+      const body = await res.json();
+      expectResponse('uploadRoofPhotos', res.status, body);
+      return { status: res.status, body };
+    };
+
+    const created = await upload([jpeg(), jpeg(2)]);
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ photoCount: 3, maxPhotos: 10 });
+    expect(created.body.items).toHaveLength(2);
+    const pub = await call('getRoofRequestPublic', `/v1/roof-requests/${id}?token=${token}`);
+    expect(pub.body.photoCount).toBe(3);
+
+    expect((await upload([jpeg()], { consent: '' })).status).toBe(422);
+    expect((await upload([], {})).status).toBe(422);
+    expect((await upload([jpeg()], { token: 'wrong-token-0000000000' })).status).toBe(404);
+    expect((await upload([new File(['x'], 'a.gif', { type: 'image/gif' })])).status).toBe(415);
+    expect((await upload(Array.from({ length: 8 }, () => jpeg()))).status).toBe(409);
+
+    const list = () => call('listRoofPhotos', `/v1/admin/roof-requests/${id}/photos`);
+    await call('logout', '/v1/auth/logout', { method: 'POST' }); // MSW keeps the previous test's cookie
+    expect((await list()).status).toBe(401);
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    const photos = (await list()).body.items;
+    expect(photos).toHaveLength(3);
+    const content = await fetch(`${BASE}/v1/admin/roof-requests/${id}/photos/${photos[0].id}`);
+    expect(content.status).toBe(200);
+    expect(content.headers.get('content-type')).toBe('image/jpeg');
+    expect((await content.arrayBuffer()).byteLength).toBe(photos[0].sizeBytes);
+    const missing = await fetch(
+      `${BASE}/v1/admin/roof-requests/${id}/photos/00000000-0000-4000-8000-000000000000`,
+    );
+    expect(missing.status).toBe(404);
+
+    const started = await call('startRoofRefinement', `/v1/admin/roof-requests/${id}/refinements`, {
+      method: 'POST',
+    });
+    // newest first, at most four
+    expect(started.body.photoIds).toEqual([photos[2].id, photos[1].id, photos[0].id]);
   });
 });

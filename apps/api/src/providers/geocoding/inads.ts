@@ -28,12 +28,28 @@ const num = (v: string | number | undefined): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+/**
+ * Street first, like every other label in the app ("Raekoja plats 1, Tartu linn, Tartu maakond").
+ * In-ADS `pikkaadress` runs from the county down ("Tartu maakond, Tartu linn, Tartu linn, Raekoja
+ * plats 1") and repeats the city for a city municipality; drop the repeat and reverse the order.
+ */
+export function streetFirst(label: string): string {
+  const parts = label
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .filter((p, i, all) => i === 0 || p !== all[i - 1]);
+  if (parts.length > 1 && /maakond$/i.test(parts[0]!)) parts.reverse();
+  return parts.join(', ');
+}
+
 /** Keeps only hits that have an id, a label and a usable coordinate. */
 export function toSuggestions(body: InAdsResponse): AddressSuggestion[] {
   const out: AddressSuggestion[] = [];
   for (const hit of body.addresses ?? []) {
     const id = hit.tunnus ?? hit.ads_oid;
-    const label = hit.pikkaadress ?? hit.taisaadress;
+    const raw = hit.pikkaadress ?? hit.taisaadress;
+    const label = raw === undefined ? undefined : streetFirst(raw);
     const lat = num(hit.viitepunkt_b);
     const lng = num(hit.viitepunkt_l);
     if (id === undefined || label === undefined || lat === null || lng === null) continue;
@@ -61,24 +77,27 @@ export function createInAdsGeocoder(
       const timer = setTimeout(() => {
         controller.abort();
       }, timeoutMs);
-      let res: Response;
+      let body: InAdsResponse;
       try {
-        res = await doFetch(url, { signal: controller.signal, headers: { accept: 'application/json' } });
+        const res = await doFetch(url, {
+          signal: controller.signal,
+          headers: { accept: 'application/json' },
+        });
+        if (!res.ok) throw new UpstreamError(`In-ADS answered ${res.status}`);
+        try {
+          body = (await res.json()) as InAdsResponse;
+        } catch (err) {
+          if (controller.signal.aborted) throw err;
+          throw new UpstreamError(`In-ADS answer was not JSON: ${String(err)}`);
+        }
       } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
+        if (controller.signal.aborted) {
           throw new UpstreamError(`In-ADS did not answer in ${timeoutMs} ms`, 'UPSTREAM_TIMEOUT');
         }
+        if (err instanceof UpstreamError) throw err;
         throw new UpstreamError(`In-ADS request failed: ${String(err)}`);
       } finally {
         clearTimeout(timer);
-      }
-
-      if (!res.ok) throw new UpstreamError(`In-ADS answered ${res.status}`);
-      let body: InAdsResponse;
-      try {
-        body = (await res.json()) as InAdsResponse;
-      } catch (err) {
-        throw new UpstreamError(`In-ADS answer was not JSON: ${String(err)}`);
       }
       return toSuggestions(body).slice(0, limit);
     },

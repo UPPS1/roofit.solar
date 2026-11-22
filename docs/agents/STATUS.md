@@ -65,7 +65,7 @@
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
-| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
+| BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | ülevaatusel | BE-API (Claude, FE-meeskonna sessioon, Alex33196) | be/BE-7.3-admin-detail |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
 | BE-8.1 | Lepingu katvus 100% | BE-API | BE-6.3, BE-7.4 | vaba | | |
 | BE-8.2 | Turvalisus | BE-API | ← | vaba | | |
@@ -93,13 +93,13 @@
 | FE-3.2 | Saatmine | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-4.1 | Olekupäring | FE-klient | FE-3.2 | valmis | FE-klient (FE-meeskond) | frontend |
 | FE-4.2 | Olekuvaated | FE-klient | ← | valmis | FE-klient (FE-meeskond) | frontend |
-| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | vaba | | |
+| FE-5.1 | Admin: sisselogimine ja kaitse | FE-admin | FE-0.5 | ülevaatusel | kasutaja + Claude (minimaalne, vt logi) | main |
 | FE-5.2 | Admin: päringute nimekiri | FE-admin | ← | vaba | | |
 | FE-6.1 | Detaili lehe struktuur | FE-admin | FE-5.2 | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-6.2 | Katuse kaart (tahud, servad, takistused) | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-6.3 | Mõõtmistabelid | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
-| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | ülevaatusel | FE-admin (FE-meeskond) | frontend |
-| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | ülevaatusel | FE-admin (FE-meeskond) | frontend |
+| FE-7.1 | Paigutuse parameetrid | FE-admin | FE-6.3 | valmis | FE-admin (FE-meeskond) | frontend |
+| FE-7.2 | Paigutuse kuvamine | FE-admin | ← | valmis | FE-admin (FE-meeskond) | frontend |
 | FE-8.1 | Katuse skeem (SVG) | FE-admin | FE-7.2 | vaba | | |
 | FE-8.2 | Prinditav aruanne | FE-admin | ← | vaba | | |
 | FE-8.3 | CSV eksport | FE-admin | ← | vaba | | |
@@ -110,6 +110,14 @@
 | FE-9.4 | Demo → **M2a** | FE-alus | ← | vaba | | |
 
 > **Häkatoni ulatus** ([frontend.md → Häkatoni plaan](frontend.md#häkatoni-plaan-3-päeva)): 2. päev FE-1–FE-4, 3. päev FE-5–FE-7 ja FE-8.2 (kui aega jääb). **Pärast häkatoni:** FE-8.1, FE-8.3, FE-8.4, FE-9.1, FE-9.2, FE-9.3 (häkatonil ainult üks Playwrighti läbimäng).
+
+## AI-agent (lisa, kasutaja soov)
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
+| AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
+| AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
 
 ## Integratsioon
 
@@ -125,8 +133,8 @@
 | INT-4.1 | Võrdlusandmed (inimene) | Integraator + inimene | BE-0.1 (võib alata varem) | vaba | | |
 | INT-4.2 | Täpsuse võrdlus | Integraator | INT-3.2, INT-4.1 | vaba | | |
 | INT-4.3 | Täpsuse parandused | Integraator | ← | vaba | | |
-| INT-5.1 | Majutuse otsus (ADR 0002) | Integraator + inimene | — (võib alata varem) | vaba | | |
-| INT-5.2 | Juurutamine staging'usse | Integraator | INT-5.1, INT-3.2 | vaba | | |
+| INT-5.1 | Majutuse otsus (ADR 0002) | Integraator + inimene | — (võib alata varem) | töös | Integraator (Claude, sessioon inspiring-turing) | claude/inspiring-turing-q30z1v |
+| INT-5.2 | Juurutamine staging'usse | Integraator | INT-5.1, INT-3.2 | töös | Integraator (Claude, sessioon inspiring-turing) | claude/inspiring-turing-q30z1v |
 | INT-5.3 | Jälgimine → **M4** | Integraator | ←, INT-4.3 | vaba | | |
 | INT-6.1 | Piloodi ettevalmistus | Integraator + inimene | INT-5.3 | vaba | | |
 | INT-6.2 | Pilootperiood → **M5** | Integraator + inimene | ← | vaba | | |
@@ -412,6 +420,13 @@ Tehtud (kasutaja soov): päises on mock-režiimis lüliti **Admin | Klient** (`a
 Muudetud teiste rollide failid (palun vaadake üle): `src/app/admin/layout.tsx` (FE-admin), `src/features/customer/components/SiteHeader.tsx` (FE-klient), `messages/et/common.json` (FE-alus).
 Kontroll: lint, typecheck, format, build ja kõik testid (web 52, sh 4 uut) rohelised; klõpsitud läbi Chrome'is.
 
+2026-11-21 · FE-6 täiendus: 3D mõõtmine · FE-admin (FE-meeskond) · töös
+FE-7.1–7.2 on `valmis` (PR UPPS1/roofit.solar#22 merge'itud). Kasutaja soov: admin-vaate 3D-mudelil peab saama mõõta punktist punkti. Töös `apps/web/src/features/admin/components/Roof3D.tsx`, `RequestDetail.tsx` (3D-vaheleht), `plan-geometry.ts` ja `messages/et/admin.json` (`view3d.*`) — palun ärge neid praegu muutke. Haru `frontend`.
+
+2026-11-21 · FE-6 täiendus: 3D mõõtmine · FE-admin (FE-meeskond) · ülevaatusel
+Tehtud: admin-vaate 3D-vahelehel on **mõõtmine punktist punkti** (`Roof3D.tsx`, `MeasurePanel.tsx`). Nupp „Mõõda punktist punkti“ lülitab klõpsud mõõtmisele: esimene klõps paneb alguspunkti, hiire liikumisel on näha joon ja jooksev pikkus, teine klõps lõpetab mõõtmise. Kursor haakub 14 px raadiuses katuse nurkadesse ja nende alla maapinnale (seina jalam), muidu võetakse punkt katuselt, seinalt või maapinnalt. Esc katkestab poolelioleva mõõtmise. Mõõtmised on mudelil nummerdatud siltidena ja nähtavad igast nurgast. Paneelis on iga mõõtmise kogupikkus, horisontaalne osa ja kõrgusvahe, kustutamine ükshaaval ja „Tühjenda“. Mõõtmine väljas → klõps valib jälle tahu. Mõõtmised säilivad vahelehtede vahetamisel. Täpsus: lokaalne projektsioon kasutab nüüd WGS84 ellipsoidi kraadipikkusi (varem sfääri konstant, viga kuni 0,2 %). Test kontrollib, et 3D-raamistikus mõõdetud iga serv klapib API `lengthM`-iga (EPSG:3301) 1 cm + 0,05 % piires (gable, hip, L, pilliroo-11). **Parandatud viga (FE-6):** samas plaanipunktis võib olla kaks kõrgust (madal katus vastu kõrgemat seina). Varem joonistati serv E1 (Pilliroo) 0,77 m valel kõrgusel. Nüüd võetakse serva kõrgused serva enda tahkudelt (`heightLookup`). Brauseris kontrollitud Pilliroo 11 peal: hari 14,6 m (= API), räästanurga kõrgus 5,9 m (= F2 `vertexHeightsM` 5,91), seina jalam 19,3 m; kustutamine, Esc, väljalülitamine, vahelehe vahetus. 8 uut testi (geomeetria 6, paneel 2), kokku 60. `pnpm --filter @roofit/web lint/typecheck/test`, `build` ja `format:check` rohelised.
+Oletused: pikkused on ümardatud 0,1 m-ni (§2). Mõõdetakse mudelil, mis on ehitatud API andmetest (LOD2), mitte ortofotolt.
+Järgmisele: mõõtmised on ainult brauseri mälus (lehe värskendamisel kaovad). Kui neid on vaja salvestada või aruandesse viia (FE-8.2), on vaja lepingu muudatust.
 2026-11-21 · BE-6.1 · BE-API (sessioon sweet-davinci) · ülevaatusel → **päris LOD2 mõõtmine töötab**
 Tehtud:
 - `lod2_buildings` tabel (migratsioon `lod2_buildings`; osaline indeks `panel_layouts_one_current` jäi alles) ja import `pnpm --filter @roofit/api data:import-lod2 <file.gml>`. Import loeb CityGML-i voona ja on idempotentne. Võru linn: 4363/4363 hoonet 3,3 s-ga.
@@ -471,3 +486,186 @@ Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCook
 
 2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
 PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
+
+2026-11-21 · BE-6.3 kontroll Windowsis · kasutaja + Claude · valmis
+Kontrollitud päris API vastu: `POST /v1/auth/login` (seed-admin) → `GET /v1/products` (2 toodet) → `POST /v1/admin/roof-requests/{id}/layout` Pilliroo tn 11: NuClick 180 W 74 paneeli / 13,32 kWp / 11 133 kWh (PVGIS), 210 W 66 paneeli / 13,86 kWp / 11 686 kWh; ilma sessioonita 401.
+Parandatud: `apps/api/test/integration/measure-roof.lod2.test.ts` kasutab `fileURLToPath`-i (`URL.pathname` on Windowsis `/C:/...`, 9 testi kukkus `ENOENT`-iga). Kõik 187 API testi rohelised.
+Järgmisele: admin-leht (sh FE-7 „Paigutus“, mis kasutab BE-6.3-t) ei avane päris API vastu enne, kui on olemas `GET /v1/admin/roof-requests/{id}` (BE-7.3).
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja palus teha BE-7.3 (`GET` ja `PATCH /v1/admin/roof-requests/{id}`), et admin-detail (FE-6/FE-7) töötaks päris API vastu. Tabelis sõltub BE-7.3 BE-7.2-st (nimekiri), mis on veel `vaba`. Sisuliselt seda vaja ei ole: detail ja PATCH kasutavad olemasolevat `findById`/`toDetail`-i ja BE-7.1 autentimist. Seepärast alustatakse kasutaja soovil kohe. Haru `be/BE-7.3-admin-detail`. **Teised BE-sessioonid: palun ärge võtke BE-7.3-t.** BE-7.2 ja BE-7.4 on vabad.
+
+2026-11-21 · BE-7.3 · BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: `src/modules/roof-requests/admin-routes.ts` (`adminRoofRequestRoutes`, registreeritud `app.ts`-is andmebaasiga marsruutide juures). **`GET /v1/admin/roof-requests/{id}`** (`getRoofRequest`) → `toDetail` uusima mõõtmise ja kehtiva paigutusega (`repo.findById`); tundmatu ID → 404. **`PATCH`** (`updateRoofRequest`) → `repo.updateAdmin(id, { salesStatus, internalNotes }, req.staff.id)`: välja jätmata väli jääb samaks, `internalNotes: null` tühjendab, `updatedById` = sisse loginud töötaja, tundmatu ID (Prisma P2025) → 404. Autentimise (401) lisab lepingu plugin ise (`cookieAuth`), keha valideerib leping (`UpdateRoofRequest`: vähemalt 1 väli, enum, märkmed ≤ 5000) → 422 enne käsitlejat. Testid `test/contract/admin-roof-requests.test.ts` (13): GET 200 (mõõdetud Pilliroo koos paigutusega; `queued` ilma mõõtmiseta), 401, 404; PATCH 200 (+ `updatedById` andmebaasis), osaline uuendus ja `null`, 401, 404, 422 × 3 (tühi keha, tundmatu müügiolek, liiga pikad märkmed; andmed ei muutu). Iga vastus kontrollitakse lepingu vastu (`expectMatchesContract`). Pärast iga testi taastatakse seemne väärtused.
+Kontroll: `pnpm --filter @roofit/api lint`, `typecheck`, `build`, `pnpm format:check`, `contract:lint` rohelised. **API teste selles masinas jooksutada ei saanud (Postgresit pole); kasutaja otsusel kontrollib neid GitHubi CI (Postgres 16).**
+Jäi: BE-7.2 (nimekiri) ja BE-7.4 (remeasure) on vabad. Admin-UI päris API vastu vajab veel FE-5-t (sisselogimisleht).
+Järgmisele: admin-detail (FE-6 kaart, 3D, mõõdud; FE-7 paigutus) saab nüüd andmed päris API-st, kui töötaja on sisse logitud (`POST /v1/auth/login`). Müügiolek ja märkmed (FE-8.4) saavad kasutada `PATCH`-i.
+
+2026-11-21 · FE-5.1 (minimaalne) · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: admin-osa päris API vastu, nüüd kui BE-7.3 on olemas): leht `/admin/login` (`src/app/admin/login/page.tsx`, `src/features/admin/components/LoginForm.tsx`): e-post + parool → `POST /v1/auth/login` → tagasi `?next=`-i (ainult `/admin…` teed, muidu Pilliroo demopäring). Vale parool → „Vale e-post või parool.“. Tekstid `admin.login`, `admin.meta.loginTitle`. 4 testi (mocki testkonto, vale parool, tühjad väljad, `safeNext`).
+Kontrollitud päris Chrome'is päris API vastu: admin-leht → 401 → `/admin/login?next=…` → sisselogimine (seed-admin) → `GET /v1/admin/roof-requests/{id}` 200 → „Paigutus“ → `GET /v1/products` → „Arvuta uuesti“ 210 W-ga → `POST …/layout` 200 (66 paneeli, 13,86 kWp, PVGIS). Pärast taastati Pilliroo 180 W paigutus.
+Jäi (FE-5.1 täisulatus): väljalogimine päises ja `GET /v1/auth/me` kontroll layout'is; FE-5.2 nimekiri (vajab BE-7.2). Kontroll: format, lint, typecheck, kõik 470 testi rohelised.
+
+2026-11-21 · CC-4 + FE-4.2 täiendus + BE-4.4 täiendus · Lead / FE-klient / BE-API (FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Otsus (kasutaja): **klient peab staatuse lehel alati nägema oma maja 3D-mudelit koos paneelidega ja paigutust**, mitte ainult numbreid. **Leping v0.3.0 (CC-4, lisav):** `PublicRoofRequest.roofView` (valikuline, `PublicRoofView | null`: `footprint`, `facets` koos `vertexHeightsM`-iga, `edges`, `panels`, `perFacet`). `null` samadel tingimustel kui `summary`. Vihmaveesüsteem, hoiatused, takistused ja andmeallikas jäävad ainult töötajale. `contract-changes.md` CC-4 = rakendatud v0.3.0; `contract:gen`, mockid (`getRoofRequestPublic` annab `roofView`), `contract:test` 37/37. **FE:** 3D-vaade ja geomeetria tõsteti `features/admin`-ist ühiseks `src/components/roof/`-i (`Roof3D.tsx`, `plan-geometry.ts`; tüüp `RoofShape` sobib nii admin-mõõtmisele kui `PublicRoofView`-le). Tekstid `common.roof3d.*`, admin-impordid uuendatud. Uus `features/customer/components/RoofResult.tsx`: staatuse lehel (`measured`) pealkiri „Sinu katus ja paneelid“, 3D-mudel paneelidega (seinad ja paneelid, servatüübid peidetud), tabel katusepoolte kaupa (suund, kalle, paneelid, kWp, kWh; välistatud pool koos põhjusega). Klõps 3D-s või tabelis tõstab katusepoole mõlemas esile. Kitsas (telefoni) vaates liigub kaamera kaugemale, kuni maja mahub ära (kuni kasutaja ise kaamerat liigutab). Varjudel on nüüd `bias`, et seintel ei tekiks triibulisi varje. Brauseris kontrollitud: Pilliroo fixture ja uus päring algusest lõpuni (saatmine → mõõtmine → 3D + tabel), selection-sünk, 375 px. **BE:** `toPublic` → `roofView` kehtivast mõõtmisest ja paigutusest (`toRoofView`), `PUBLIC_SUMMARY_ENABLED=false` lülitab ka selle välja. Testid: `roof-requests.repo.test.ts` (roofView = detaili vastavad osad, `gutterRuns` puudub, `queued` ja väljalülitus → null), `roof-requests.flow.test.ts` (päris voos `roofView.facets` ja `panels` on olemas; väljalülitusega null). API testid jooksevad CI-s (siin pole Postgresit). `pnpm lint`, `typecheck` (kõik paketid), web `test` (64) ja `build`, `format:check`, `contract:lint`, `fixtures:check` rohelised.
+Oletused: kliendile ei näidata servatüüpe ega mõõtmistööriista (need on töötajale). 3D-d näidatakse ainult siis, kui tahkudel on kõrgused; muidu ainult tabel.
+Järgmisele: haru `fe/customer-3d-view`. Sisaldab ka PR-i #24 commit'i (3D mõõtmine), kuni see on merge'itud. Kui BE muudab `toPublic`-it, peab `roofView` jääma samadele tingimustele kui `summary`.
+
+2026-11-21 · CC-5 katuse eelvaade hoone sammus · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: kogu admin-vaate sisu peab olema ka `/paring/hoone` lehel): leping v0.4.0 (CC-5, `contract-changes.md`): `GET /v1/buildings/{buildingId}/roof` → `BuildingRoof` (mõõtmine + vaikepaigutus) ja `POST /v1/buildings/{buildingId}/layout` → `PanelLayout`; mõlemad arvutavad iga kord uuesti ega salvesta midagi. BE: `apps/api/src/modules/buildings/roof-preview.ts` (sama `RoofDataProvider` kui measure-roof töö, LOD2 või fixture; 404 `NO_ROOF_DATA` / `GEOMETRY_INVALID`; 60 päringut/min/IP). Mockid mõlemale. FE: admini vahekaardid tõsteti eraldi komponenti `RoofExplorer` (`RequestDetail.tsx`), `LayoutTab` saab ümberarvutuse propsina (`features/admin/roof-source.ts`); kliendi `RoofPreview` (`features/customer/components/RoofPreview.tsx`) näitab valitud hoone all Kaart · 3D · Mõõdud · Paigutus („Arvuta uuesti“ = eelvaade).
+Kontrollitud päris Chrome'is päris andmetega: Narva mnt 30 → hoone samm → 3D (7 tahku, 136 paneeli) → Paigutus 210 W → 123 paneeli, 25,83 kWp, 19 826 kWh (PVGIS).
+Muudetud teiste rollide failid (palun vaadake üle): `packages/contracts/**` (Lead), `apps/api/**` (BE-API), admin-komponendid (FE-admin), `BuildingStep.tsx` (FE-klient). Kontroll: format, lint, typecheck, contract:lint, fixtures:check ja kõik testid (contracts 37, roof-geometry 179, web 66, api 205) rohelised.
+
+2026-11-21 · INT-fix-review · BE-API (Codex) · töös
+Haru: fix/review-reliability-privacy. Kasutaja palus parandada ülevaatuses leitud seitse viga ja luua PR. Ulatus: URL-logid, atomaarne salvestus, mõõtmise veakäsitlus, töö avaldamise tõrge, inline-järjekord, hooneotsingu piirang ja In-ADS ajalõpp.
+
+2026-11-21 · INT-fix-review · BE-API (Codex) · ülevaatusel
+Tehtud: seitse ülevaatuses kinnitatud viga parandatud. URL-id redakteeritakse logidest; paigutuse ja mõõtmise kirjutused on tehingus; salvestusviga läheb töö korduskatse/failed harusse; järjekorra avaldamise tõrkel säilib päring ning klient saab tokeni; inline-publish ei oota mõõtmist; hooneotsing filtreerib enne tulemuste piiramist; In-ADS ajalõpp katab vastuse keha lugemise.
+Kontroll: API typecheck, lint, build, Prettier ja kõik 216 API testi rohelised (sh 11 uut regressioonitesti ning päris Postgresi rollback-testid). Kliendivoo testid ootavad nüüd asünkroonset tulemust. Leping ja skeem muutmata.
+Oletus: järjekorra tõrge lõpetab mõõtmise olekuga failed/PROVIDER_ERROR; 202 vastus annab salvestatud päringu tokeni ja staatuse leht näitab tegelikku lõppolekut.
+
+2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · töös
+Haru: be/trim-review-regression-tests. Eemaldan PR-i #28 kattuvad regressioonitestid.
+
+2026-11-21 · INT-fix-review testide korrastus · BE-API (Codex) · ülevaatusel
+Tehtud: eemaldatud kaks andmebaasi tagasipööramist matkivat kontrolli ja mõõtmise vahekatse kontroll, mis läbis ka vigase teostuse. Alles on kaheksa regressioonitesti, sh mõlemad PostgreSQL-i integratsioonitestid.
+Kontroll: 47 sihitud API testi, API lint, typecheck ja vorming rohelised. Täiskomplekt vajab ühendust testandmebaasiga ja jookseb GitHubi CI-s.
+
+2026-11-21 · AI-1 · Lead / BE-API / FE-admin (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Kasutaja soov: AI-agent (Claude Managed Agents) täpsustab pärast automaatset mõõtmist katusemudelit Maa- ja Ruumiameti ortofoto järgi (puuduvad korstnad, katuseaknad, valed tahud). Esimene samm on **varjurežiim**: agendi ettepanekud salvestatakse ja admin näeb neid, mudelit ei muudeta. Kliendi fotod tulevad AI-2-s. Haru `be/AI-1-roof-refiner`. Leping CC-6 (lisav, v0.5.0). **Teised sessioonid: palun ärge võtke AI-1-te.**
+
+2026-11-21 · AI-1 · Lead / BE-API / FE-admin (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: AI-agent (Claude Managed Agents, `claude-opus-5-5`) võrdleb mõõtmist Maa- ja Ruumiameti ortofotoga ja teeb ettepanekuid. Varjurežiim: mõõtmine ja paigutus ei muutu. Otsus ja andmekaitse: [ADR 0003](../decisions/0003-ai-roof-refiner.md).
+- **Leping v0.5.0 (CC-6, lisav):** `GET`/`POST /v1/admin/roof-requests/{id}/refinements`, skeem `RoofRefinement` (`obstacles`, `facetFindings`, `layoutImpact`, `summary`, `confidence`, `costUsd`). Mõisted lisatud roof-measurements.md §1-sse. Mockid: Pilliroo tn 11-l on valmis ülevaade (`tools/fixtures` genereerib `fixtures/refinements/pilliroo-11.json`), uus ülevaade valmib 5 s-ga.
+- **BE:**
+  - `src/providers/imagery/orthophoto.ts`: WMS `EESTIFOTO`, EPSG:3301, BBOX põhjakoordinaat ees, kontrollitud.
+  - `src/ai/refiner/`: pilt + mudeli joonte ja pikslijoonlaua kiht (sharp), agendi seadistus, sessiooni juhtimine, tööriistad `zoom_image` / `submit_refinement`, vastuse teisendus pikslitest polügooniks + `imageOffsetPx`, paigutuse mõju.
+    - Sessiooni juhtimine: voog enne saatmist, `requires_action`-i järgi ootamine, katkenud voo jätkamine ajaloost, ajalimiit + `user.interrupt`, eelarve, arhiveerimine.
+  - Töö `refine-roof`: üks katse, pg-boss aegub 3700 s pärast.
+  - `modules/refinements`: repo, mapper, teenus, marsruudid.
+  - Tabel `roof_refinements` + migratsioon.
+  - `AI_REFINEMENT=off|manual|auto`: `auto` = `measure-roof` → `onMeasured`.
+  - CLI: `pnpm --filter @roofit/api ai:setup [--write-env]` loob/uuendab agendi ja keskkonna (võrguta); `ai:try [roof-id] [--out dir]` jooksutab agenti fixture-katusel ilma andmebaasita.
+  - Uued sõltuvused: `@anthropic-ai/sdk` 1.6.0, `sharp` 0.35.5.
+- **FE:** admin-detailis vahekaart „AI“ (`AiRefinementTab.tsx`):
+  - kokkuvõte, kindlus, mudel, hind;
+  - ettepanekud plaanil (`RoofMap` `suggestions`, sinised katkendkastid);
+  - paigutuse mõju; tabelid „Puuduvad takistused“ ja „Märkused tahkude kohta“;
+  - „Käivita AI-ülevaade“ (töö ajal 3 s järel uuesti), varasemad ülevaated, 409-vead eesti keeles.
+  - Kliendi hoone sammus AI-vahekaarti pole.
+  - Brauseris kontrollitud mockiga (Pilliroo: ettepanek AI1 plaanil; uus ülevaade: järjekorras → valmis, ajalugu).
+- **Kontroll:** `pnpm lint`, `typecheck` (7/7), `format:check`, `contract:lint`, `fixtures:check`, fixture'i uuesti genereerimine annab sama faili.
+  - Testid: contracts 39, web 70 (+4 AI), roof-geometry 179, api unit (andmebaasita) 66 (+13 AI-refiner, +1 config); web ja api build.
+  - **Andmebaasiga API-testid** (`test/contract/refinements.test.ts`: 401/404/409, töö lõpuni võltsagendiga, ebaõnnestumine, auto-režiim, isikuandmeid ei saadeta) **jooksevad CI-s** (siin pole Postgresit).
+Jäi:
+- Päris agenti pole veel jooksutatud. Vaja on `ANTHROPIC_API_KEY`-d juur-`.env`-is (mitte gitis), siis `ai:setup --write-env` ja `ai:try pilliroo-11 --out <kaust>`.
+- Ettepanekute rakendamine („Rakenda“) ja täpsuse mõõtmine (INT-4) on hilisemad sammud.
+- AI-2 (kliendi fotod) on vaba.
+Järgmisele: agendi käitumine on `src/ai/refiner/agent-config.ts`-is. Pärast muutmist käivita `ai:setup` uuesti (agent saab uue versiooni). Dockeris on vaja fonti (nt `fonts-dejavu-core`), muidu pildilt puuduvad tahkude ID-d.
+
+2026-11-21 · turvaviga: API-võti gitis · kasutaja + Claude · **vajab tegevust**
+Commit `6831c4f` („Update .env.example“) pani `.env.example`-sse päris Anthropicu API-võtme. Väärtus eemaldati failist, aga see jääb git-ajalukku: **võti tuleb Anthropicu konsoolis (platform.claude.com → API keys) kohe tühistada**. Commit `6f21d0b` („Create .env“) lisas reposse ka faili `.env` **teise päris võtmega**: fail võeti gitist välja (see on `.gitignore`-s), aga ka see võti tuleb tühistada. Kes `6f21d0b` tõmbas, peab oma `.env`-i `.env.example`-st uuesti looma ja uus panna ainult kohalikku `.env`-i (AGENTS.md reegel 8). Lisaks parandatud AI-1 järel aegunud testid: `auth.test.ts` (kaitstud operatsioonid + `listRoofRefinements`, `startRoofRefinement`) ja `app.test.ts` (16 teed pärast CC-5 + CC-6). Kõik testid rohelised (api 232, web 70, contracts 39, roof-geometry 179).
+
+2026-11-21 · AI-1.1 · Lead / BE-API (Claude, FE-meeskonna sessioon, Alex33196) · töös
+Päris agendi esimene jooks Pilliroo tn 11-l (61 s, $0,17) pidas tumedat maapinda ja sinist ristkülikut maapinnal katuseks ja võimalikuks katuseaknaks. Maa- ja Ruumiameti kõrgusmudel (WMS `nDSM`, 1 m) näitab, et seal on maapind. Lisan agendile kolmanda pildi: kõrgusmudel koos legendiga. Parandan ka Pilliroo mocki näidisülevaate. Haru `be/AI-1.1-ndsm-heights`. Muudab faile `src/ai/refiner/*` ja `providers/imagery/*`; AI-2 sessioon peab need sisse merge'ima.
+
+2026-11-21 · AI-1.1 · Lead / BE-API (Claude, FE-meeskonna sessioon, Alex33196) · ülevaatusel
+Tehtud: agent saab kolmanda pildi, Maa- ja Ruumiameti kõrgusmudeli (WMS `nDSM`, 1 m, PNG), samas raamis ja joonlauaga, mudeli piirjoontega tumesinisena, legend tekstis (`HEIGHT_LEGEND`, GetLegendGraphic 21.11.2026). Kui kiht ei vasta, jätkab agent kahe pildiga. Süsteemiviip: tume või sinine ala, mis kõrgusmudelil on alla 2 m, on maapind, mitte katus ega katuseaken; kõrged ebaühtlased alad on puud (`shaded`). Agent uuendati (`ai:setup` → versioon 2).
+Päris jooks Pilliroo tn 11-l (52 s, $0,16): tumeda ala F4 loodes tundis agent nüüd maapinnaks ja katuseakent ei raporteerinud. Ta leidis idast kõrge puu (15–20 m), mis varjutab F3-e ja F2 idanurka. Mocki näidisülevaade (`fixtures/refinements/pilliroo-11.json`) on nüüd selle jooksu tegelik vastus; eelmine käsitsi tehtud näide pidas maapinnal olevat asja ekslikult katuseaknaks. Mõisted: roof-measurements.md §1 „Kõrgusmudel“, ADR 0003-ai p 3a.
+Kontroll: lint, typecheck (7/7), format, contract:lint, fixtures:check; testid: contracts 39, web 71, api AI-refiner 14 (+ config, queue), api build.
+Järgmisele (AI-2): fotod lisada kickoff'is **pärast** kolme pilti; `RefinementContext.images.heights` võib olla `null`.
+
+2026-11-21 · AI-2 · Lead / BE-API / FE-klient / FE-admin (Claude, AI-2 sessioon, Alex33196) · töös
+Kasutaja soov: klient saab staatuse lehel vabatahtlikult üles laadida fotosid oma katusest. AI-agent (AI-1) kasutab neid lisatõendina, töötaja mitte. Haru `be/AI-2-customer-photos`. Leping CC-7 (lisav, v0.6.0). **Teised sessioonid: palun ärge võtke AI-2-te.** NB: harul `frontend` on CC-4 ja ADR 0003 teise sisuga; `main`-is on need juba kasutusel, nii et nende numbrid tuleb merge'imisel muuta.
+
+2026-11-21 · AI-2 · Lead / BE-API / FE-klient / FE-admin (Claude, AI-2 sessioon, Alex33196) · ülevaatusel
+Tehtud: klient saab staatuse lehel vabatahtlikult lisada kuni 10 fotot oma katusest. AI-agent (AI-1) kasutab neid ortofoto kõrval lisatõendina. Otsus ja andmekaitse: [ADR 0003 → AI-2](../decisions/0003-ai-roof-refiner.md).
+- **Leping v0.6.0 (CC-7, lisav):**
+  - `POST /v1/roof-requests/{id}/photos?token=` (multipart `photos` 1–10 + `consent=true`; 404/409/413/415/422/429);
+  - `GET /v1/admin/roof-requests/{id}/photos` ja `…/photos/{photoId}` (JPEG);
+  - `PublicRoofRequest.photoCount`, `RoofRefinement.photoIds`.
+  - Mockid: kõik kolm; Pilliroo tn 11-l on joonistatud näidisfoto (`src/mocks/sample-photo.ts`); mocki täpsustus täidab `photoIds`. Mõiste „Kliendi foto“ on roof-measurements.md §1-s.
+- **BE:**
+  - `src/storage/photo-storage.ts`: liides; kohalik kaust `PHOTO_STORAGE_DIR` (vaikimisi `apps/api/data/photos`, gitignore'is, failid 0600), testides mälu.
+  - `src/modules/photos/`:
+    - vorming baitidest, SVG jm keeldutakse;
+    - sharp eemaldab EXIF/GPS/XMP/ICC, pöörab foto õigetpidi ja vähendab ≤ 1568 px JPEG-iks;
+    - kõik või mitte midagi; 10 üleslaadimist IP kohta tunnis.
+  - Tabel `roof_photos` + `roof_refinements.photoIds` (migratsioon `20261121230000_roof_photos`, SQL `prisma migrate diff`-iga).
+  - `refine-roof` saadab agendile kuni 4 uusimat fotot pärast mudeli teksti (`kickoffContent`; AI-1.1 kõrgusmudeli korral pildid 4…, muidu 3…); ilma fotodeta on kickoff sama mis enne. `main` (AI-1.1) on sisse merge'itud. Süsteemiviip (`agent-config.ts`) selgitab fotosid, keelab inimeste ja numbrimärkide kirjeldamise.
+  - `AI_REFINEMENT=auto`: üleslaadimine käivitab täpsustuse (kui mõõtmine on valmis). Agendi töö ajal tulnud fotod käivitavad lõpus uue täpsustuse.
+  - Hoidmine: foto aegub `RETENTION_MONTHS` pärast päringu loomist. API kustutab aegunud fotod käivitudes ja kord päevas (`schedulePhotoRetention`).
+  - `ai:try … --photos a.jpg,b.jpg`.
+  - Uus sõltuvus: `@fastify/multipart` 9.4.0.
+- **FE:**
+  - `features/customer/components/PhotoUpload.tsx`: staatuse lehel (mõõdetud või käsitsi mõõtmine) „Lisa fotod oma katusest“ + „Vabatahtlik“;
+    - eelvaated ja eemaldamine;
+    - nõusolekurida (Roofit + AI-assistent Anthropic, kustutamine 24 kuu pärast, privaatsuslink);
+    - ilma linnukeseta ei saadeta.
+  - Brauser kodeerib fotod enne saatmist JPEG-iks (≤ 2048 px, ilma EXIF-ita), kui oskab.
+  - Admin AI-vahekaardil „Kliendi fotod (n)“: pisipildid, mida näidatud ülevaade nägi, on märgitud „AI nägi“.
+  - Brauseris kontrollitud mockiga: 2 fotot 3000 px → 2048 px ilma EXIF-ita → loendur 1 → 3 → admin-pisipildid → uus ülevaade märgib need; 375 px, konsoolis vigu pole.
+- **Kontroll:** `pnpm lint`, `typecheck` (7/7), `format:check`, `contract:lint`, `fixtures:check`, `build` rohelised.
+  - Testid: contracts 40 (+1), web 76 (+6), roof-geometry 179.
+  - API unit andmebaasita: 95 rohelist (+10 `photos.test.ts`). 13 testi `app`/`contract`/`errors` failides ühendub käivitusel Postgresiga ja kukub siin `ECONNREFUSED`-iga (nagu enne).
+  - Marsruudid (multipart, 201/404/422/413/415/409/429, admin-pilt) on läbi proovitud ajutise mäluandmebaasiga.
+  - **Andmebaasiga testid** `test/contract/photos.test.ts` (üleslaadimine ja metaandmete eemaldus, piirangud, admin, agent näeb 4 uusimat, auto-režiim, hoidmine) **jooksevad CI-s**.
+Jäi:
+- **`pnpm --filter @roofit/api ai:setup` tuleb pärast merge'i uuesti käivitada** (põhikaustas, kus on `.env`), et agent saaks uue süsteemiviiba (versioon 3; AI-1.1 tegi versiooni 2). Selles sessioonis jäi see käivitamata, sest õiguste kontroll ei lubanud päris agenti muuta.
+- Privaatsustingimustesse on vaja fotode punkti (`NEXT_PUBLIC_PRIVACY_URL`).
+- Dockeris/tootmises vajab `PHOTO_STORAGE_DIR` püsivat köidet, mis on API-l ja workeril ühine (Integraator, INT-1.1).
+- HEVC-HEIC-i server ei ava (valmis-sharp); brauser teisendab tavaliselt ise, muidu 415 koos juhisega.
+- Päringu kustutamine (kui see tuleb) peab kustutama ka fotofailid; praegu kustutab `onDelete: Cascade` ainult read.
+Järgmisele: harul `frontend` on CC-4 ja ADR 0003 teise sisuga. `main`-is on need numbrid juba kasutusel (CC-4…CC-7, v0.6.0), nii et merge'imisel tuleb sealne ettepanek ümber nummerdada (CC-8, ≥ v0.7.0).
+
+2026-11-21 · CC-8 AI-ülevaatus hoone sammus · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: „AI“ vahekaart ka lehel `/paring/hoone`, mitte ainult adminis): leping v0.7.0 (CC-8; AI-2 võttis CC-7/v0.6.0): avalik `GET`/`POST /v1/buildings/{buildingId}/refinements`. BE: `roof_refinements.buildingId`, `requestId`/`measurementId` valikuliseks (migratsioon `20261121230000_building_refinements`); refine-roof töö mõõdab hoone ise, kui päringut pole (`measureBuilding` + `roofModelOf`, `modules/buildings/roof-preview.ts`); hoone ülevaatusel fotosid pole. **Kulukaitse:** sama hoone käiv või 30 päeva jooksul lõpetatud ülevaatus tagastatakse uue asemel, 3 käivitust/h/IP, päevas kokku `AI_PUBLIC_DAILY_LIMIT` (vaikimisi 20, uus `.env` muutuja). FE: `useRefinements`/`useStartRefinement` ja `AiRefinementTab` võtavad `target` (päring või hoone), `RoofExplorer` näitab „AI“ vahekaarti mõlemale (`aiTarget`).
+AI-2 merge'iga: `refine-roof.ts` ühendatud (fotod ainult päringu ülevaatusel), `useRoofPhotos(null)` hoone puhul välja lülitatud. `apps/web/test/jsdom-environment.ts` jätab ka Node'i `FormData`/`File`/`Blob` (Node 24 `fetch` ei loe jsdom-i multipart-keha; AI-2 fototest kukkus Windowsis/Node 24-ga).
+
+2026-11-21 · CC-9 AI-parandused 3D-s, fotod hoone sammus, AI auto · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soovid): (1) AI täiustab 3D-mudelit: `RoofRefinement.refinedLayout` (paigutus koos agendi takistustega, toodang skaleeritud tahu kWh/kWp järgi, `context.ts` `refinedLayout`), `RoofExplorer`-is lüliti „AI-parandustega“ (vaikimisi sees): agendi takistused kaardil ja 3D-s, paigutus `refinedLayout`. Salvestatud mõõtmine ja paigutus ei muutu. (2) Fotod hoone sammus enne 3D-mudelit: `POST /v1/buildings/{buildingId}/photos`, siduta foto kustub 7 päeva pärast, `CreateRoofRequest.photoIds` seob need päringuga; hoone AI-ülevaade saab `photoIds` (salvestatakse ≤ 4 uusimat, mida agent näeb). (3) Hoone AI-ülevaade käivitub ise; kohalik `.env` `AI_REFINEMENT=auto`. Leping v0.8.0, migratsioon `20261121235900_refined_layout_building_photos`.
+Parandatud käigu pealt: katkenud (serveri taaskäivitus) `queued`/`running` ülevaadet ei kasutata enam uuesti pärast `AI_TIMEOUT_SECONDS` + 5 min (muidu jäi leht „AI vaatab katust üle“ peale). Kontroll: AI ja fotode testid (130), web 78, contracts 40; `photos.test.ts` (AI-2) kukub ainult täiskomplektis paralleelselt, üksi roheline — omanikule (BE-API) ülevaatamiseks.
+
+2026-11-22 · AI märkused ja takistused 3D-s · kasutaja + Claude · ülevaatusel
+Tehtud: `Roof3D` joonistab takistused (varem polnud 3D-s ühtegi): korstnad ja katuseakna-kujulised väljaehitised püsti, katuseaknad/ventid katuse tasandil; AI takistused (`AI…`) aktsendivärviga. Valikuline `facetTints`: AI märkuste järgi värvitud tahud (varjus sinine, fotoga mittesobiv oranžikaspunane), `RoofExplorer` loetleb märkused lüliti all (klõps valib tahu). Agendi kastid joondatakse nüüd tahu pikima serva suunas (`alignToFacet`, `ai/refiner/submission.ts`): varem järgisid need ortofoto põhjasuunalist ruudustikku ja olid pööratud katusel viltu. Olemasolevad 3 ülevaatust joondati ühekordse skriptiga ümber (`refinedLayout` uuesti arvutatud). Kontrollitud Chrome'is: Pilliroo tn 63 (Laagri) — F1 varjus sinine, 2 katuseakent mööda harja.
+
+2026-11-22 · FE-2 / FE-6.3 / FE-7.2 · mõõtude ja paigutuse täpsus · ülevaatusel
+Tehtud: kahemõttelise aadressipunkti korral valib hoone kasutaja. Mõõtude vaade selgitab pindala plaanis ja kaldes ning näitab pööratud takistuse mõõte selle enda suunas. AI paigutuse eelvaade järgib kehtivaid seadeid, uus ümberarvutus jääb nähtavaks. Kliendivaade täpsustab paneelidega kaetud pinda, salvestatavaid seadeid ja aastatoodangu hinnangut.
+Kontroll: 81 veebitesti, lint, tüübikontroll ja kliendivoo brauserikontroll telefonivaates läbisid kontrolli. Füüsiline mõõtmistäpsus vajab endiselt INT-4 võrdlusandmeid.
+
+2026-11-22 · Tahu ilmakaar adminis · kasutaja + Claude · valmis
+Tehtud (kasutaja: „ilmakaarte osa pole loogiline“): admin-tabelites, mille veerg on „Ilmakaar“ (Mõõdud → Katusetahud, päringu tahutabel ja valitud tahu kaart, Paigutus), näitab lame tahk (`FLAT`, kalle < 5°) nüüd „—“, mitte „lame“. Lamedal tahul ilmakaart pole, asimuudi veerg näitas juba „—“ ja kalle on kõrval näha. `common.orientation.NW` „loe“ → „loode“ (tavalisem sõna, „loe“ loeti käskivana). Kliendi tabel („Katuse külg“) näitab endiselt „lame“. Geomeetria on õige: 310° → NW, 130° → SE. Test: `RequestDetail.test.tsx` pilliroo-11.
+
+2026-11-21 · FE-klient · kliendi 3D paigutuse kiht · töös
+FE-1–FE-4.2 on `valmis`; järgmist vaba FE-kliendi vaheetappi tahvlil pole (AI-2 on ülevaatusel). Lukustus logisse, ridu ei muudeta. Haru `fe/customer-3d-layout-overlay`. Esimene lõik: `measured` olekulehel pööratav 3D, LOD2 / `Facet.vertexHeightsM` hoone + `PanelLayout` pealmine kiht (fixture Pilliroo tn 11, prototüüp `docs/prototypes/pilliroo-3d/`). Paigutust ei arvutata uuesti. BIM-importi ja admini 3D-d ei tehta.
+
+2026-11-21 · FE-klient · kliendi 3D paigutuse kiht · ülevaatusel
+Tehtud: `measured` olekulehel (`RoofResult`) pööratav 3D kahe kihina. Alus = LOD2 hoone `Facet.vertexHeightsM`-ist (sama geomeetria mis lepingus). Pealmine kiht = `roofView.panels` (`PanelLayout`, roof-geometry; uut paigutusmootorit pole). Uus `LayoutOverlay3D.tsx` (prototüübi kaamera/valgus/orbit; paneelid paksusega ja valtsijoonega). Legend (hoone / paneelid / valitud), HUD (paneelid · kWp · kWh/aastas), lülitid „Näita seinu“ / „Näita paneele“, LOD2-hinnangu märkus. Tekstid `customer.status.*`. Mock: Pilliroo tn 11 (`/paring/435acb8b-8214-424d-a053-dd3ddaf5fb43?token=fixture-token-measured-pilliroo-11`). Brauseris: 3D + 74 paneeli, pööre, paneelide peitmine, kagu-rea klõps värvib tahu, 375 px. `pnpm --filter @roofit/web lint`, `typecheck`, `test` (80) rohelised.
+Jäi: BIM/glTF import, prototüübi fotomaterjalid/räästad/autovarjualune, admini 3D, Roofiti tooteparameetrite kinnitus domeeni vaikeväärtustesse.
+Oletused: `PublicRoofView.panels` on juba API paigutus; servatüübid jäävad töötajale. Tahvli rida ei muudetud (FE-4.2 on `valmis`).
+Järgmisele: haru `fe/customer-3d-layout-overlay`. Admini 3D-d ei puututud (`src/components/roof/Roof3D.tsx` jääb töötajale).
+
+2026-11-22 · House X kujundus kogu rakendusele · kasutaja + Claude · ülevaatusel
+Tehtud (kasutaja soov: artefakti „House X“ kujundus, nimi House X, tekstid eesti keeles, kogu rakendus): tokenid `globals.css` (roheline `#4e8845`, paber `#fbfcf3`, tume navigeerimisriba `#162014`, uus `soft`), fondid Outfit (pealkirjad, paks, mitte kaldkiri) ja Figtree (tekst; mono-klass kasutab ka Figtree't), pillinupud ja ümarad väljad, kaardid heleda piiri ja varjuga, `rounded-panel` 20 px. Uus avaleht (`src/app/(public)/page.tsx`): kangelasplokk pööreva 3D-majaga (Pilliroo fixture, `Roof3D bare`), „Kuidas see käib“ 4 sammu, „Meist“, aadressiotsing; tume päis (`SiteHeader`) ja jalus (`SiteFooter`), logo `components/brand/Logo.tsx`; admin-päis samas stiilis. Avalik layout on täislaiuses, sammud kasutavad `PageContainer`-it. „Roofit“ jääb ettevõtte ja toodete nimeks (meeskond, NuClick), platvormi nimi on House X.
+Kontroll: lint, typecheck, format, web 84 testi; Chrome: avaleht, hoone samm (fotod, 3D, AI), admin, telefonivaade (375 px, horisontaalset kerimist pole).
+
+2026-11-22 · FE-1.1 · House X sünteetiline avalehe maja · töös
+Omanik: FE-klient (Codex), haru `fe/housex-hero-model`. Kasutaja soovib avalehe 3D-maja ilusaks ja korralikuks; sünteetiline mudel on lubatud. FE-0.5 ja FE-1.1 on valmis, uut tahvlirida ei võeta. Muudatus piirdub avalehe illustratsiooni, selle tekstide ja renderdusega. Oletus: täiustame avalehe esitlusmudelit, mõõtmisandmete mudel jääb andmepõhiseks.
+
+2026-11-22 · FE-1.1 · House X sünteetiline avalehe maja · ülevaatusel
+Omanik: FE-klient (Codex), haru `fe/housex-hero-model`.
+Tehtud: eraldi sünteetiline Three.js esitlusmaja (hele krohv, puitviil, terrass, räästad, rennid, korsten, süvistatud saledate raamide ja peegeldustega aknad). Katuse välimus järgib Roofit.Solari NuClick 2.0 tootefotosid ja tootelehte: 475 × 2051 mm proportsiooniga kitsad katusega tasa moodulid, kaks päikesepatareide tulpa, 18 rida, pidevad valtsid. Allikas: https://roofit.solar/solar-roof/solar-roof-panels/ . Illustratsioon ei ole paigaldusprojekt. Tekst nimetab mudelit sünteetiliseks. Hiirega ja nooleklahvidega pööramine, Home taastab vaate; ühe sõrmega saab telefonis lehte kerida. Vähendatud liikumise eelistus peatab automaatse liikumise, väljaspool vaadet ja peidetud sakis renderdus peatub. Läbipaistev pehme vari; sama mudeli PNG laadimise ja WebGL-i tõrke varupildiks. Three.js laetakse dünaamiliselt, korduvad paneelid ja päikesepatareid on instantsitud, ressursid vabastatakse komponendi eemaldamisel.
+Kontroll: `pnpm --filter @roofit/web lint`, `typecheck`, `test` (84/84), `build` ja muudetud failide Prettier kontroll rohelised. Chrome / Playwright: 1440 px ja 375 px, nähtav 3D, nooleklahvid, hiirega lohistamine, mõõtmise CTA, horisontaalset ülevoolu pole, WebGL-i konteksti kaotamisel varupilt, käitusaegseid JS-vigu pole.
+Oletused: kasutaja lubas sünteetilise avalehe mudeli; mõõtmiste ja kliendi päris hoonete geomeetriat ei muudeta. Leping ei muutunud. Järgmisele: esitlusgeomeetria on `features/customer/components/hero-house-scene.ts`, varupilt `public/images/hero-house.png`.
+
+2026-11-22 · INT-5.1, INT-5.2 · Integraator · töös
+Kasutaja palve: juuruta MVP Azure'i (uus tellimus, GitHub Actions + Container Apps + PostgreSQL). INT-5.2 sõltuvus INT-3.2 pole valmis — alustan kasutaja otsesel palvel erandina; staging on demo, mitte valideeritud M4.
+
+2026-11-22 · INT-5.1, INT-5.2 · Integraator · töös
+Tehtud: ADR 0002 (Azure Container Apps + PostgreSQL Flexible + ACR), deploy/docker (api, web), deploy/azure/main.bicep, deploy.sh (Docker või ACR Tasks), setup-github.sh, .github/workflows/deploy-azure.yml (OIDC hallatud identiteediga). Kujutised ja kogu stack kontrollitud lokaalselt (migratsioonid, seed, API, veeb, /api proxy, admin-login).
+Jäi: esimene juurutus käib kasutaja Azure Cloud Shellis (TalTechi tingimuslik ligipääs blokeerib device-code sisselogimise agendi sessioonist). GitHub Actions hakkab tööle pärast setup-github.sh-i ja haru merge'i main'i.
+Järgmisele: staging kasutab fixture'eid (GEOCODER/BUILDINGS=fixture), fotod konteineri kettal, RUN_SEED=true — vt ADR 0002 lihtsustused.
+
+2026-11-22 · INT-5.2 · Integraator · töös
+Kasutaja palve: kõik andmed päris. Staging: GEOCODER=inads, BUILDINGS=lod2, SEED_MODE=production (ainult tooted + admin, näidisandmed kustutatakse). Uus Container Appsi töö roofit-lod2-import laadib kogu Eesti LOD2 (deploy/scripts/import-lod2-estonia.sh, voogedastus, kasutab apps/api lod2 mooduleid muutmata). Kontrollitud lokaalselt: tootmise seed, import võltsportaalist, API leiab ja mõõdab imporditud hoone.
+Jäi: In-ADS-i ei saanud siit testida (võrk); tooted on endiselt fixture'i „(ajutine)“ väärtused — vaja Roofiti päris spetsifikatsioone (BE / Lead).

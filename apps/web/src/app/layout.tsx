@@ -7,7 +7,7 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'roofit.solar',
+  title: 'House X',
   description: 'Katuse mõõtmine ja päikesepaneelide paigutus aadressi järgi',
 };
 

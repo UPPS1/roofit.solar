@@ -6,6 +6,8 @@ import { NotFoundError, TooManyRequestsError } from '../../errors';
 import { createRateLimiter } from '../../lib/rate-limit';
 import { MEASURE_ROOF_JOB, type MeasureRoofJob } from '../../jobs/measure-roof';
 import type { Queue } from '../../jobs/queue';
+import { createPhotoRepo } from '../photos/repo';
+import { MAX_PHOTOS, photoExpiry } from '../photos/service';
 import { createRoofRequestRepo, newPublicToken } from './repo';
 import { toPublic } from './mapper';
 
@@ -17,6 +19,7 @@ export type RoofRequestRoutesOptions = { queue?: Queue };
 
 export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestRoutesOptions = {}) {
   const repo = createRoofRequestRepo(app.db);
+  const photos = createPhotoRepo(app.db);
   const ipLimiter = createRateLimiter(IP_LIMIT);
   const queue = opts.queue;
 
@@ -55,8 +58,28 @@ export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestR
       publicToken,
     });
 
+    // CC-9: photos from the building step belong to this request from now on
+    if (body.buildingId && body.photoIds && body.photoIds.length > 0) {
+      await photos.attach(
+        body.photoIds.slice(0, MAX_PHOTOS),
+        body.buildingId,
+        created.id,
+        photoExpiry(created.createdAt, app.config.retentionMonths),
+      );
+    }
+
     // measuring runs in the background; the customer gets the token straight away
-    await queue?.publish<MeasureRoofJob>(MEASURE_ROOF_JOB, { requestId: created.id });
+    try {
+      if (!queue) throw new Error('Measurement queue is not configured');
+      await queue.publish<MeasureRoofJob>(MEASURE_ROOF_JOB, { requestId: created.id });
+    } catch {
+      // Keep the enquiry and return its access token. A late queue delivery skips this final state.
+      await repo.setStatus(created.id, 'failed', {
+        code: 'PROVIDER_ERROR',
+        message: 'Mõõtmistööd ei õnnestunud järjekorda lisada. Päring on salvestatud.',
+      });
+      req.log.warn({ requestId: created.id }, 'measure-roof: queue publication failed');
+    }
 
     return reply.status(202).send({
       id: created.id,
@@ -73,6 +96,9 @@ export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestR
     const row = await repo.findByIdAndToken(requestId, token);
     if (row === null) throw new NotFoundError('No such request');
 
-    return toPublic(row, { summaryEnabled: app.config.publicSummaryEnabled });
+    return toPublic(row, {
+      summaryEnabled: app.config.publicSummaryEnabled,
+      photoCount: await photos.countByRequest(row.id),
+    });
   });
 }

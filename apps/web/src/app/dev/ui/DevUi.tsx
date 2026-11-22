@@ -1,5 +1,6 @@
 'use client';
 
+import { Logo } from '@/components/brand/Logo';
 import type { EdgeType, PanelLayout, RoofMeasurement } from '@roofit/contracts';
 import layoutJson from '@roofit/contracts/fixtures/layouts/pilliroo-11.json';
 import measurementJson from '@roofit/contracts/fixtures/measurements/pilliroo-11.json';
@@ -56,7 +57,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Wordmark() {
   return (
     <span className="text-2xl font-semibold tracking-tight">
-      roofit<span className="text-accent">.</span>solar
+      <Logo />
     </span>
   );
 }

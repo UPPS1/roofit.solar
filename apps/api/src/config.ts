@@ -1,4 +1,5 @@
 // Validated configuration from environment variables (BE-1.1). See .env.example.
+import { resolve } from 'node:path';
 import { z } from 'zod';
 
 const bool = (fallback: boolean) =>
@@ -24,8 +25,19 @@ const schema = z.object({
   PRODUCTION_ESTIMATOR: z.enum(['pvgis', 'simple']).default('pvgis'),
   PUBLIC_SUMMARY_ENABLED: bool(true),
   RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
+  /** AI-2: customer photos on local disk, relative to the API's working directory. */
+  PHOTO_STORAGE_DIR: z.string().min(1).default('data/photos'),
   /** Response validation against the contract: `strict` fails the request (tests), `warn` only logs. */
   CONTRACT_VALIDATION: z.enum(['strict', 'warn', 'off']).optional(),
+  // AI-1: the roof refiner agent (Claude Managed Agents). The SDK reads ANTHROPIC_API_KEY itself.
+  AI_REFINEMENT: z.enum(['off', 'manual', 'auto']).default('off'),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_AGENT_ID: z.string().optional(),
+  AI_ENVIRONMENT_ID: z.string().optional(),
+  AI_BUDGET_CENTS: z.coerce.number().int().min(10).max(5000).default(300),
+  AI_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
+  /** CC-8: AI reviews started from the public building step, per day in total (each one costs). */
+  AI_PUBLIC_DAILY_LIMIT: z.coerce.number().int().min(0).max(1000).default(20),
 });
 
 export type Config = {
@@ -44,7 +56,22 @@ export type Config = {
   productionEstimator: 'pvgis' | 'simple';
   publicSummaryEnabled: boolean;
   retentionMonths: number;
+  /** Absolute directory of the customer photos (CC-7). */
+  photoStorageDir: string;
   contractValidation: 'strict' | 'warn' | 'off';
+  /**
+   * AI roof refiner (AI-1). `null` when AI_REFINEMENT=off. `auto` runs after every measurement,
+   * `manual` only when an employee starts it in the admin view.
+   */
+  ai: {
+    mode: 'manual' | 'auto';
+    agentId: string;
+    environmentId: string;
+    budgetCents: number;
+    timeoutMs: number;
+    /** CC-8: reviews from the public building step per day, in total. */
+    publicDailyLimit: number;
+  } | null;
 };
 
 export class ConfigError extends Error {
@@ -67,6 +94,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   if (c.DATABASE_URL === undefined && c.NODE_ENV !== 'test') {
     throw new ConfigError(['DATABASE_URL: is required (see .env.example)']);
   }
+  if (c.AI_REFINEMENT !== 'off') {
+    const missing = (['ANTHROPIC_API_KEY', 'AI_AGENT_ID', 'AI_ENVIRONMENT_ID'] as const).filter(
+      (k) => c[k] === undefined,
+    );
+    if (missing.length > 0) {
+      throw new ConfigError(
+        missing.map((k) => `${k}: is required when AI_REFINEMENT=${c.AI_REFINEMENT} (see .env.example)`),
+      );
+    }
+  }
   return {
     env: c.NODE_ENV,
     host: c.HOST,
@@ -80,6 +117,18 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     productionEstimator: c.PRODUCTION_ESTIMATOR,
     publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
     retentionMonths: c.RETENTION_MONTHS,
+    photoStorageDir: resolve(c.PHOTO_STORAGE_DIR),
     contractValidation: c.CONTRACT_VALIDATION ?? (c.NODE_ENV === 'production' ? 'warn' : 'strict'),
+    ai:
+      c.AI_REFINEMENT === 'off'
+        ? null
+        : {
+            mode: c.AI_REFINEMENT,
+            agentId: c.AI_AGENT_ID!,
+            environmentId: c.AI_ENVIRONMENT_ID!,
+            budgetCents: c.AI_BUDGET_CENTS,
+            timeoutMs: c.AI_TIMEOUT_SECONDS * 1000,
+            publicDailyLimit: c.AI_PUBLIC_DAILY_LIMIT,
+          },
   };
 }

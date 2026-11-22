@@ -14,6 +14,8 @@ import { formatArea, formatCount, formatKwh, formatKwp } from '@/lib/format';
 import { useRequestStatus, type RequestStatusOptions } from '../api/request-status';
 import { useFlow } from '../flow-store';
 import { FlowSteps } from './FlowSteps';
+import { PhotoUpload } from './PhotoUpload';
+import { RoofResult } from './RoofResult';
 
 const STEPS = ['findBuilding', 'measureRoof', 'placePanels'] as const;
 
@@ -82,7 +84,7 @@ function SummaryCards({ summary }: { summary: RoofSummary }) {
           key={c.key}
           className={cn(
             'flex flex-col gap-2 rounded-panel border p-4 sm:p-5',
-            c.strong ? 'col-span-2 border-ink bg-accent/15 lg:col-span-1' : 'border-ink/80 bg-surface',
+            c.strong ? 'col-span-2 border-ink bg-accent/15 lg:col-span-1' : 'border-line bg-surface',
           )}
         >
           <dt className="font-mono text-xs tracking-label text-ink-muted">{c.label}</dt>
@@ -109,16 +111,22 @@ function Notice({ tone, title, children }: { tone: 'info' | 'danger'; title: str
 
 function StatusBody({
   data,
+  token,
   timedOut,
   onCheckAgain,
   checking,
 }: {
   data: PublicRoofRequest;
+  token: string;
   timedOut: boolean;
   onCheckAgain: () => void;
   checking: boolean;
 }) {
   const t = useTranslations('customer.status');
+  // AI-2: optional photos once the request is measured or goes to a person
+  const photos = (
+    <PhotoUpload target={{ kind: 'request', requestId: data.id, token }} photoCount={data.photoCount ?? 0} />
+  );
   switch (data.measurementStatus) {
     case 'queued':
     case 'measuring':
@@ -156,7 +164,9 @@ function StatusBody({
               <p className="text-sm text-ink-muted">{t('estimateNote')}</p>
             </>
           )}
+          {data.roofView && <RoofResult view={data.roofView} />}
           <p className="text-lg">{t('contactNext')}</p>
+          {photos}
         </>
       );
     case 'needs_manual_review':
@@ -164,6 +174,7 @@ function StatusBody({
         <>
           <Title>{t('manualTitle')}</Title>
           <p className="max-w-2xl text-lg">{t('manualText')}</p>
+          {photos}
         </>
       );
     case 'failed':
@@ -228,6 +239,7 @@ export function StatusStep({
     body = (
       <StatusBody
         data={status.data}
+        token={token!}
         timedOut={status.timedOut}
         checking={status.isFetching}
         onCheckAgain={() => void status.refetch()}
