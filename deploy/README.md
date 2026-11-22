@@ -38,22 +38,15 @@ Logid: Azure Portal → Container Apps → rakendus → *Log stream* või
 
 ## 3. Automaatne juurutus (GitHub Actions)
 
-[deploy-azure.yml](../.github/workflows/deploy-azure.yml) käivitub `main`-i push'il ja käsitsi (*Run workflow*), kui repo muutuja `AZURE_CLIENT_ID` on seatud. Ühekordne seadistus (Owner-õigustega `az` ja `gh`):
+[deploy-azure.yml](../.github/workflows/deploy-azure.yml) juurutab staging'u iga `main`-i push'iga ja käsitsi (Actions → *Deploy (Azure staging)* → *Run workflow*). Töövoog jääb vahele, kuni repo muutuja `AZURE_CLIENT_ID` puudub.
+
+Ühekordne seadistus — käivita **pärast esimest `deploy.sh`-i samas shellis** (Owner-õigustega `az`, repo admin-õigustega `gh`):
 
 ```bash
-RG=roofit-solar-staging; REPO=UPPS1/roofit.solar
-SUB=$(az account show --query id -o tsv); TENANT=$(az account show --query tenantId -o tsv)
-APP=$(az ad app create --display-name roofit-solar-github --query appId -o tsv)
-az ad sp create --id "$APP"
-az ad app federated-credential create --id "$APP" --parameters "{\"name\":\"staging\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:$REPO:environment:staging\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
-az role assignment create --assignee "$APP" --role Contributor --scope "/subscriptions/$SUB/resourceGroups/$RG"
-az role assignment create --assignee "$APP" --role "Role Based Access Control Administrator" --scope "/subscriptions/$SUB/resourceGroups/$RG"
-gh api -X PUT "repos/$REPO/environments/staging"
-for kv in AZURE_CLIENT_ID=$APP AZURE_TENANT_ID=$TENANT AZURE_SUBSCRIPTION_ID=$SUB AZURE_RESOURCE_GROUP=$RG AZURE_LOCATION=swedencentral ACR_NAME=roofitsolarstg2611 SEED_ADMIN_EMAIL=admin@roofit.solar; do gh variable set "${kv%%=*}" --repo "$REPO" --body "${kv#*=}"; done
-. ~/.roofit-azure-$RG.env
-gh secret set POSTGRES_ADMIN_PASSWORD --repo "$REPO" --env staging --body "$POSTGRES_ADMIN_PASSWORD"
-gh secret set SEED_ADMIN_PASSWORD --repo "$REPO" --env staging --body "$SEED_ADMIN_PASSWORD"
+deploy/azure/setup-github.sh
 ```
+
+Skript loob ressursigruppi hallatud identiteedi `roofit-github`, lisab sellele GitHubi OIDC föderatiivse tunnuse (`repo:UPPS1/roofit.solar:environment:staging`), annab ressursigrupis rollid Contributor ja Role Based Access Control Administrator ning seab GitHubis keskkonna `staging`, muutujad (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION`, `ACR_NAME`, `SEED_ADMIN_EMAIL`) ja saladused (`POSTGRES_ADMIN_PASSWORD`, `SEED_ADMIN_PASSWORD`). Rakenduse registreerimist Entra ID-s pole vaja (ülikooli kataloog seda sageli ei luba) ega Azure'i parooli GitHubis.
 
 ## 4. Kustutamine
 

@@ -660,3 +660,8 @@ Oletused: kasutaja lubas sünteetilise avalehe mudeli; mõõtmiste ja kliendi p�
 
 2026-11-22 · INT-5.1, INT-5.2 · Integraator · töös
 Kasutaja palve: juuruta MVP Azure'i (uus tellimus, GitHub Actions + Container Apps + PostgreSQL). INT-5.2 sõltuvus INT-3.2 pole valmis — alustan kasutaja otsesel palvel erandina; staging on demo, mitte valideeritud M4.
+
+2026-11-22 · INT-5.1, INT-5.2 · Integraator · töös
+Tehtud: ADR 0002 (Azure Container Apps + PostgreSQL Flexible + ACR), deploy/docker (api, web), deploy/azure/main.bicep, deploy.sh (Docker või ACR Tasks), setup-github.sh, .github/workflows/deploy-azure.yml (OIDC hallatud identiteediga). Kujutised ja kogu stack kontrollitud lokaalselt (migratsioonid, seed, API, veeb, /api proxy, admin-login).
+Jäi: esimene juurutus käib kasutaja Azure Cloud Shellis (TalTechi tingimuslik ligipääs blokeerib device-code sisselogimise agendi sessioonist). GitHub Actions hakkab tööle pärast setup-github.sh-i ja haru merge'i main'i.
+Järgmisele: staging kasutab fixture'eid (GEOCODER/BUILDINGS=fixture), fotod konteineri kettal, RUN_SEED=true — vt ADR 0002 lihtsustused.
