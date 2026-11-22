@@ -53,6 +53,8 @@ export interface Roof3DProps {
   onMeasure?: (a: Vec3, b: Vec3) => void;
   /** CC-9: facet colours for the AI review's remarks (shaded, does not match the photo). */
   facetTints?: Readonly<Record<string, number>>;
+  /** Hero use: no ground disc or north arrow (only a soft shadow), slowly turning, no zoom. */
+  bare?: boolean;
   className?: string;
 }
 
@@ -352,6 +354,7 @@ export default function Roof3D({
   layout,
   selectedFacetId,
   facetTints,
+  bare = false,
   onSelectFacet,
   layers,
   measureMode = false,
@@ -420,7 +423,9 @@ export default function Roof3D({
 
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(span * 2.2, 64),
-      new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }),
+      bare
+        ? new THREE.ShadowMaterial({ opacity: 0.16 })
+        : new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(center.x, -0.01, center.z);
@@ -429,27 +434,35 @@ export default function Roof3D({
 
     // North arrow on the ground (north = −z).
     const accent = tokenHex('accent', 0xee7623);
-    scene.add(
-      new THREE.ArrowHelper(
-        new THREE.Vector3(0, 0, -1),
-        new THREE.Vector3(center.x + span * 0.9, 0.05, center.z + span * 0.6),
-        span * 0.25,
-        accent,
-        span * 0.07,
-        span * 0.045,
-      ),
-    );
+    if (!bare)
+      scene.add(
+        new THREE.ArrowHelper(
+          new THREE.Vector3(0, 0, -1),
+          new THREE.Vector3(center.x + span * 0.9, 0.05, center.z + span * 0.6),
+          span * 0.25,
+          accent,
+          span * 0.07,
+          span * 0.045,
+        ),
+      );
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, span * 40);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(center.x, size.y * 0.35, center.z);
     controls.enableDamping = true;
+    if (bare) {
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.6;
+      controls.enableZoom = false;
+    }
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minDistance = span * 0.4;
     controls.maxDistance = span * 5;
     // From the south-east and above: south-facing roofs (where panels go) face the viewer. A narrow
     // (portrait, phone) view moves the camera back so the whole house fits — until the user takes over.
-    const startOffset = new THREE.Vector3(span * 0.75, span * 0.95, span * 1.45);
+    const startOffset = new THREE.Vector3(span * 0.75, span * 0.95, span * 1.45).multiplyScalar(
+      bare ? 0.62 : 1,
+    );
     let userMoved = false;
     controls.addEventListener('start', () => {
       userMoved = true;
@@ -623,7 +636,7 @@ export default function Roof3D({
       kitRef.current = null;
       setReady(false);
     };
-  }, [measurement, layout]);
+  }, [measurement, layout, bare]);
 
   // Selection colour.
   useEffect(() => {

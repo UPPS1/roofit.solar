@@ -133,7 +133,7 @@ export function PhotoUpload({
   return (
     <section
       aria-labelledby={`${inputId}-title`}
-      className="flex flex-col gap-4 rounded-panel border border-ink/80 bg-surface p-5 sm:p-6"
+      className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-5 sm:p-6"
       data-testid="photo-upload"
     >
       <div className="flex flex-wrap items-center gap-3">

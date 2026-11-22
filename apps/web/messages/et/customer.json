@@ -17,26 +17,43 @@
   },
   "home": {
     "eyebrow": "Päikesepaneelid katusele",
-    "title": "Sinu katus, mõõdetud mõne minutiga",
-    "lead": "Saa oma katuse mõõdud ja päikesepaneelide paigutus mõne minutiga. Sisesta aadress, kinnita maja kaardil ja Roofiti meeskond teeb sulle pakkumise.",
+    "title": "Sinu katus. Uue pilguga.",
+    "lead": "Mõõda oma katus, vaata seda 3D-s koos päikesepaneelidega ja leia oma kodule sobiv lahendus.",
     "submit": "Mõõda minu katus",
     "chooseAddress": "Vali aadress soovituste nimekirjast.",
     "source": "Mõõdame katuse Maa- ja Ruumiameti avalike 3D-hooneandmete põhjal.",
-    "stepsTitle": "Kuidas see käib",
+    "stepsTitle": "Aadressist pakkumiseni neljas sammus.",
     "steps": {
       "address": {
         "title": "Sisesta aadress",
-        "text": "Leiame sinu maja Eesti aadressiregistrist."
+        "text": "Ütle, millist hoonet soovid mõõta."
       },
-      "building": {
-        "title": "Kinnita maja kaardil",
-        "text": "Vali kaardil õige hoone, et mõõdaksime just sinu katust."
+      "photos": {
+        "title": "Lisa fotod",
+        "text": "Lisa pilte oma majast. See on vabatahtlik, aga aitab AI-l katust täpsemalt hinnata."
       },
-      "result": {
-        "title": "Saa tulemus",
-        "text": "Näed katuse pindala, paneelide arvu, võimsust ja aastatoodangut. Roofit võtab sinuga ühendust."
+      "roof3d": {
+        "title": "Vaata katust 3D-s",
+        "text": "Näed katuse kuju, mõõte, päikesepaneelide paigutust ja AI parandusi."
+      },
+      "quote": {
+        "title": "Küsi pakkumist",
+        "text": "Saada päring ja Roofiti meeskond teeb sulle täpse pakkumise."
       }
-    }
+    },
+    "ctaMeasure": "Mõõda minu katus",
+    "ctaHow": "Kuidas see käib",
+    "heroCaption": "Näidismaja Roofit.Solari päikesekatusega · sünteetiline 3D-mudel",
+    "heroLabel": "Heleda fassaadi, puitdetailide ja päikesepaneelidega näidismaja",
+    "heroHint": "Pööra lohistades või nooleklahvidega · Home taastab vaate",
+    "stepsEyebrow": "Kuidas see käib",
+    "aboutEyebrow": "Meist",
+    "aboutTitle": "Üks koht sinu katuse jaoks.",
+    "about1": "House X toob kokku katuse mõõtmise, 3D-planeerimise ja päikesepaneelide paigutuse. Selle asemel, et oodata esimest hinnangut objektikülastusel, näed kohe oma katust ja saad küsida pakkumist.",
+    "about2": "Iga mudel tehakse Maa- ja Ruumiameti 3D-hooneandmetest ja sinu lisatud fotodest. AI vaatab katuse ortofotol üle ja leiab näiteks korstnad ja katuseaknad, mida 3D-andmetes pole.",
+    "addressEyebrow": "Alusta",
+    "addressTitle": "Kus su kinnisvara asub?",
+    "addressLead": "Hakka aadressi kirjutama ja vali see nimekirjast."
   },
   "address": {
     "label": "Maja aadress",
@@ -210,5 +227,11 @@
         "generic": "Fotode saatmine ebaõnnestus. Proovi uuesti."
       }
     }
+  },
+  "nav": {
+    "how": "Kuidas see käib",
+    "about": "Meist",
+    "start": "Alusta mõõtmist",
+    "copyright": "© 2026 House X"
   }
 }

@@ -179,13 +179,7 @@ function ParamsForm({
 
         {formError && <ErrorState title={formError} />}
         {isDirty && !recompute.isPending && <p className="text-sm text-warning">{t('dirty')}</p>}
-        <Button
-          type="submit"
-          variant="accent"
-          trailingArrow
-          loading={recompute.isPending}
-          className="[&>svg]:text-ink"
-        >
+        <Button type="submit" variant="accent" trailingArrow loading={recompute.isPending}>
           {t('recalculate')}
         </Button>
       </form>
@@ -224,7 +218,7 @@ function LayoutResult({
           ].map((s) => (
             <div
               key={s.label}
-              className="flex flex-col gap-1 rounded-panel border border-ink/80 bg-surface p-4"
+              className="flex flex-col gap-1 rounded-panel border border-line bg-surface p-4"
             >
               <dt className="font-mono text-xs tracking-label text-ink-muted">{s.label}</dt>
               <dd className="tabular font-display text-3xl leading-none">{s.value}</dd>
@@ -240,7 +234,7 @@ function LayoutResult({
         layout={layout}
         selectedFacetId={selected}
         onSelectFacet={onSelect}
-        className="h-[52vh] min-h-[320px] rounded-panel border border-ink/80 bg-surface p-4 lg:h-[480px]"
+        className="h-[52vh] min-h-[320px] rounded-panel border border-line bg-surface p-4 lg:h-[480px]"
       />
 
       {layout && (

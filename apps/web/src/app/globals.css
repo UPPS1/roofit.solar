@@ -8,14 +8,16 @@
  */
 @layer base {
   :root {
-    --paper: 241 240 230; /* page background, warm off-white */
-    --surface: 250 249 244; /* panels, inputs */
-    --ink: 22 22 22; /* text, strong lines */
-    --ink-muted: 107 106 99; /* secondary text, labels */
-    --line: 214 212 200; /* hairlines, table rows */
-    --graphite: 43 45 47; /* primary buttons, dark surfaces */
-    --accent: 238 118 35; /* Roofit orange: links, focus, highlights */
-    --accent-strong: 176 78 12; /* orange for small text: AA (6.7:1) on paper */
+    /* House X: green on a light, slightly yellow-green paper; dark green navigation */
+    --paper: 251 252 243; /* page background */
+    --surface: 255 255 255; /* panels, inputs */
+    --soft: 241 245 231; /* tinted sections (About, info boxes) */
+    --ink: 17 26 15; /* text, strong lines */
+    --ink-muted: 86 99 79; /* secondary text, labels */
+    --line: 225 231 214; /* hairlines, table rows */
+    --graphite: 22 32 20; /* navigation bar, dark surfaces */
+    --accent: 78 136 69; /* House X green: primary buttons, focus, highlights */
+    --accent-strong: 60 114 52; /* green for small text and links: AA on paper */
     --success: 31 97 57; /* AA on its own 10 % tint */
     --warning: 133 82 9; /* AA on its own 10 % tint */
     --danger: 179 38 30;
@@ -29,6 +31,13 @@
 
   body {
     @apply min-h-screen font-sans text-[15px] leading-relaxed;
+  }
+
+  /* Outfit headings: bold and tight, never italic (older markup still says `italic`). */
+  .font-display {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-style: normal !important;
   }
 
   :focus-visible {

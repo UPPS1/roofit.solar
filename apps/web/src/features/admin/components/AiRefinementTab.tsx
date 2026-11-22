@@ -262,7 +262,7 @@ function RefinementView({
             onSelectFacet={onSelect}
             suggestions={outdated ? [] : r.obstacles}
             layers={{ labels: true, edges: false, obstacles: true, panels: true }}
-            className="h-[50vh] min-h-[320px] rounded-panel border border-ink/80 bg-surface p-4"
+            className="h-[50vh] min-h-[320px] rounded-panel border border-line bg-surface p-4"
           />
           <p className="text-sm text-ink-muted">{t('mapHint')}</p>
         </div>

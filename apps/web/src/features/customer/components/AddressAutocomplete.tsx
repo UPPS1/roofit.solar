@@ -157,7 +157,7 @@ export function AddressAutocomplete({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           className={cn(
-            'h-14 w-full border bg-surface pl-4 pr-12 text-lg placeholder:text-ink-muted/70',
+            'h-14 w-full rounded-xl border bg-surface pl-4 pr-12 text-lg placeholder:text-ink-muted/70',
             'focus:border-ink focus:outline-none focus-visible:outline-accent',
             error ? 'border-danger' : 'border-line',
           )}
@@ -171,7 +171,7 @@ export function AddressAutocomplete({
           role="listbox"
           aria-label={t('label')}
           hidden={!listShown}
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto border border-ink bg-surface shadow-[0_12px_32px_-16px_rgb(22_22_22/0.45)]"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-xl border border-line bg-surface shadow-[0_12px_32px_-16px_rgb(22_22_22/0.45)]"
         >
           {items.map((a, i) => {
             const [main, rest] = splitLabel(a.label);

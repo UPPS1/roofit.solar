@@ -70,8 +70,8 @@ function CandidateList({
           <label
             key={b.id}
             className={cn(
-              'flex cursor-pointer items-center gap-3 border px-4 py-3 transition-colors',
-              selected ? 'border-ink bg-accent/10' : 'border-line bg-surface hover:border-ink/60',
+              'flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
+              selected ? 'border-accent bg-accent/10' : 'border-line bg-surface hover:border-accent/50',
             )}
           >
             <input
@@ -118,12 +118,7 @@ function RoofSection({ buildingId }: { buildingId: string }) {
         onUploaded={(newIds) => addPhotos(buildingId, newIds)}
       />
       <p className="max-w-3xl text-sm text-ink-muted">{t('note')}</p>
-      <Button
-        variant="accent"
-        trailingArrow
-        className="self-start [&>svg]:text-ink"
-        onClick={() => setShowRoof(true)}
-      >
+      <Button variant="accent" trailingArrow className="self-start" onClick={() => setShowRoof(true)}>
         {ids.length > 0 ? t('showRoof') : t('skip')}
       </Button>
     </section>
@@ -182,7 +177,7 @@ export function BuildingStep() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
-        <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-panel sm:border sm:border-ink/80">
+        <div className="relative -mx-4 self-start overflow-hidden sm:mx-0 sm:rounded-panel sm:border sm:border-line">
           <BuildingMap
             className={MAP_SIZE}
             center={address}
@@ -244,13 +239,7 @@ export function BuildingStep() {
               </p>
             )}
             {empty || buildings.isError ? (
-              <Button
-                variant="accent"
-                size="lg"
-                trailingArrow
-                className="w-full [&>svg]:text-ink"
-                onClick={notOnMap}
-              >
+              <Button variant="accent" size="lg" trailingArrow className="w-full" onClick={notOnMap}>
                 {t('continueWithout')}
               </Button>
             ) : (
@@ -259,7 +248,7 @@ export function BuildingStep() {
                   variant="accent"
                   size="lg"
                   trailingArrow
-                  className="w-full [&>svg]:text-ink"
+                  className="w-full"
                   disabled={buildings.isPending}
                   onClick={confirm}
                 >
