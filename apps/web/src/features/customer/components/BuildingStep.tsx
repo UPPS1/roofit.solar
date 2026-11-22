@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { formatArea, formatLength } from '@/lib/format';
 import { MOCK_ENABLED } from '@/lib/mock/config';
 import { pickDefaultBuilding, useBuildings } from '../api/buildings';
+import { knownPhotoUrl, useKnownBuilding } from '../api/known-building';
 import { useFlow } from '../flow-store';
 import { useRequireAddress } from '../use-require-address';
 import { FlowSteps } from './FlowSteps';
@@ -103,20 +104,84 @@ function CandidateList({
  * CC-9: optional photos first, then the roof (3D, measurements, layout, AI). The AI review starts
  * with the photos, so it can add what the aerial photo does not show.
  */
+function KnownPhotos({ buildingId }: { buildingId: string }) {
+  const t = useTranslations('customer.building.photos');
+  const known = useKnownBuilding(buildingId);
+  const photos = known.data?.photos ?? [];
+  if (photos.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-display text-4xl italic">{t('knownTitle')}</h2>
+      <p className="max-w-3xl text-ink-muted">{t('knownLead')}</p>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="known-building-photos">
+        {photos.map((photo, i) => (
+          <li key={photo.id}>
+            <a
+              href={knownPhotoUrl(buildingId, photo.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block aspect-[4/3] overflow-hidden rounded-panel border border-line bg-ink/5"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- API image, no optimiser */}
+              <img
+                src={knownPhotoUrl(buildingId, photo.id)}
+                alt={t('knownAlt', { n: i + 1 })}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function RoofSection({ buildingId }: { buildingId: string }) {
   const t = useTranslations('customer.building.photos');
+  const tc = useTranslations('common');
   const { photos, addPhotos } = useFlow();
+  const known = useKnownBuilding(buildingId);
   const [showRoof, setShowRoof] = useState(false);
   const ids = photos?.buildingId === buildingId ? photos.ids : [];
+  const upload = (
+    <PhotoUpload
+      target={{ kind: 'building', buildingId }}
+      photoCount={ids.length}
+      onUploaded={(newIds) => addPhotos(buildingId, newIds)}
+    />
+  );
+
+  if (known.isPending) {
+    return (
+      <div className="flex justify-center border-t border-line py-16">
+        <Spinner label={tc('states.loading')} />
+      </div>
+    );
+  }
+
+  if (known.data) {
+    return (
+      <section className="flex flex-col gap-8 border-t border-line pt-10" data-testid="building-photos">
+        <KnownPhotos buildingId={buildingId} />
+        <RoofPreview
+          buildingId={buildingId}
+          photoIds={ids}
+          appearance={known.data.facade}
+          startOn3d
+        />
+        <div className="flex flex-col gap-5">
+          {upload}
+          <p className="max-w-3xl text-sm text-ink-muted">{t('note')}</p>
+        </div>
+      </section>
+    );
+  }
 
   if (showRoof) return <RoofPreview buildingId={buildingId} photoIds={ids} />;
   return (
     <section className="flex flex-col gap-5 border-t border-line pt-10" data-testid="building-photos">
-      <PhotoUpload
-        target={{ kind: 'building', buildingId }}
-        photoCount={ids.length}
-        onUploaded={(newIds) => addPhotos(buildingId, newIds)}
-      />
+      {upload}
       <p className="max-w-3xl text-sm text-ink-muted">{t('note')}</p>
       <Button variant="accent" trailingArrow className="self-start" onClick={() => setShowRoof(true)}>
         {ids.length > 0 ? t('showRoof') : t('skip')}

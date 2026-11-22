@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '../facade';
+import { fractionAlong, placeOnSpan } from '../facade-span';
 import { buildRoofShell, type ShellFacetIn, type ShellGable } from '../roof-shell';
 import {
   measurementProjection,
@@ -228,8 +229,58 @@ function addGable(
   center: THREE.Vector3,
   byEdge: Map<string, FacadeAppearance['walls'][number]>,
   materials: { glass: THREE.Material; door: THREE.Material; frame: THREE.Material; sill: THREE.Material },
+  openEnds: readonly { outer: THREE.Vector3; depth: number }[] = [],
 ) {
-  const [footA, footB, apex] = [gable.feet[0], gable.feet[1], gable.apex];
+  const rawA = gable.feet[0];
+  const rawB = gable.feet[1];
+  const worldA = toWorld([rawA.x, rawA.y], 0);
+  const worldB = toWorld([rawB.x, rawB.y], 0);
+  const span = Math.hypot(worldB.x - worldA.x, worldB.z - worldA.z);
+  let footA = rawA;
+  let footB = rawB;
+  if (span > 0.4) {
+    for (const end of openEnds) {
+      const cut = Math.min(end.depth, span * 0.46);
+      if (cut < 0.3) continue;
+      const da = Math.hypot(worldA.x - end.outer.x, worldA.z - end.outer.z);
+      const db = Math.hypot(worldB.x - end.outer.x, worldB.z - end.outer.z);
+      const t = cut / span;
+      if (da < 0.8 && da <= db) {
+        footA = {
+          ...rawA,
+          x: rawA.x + (rawB.x - rawA.x) * t,
+          y: rawA.y + (rawB.y - rawA.y) * t,
+          z: rawA.z + (rawB.z - rawA.z) * t,
+        };
+        const inner = worldA.clone().lerp(worldB, t);
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.2, worldA.distanceTo(inner) - 0.12), 0.08, 0.08),
+          materials.frame,
+        );
+        rail.position.copy(worldA).lerp(inner, 0.5);
+        rail.position.y = 0.9;
+        rail.rotation.y = Math.atan2(-(inner.z - worldA.z), inner.x - worldA.x);
+        group.add(rail);
+      } else if (db < 0.8) {
+        footB = {
+          ...rawB,
+          x: rawB.x + (rawA.x - rawB.x) * t,
+          y: rawB.y + (rawA.y - rawB.y) * t,
+          z: rawB.z + (rawA.z - rawB.z) * t,
+        };
+        const inner = worldB.clone().lerp(worldA, t);
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.2, worldB.distanceTo(inner) - 0.12), 0.08, 0.08),
+          materials.frame,
+        );
+        rail.position.copy(worldB).lerp(inner, 0.5);
+        rail.position.y = 0.9;
+        rail.rotation.y = Math.atan2(-(inner.z - worldB.z), inner.x - worldB.x);
+        group.add(rail);
+      }
+    }
+  }
+  const apex = gable.apex;
   const triangle = new THREE.BufferGeometry().setFromPoints([
     toWorld([footA.x, footA.y], footA.z),
     toWorld([footB.x, footB.y], footB.z),
@@ -239,14 +290,16 @@ function addGable(
   const face = new THREE.Mesh(triangle, wallMat);
   face.castShadow = face.receiveShadow = true;
   group.add(face);
-  const spec = byEdge.get([footA.key, footB.key].sort().join('|'));
-  const a = toWorld([footA.x, footA.y], 0);
-  const b = toWorld([footB.x, footB.y], 0);
+  const spec = byEdge.get([rawA.key, rawB.key].sort().join('|'));
+  const a = worldA;
+  const b = worldB;
+  const quadA = toWorld([footA.x, footA.y], 0);
+  const quadB = toWorld([footB.x, footB.y], 0);
   const quad = new THREE.BufferGeometry().setFromPoints([
-    a,
-    b,
+    quadA,
+    quadB,
     toWorld([footB.x, footB.y], footB.z),
-    a,
+    quadA,
     toWorld([footB.x, footB.y], footB.z),
     toWorld([footA.x, footA.y], footA.z),
   ]);
@@ -258,8 +311,8 @@ function addGable(
     group,
     a,
     b,
-    footA.z,
-    footB.z,
+    rawA.z,
+    rawB.z,
     spec?.openings ?? [],
     center,
     materials,
@@ -410,6 +463,7 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
   }
   const facetPlanes = new Map<string, { normal: THREE.Vector3; point: THREE.Vector3 }>();
   const shellFacets: ShellFacetIn[] = [];
+  const planByKey = new Map<string, XY>();
 
   for (const f of view.facets) {
     const ring = outerRing(f.polygon);
@@ -433,7 +487,9 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
       id: f.id,
       ring: ring.slice(0, n).map((p, i) => {
         const [x, y] = pts2[i]!;
-        return { key: vertexKey(p), x, y, z: heights[i] ?? 0 };
+        const key = vertexKey(p);
+        planByKey.set(key, [x, y]);
+        return { key, x, y, z: heights[i] ?? 0 };
       }),
     });
     facetPlanes.set(f.id, facetPlane(pts3));
@@ -499,6 +555,7 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
     roughness: 0.8,
     side: THREE.DoubleSide,
   });
+  const openEnds: { outer: THREE.Vector3; depth: number }[] = [];
   const sheltersByEdge = new Map<string, FacadeShelter[]>();
   for (const shelter of appearance?.shelters ?? []) {
     const list = sheltersByEdge.get(shelter.edgeKey) ?? [];
@@ -514,27 +571,68 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
     opacity: number,
     shelters: readonly FacadeShelter[],
     open: boolean,
+    outerA: XY,
+    outerB: XY,
   ) => {
+    const porch = shelters.find((shelter) => shelter.width >= 0.7);
+    const eaveA = toWorld(outerA, 0);
+    const eaveB = toWorld(outerB, 0);
+    let wallA = toWorld(a, 0);
+    let wallB = toWorld(b, 0);
+    if (porch) {
+      const horiz = new THREE.Vector3(eaveB.x - eaveA.x, 0, eaveB.z - eaveA.z);
+      if (horiz.length() > 0.2) {
+        horiz.multiplyScalar(1 / horiz.length());
+        const out = new THREE.Vector3(-horiz.z, 0, horiz.x);
+        if (out.dot(eaveA.clone().lerp(eaveB, 0.5).sub(center)) < 0) out.negate();
+        wallA = eaveA.clone().addScaledVector(out, -porch.depthM);
+        wallB = eaveB.clone().addScaledVector(out, -porch.depthM);
+        const start = Math.max(0, porch.centerAlong - porch.width / 2);
+        const end = Math.min(1, porch.centerAlong + porch.width / 2);
+        const outer0 = start < 0.08 ? eaveA.clone() : eaveA.clone().lerp(eaveB, start);
+        const outer1 = end > 0.92 ? eaveB.clone() : eaveA.clone().lerp(eaveB, end);
+        openEnds.push({ outer: outer0, depth: porch.depthM }, { outer: outer1, depth: porch.depthM });
+        const count = Math.max(1, Math.round(outer0.distanceTo(outer1) / 2.2));
+        for (let i = 0; i <= count; i++) {
+          const t = i / count;
+          const foot = outer0.clone().lerp(outer1, t);
+          const h = Math.max(0.4, ha + (hb - ha) * (start + (end - start) * t));
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), wallMat);
+          post.position.set(foot.x, h / 2, foot.z);
+          post.castShadow = true;
+          walls.add(post);
+        }
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.2, outer0.distanceTo(outer1) - 0.2), 0.08, 0.08),
+          dressing.frame,
+        );
+        rail.position.copy(outer0).lerp(outer1, 0.5);
+        rail.position.y = 0.9;
+        rail.rotation.y = Math.atan2(-(outer1.z - outer0.z), outer1.x - outer0.x);
+        walls.add(rail);
+      }
+    }
     const g = new THREE.BufferGeometry().setFromPoints([
-      toWorld(a, 0),
-      toWorld(b, 0),
-      toWorld(b, hb),
-      toWorld(a, 0),
-      toWorld(b, hb),
-      toWorld(a, ha),
+      wallA,
+      wallB,
+      wallB.clone().setY(hb),
+      wallA,
+      wallB.clone().setY(hb),
+      wallA.clone().setY(ha),
     ]);
     g.computeVertexNormals();
-    const footA = toWorld(a, 0);
-    const footB = toWorld(b, 0);
-    if (open) {
-      addPorch(walls, footA, footB, ha, hb, dressing.frame);
+    if (open && !porch) {
+      addPorch(walls, wallA, wallB, ha, hb, dressing.frame);
     } else {
       const wall = new THREE.Mesh(g, wallMat);
       wall.castShadow = wall.receiveShadow = true;
       walls.add(wall);
     }
-    addOpenings(walls, footA, footB, ha, hb, openings, center, dressing, opacity);
-    for (const shelter of shelters) addShelterSlab(walls, footA, footB, shelter, center, shelterMat);
+    addOpenings(walls, wallA, wallB, ha, hb, openings, center, dressing, opacity);
+    for (const shelter of shelters) {
+      if (shelter === porch) continue;
+      addShelterSlab(walls, wallA, wallB, shelter, center, shelterMat);
+    }
   };
   for (const f of view.facets) {
     const ring = outerRing(f.polygon);
@@ -563,6 +661,8 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
         1,
         sheltersByEdge.get(key) ?? [],
         spec?.open === true,
+        pa,
+        pb,
       );
     }
   }
@@ -590,12 +690,51 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
     step.castShadow = step.receiveShadow = true;
     walls.add(step);
   }
+  const pieceOfGable = (gable: ShellGable, start: readonly number[], end: readonly number[]) => {
+    const a = planByKey.get(gable.feet[0].key);
+    const b = planByKey.get(gable.feet[1].key);
+    if (!a || !b) return null;
+    const [sx, sy] = project(start);
+    const [ex, ey] = project(end);
+    const ta = fractionAlong({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, { x: sx, y: sy });
+    const tb = fractionAlong({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, { x: ex, y: ey });
+    if (ta === null || tb === null) return null;
+    const span = Math.abs(tb - ta);
+    if (span < 0.12 || span > 0.92) return null;
+    return { ta, tb };
+  };
   for (const gable of shell.gables) {
-    addGable(walls, gable, wallMat, center, byEdge, dressing);
     const key = [gable.feet[0].key, gable.feet[1].key].sort().join('|');
+    if (!byEdge.has(key) && appearance) {
+      const openings: FacadeOpening[] = [];
+      for (const wall of appearance.walls) {
+        const hit = pieceOfGable(gable, wall.start, wall.end);
+        if (!hit) continue;
+        for (const opening of wall.openings) {
+          openings.push({ ...opening, centerAlong: placeOnSpan(hit.ta, hit.tb, opening.centerAlong, opening.width).centerAlong });
+        }
+      }
+      const sample = appearance.walls[0];
+      if (sample && openings.length > 0) byEdge.set(key, { ...sample, id: key, openings });
+    }
+    addGable(walls, gable, wallMat, center, byEdge, dressing, openEnds);
+    const own = sheltersByEdge.get(key) ?? [];
+    const shelters =
+      own.length > 0 || !appearance
+        ? own
+        : appearance.shelters?.flatMap((shelter) => {
+            const wall = appearance.walls.find(
+              (item) => [vertexKey(item.start), vertexKey(item.end)].sort().join('|') === shelter.edgeKey,
+            );
+            if (!wall) return [];
+            const hit = pieceOfGable(gable, wall.start, wall.end);
+            if (!hit) return [];
+            const placed = placeOnSpan(hit.ta, hit.tb, shelter.centerAlong, shelter.width);
+            return [{ ...shelter, edgeKey: key, centerAlong: placed.centerAlong, width: placed.width }];
+          }) ?? [];
     const a = toWorld([gable.feet[0].x, gable.feet[0].y], 0);
     const b = toWorld([gable.feet[1].x, gable.feet[1].y], 0);
-    for (const shelter of sheltersByEdge.get(key) ?? []) addShelterSlab(walls, a, b, shelter, center, shelterMat);
+    for (const shelter of shelters) addShelterSlab(walls, a, b, shelter, center, shelterMat);
   }
   scene.add(walls);
 

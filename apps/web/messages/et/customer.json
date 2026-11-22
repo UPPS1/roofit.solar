@@ -107,7 +107,10 @@
     "photos": {
       "showRoof": "Näita minu katust",
       "skip": "Jätka ilma fotodeta",
-      "note": "Fotod aitavad AI-l leida korstnad, katuseaknad ja muud takistused, mida õhufotol pole näha. Need lähevad arvesse katuse 3D-mudelis."
+      "note": "Fotod aitavad AI-l leida korstnad, katuseaknad ja muud takistused, mida õhufotol pole näha. Need lähevad arvesse katuse 3D-mudelis.",
+      "knownTitle": "Selle hoone fotod",
+      "knownLead": "Need pildid on selle maja küljes. Allolev 3D-mudel järgib neid. Avade asukoht on fotode järgi hinnatud.",
+      "knownAlt": "Hoone foto {n}"
     }
   },
   "contact": {

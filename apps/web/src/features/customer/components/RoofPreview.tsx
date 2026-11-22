@@ -3,6 +3,7 @@
 // CC-5: the selected building's roof on the building step, with the same tabs as the admin detail:
 // Kaart · 3D · Mõõdud · Paigutus. "Arvuta uuesti" previews the layout; nothing is saved.
 import type { PanelLayout } from '@roofit/contracts';
+import type { FacadeAppearance } from '../facade';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -14,7 +15,18 @@ import type { LayoutRecompute } from '@/features/admin/roof-source';
 import { ApiError } from '@/lib/api';
 import { useBuildingRoof, usePreviewLayout } from '../api/building-roof';
 
-export function RoofPreview({ buildingId, photoIds = [] }: { buildingId: string; photoIds?: string[] }) {
+export function RoofPreview({
+  buildingId,
+  photoIds = [],
+  appearance = null,
+  startOn3d = false,
+}: {
+  buildingId: string;
+  photoIds?: string[];
+  /** Saved facade for this building, drawn on the 3D tab. */
+  appearance?: FacadeAppearance | null;
+  startOn3d?: boolean;
+}) {
   const t = useTranslations('customer.building.roof');
   const tc = useTranslations('common');
   const roof = useBuildingRoof(buildingId);
@@ -68,6 +80,8 @@ export function RoofPreview({ buildingId, photoIds = [] }: { buildingId: string;
         source={{ measurement: roof.data.measurement, layout: layout ?? roof.data.layout }}
         recompute={recompute}
         aiTarget={{ kind: 'building', id: buildingId }}
+        appearance={appearance}
+        initialTab={startOn3d ? 'view3d' : 'map'}
       />
     );
   }

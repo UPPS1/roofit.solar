@@ -28,6 +28,20 @@ export async function facadeRoutes(app: FastifyInstance) {
     return row;
   };
 
+  app.get(
+    '/v1/admin/roof-requests/:requestId/facade',
+    { onRequest: app.requireStaff },
+    async (req) => {
+      const { requestId } = req.params as { requestId: string };
+      if (!REQUEST_ID.test(requestId)) throw new NotFoundError('No such request');
+      const row = await requests.findById(requestId);
+      if (row === null) throw new NotFoundError('No such request');
+      const saved = await store.load(requestId);
+      if (saved === null) throw new NotFoundError('No facade reading yet', 'NO_FACADE');
+      return saved;
+    },
+  );
+
   app.get('/v1/roof-requests/:requestId/facade', async (req) => {
     const { requestId } = req.params as { requestId: string };
     const { token } = req.query as { token?: string };

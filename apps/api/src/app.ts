@@ -20,6 +20,7 @@ import { roofRequestRoutes } from './modules/roof-requests/routes';
 import { queuePlugin, type QueuePluginOptions } from './plugins/queue';
 import { refinementRoutes } from './modules/refinements/routes';
 import { facadeRoutes } from './facade/routes';
+import { knownBuildingRoutes } from './showcase/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { autoRefineForPhotos } from './modules/refinements/service';
 import { createLod2Repo } from './lod2/repo';
@@ -119,6 +120,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
           : {}),
       });
       await app.register(facadeRoutes);
+      await app.register(knownBuildingRoutes);
     }
   }
   return app;
