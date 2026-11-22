@@ -1,6 +1,8 @@
 # Üleandmine järgmisele agendile
 
-**Kuupäev:** 2026-11-22 · **Haru:** `be/inads-lod2-local` @ `0086a55` · **Commitimata.** Ära commit'i ega push'i, kui kasutaja ei palu.
+**Kuupäev:** 2026-11-22 · **Haru:** `be/inads-lod2-local` · **Kood:** `0286c98` · **Push'i ei ole.**
+
+Kood on commit'is `0286c98` (`feat: restore roof pieces that LOD2 clips at the wall`, 52 faili). Ära push'i, kui kasutaja ei palu.
 
 See fail on tänane seis. [apps/api/HANDOFF.md](apps/api/HANDOFF.md) ja [apps/web/HANDOFF.md](apps/web/HANDOFF.md) on 2026-11-21 ja kirjeldavad varasemat mock-seisu. Ära lähtu neist localhosti käivitamisel.
 
@@ -12,7 +14,9 @@ Loe enne muudatust: [AGENTS.md](AGENTS.md), oma raja fail ja [docs/agents/STATUS
 
 Ainus tööpuu on `C:\Users\matti\Documents\roofit.solar`. Kõrvalkaust `roofit.solar\roofit.solar` ja `.claude\worktrees\` ei ole see repo. Ära kirjuta sinna.
 
-Haru on ees `origin/main`-ist (House X, PR #43, `fef77ba`) pluss kohalik In-ADS/LOD2 merge. Kohalik `main` on maas. Ära vaheta jooksvat saiti `main`-i peale.
+Haru on ees `origin/main`-ist (House X, PR #43, `fef77ba`) pluss kohalik In-ADS/LOD2 merge ja `0286c98`. Kohalik `main` on maas. Ära vaheta jooksvat saiti `main`-i peale.
+
+`0286c98` ei sisalda `.env`-i, andmebaasi, LOD2-faile, lidariruutu ega Tori katusealuseid. Need jäävad ainult sellele masinale. Commit'ist jäid ka välja `.claude/worktrees/`, `roofit.solar/roofit.solar` ja `spikes/roof-data/__pycache__/`.
 
 PowerShell ei võta `&&`. Ära pane `node -e` / `tsx -e` sisse `$`-muutujaid: PowerShell sööb need ära. Kirjuta skriptifail ja kustuta see pärast.
 
@@ -45,7 +49,7 @@ Admin: `http://localhost:3000/admin/paringud/<id>`. Kliendileht hoiatusi ei loet
 
 Pilliroo 11 (`ehr-121388566`, etak `9046288`) ei ole ühegi päringu küljes. Selle nägemiseks otsi avalehelt „Pilliroo 11, Tammiste“.
 
-## 4. Terviklik katus (commitimata)
+## 4. Terviklik katus (`0286c98`)
 
 LOD2 jääb mõõdetud katuseks. Väljaspool ETAK-i seina joont võib lisada kas räästa (sama tasand, läheb mõõtu ja paneelidesse) või eraldi katte (`role: 'cover'`, id `C1`, `C2`, joonistatakse, automaatsest paneelide arvust väljas). Ilma punktide või ametliku katusealuse hulknurgata ei leiutata meetreid.
 
@@ -66,13 +70,13 @@ Pilliroo kontroll (ära oota, et punane ring täitub): 30 m raadiuses 0 katuseal
 
 Käsud: `pnpm --filter @roofit/api data:fetch-laz <buildingId>`, `pnpm --filter @roofit/api data:import-roofed-areas <file.gml>`. Python on `python` (3.14), paketid `laspy`, `lazrs`, `numpy`, `scipy` on paigaldatud. `spikes/roof-data/lidar_roof.py --outside` vajab impordi ajal scipy-t. Paljas CityGML-i hoonefragment tuleb mähkida `xmlns`-idega (`gml`, `core`, `bldg`, `gen`, `xAL`); see on `apps/api/src/lidar/outside-points.ts`-is.
 
-## 5. Katusekest ja astmesein (commitimata)
+## 5. Katusekest ja astmesein (`0286c98`)
 
 LOD2 on pealtvaade. Katuse joon jääb mõõdetud rõngale. Räästas tähendab, et seinad ja viilu tipp liiguvad sissepoole (`apps/web/src/features/customer/roof-shell.ts`, sein maksimaalselt 80% kaugusest tsentroidini, plaadi paksus 0,1 m). Paneelid jäävad algsele tahutasandile.
 
 Jagatud serv, mille otste kõrgused erinevad üle 0,3 m, joonistatakse seinana kahe kõrguse vahele, mitte maani. `Roof3D.tsx` (beež/oranž avalik ja admin) ja `LayoutOverlay3D.tsx` (fotodega kliendivaade).
 
-## 6. Fotod (commitimata)
+## 6. Fotod (`0286c98`)
 
 Eraldi fassaadipaneeli ei ole. Fotod lähevad olemasolevasse „lisa fotosid oma katusest“ paneeli. Ära muuda selle paneeli kujundust ega teksti. Halba fotot ei lükata tagasi. Madal kindlus joonistatakse ikka. UI-tekst on eesti keeles i18n-failis.
 
