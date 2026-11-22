@@ -80,11 +80,18 @@ fi
 
 echo "==> container apps"
 # A custom domain bound by hand (portal or `az containerapp hostname bind`) is not in the Bicep, and the
-# deployment would remove it. Read the web app's current bindings and pass them back (none on a new app).
-WEB_DOMAINS="$({ az resource show --resource-group "$RG" --name "$PREFIX-web" \
-  --resource-type Microsoft.App/containerApps \
-  --query properties.configuration.ingress.customDomains --output json 2>/dev/null || true; } |
-  python3 -c 'import json,sys; t=sys.stdin.read().strip(); print(json.dumps((json.loads(t) if t else None) or []))')"
+# deployment would remove it. Pass the web app's current bindings back. Only a web app that does not exist
+# yet (first deploy) starts with none; if an existing app cannot be read, stop here rather than unbind.
+WEB_APPS="$(az resource list --resource-group "$RG" --resource-type Microsoft.App/containerApps \
+  --query "length([?name=='$PREFIX-web'])" --output tsv)"
+if [ "$WEB_APPS" = "0" ]; then
+  WEB_DOMAINS="[]"
+else
+  WEB_DOMAINS="$(az resource show --resource-group "$RG" --name "$PREFIX-web" \
+    --resource-type Microsoft.App/containerApps \
+    --query properties.configuration.ingress.customDomains --output json |
+    python3 -c 'import json,sys; t=sys.stdin.read().strip(); print(json.dumps((json.loads(t) if t else None) or []))')"
+fi
 [ "$WEB_DOMAINS" = "[]" ] ||
   echo "   keeping custom domains: $(echo "$WEB_DOMAINS" | python3 -c 'import json,sys; print(", ".join(d["name"] for d in json.load(sys.stdin)))')"
 OUT="$(deploy apps deployApps=true apiImage="$API_IMAGE" webImage="$WEB_IMAGE" webCustomDomains="$WEB_DOMAINS")"
