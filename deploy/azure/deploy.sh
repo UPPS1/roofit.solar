@@ -79,7 +79,15 @@ else
 fi
 
 echo "==> container apps"
-OUT="$(deploy apps deployApps=true apiImage="$API_IMAGE" webImage="$WEB_IMAGE")"
+# A custom domain bound by hand (portal or `az containerapp hostname bind`) is not in the Bicep, and the
+# deployment would remove it. Read the web app's current bindings and pass them back (none on a new app).
+WEB_DOMAINS="$({ az resource show --resource-group "$RG" --name "$PREFIX-web" \
+  --resource-type Microsoft.App/containerApps \
+  --query properties.configuration.ingress.customDomains --output json 2>/dev/null || true; } |
+  python3 -c 'import json,sys; t=sys.stdin.read().strip(); print(json.dumps((json.loads(t) if t else None) or []))')"
+[ "$WEB_DOMAINS" = "[]" ] ||
+  echo "   keeping custom domains: $(echo "$WEB_DOMAINS" | python3 -c 'import json,sys; print(", ".join(d["name"] for d in json.load(sys.stdin)))')"
+OUT="$(deploy apps deployApps=true apiImage="$API_IMAGE" webImage="$WEB_IMAGE" webCustomDomains="$WEB_DOMAINS")"
 WEB_URL="$(echo "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["webUrl"]["value"])')"
 
 # LOD2 buildings of all of Estonia: start the import job once (until one run has succeeded).

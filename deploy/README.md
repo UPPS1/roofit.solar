@@ -80,6 +80,18 @@ az identity federated-credential create -g roofit-solar-staging --identity-name 
 
 Seejärel GitHubis: Actions → *Deploy (Azure staging)* → ebaõnnestunud käivitus → *Re-run jobs*. Uus tunnus võib hakata kehtima minuti-paari pärast. Teade `auth-type` kohta on järeltõrge, seda võib eirata.
 
+### Oma domeen (nt totally.ee)
+
+Domeen seotakse veebirakendusega käsitsi (portaal või Cloud Shell). `deploy.sh` loeb enne juurutust `roofit-web`-i praegused domeenid ja annab need Bicepile edasi, seega ei kustuta uus juurutus seotud domeeni. Enne seda parandust kustutas iga juurutus domeeni ära, sest Bicep seda ei tundnud. Kui sait vastab ainult Azure'i aadressil ja domeeni TLS-ühendus katkeb, seo domeen uuesti (hallatud sertifikaat jääb keskkonda alles):
+
+```bash
+az containerapp env certificate list -g roofit-solar-staging -n roofit-env --managed-certificates-only -o table
+az containerapp hostname bind -g roofit-solar-staging -n roofit-web --hostname totally.ee \
+  --environment roofit-env --certificate <sertifikaadi nimi esimesest käsust>
+```
+
+Uue domeeni jaoks on vaja DNS-kirjeid (A või CNAME ja TXT `asuid.<domeen>`). `az containerapp hostname bind --validation-method HTTP` (või TXT) loob siis ka hallatud sertifikaadi.
+
 ## 4. Kustutamine
 
 ```bash
