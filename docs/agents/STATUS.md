@@ -133,8 +133,8 @@
 | INT-4.1 | Võrdlusandmed (inimene) | Integraator + inimene | BE-0.1 (võib alata varem) | vaba | | |
 | INT-4.2 | Täpsuse võrdlus | Integraator | INT-3.2, INT-4.1 | vaba | | |
 | INT-4.3 | Täpsuse parandused | Integraator | ← | vaba | | |
-| INT-5.1 | Majutuse otsus (ADR 0002) | Integraator + inimene | — (võib alata varem) | vaba | | |
-| INT-5.2 | Juurutamine staging'usse | Integraator | INT-5.1, INT-3.2 | vaba | | |
+| INT-5.1 | Majutuse otsus (ADR 0002) | Integraator + inimene | — (võib alata varem) | töös | Integraator (Claude, sessioon inspiring-turing) | claude/inspiring-turing-q30z1v |
+| INT-5.2 | Juurutamine staging'usse | Integraator | INT-5.1, INT-3.2 | töös | Integraator (Claude, sessioon inspiring-turing) | claude/inspiring-turing-q30z1v |
 | INT-5.3 | Jälgimine → **M4** | Integraator | ←, INT-4.3 | vaba | | |
 | INT-6.1 | Piloodi ettevalmistus | Integraator + inimene | INT-5.3 | vaba | | |
 | INT-6.2 | Pilootperiood → **M5** | Integraator + inimene | ← | vaba | | |
@@ -657,3 +657,6 @@ Omanik: FE-klient (Codex), haru `fe/housex-hero-model`.
 Tehtud: eraldi sünteetiline Three.js esitlusmaja (hele krohv, puitviil, terrass, räästad, rennid, korsten, süvistatud saledate raamide ja peegeldustega aknad). Katuse välimus järgib Roofit.Solari NuClick 2.0 tootefotosid ja tootelehte: 475 × 2051 mm proportsiooniga kitsad katusega tasa moodulid, kaks päikesepatareide tulpa, 18 rida, pidevad valtsid. Allikas: https://roofit.solar/solar-roof/solar-roof-panels/ . Illustratsioon ei ole paigaldusprojekt. Tekst nimetab mudelit sünteetiliseks. Hiirega ja nooleklahvidega pööramine, Home taastab vaate; ühe sõrmega saab telefonis lehte kerida. Vähendatud liikumise eelistus peatab automaatse liikumise, väljaspool vaadet ja peidetud sakis renderdus peatub. Läbipaistev pehme vari; sama mudeli PNG laadimise ja WebGL-i tõrke varupildiks. Three.js laetakse dünaamiliselt, korduvad paneelid ja päikesepatareid on instantsitud, ressursid vabastatakse komponendi eemaldamisel.
 Kontroll: `pnpm --filter @roofit/web lint`, `typecheck`, `test` (84/84), `build` ja muudetud failide Prettier kontroll rohelised. Chrome / Playwright: 1440 px ja 375 px, nähtav 3D, nooleklahvid, hiirega lohistamine, mõõtmise CTA, horisontaalset ülevoolu pole, WebGL-i konteksti kaotamisel varupilt, käitusaegseid JS-vigu pole.
 Oletused: kasutaja lubas sünteetilise avalehe mudeli; mõõtmiste ja kliendi päris hoonete geomeetriat ei muudeta. Leping ei muutunud. Järgmisele: esitlusgeomeetria on `features/customer/components/hero-house-scene.ts`, varupilt `public/images/hero-house.png`.
+
+2026-11-22 · INT-5.1, INT-5.2 · Integraator · töös
+Kasutaja palve: juuruta MVP Azure'i (uus tellimus, GitHub Actions + Container Apps + PostgreSQL). INT-5.2 sõltuvus INT-3.2 pole valmis — alustan kasutaja otsesel palvel erandina; staging on demo, mitte valideeritud M4.
