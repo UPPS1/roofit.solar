@@ -52,6 +52,9 @@ param buildings string = 'lod2'
 @description('Web replicas kept warm (0 = scale to zero, cold start of a few seconds).')
 param webMinReplicas int = 1
 
+@description('Custom domains of the web app ({ name, certificateId, bindingType }). deploy.sh passes the bindings the app already has, so a redeploy keeps a domain that was bound by hand (e.g. totally.ee).')
+param webCustomDomains array = []
+
 var apiName = '${prefix}-api'
 var webName = '${prefix}-web'
 var pgServerName = '${prefix}-pg-${uniqueString(resourceGroup().id)}'
@@ -205,7 +208,7 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
     managedEnvironmentId: env.id
     configuration: {
       activeRevisionsMode: 'Single'
-      ingress: { external: true, targetPort: 3000, transport: 'auto' }
+      ingress: { external: true, targetPort: 3000, transport: 'auto', customDomains: webCustomDomains }
       registries: registries
     }
     template: {

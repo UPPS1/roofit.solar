@@ -681,3 +681,15 @@ Tehtud: kliendi voog on nüüd kolm sammu (Aadress → Fotod → 3D-mudel): `/pa
 Kontroll: `pnpm --filter @roofit/web lint`, `typecheck`, `test` (97), `build` rohelised. Playwright mock-režiimis: kogu voog kuni päringu saatmiseni, mõõtmine, EN, 360 px telefon ilma horisontaalse kerimiseta. `e2e:mock`: 2/3 läbis; a11y-test kukub `/dev/ui` lehel valge teksti kontrastil rohelisel `#4e8845` (4,25 : 1). See on main'is juba olemas (House X kujunduse värv), seda haru see ei muutnud.
 Oletused: leping ei muutunud (CC-d pole vaja). Planeerija hinnad ja kogused on kliendi abivahend, mitte API andmed; Roofiti töötaja näeb neid päringu märkustes.
 Jäi: nupuvärvi kontrast (disaini otsus, kas `accent` tumedamaks); admin-vaates planeerijat pole; `velario` värvide pildid on värvilaigud.
+
+2026-11-22 · INT-5.2 OIDC parandus · Integraator (Claude) · ülevaatusel
+Omanik: haru `int/INT-5.2-oidc-immutable-subject`.
+Probleem: kõik kolm „Deploy (Azure staging)“ käivitust kukkusid sammus azure/login: `AADSTS700213: No matching federated identity record found`. Repo on loodud pärast GitHubi muutumatute OIDC subjektide kasutuselevõttu, seega saadab GitHub `repo:UPPS1@75800436/roofit.solar@1466465688:environment:staging`, aga setup-github.sh registreeris ainult `repo:UPPS1/roofit.solar:environment:staging`. Veebi koodi viga see polnud (CI samal merge'il roheline).
+Tehtud: setup-github.sh registreerib mõlemad subjektid (`github-staging`, `github-staging-ids`; ID-d `gh api` kaudu, olemasolevad jäetakse vahele). deploy/README.md §3: tunnuste tabel ja AADSTS700213 tõrke parandus. Kontroll: `bash -n` ja kuivkäivitus võlts-az/gh-ga (olemasolev tunnus jäetakse vahele, puuduv luuakse täpselt logis oleva subjektiga).
+Jäi: kasutaja peab Cloud Shellis lisama puuduva tunnuse (käsk README §3-s või setup-github.sh uuesti) ja deploy uuesti käivitama — Azure'i sisselogimine siit on TalTechi reeglitega blokeeritud. Päris Azure'i vastu kontrollimata.
+
+2026-11-22 · INT-5.2 oma domeen · Integraator (Claude) · ülevaatusel
+Omanik: haru `int/INT-5.2-oidc-immutable-subject` (sama PR, mis OIDC parandus).
+Probleem: totally.ee seoti 08:29–08:34 UTC käsitsi `roofit-web`-iga. 09:45 UTC jooksis GitHubi juurutus (OIDC parandus töötas) ja main.bicep kirjutas veebirakenduse üle ilma domeenita, nii et totally.ee TLS-ühendused katkevad.
+Tehtud: main.bicep param `webCustomDomains`; deploy.sh loeb enne juurutust `roofit-web`-i praegused domeenid (`az resource show`) ja annab need edasi. deploy/README.md §3: domeeni sidumine ja uuesti sidumise käsk. Kontroll: `bash -n`, JSON-i käsitlus (tühi, null, [] ja päris seos), Bicepi skeem (ingress.customDomains = name, certificateId, bindingType).
+Jäi: kasutaja peab totally.ee üks kord uuesti siduma (käsk README-s); alles pärast seda hoiavad juurutused domeeni alles. Päris juurutusega kontrollimata.
