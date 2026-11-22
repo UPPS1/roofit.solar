@@ -25,17 +25,26 @@ SUB="$(az account show --query id --output tsv)"
 TENANT="$(az account show --query tenantId --output tsv)"
 SCOPE="/subscriptions/$SUB/resourceGroups/$RG"
 
-echo "==> managed identity $IDENTITY"
+echo "==> managed identity $IDENTITY (OIDC federated credentials)"
 az identity create --resource-group "$RG" --name "$IDENTITY" --location "$LOCATION" --output none
 CLIENT_ID="$(az identity show -g "$RG" -n "$IDENTITY" --query clientId -o tsv)"
 PRINCIPAL_ID="$(az identity show -g "$RG" -n "$IDENTITY" --query principalId -o tsv)"
 
-if ! az identity federated-credential show -g "$RG" --identity-name "$IDENTITY" --name github-staging --output none 2>/dev/null; then
-  az identity federated-credential create -g "$RG" --identity-name "$IDENTITY" --name github-staging \
+add_federated_credential() {  # name subject (skips one that already exists)
+  az identity federated-credential show -g "$RG" --identity-name "$IDENTITY" --name "$1" --output none 2>/dev/null && return
+  az identity federated-credential create -g "$RG" --identity-name "$IDENTITY" --name "$1" \
     --issuer https://token.actions.githubusercontent.com \
-    --subject "repo:$REPO:environment:staging" \
+    --subject "$2" \
     --audiences api://AzureADTokenExchange --output none
-fi
+}
+
+# GitHub sends one of two subject formats; Azure matches the subject exactly, so register both.
+# Repos created, renamed or transferred on github.com since mid-2026 get the immutable format with
+# the owner and repo IDs, e.g. repo:UPPS1@75800436/roofit.solar@1466465688:environment:staging
+# (this repo). Older repos keep the name-only format unless they opt in.
+REPO_IDS="$(gh api "repos/$REPO" --jq '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"')"
+add_federated_credential github-staging "repo:$REPO:environment:staging"
+add_federated_credential github-staging-ids "repo:$REPO_IDS:environment:staging"
 
 echo "==> roles on $RG"
 # Contributor: deploy resources and push images. RBAC Administrator: the Bicep keeps the AcrPull assignment.

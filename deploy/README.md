@@ -58,7 +58,27 @@ Logid: Azure Portal → Container Apps → rakendus → *Log stream* või
 deploy/azure/setup-github.sh
 ```
 
-Skript loob ressursigruppi hallatud identiteedi `roofit-github`, lisab sellele GitHubi OIDC föderatiivse tunnuse (`repo:UPPS1/roofit.solar:environment:staging`), annab ressursigrupis rollid Contributor ja Role Based Access Control Administrator ning seab GitHubis keskkonna `staging`, muutujad (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION`, `ACR_NAME`, `SEED_ADMIN_EMAIL`) ja saladused (`POSTGRES_ADMIN_PASSWORD`, `SEED_ADMIN_PASSWORD`). Rakenduse registreerimist Entra ID-s pole vaja (ülikooli kataloog seda sageli ei luba) ega Azure'i parooli GitHubis.
+Skript loob ressursigruppi hallatud identiteedi `roofit-github`, lisab sellele kaks GitHubi OIDC föderatiivset tunnust (vt allpool), annab ressursigrupis rollid Contributor ja Role Based Access Control Administrator ning seab GitHubis keskkonna `staging`, muutujad (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION`, `ACR_NAME`, `SEED_ADMIN_EMAIL`) ja saladused (`POSTGRES_ADMIN_PASSWORD`, `SEED_ADMIN_PASSWORD`). Rakenduse registreerimist Entra ID-s pole vaja (ülikooli kataloog seda sageli ei luba) ega Azure'i parooli GitHubis.
+
+**Föderatiivsed tunnused.** Azure lubab sisselogimise ainult siis, kui GitHubi tokeni `sub` (subjekt) klapib täpselt mõne identiteedile registreeritud tunnusega. GitHub saadab ühte kahest kujust, seega registreerib skript mõlemad:
+
+| Tunnus | Subjekt | Millal GitHub seda saadab |
+|---|---|---|
+| `github-staging` | `repo:UPPS1/roofit.solar:environment:staging` | vanemad repod (ainult nimed) |
+| `github-staging-ids` | `repo:UPPS1@75800436/roofit.solar@1466465688:environment:staging` | repod, mis on github.com-is loodud, ümber nimetatud või üle viidud alates 2026. aasta keskpaigast (muutumatu subjekt omaniku ja repo ID-ga) — **see repo** |
+
+Skript loeb ID-d `gh api repos/<repo>` kaudu, seega sobib see ka repo ümbernimetamisel või kahvlis. Allikas: [GitHubi muudatuste logi](https://github.blog/changelog/2026-04-23-immutable-subject-claims-for-github-actions-oidc-tokens), [Microsofti juhend](https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-github-immutable-subjects).
+
+**Tõrge `AADSTS700213: No matching federated identity record found`** sammus *azure/login* tähendab, et GitHubi saadetud subjekti pole registreeritud. GitHubi tegelik subjekt on logis tõrketeate juures. Lisa puuduv tunnus Cloud Shellis (või käivita `setup-github.sh` uuesti; olemasolevad tunnused jäetakse vahele):
+
+```bash
+az identity federated-credential create -g roofit-solar-staging --identity-name roofit-github \
+  --name github-staging-ids --issuer https://token.actions.githubusercontent.com \
+  --subject "repo:UPPS1@75800436/roofit.solar@1466465688:environment:staging" \
+  --audiences api://AzureADTokenExchange
+```
+
+Seejärel GitHubis: Actions → *Deploy (Azure staging)* → ebaõnnestunud käivitus → *Re-run jobs*. Uus tunnus võib hakata kehtima minuti-paari pärast. Teade `auth-type` kohta on järeltõrge, seda võib eirata.
 
 ## 4. Kustutamine
 
