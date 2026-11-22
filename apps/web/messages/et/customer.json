@@ -194,6 +194,11 @@
     "overlayLabel": "Pööratav 3D-vaade: hoone ja Roofiti paneelipaigutus",
     "overlayUnavailable": "3D-vaadet ei saanud kuvada (brauser ei toeta WebGL-i).",
     "lod2Note": "LOD2-mudel on jäme. Tegelik katus ja paigaldus võivad erineda; numbrid on hinnangulised.",
+    "facade": {
+      "working": "Uuendan maja fotode järgi. See võib võtta minuti.",
+      "failed": "Fotodest ei saanud seekord maja uuendada. 3D-mudel jäi endiseks.",
+      "guide": "Iga seina kohta üks foto, maapind ja räästas kaadris, kaamera seina vastas."
+    },
     "no3d": "Selle katuse 3D-kuju pole veel saadaval. All on paigutus katusepoolte kaupa.",
     "layoutTitle": "Paneelid katusepoolte kaupa",
     "roofSide": "Katusepool",
@@ -204,7 +209,7 @@
       "title": "Lisa fotod oma katusest",
       "optional": "Vabatahtlik",
       "lead": "Kui soovid, lisa kuni {max} fotot oma katusest. AI-assistent võrdleb neid kaardiandmetega ja leiab näiteks korstnad, katuseaknad ja tuulutused, mida õhufotol pole näha. Pakkumise saad ka ilma fotodeta.",
-      "tips": "Hea foto näitab katust tervikuna, nt õuest, akna kaudu või droonilt. Palun ära pildista inimesi ega autode numbrimärke.",
+      "tips": "Hea foto näitab katust tervikuna, nt õuest, akna kaudu või droonilt. Iga seina kohta üks foto, maapind ja räästas kaadris, kaamera seina vastas. Palun ära pildista inimesi ega autode numbrimärke.",
       "choose": "Vali fotod",
       "chooseMore": "Lisa veel fotosid",
       "selected": "{count, plural, one {# foto valitud} other {# fotot valitud}}",

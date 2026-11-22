@@ -13,11 +13,13 @@ import {
   type RoofModel,
   type Vec3,
 } from '@roofit/roof-geometry';
+import { withRoofCompletion } from '../../completion/apply';
+import type { Db } from '../../db';
 import { ConflictError } from '../../errors';
 import type { RoofMeasurement } from '../../generated/prisma/client';
 import { toMeasurement } from '../roof-requests/mapper';
 
-type Lod2Raw = { provider: 'lod2-ee'; cityGml: string };
+type Lod2Raw = { provider: 'lod2-ee'; cityGml: string; buildingId?: string; alsYear?: string | null };
 const isLod2Raw = (raw: unknown): raw is Lod2Raw =>
   typeof raw === 'object' &&
   raw !== null &&
@@ -62,10 +64,16 @@ export function roofModelFromMeasurement(m: Omit<RoofMeasurementDto, 'id'>): Roo
   };
 }
 
-/** The model a stored measurement was made from. */
-export function roofModelFor(row: RoofMeasurement): RoofModel {
+/** The model a stored measurement was made from. Re-applies roof completion when the switch is on. */
+export async function roofModelFor(row: RoofMeasurement, db: Db): Promise<RoofModel> {
   if (isLod2Raw(row.raw)) {
-    return lod2ToRoofModel(row.raw.cityGml, { asOf: row.measuredAt.toISOString().slice(0, 10) });
+    const model = lod2ToRoofModel(row.raw.cityGml, { asOf: row.measuredAt.toISOString().slice(0, 10) });
+    if (!row.raw.buildingId) return model;
+    return withRoofCompletion(db, model, {
+      buildingId: row.raw.buildingId,
+      cityGml: row.raw.cityGml,
+      alsYear: row.raw.alsYear ?? null,
+    });
   }
   return roofModelFromMeasurement(toMeasurement(row));
 }

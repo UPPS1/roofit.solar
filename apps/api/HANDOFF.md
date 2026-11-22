@@ -1,5 +1,9 @@
 # Üleandmine järgmisele backendi sessioonile
 
+> 2026-11-22 seis on [HANDOFF.md](../../HANDOFF.md). See fail on 2026-11-21 ega kirjelda localhosti (In-ADS, LOD2, katuse lõpetamine, fassaad).
+
+
+
 **Kuupäev:** 2026-11-21 · **Roll:** backend (BE-uurija → BE-geomeetria → BE-API) · **Haru:** `claude/loving-einstein-kpzo3e`
 
 Kasutaja palve: **tee ainult backendi**. Frontendi ja Faas 0 teeb eraldi meeskond (Lead = FE-meeskond, haru `frontend`).

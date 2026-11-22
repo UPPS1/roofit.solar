@@ -19,6 +19,7 @@ import { adminRoofRequestRoutes } from './modules/roof-requests/admin-routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
 import { queuePlugin, type QueuePluginOptions } from './plugins/queue';
 import { refinementRoutes } from './modules/refinements/routes';
+import { facadeRoutes } from './facade/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { autoRefineForPhotos } from './modules/refinements/service';
 import { createLod2Repo } from './lod2/repo';
@@ -117,6 +118,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
           ? { onUploaded: autoRefineForPhotos(app.db, { queue: app.queue, ai }, app.log) }
           : {}),
       });
+      await app.register(facadeRoutes);
     }
   }
   return app;

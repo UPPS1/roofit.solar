@@ -212,7 +212,7 @@ export function analyzeRoof(model: RoofModel, rules: Partial<MeasureRules> = {})
     try {
       const res = repairRing(f.vertices, r.duplicateVertexM);
       repaired ||= res.repaired;
-      return { id: f.id, vertices: res.ring };
+      return { id: f.id, vertices: res.ring, role: f.role };
     } catch (e) {
       throw new GeometryError(`facet ${f.id}: ${(e as Error).message}`);
     }
@@ -281,6 +281,7 @@ export function measureRoof(model: RoofModel, rules: Partial<MeasureRules> = {})
   const eaveHeightEstimated = !heightsKnown || heights.eaveHeightM === null;
   if (eaveHeightEstimated) warnings.push(warning('EAVE_HEIGHT_ESTIMATED'));
   if (a.repaired) warnings.push(warning('GEOMETRY_REPAIRED'));
+  if (model.partialCoverage) warnings.push(warning('PARTIAL_COVERAGE'));
 
   return {
     source: {

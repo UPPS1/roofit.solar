@@ -24,6 +24,8 @@ const schema = z.object({
   // Local .env.example is GEOCODER=inads BUILDINGS=lod2 (real houses after data:import-lod2).
   GEOCODER: z.enum(['fixture', 'inads']).default('fixture'),
   BUILDINGS: z.enum(['fixture', 'lod2']).default('fixture'),
+  // 1 = recover eaves and canopies outside the ETAK wall from a cached LAZ tile and roofed areas.
+  ROOF_COMPLETION: bool(false),
   PRODUCTION_ESTIMATOR: z.enum(['pvgis', 'simple']).default('pvgis'),
   PUBLIC_SUMMARY_ENABLED: bool(true),
   RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
@@ -54,6 +56,8 @@ export type Config = {
   geocoder: 'fixture' | 'inads';
   /** Source of building candidates and roof geometry: contract fixtures or imported LOD2 (BE-6.1). */
   buildings: 'fixture' | 'lod2';
+  /** Recover roof outside the ETAK wall. Default off. */
+  roofCompletion: boolean;
   /** Annual production: PVGIS with the simple table as fallback, or the simple table only (BE-6.2). */
   productionEstimator: 'pvgis' | 'simple';
   publicSummaryEnabled: boolean;
@@ -116,6 +120,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     workerInline: c.WORKER_INLINE,
     geocoder: c.GEOCODER,
     buildings: c.BUILDINGS,
+    roofCompletion: c.ROOF_COMPLETION,
     productionEstimator: c.PRODUCTION_ESTIMATOR,
     publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
     retentionMonths: c.RETENTION_MONTHS,

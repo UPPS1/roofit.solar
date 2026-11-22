@@ -8,6 +8,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '../facade';
+import { buildRoofShell, type ShellFacetIn, type ShellGable } from '../roof-shell';
 import {
   measurementProjection,
   outerRing,
@@ -24,6 +26,7 @@ export interface LayoutOverlayLayers {
 
 export interface LayoutOverlay3DProps {
   view: PublicRoofView;
+  appearance?: FacadeAppearance | null;
   selectedFacetId: string | null;
   onSelectFacet: (id: string) => void;
   layers: LayoutOverlayLayers;
@@ -57,10 +60,259 @@ interface Built {
   facetMeshes: Map<string, THREE.Mesh>;
   walls: THREE.Group;
   panels: THREE.Group;
+  /** Horizontal direction from the house toward the wall that has the porch or the most openings. */
+  look: THREE.Vector3;
 }
 
 function toWorld([x, y]: XY, h: number) {
   return new THREE.Vector3(x, h, -y);
+}
+
+function hexColor(value: string | undefined, fallback: number): number {
+  const match = /^#([0-9a-f]{6})$/i.exec(value ?? '');
+  return match ? Number.parseInt(match[1]!, 16) : fallback;
+}
+
+/** Windows and doors on a vertical wall. The frame sits just outside the wall; the glass is set back into it. */
+function addOpenings(
+  group: THREE.Group,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  ha: number,
+  hb: number,
+  openings: readonly FacadeOpening[],
+  center: THREE.Vector3,
+  materials: { glass: THREE.Material; door: THREE.Material; frame: THREE.Material; sill: THREE.Material },
+  opacity = 1,
+) {
+  const horiz = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
+  const len = horiz.length();
+  if (len < 0.2 || openings.length === 0) return;
+  horiz.multiplyScalar(1 / len);
+  const out = new THREE.Vector3(-horiz.z, 0, horiz.x);
+  if (out.dot(a.clone().lerp(b, 0.5).sub(center)) < 0) out.negate();
+  const avgH = Math.max(0.4, (ha + hb) / 2);
+  const yaw = Math.atan2(-horiz.z, horiz.x);
+
+  for (const opening of openings) {
+    if (opening.gable) continue;
+    const w = Math.min(opening.width, 0.95) * len;
+    const h = Math.min(opening.height, 0.95) * avgH;
+    const sill = opening.kind === 'door' ? 0 : opening.sill * avgH;
+    const pos = a.clone().lerp(b, opening.centerAlong);
+    pos.y = sill + h / 2;
+    pos.addScaledVector(out, 0.03);
+    const frameMat = opacity < 1 ? faded(materials.frame, opacity) : materials.frame;
+    const leafMat = opacity < 1 ? faded(opening.kind === 'door' ? materials.door : materials.glass, opacity) : opening.kind === 'door' ? materials.door : materials.glass;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.04), frameMat);
+    const leaf = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(0.05, w - 0.06), Math.max(0.05, h - 0.06), 0.02),
+      leafMat,
+    );
+    frame.rotation.y = yaw;
+    leaf.rotation.y = yaw;
+    frame.position.copy(pos);
+    leaf.position.copy(pos).addScaledVector(out, -0.015);
+    group.add(frame);
+    group.add(leaf);
+    if (opening.kind === 'window') {
+      const ledge = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.12, 0.04, 0.1),
+        opacity < 1 ? faded(materials.sill, opacity) : materials.sill,
+      );
+      ledge.rotation.y = yaw;
+      ledge.position.copy(pos);
+      ledge.position.y = sill;
+      ledge.position.addScaledVector(out, 0.04);
+      group.add(ledge);
+    }
+  }
+}
+
+/** Posts and a rail where the photo shows a porch instead of a solid wall. */
+function addPorch(
+  group: THREE.Group,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  ha: number,
+  hb: number,
+  material: THREE.Material,
+) {
+  const horiz = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
+  const len = horiz.length();
+  if (len < 0.4) return;
+  horiz.multiplyScalar(1 / len);
+  const yaw = Math.atan2(-horiz.z, horiz.x);
+  const count = Math.max(2, Math.round(len / 2.2));
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const h = Math.max(0.4, ha + (hb - ha) * t);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), material);
+    post.position.copy(a).lerp(b, t);
+    post.position.y = h / 2;
+    post.castShadow = true;
+    group.add(post);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.16), material);
+  beam.rotation.y = yaw;
+  beam.position.copy(a).lerp(b, 0.5);
+  beam.position.y = (ha + hb) / 2 - 0.06;
+  group.add(beam);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.2, len - 0.2), 0.08, 0.08), material);
+  rail.rotation.y = yaw;
+  rail.position.copy(a).lerp(b, 0.5);
+  rail.position.y = 0.9;
+  group.add(rail);
+}
+
+function faded(material: THREE.Material, opacity: number): THREE.Material {
+  const next = material.clone();
+  next.transparent = true;
+  next.opacity = opacity;
+  return next;
+}
+
+function addShelterSlab(
+  group: THREE.Group,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  shelter: FacadeShelter,
+  center: THREE.Vector3,
+  material: THREE.Material,
+) {
+  const horiz = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
+  const len = horiz.length();
+  if (len < 0.2 || shelter.depthM < 0.2) return;
+  horiz.multiplyScalar(1 / len);
+  const out = new THREE.Vector3(-horiz.z, 0, horiz.x);
+  if (out.dot(a.clone().lerp(b, 0.5).sub(center)) < 0) out.negate();
+  const start = Math.max(0, shelter.centerAlong - shelter.width / 2);
+  const end = Math.min(1, shelter.centerAlong + shelter.width / 2);
+  const y = Math.max(0.4, shelter.heightM);
+  const inner0 = a.clone().lerp(b, start);
+  const inner1 = a.clone().lerp(b, end);
+  inner0.y = y;
+  inner1.y = y;
+  const outer0 = inner0.clone().addScaledVector(out, shelter.depthM);
+  const outer1 = inner1.clone().addScaledVector(out, shelter.depthM);
+  const drop = (p: THREE.Vector3) => p.clone().setY(Math.max(0.05, y - 0.08));
+  const slab = addRoofSlab(
+    [outer0, outer1, inner1, inner0],
+    [drop(outer0), drop(outer1), drop(inner1), drop(inner0)],
+    material,
+  );
+  if (slab) group.add(slab);
+  const span = Math.max(0.2, outer0.distanceTo(outer1));
+  const count = Math.max(1, Math.round(span / 2.2));
+  for (let i = 0; i <= count; i++) {
+    const foot = outer0.clone().lerp(outer1, i / count);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, y, 0.14), material);
+    post.position.set(foot.x, y / 2, foot.z);
+    post.castShadow = true;
+    group.add(post);
+  }
+  const rail = new THREE.Mesh(
+    new THREE.BoxGeometry(Math.max(0.2, outer0.distanceTo(outer1) - 0.2), 0.08, 0.08),
+    material,
+  );
+  rail.position.copy(outer0).lerp(outer1, 0.5);
+  rail.position.y = 0.9;
+  rail.rotation.y = Math.atan2(-(outer1.z - outer0.z), outer1.x - outer0.x);
+  group.add(rail);
+}
+
+function addGable(
+  group: THREE.Group,
+  gable: ShellGable,
+  wallMat: THREE.Material,
+  center: THREE.Vector3,
+  byEdge: Map<string, FacadeAppearance['walls'][number]>,
+  materials: { glass: THREE.Material; door: THREE.Material; frame: THREE.Material; sill: THREE.Material },
+) {
+  const [footA, footB, apex] = [gable.feet[0], gable.feet[1], gable.apex];
+  const triangle = new THREE.BufferGeometry().setFromPoints([
+    toWorld([footA.x, footA.y], footA.z),
+    toWorld([footB.x, footB.y], footB.z),
+    toWorld([apex.x, apex.y], apex.z),
+  ]);
+  triangle.computeVertexNormals();
+  const face = new THREE.Mesh(triangle, wallMat);
+  face.castShadow = face.receiveShadow = true;
+  group.add(face);
+  const spec = byEdge.get([footA.key, footB.key].sort().join('|'));
+  const a = toWorld([footA.x, footA.y], 0);
+  const b = toWorld([footB.x, footB.y], 0);
+  const quad = new THREE.BufferGeometry().setFromPoints([
+    a,
+    b,
+    toWorld([footB.x, footB.y], footB.z),
+    a,
+    toWorld([footB.x, footB.y], footB.z),
+    toWorld([footA.x, footA.y], footA.z),
+  ]);
+  quad.computeVertexNormals();
+  const wall = new THREE.Mesh(quad, wallMat);
+  wall.castShadow = wall.receiveShadow = true;
+  group.add(wall);
+  addOpenings(
+    group,
+    a,
+    b,
+    footA.z,
+    footB.z,
+    spec?.openings ?? [],
+    center,
+    materials,
+    1,
+  );
+  const gableOut = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x);
+  if (gableOut.dot(a.clone().lerp(b, 0.5).sub(center)) < 0) gableOut.negate();
+  if (gableOut.lengthSq() > 1e-6) gableOut.normalize();
+  for (const opening of spec?.openings ?? []) {
+    if (!opening.gable) continue;
+    const base = a.clone().lerp(b, opening.centerAlong);
+    const peak = toWorld([apex.x, apex.y], apex.z);
+    const pos = base.clone().lerp(peak, 0.62).addScaledVector(gableOut, 0.08);
+    const w = Math.min(opening.width, 0.5) * a.distanceTo(b);
+    const h = Math.max(0.35, w * 0.75);
+    const horiz = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
+    const yaw = Math.atan2(-horiz.z, horiz.length() ? horiz.x : 1);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), materials.glass);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.04), materials.frame);
+    leaf.rotation.y = yaw;
+    frame.rotation.y = yaw;
+    leaf.position.copy(pos);
+    frame.position.copy(pos);
+    group.add(frame);
+    group.add(leaf);
+  }
+}
+
+function addRoofSlab(
+  top: THREE.Vector3[],
+  bottom: THREE.Vector3[],
+  material: THREE.Material,
+): THREE.Mesh | null {
+  if (top.length < 3 || bottom.length !== top.length) return null;
+  const tris = THREE.ShapeUtils.triangulateShape(
+    top.map((p) => new THREE.Vector2(p.x, -p.z)),
+    [],
+  );
+  const verts = [...bottom, ...top];
+  const idx: number[] = [];
+  const n = top.length;
+  for (const [i, j, k] of tris) idx.push(n + i!, n + j!, n + k!);
+  for (const [i, j, k] of tris) idx.push(k!, j!, i!);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    idx.push(i, j, n + j, i, n + j, n + i);
+  }
+  const geom = new THREE.BufferGeometry().setFromPoints(verts);
+  geom.setIndex(idx);
+  geom.computeVertexNormals();
+  const mesh = new THREE.Mesh(geom, material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
 }
 
 function facetPlane(pts3: THREE.Vector3[]) {
@@ -121,18 +373,43 @@ function addPanelMesh(
   }
 }
 
-function buildScene(view: PublicRoofView, scene: THREE.Scene): Built {
+function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: FacadeAppearance | null): Built {
   const shape: RoofShape = {
     facets: view.facets,
     edges: view.edges,
     building: { footprint: view.footprint },
   };
   const project = measurementProjection(shape);
+  const paintRoof = Boolean(appearance?.roofColor);
+  const paintWalls = Boolean(appearance?.wallColor);
+  const roofHex = paintRoof ? hexColor(appearance?.roofColor, COLORS.roof) : COLORS.roof;
+  const wallHex = paintWalls ? hexColor(appearance?.wallColor, COLORS.wall) : COLORS.wall;
+  const byEdge = new Map<string, FacadeAppearance['walls'][number]>();
+  for (const wall of appearance?.walls ?? []) {
+    byEdge.set([vertexKey(wall.start), vertexKey(wall.end)].sort().join('|'), wall);
+  }
+  const footprint = outerRing(view.footprint);
+  let cx = 0;
+  let cy = 0;
+  const fpCount = Math.max(1, footprint.length - 1);
+  for (const coord of footprint.slice(0, -1)) {
+    const [x, y] = project(coord);
+    cx += x;
+    cy += y;
+  }
+  const center = new THREE.Vector3(cx / fpCount, 0, -cy / fpCount);
   const facetMeshes = new Map<string, THREE.Mesh>();
   const segmentUse = new Map<string, number>();
+  const spans = new Map<string, { a: XY; b: XY; ha: number; hb: number }[]>();
   const segKey = (a: readonly number[], b: readonly number[]) =>
     [vertexKey(a), vertexKey(b)].sort().join('|');
+  const edgeType = new Map<string, string>();
+  for (const edge of view.edges) {
+    const [a, b] = edge.line.coordinates;
+    if (a && b) edgeType.set(segKey(a, b), edge.type);
+  }
   const facetPlanes = new Map<string, { normal: THREE.Vector3; point: THREE.Vector3 }>();
+  const shellFacets: ShellFacetIn[] = [];
 
   for (const f of view.facets) {
     const ring = outerRing(f.polygon);
@@ -143,19 +420,49 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene): Built {
     for (let i = 0; i < n; i++) {
       const k = segKey(ring[i]!, ring[i + 1]!);
       segmentUse.set(k, (segmentUse.get(k) ?? 0) + 1);
+      const list = spans.get(k) ?? [];
+      list.push({
+        a: pts2[i]!,
+        b: pts2[(i + 1) % n]!,
+        ha: heights[i] ?? 0,
+        hb: heights[(i + 1) % n] ?? 0,
+      });
+      spans.set(k, list);
     }
+    shellFacets.push({
+      id: f.id,
+      ring: ring.slice(0, n).map((p, i) => {
+        const [x, y] = pts2[i]!;
+        return { key: vertexKey(p), x, y, z: heights[i] ?? 0 };
+      }),
+    });
+    facetPlanes.set(f.id, facetPlane(pts3));
+  }
 
-    const tris = THREE.ShapeUtils.triangulateShape(
-      pts2.map(([x, y]) => new THREE.Vector2(x, y)),
-      [],
-    );
-    const geom = new THREE.BufferGeometry().setFromPoints(pts3);
-    geom.setIndex(tris.flat());
-    geom.computeVertexNormals();
-    const mesh = new THREE.Mesh(
-      geom,
+  const shell = buildRoofShell(
+    shellFacets,
+    view.edges.flatMap((edge) => {
+      const [a, b] = edge.line.coordinates;
+      if (!a || !b) return [];
+      return [{ type: edge.type, a: vertexKey(a), b: vertexKey(b) }];
+    }),
+    Math.min(1.2, Math.max(0, appearance?.eaveOverhangM ?? 0)),
+    Object.fromEntries((appearance?.eaves ?? []).map((eave) => [eave.edgeKey, eave.overhangM])),
+  );
+  const shellById = new Map(shell.facets.map((facet) => [facet.id, facet]));
+  const gableBase = new Set(shell.gables.map((gable) => [gable.feet[0].key, gable.feet[1].key].sort().join('|')));
+
+  for (const f of view.facets) {
+    const built = shellById.get(f.id);
+    if (!built) continue;
+    const top = built.top.map((p) => toWorld([p.x, p.y], p.z));
+    const bottom = built.bottom.map((p) => toWorld([p.x, p.y], p.z));
+    const color = paintRoof ? roofHex : f.orientation === 'FLAT' ? COLORS.flat : COLORS.roof;
+    const mesh = addRoofSlab(
+      top,
+      bottom,
       new THREE.MeshStandardMaterial({
-        color: f.orientation === 'FLAT' ? COLORS.flat : COLORS.roof,
+        color,
         roughness: 0.85,
         side: THREE.DoubleSide,
         polygonOffset: true,
@@ -163,42 +470,132 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene): Built {
         polygonOffsetUnits: 1,
       }),
     );
-    mesh.castShadow = mesh.receiveShadow = true;
+    if (!mesh) continue;
     mesh.userData.facetId = f.id;
-    mesh.userData.baseColor = f.orientation === 'FLAT' ? COLORS.flat : COLORS.roof;
+    mesh.userData.baseColor = color;
     scene.add(mesh);
     facetMeshes.set(f.id, mesh);
-    facetPlanes.set(f.id, facetPlane(pts3));
   }
 
   const walls = new THREE.Group();
   const wallMat = new THREE.MeshStandardMaterial({
-    color: COLORS.wall,
+    color: wallHex,
     roughness: 0.95,
     side: THREE.DoubleSide,
   });
-  for (const f of view.facets) {
-    const ring = outerRing(f.polygon);
-    const heights = f.vertexHeightsM ?? [];
-    for (let i = 0; i < ring.length - 1; i++) {
-      if ((segmentUse.get(segKey(ring[i]!, ring[i + 1]!)) ?? 0) > 1) continue;
-      const a = project(ring[i]!);
-      const b = project(ring[i + 1]!);
-      const ha = heights[i] ?? 0;
-      const hb = heights[i + 1] ?? 0;
-      const g = new THREE.BufferGeometry().setFromPoints([
-        toWorld(a, 0),
-        toWorld(b, 0),
-        toWorld(b, hb),
-        toWorld(a, 0),
-        toWorld(b, hb),
-        toWorld(a, ha),
-      ]);
-      g.computeVertexNormals();
+  const dressing = {
+    glass: new THREE.MeshStandardMaterial({
+      color: 0x1a2428,
+      emissive: 0x0c181c,
+      emissiveIntensity: 0.2,
+      roughness: 0.12,
+    }),
+    door: new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.7 }),
+    frame: new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.55 }),
+    sill: new THREE.MeshStandardMaterial({ color: 0xd5d0c6, roughness: 0.6 }),
+  };
+  const shelterMat = new THREE.MeshStandardMaterial({
+    color: roofHex,
+    roughness: 0.8,
+    side: THREE.DoubleSide,
+  });
+  const sheltersByEdge = new Map<string, FacadeShelter[]>();
+  for (const shelter of appearance?.shelters ?? []) {
+    const list = sheltersByEdge.get(shelter.edgeKey) ?? [];
+    list.push(shelter);
+    sheltersByEdge.set(shelter.edgeKey, list);
+  }
+  const addVerticalWall = (
+    a: XY,
+    b: XY,
+    ha: number,
+    hb: number,
+    openings: readonly FacadeOpening[],
+    opacity: number,
+    shelters: readonly FacadeShelter[],
+    open: boolean,
+  ) => {
+    const g = new THREE.BufferGeometry().setFromPoints([
+      toWorld(a, 0),
+      toWorld(b, 0),
+      toWorld(b, hb),
+      toWorld(a, 0),
+      toWorld(b, hb),
+      toWorld(a, ha),
+    ]);
+    g.computeVertexNormals();
+    const footA = toWorld(a, 0);
+    const footB = toWorld(b, 0);
+    if (open) {
+      addPorch(walls, footA, footB, ha, hb, dressing.frame);
+    } else {
       const wall = new THREE.Mesh(g, wallMat);
       wall.castShadow = wall.receiveShadow = true;
       walls.add(wall);
     }
+    addOpenings(walls, footA, footB, ha, hb, openings, center, dressing, opacity);
+    for (const shelter of shelters) addShelterSlab(walls, footA, footB, shelter, center, shelterMat);
+  };
+  for (const f of view.facets) {
+    const ring = outerRing(f.polygon);
+    const heights = f.vertexHeightsM ?? [];
+    for (let i = 0; i < ring.length - 1; i++) {
+      const key = segKey(ring[i]!, ring[i + 1]!);
+      if ((segmentUse.get(key) ?? 0) > 1 || gableBase.has(key)) continue;
+      const type = edgeType.get(key);
+      if (type === 'ridge' || type === 'hip' || type === 'valley' || type === 'rake') continue;
+      const spec = byEdge.get(key);
+      const sameDir = spec ? vertexKey(ring[i]!) === vertexKey(spec.start) : true;
+      const ka = vertexKey(sameDir ? ring[i]! : ring[i + 1]!);
+      const kb = vertexKey(sameDir ? ring[i + 1]! : ring[i]!);
+      const pa = project(sameDir ? ring[i]! : ring[i + 1]!);
+      const pb = project(sameDir ? ring[i + 1]! : ring[i]!);
+      const ha = sameDir ? (heights[i] ?? 0) : (heights[i + 1] ?? 0);
+      const hb = sameDir ? (heights[i + 1] ?? 0) : (heights[i] ?? 0);
+      const wa = shell.walls.get(ka);
+      const wb = shell.walls.get(kb);
+      addVerticalWall(
+        wa ? [wa.x, wa.y] : pa,
+        wb ? [wb.x, wb.y] : pb,
+        wa?.z ?? ha,
+        wb?.z ?? hb,
+        spec?.openings ?? [],
+        1,
+        sheltersByEdge.get(key) ?? [],
+        spec?.open === true,
+      );
+    }
+  }
+  // Shared plan edge with a height gap: the wall runs between the two roofs, not down to the ground.
+  for (const [key, list] of spans) {
+    if (list.length < 2 || gableBase.has(key)) continue;
+    const first = list[0]!;
+    const other = list[1]!;
+    const same =
+      Math.hypot(other.a[0] - first.a[0], other.a[1] - first.a[1]) <=
+      Math.hypot(other.a[0] - first.b[0], other.a[1] - first.b[1]);
+    const oha = same ? other.ha : other.hb;
+    const ohb = same ? other.hb : other.ha;
+    if (Math.abs(first.ha - oha) <= 0.3 && Math.abs(first.hb - ohb) <= 0.3) continue;
+    const g = new THREE.BufferGeometry().setFromPoints([
+      toWorld(first.a, Math.min(first.ha, oha)),
+      toWorld(first.b, Math.min(first.hb, ohb)),
+      toWorld(first.b, Math.max(first.hb, ohb)),
+      toWorld(first.a, Math.min(first.ha, oha)),
+      toWorld(first.b, Math.max(first.hb, ohb)),
+      toWorld(first.a, Math.max(first.ha, oha)),
+    ]);
+    g.computeVertexNormals();
+    const step = new THREE.Mesh(g, wallMat);
+    step.castShadow = step.receiveShadow = true;
+    walls.add(step);
+  }
+  for (const gable of shell.gables) {
+    addGable(walls, gable, wallMat, center, byEdge, dressing);
+    const key = [gable.feet[0].key, gable.feet[1].key].sort().join('|');
+    const a = toWorld([gable.feet[0].x, gable.feet[0].y], 0);
+    const b = toWorld([gable.feet[1].x, gable.feet[1].y], 0);
+    for (const shelter of sheltersByEdge.get(key) ?? []) addShelterSlab(walls, a, b, shelter, center, shelterMat);
   }
   scene.add(walls);
 
@@ -224,7 +621,24 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene): Built {
   }
   scene.add(panels);
 
-  return { facetMeshes, walls, panels };
+  const shelterWallId = appearance?.shelters?.slice().sort((a, b) => b.width - a.width)[0]?.wallId;
+  const dressed =
+    appearance?.walls.find((wall) => wall.id === shelterWallId) ??
+    appearance?.walls.reduce<(typeof appearance.walls)[number] | undefined>(
+      (best, wall) => ((wall.openings?.length ?? 0) > (best?.openings?.length ?? 0) ? wall : best),
+      undefined,
+    );
+  const look = new THREE.Vector3(0.75, 0, 1.45);
+  if (dressed) {
+    const [ax, ay] = project(dressed.start);
+    const [bx, by] = project(dressed.end);
+    const mid = new THREE.Vector3((ax + bx) / 2, 0, -(ay + by) / 2);
+    const out = mid.sub(center);
+    out.y = 0;
+    if (out.lengthSq() > 0.01) look.copy(out.normalize());
+  }
+
+  return { facetMeshes, walls, panels, look };
 }
 
 function disposeObject(root: THREE.Object3D) {
@@ -239,6 +653,7 @@ function disposeObject(root: THREE.Object3D) {
 
 export default function LayoutOverlay3D({
   view,
+  appearance,
   selectedFacetId,
   onSelectFacet,
   layers,
@@ -273,7 +688,7 @@ export default function LayoutOverlay3D({
     box.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const built = buildScene(view, scene);
+    const built = buildScene(view, scene, appearance);
     builtRef.current = built;
 
     const bounds = new THREE.Box3().setFromObject(scene);
@@ -320,7 +735,8 @@ export default function LayoutOverlay3D({
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minDistance = span * 0.4;
     controls.maxDistance = span * 5;
-    const startOffset = new THREE.Vector3(span * 0.75, span * 0.95, span * 1.45);
+    const startOffset = built.look.clone().multiplyScalar(span * 1.35);
+    startOffset.y = span * 0.28;
     let userMoved = false;
     controls.addEventListener('start', () => {
       userMoved = true;
@@ -398,7 +814,7 @@ export default function LayoutOverlay3D({
       builtRef.current = null;
       setReady(false);
     };
-  }, [view]);
+  }, [view, appearance]);
 
   useEffect(() => {
     const built = builtRef.current;

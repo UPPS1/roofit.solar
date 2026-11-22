@@ -113,7 +113,6 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
   const toWorld = ([x, y]: XY, h: number) => new THREE.Vector3(x, h, -y);
 
   const facetMeshes = new Map<string, THREE.Mesh>();
-  const segmentUse = new Map<string, number>();
   const segKey = (a: readonly number[], b: readonly number[]) =>
     [vertexKey(a), vertexKey(b)].sort().join('|');
   const snap = new Map<string, THREE.Vector3>();
@@ -127,10 +126,6 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
     const n = ring.length - 1; // closed ring: last == first
     const pts2 = ring.slice(0, n).map(project);
     const pts3 = pts2.map((p, i) => toWorld(p, heights[i] ?? 0));
-    for (let i = 0; i < n; i++) {
-      const k = segKey(ring[i]!, ring[i + 1]!);
-      segmentUse.set(k, (segmentUse.get(k) ?? 0) + 1);
-    }
     for (const v of pts3) {
       addSnap(v.clone());
       addSnap(new THREE.Vector3(v.x, 0, v.z));
@@ -174,35 +169,65 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
     facetPlanes.set(f.id, { normal, point: pts3[0] ?? new THREE.Vector3() });
   }
 
-  // Walls: every facet segment that no other facet shares is an outer edge; drop a wall to the ground.
+  // Outer edges drop to the ground. A shared edge whose roofs differ by more than 0.3 m
+  // gets a wall between those two heights (the step where a lower canopy meets the house).
   const walls = new THREE.Group();
   const wallMat = new THREE.MeshStandardMaterial({
     color: COLORS.wall,
     roughness: 0.95,
     side: THREE.DoubleSide,
   });
+  const spans = new Map<string, { a: XY; b: XY; ha: number; hb: number }[]>();
   for (const f of m.facets) {
     const ring = outerRing(f.polygon);
     const heights = f.vertexHeightsM ?? [];
     for (let i = 0; i < ring.length - 1; i++) {
-      if ((segmentUse.get(segKey(ring[i]!, ring[i + 1]!)) ?? 0) > 1) continue;
-      const a = project(ring[i]!);
-      const b = project(ring[i + 1]!);
-      const ha = heights[i] ?? 0;
-      const hb = heights[i + 1] ?? 0;
-      const g = new THREE.BufferGeometry().setFromPoints([
-        toWorld(a, 0),
-        toWorld(b, 0),
-        toWorld(b, hb),
-        toWorld(a, 0),
-        toWorld(b, hb),
-        toWorld(a, ha),
-      ]);
-      g.computeVertexNormals();
-      const wall = new THREE.Mesh(g, wallMat);
-      wall.castShadow = wall.receiveShadow = true;
-      walls.add(wall);
+      const key = segKey(ring[i]!, ring[i + 1]!);
+      const list = spans.get(key) ?? [];
+      list.push({
+        a: project(ring[i]!),
+        b: project(ring[i + 1]!),
+        ha: heights[i] ?? 0,
+        hb: heights[i + 1] ?? 0,
+      });
+      spans.set(key, list);
     }
+  }
+  const addWall = (a: XY, b: XY, a0: number, b0: number, a1: number, b1: number) => {
+    const g = new THREE.BufferGeometry().setFromPoints([
+      toWorld(a, a0),
+      toWorld(b, b0),
+      toWorld(b, b1),
+      toWorld(a, a0),
+      toWorld(b, b1),
+      toWorld(a, a1),
+    ]);
+    g.computeVertexNormals();
+    const wall = new THREE.Mesh(g, wallMat);
+    wall.castShadow = wall.receiveShadow = true;
+    walls.add(wall);
+  };
+  for (const list of spans.values()) {
+    const first = list[0]!;
+    if (list.length === 1) {
+      addWall(first.a, first.b, 0, 0, first.ha, first.hb);
+      continue;
+    }
+    const other = list[1]!;
+    const same =
+      Math.hypot(other.a[0] - first.a[0], other.a[1] - first.a[1]) <=
+      Math.hypot(other.a[0] - first.b[0], other.a[1] - first.b[1]);
+    const oha = same ? other.ha : other.hb;
+    const ohb = same ? other.hb : other.ha;
+    if (Math.abs(first.ha - oha) <= 0.3 && Math.abs(first.hb - ohb) <= 0.3) continue;
+    addWall(
+      first.a,
+      first.b,
+      Math.min(first.ha, oha),
+      Math.min(first.hb, ohb),
+      Math.max(first.ha, oha),
+      Math.max(first.hb, ohb),
+    );
   }
   scene.add(walls);
 

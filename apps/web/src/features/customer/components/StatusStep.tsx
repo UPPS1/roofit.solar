@@ -5,13 +5,14 @@
 import type { MeasurementStatus, PublicRoofRequest, RoofSummary } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { cn } from '@/lib/cn';
 import { formatArea, formatCount, formatKwh, formatKwp } from '@/lib/format';
 import { useRequestStatus, type RequestStatusOptions } from '../api/request-status';
+import { fetchFacade, readFacadePhotos, type FacadeAppearance } from '../facade';
 import { useFlow } from '../flow-store';
 import { FlowSteps } from './FlowSteps';
 import { PhotoUpload } from './PhotoUpload';
@@ -123,9 +124,38 @@ function StatusBody({
   checking: boolean;
 }) {
   const t = useTranslations('customer.status');
-  // AI-2: optional photos once the request is measured or goes to a person
+  const [facade, setFacade] = useState<FacadeAppearance | null>(null);
+  const [facadeReading, setFacadeReading] = useState(false);
+  const [facadeFailed, setFacadeFailed] = useState(false);
+  const canDress = data.measurementStatus === 'measured' && Boolean(data.roofView);
+
+  useEffect(() => {
+    if (!canDress) return;
+    let cancelled = false;
+    void fetchFacade(data.id, token).then((saved) => {
+      if (!cancelled && saved) setFacade(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canDress, data.id, token]);
+
+  // AI-2: optional photos once the request is measured or goes to a person.
+  // The same upload updates the 3D facade and roof from whatever the photos show.
   const photos = (
-    <PhotoUpload target={{ kind: 'request', requestId: data.id, token }} photoCount={data.photoCount ?? 0} />
+    <PhotoUpload
+      target={{ kind: 'request', requestId: data.id, token }}
+      photoCount={data.photoCount ?? 0}
+      onUploaded={() => {
+        if (!canDress) return;
+        setFacadeReading(true);
+        setFacadeFailed(false);
+        void readFacadePhotos(data.id, token)
+          .then(setFacade)
+          .catch(() => setFacadeFailed(true))
+          .finally(() => setFacadeReading(false));
+      }}
+    />
   );
   switch (data.measurementStatus) {
     case 'queued':
@@ -164,7 +194,14 @@ function StatusBody({
               <p className="text-sm text-ink-muted">{t('estimateNote')}</p>
             </>
           )}
-          {data.roofView && <RoofResult view={data.roofView} />}
+          {data.roofView && (
+            <RoofResult
+              view={data.roofView}
+              appearance={facade}
+              readingPhotos={facadeReading}
+              photoReadFailed={facadeFailed}
+            />
+          )}
           <p className="text-lg">{t('contactNext')}</p>
           {photos}
         </>
