@@ -1,0 +1,94 @@
+{
+  "summary": "Roheliseks värvitud palkmaja, millel on terrakota-oranž kivikatus, valged aknapiirded ja katusealune veranda. Seinte suunad on fotodelt hinnatud, seega võivad avade asukohad olla ligikaudsed.",
+  "confidence": 0.55,
+  "note": "Värv, räästas ja avad on fotode esialgne hinnang. Katuse pindala ja paneelid jäid LOD2 järgi.",
+  "wallColor": "#7a9670",
+  "roofColor": "#c9573a",
+  "eaveOverhangM": 0.6,
+  "shelters": [
+    {
+      "wallId": "NW-1",
+      "edgeKey": "24.62840364,59.20220683|24.62847464,59.20227974",
+      "centerAlong": 0.5,
+      "width": 0.94,
+      "depthM": 2.2,
+      "heightM": 2.3
+    },
+    {
+      "wallId": "NE-3",
+      "edgeKey": "24.62847464,59.20227974|24.62856662,59.20225614",
+      "centerAlong": 0.66,
+      "width": 0.28,
+      "depthM": 1.25,
+      "heightM": 2.25
+    }
+  ],
+  "photoCount": 4,
+  "walls": [
+    {
+      "id": "NW-1",
+      "start": [24.628474635112713, 59.202279742025425],
+      "end": [24.628403642439014, 59.20220682775008],
+      "lengthM": 9.07,
+      "heightM": 2.54,
+      "facingDeg": 296,
+      "openings": [
+        { "kind": "window", "centerAlong": 0.18, "width": 0.12, "height": 0.42, "sill": 0.2 },
+        { "kind": "door", "centerAlong": 0.4, "width": 0.1, "height": 0.68, "sill": 0 },
+        { "kind": "window", "centerAlong": 0.58, "width": 0.14, "height": 0.46, "sill": 0.16 },
+        { "kind": "window", "centerAlong": 0.78, "width": 0.14, "height": 0.46, "sill": 0.16 }
+      ]
+    },
+    {
+      "id": "SE-2",
+      "start": [24.628552243400865, 59.20216867790924],
+      "end": [24.628623409682298, 59.20224150149761],
+      "lengthM": 9.06,
+      "heightM": 3.81,
+      "facingDeg": 117,
+      "openings": []
+    },
+    {
+      "id": "NE-3",
+      "start": [24.62856661826982, 59.20225613829163],
+      "end": [24.628474635112713, 59.202279742025425],
+      "lengthM": 5.86,
+      "heightM": 4.18,
+      "facingDeg": 27,
+      "openings": [
+        { "kind": "window", "centerAlong": 0.04, "width": 0.14, "height": 0.12, "sill": 0, "gable": true },
+        { "kind": "door", "centerAlong": 0.66, "width": 0.15, "height": 0.42, "sill": 0 }
+      ]
+    },
+    {
+      "id": "SW-4",
+      "start": [24.628403642439014, 59.20220682775008],
+      "end": [24.6284937085235, 59.20218368214754],
+      "lengthM": 5.74,
+      "heightM": 4.22,
+      "facingDeg": 207,
+      "openings": [
+        { "kind": "window", "centerAlong": 0.45, "width": 0.16, "height": 0.28, "sill": 0.32 },
+        { "kind": "window", "centerAlong": 0.2, "width": 0.14, "height": 0.12, "sill": 0, "gable": true }
+      ]
+    },
+    {
+      "id": "SW-5",
+      "start": [24.6284937085235, 59.20218368214754],
+      "end": [24.628552243400865, 59.20216867790924],
+      "lengthM": 3.73,
+      "heightM": 4.82,
+      "facingDeg": 207,
+      "openings": [{ "kind": "window", "centerAlong": 0.55, "width": 0.22, "height": 0.26, "sill": 0.32 }]
+    },
+    {
+      "id": "NE-6",
+      "start": [24.628623409682298, 59.20224150149761],
+      "end": [24.62856661826982, 59.20225613829163],
+      "lengthM": 3.62,
+      "heightM": 4.85,
+      "facingDeg": 27,
+      "openings": [{ "kind": "window", "centerAlong": 0.34, "width": 0.34, "height": 0.11, "sill": 0.4 }]
+    }
+  ]
+}

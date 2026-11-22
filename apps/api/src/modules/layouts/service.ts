@@ -51,7 +51,7 @@ export function createLayoutService(db: Db, opts: { production: ProductionEstima
       }
 
       const layout = await withProduction(
-        layoutPanels(roofModelFor(stored), toProduct(product), {
+        layoutPanels(await roofModelFor(stored, db), toProduct(product), {
           setbacks: params.setbacks,
           mounting: params.mounting,
           includeFacetIds: params.includeFacetIds,

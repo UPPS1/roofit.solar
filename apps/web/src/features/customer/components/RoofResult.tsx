@@ -3,6 +3,7 @@
 // The customer's measured roof: LOD2 building (Facet.vertexHeightsM) with the contract PanelLayout
 // as a toggleable overlay. Panel positions come from roofView — we do not recompute a layout.
 import type { PublicRoofView } from '@roofit/contracts';
+import type { FacadeAppearance } from '../facade';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
@@ -38,16 +39,30 @@ function layoutTotals(view: PublicRoofView) {
   return { panelCount, kwp, annualKwh };
 }
 
-function Swatch({ className, label }: { className: string; label: string }) {
+function Swatch({ className, label, color }: { className?: string; label: string; color?: string }) {
   return (
     <li className="flex items-center gap-2">
-      <span className={cn('h-3 w-3 shrink-0 border border-ink/40', className)} aria-hidden="true" />
+      <span
+        className={cn('h-3 w-3 shrink-0 border border-ink/40', className)}
+        style={color ? { backgroundColor: color } : undefined}
+        aria-hidden="true"
+      />
       <span>{label}</span>
     </li>
   );
 }
 
-export function RoofResult({ view }: { view: PublicRoofView }) {
+export function RoofResult({
+  view,
+  appearance,
+  readingPhotos = false,
+  photoReadFailed = false,
+}: {
+  view: PublicRoofView;
+  appearance?: FacadeAppearance | null;
+  readingPhotos?: boolean;
+  photoReadFailed?: boolean;
+}) {
   const t = useTranslations('customer.status');
   const tc = useTranslations('common');
   const [selected, setSelected] = useState<string | null>(null);
@@ -76,7 +91,11 @@ export function RoofResult({ view }: { view: PublicRoofView }) {
               className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs tracking-label text-ink-muted"
               data-testid="layout-overlay-legend"
             >
-              <Swatch className="bg-[#6a6e72]" label={t('legendBuilding')} />
+              <Swatch
+                className={appearance?.wallColor ? undefined : 'bg-[#6a6e72]'}
+                color={appearance?.wallColor || undefined}
+                label={t('legendBuilding')}
+              />
               <Swatch className="bg-graphite" label={t('legendPanels')} />
               <Swatch className="bg-accent" label={t('legendSelected')} />
             </ul>
@@ -89,6 +108,7 @@ export function RoofResult({ view }: { view: PublicRoofView }) {
           <div className="relative">
             <LayoutOverlay3D
               view={view}
+              appearance={appearance}
               selectedFacetId={selected}
               onSelectFacet={select}
               layers={layers}
@@ -107,6 +127,10 @@ export function RoofResult({ view }: { view: PublicRoofView }) {
           </div>
           <p className="text-sm text-ink-muted">{t('roofViewHint')}</p>
           <p className="text-sm text-ink-muted">{t('lod2Note')}</p>
+          <p className="text-sm text-ink-muted">{t('facade.guide')}</p>
+          {readingPhotos && <p className="text-sm text-ink-muted">{t('facade.working')}</p>}
+          {photoReadFailed && <p className="text-sm text-danger">{t('facade.failed')}</p>}
+          {appearance && !readingPhotos && <p className="text-sm text-ink-muted">{appearance.note}</p>}
         </div>
       ) : (
         <p className="text-sm text-ink-muted">{t('no3d')}</p>

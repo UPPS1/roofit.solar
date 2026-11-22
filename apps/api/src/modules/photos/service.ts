@@ -208,11 +208,14 @@ export function createPhotoService(
      * The photos for the AI agent: the newest ones (at most MAX_AGENT_PHOTOS), newest first.
      * `selectedAt` tells the refine-roof job which photos arrived while the agent was running.
      */
-    async forAgent(requestId: string): Promise<{ ids: string[]; images: Buffer[]; selectedAt: Date }> {
+    async forAgent(
+      requestId: string,
+      limit = MAX_AGENT_PHOTOS,
+    ): Promise<{ ids: string[]; images: Buffer[]; selectedAt: Date }> {
       const selectedAt = now();
       const ids: string[] = [];
       const images: Buffer[] = [];
-      for (const row of await repo.newest(requestId, MAX_AGENT_PHOTOS, selectedAt)) {
+      for (const row of await repo.newest(requestId, limit, selectedAt)) {
         const data = await storage.get(row.storageKey);
         if (data === null) continue; // file gone (retention ran): skip it
         ids.push(row.id);

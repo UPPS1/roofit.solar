@@ -19,7 +19,7 @@ import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRecomputeLayout } from '../api/layout';
 import { useRefinements, type RefinementTarget } from '../api/refinements';
-import { useRoofRequest } from '../api/request-detail';
+import { useRequestFacade, useRoofRequest } from '../api/request-detail';
 import { SETBACK_KEYS } from '../layout-form';
 import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { AiRefinementTab } from './AiRefinementTab';
@@ -29,6 +29,7 @@ import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
 import { MeasurePanel } from './MeasurePanel';
 import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
+import type { FacadeAppearance } from '@/features/customer/facade';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
 
 const VIEW_HEIGHT = 'h-[60vh] min-h-[360px] lg:h-[600px]';
@@ -249,6 +250,7 @@ function View3DTab({
   measures,
   setMeasures,
   facetTints,
+  appearance,
 }: {
   r: RoofSource;
   selected: string | null;
@@ -257,6 +259,8 @@ function View3DTab({
   setMeasures: (update: (ms: Measure3D[]) => Measure3D[]) => void;
   /** CC-9: facet colours for the AI review's remarks. */
   facetTints?: Readonly<Record<string, number>>;
+  /** Photo reading: wall and roof colour, openings, a porch. Absent on the building step. */
+  appearance?: FacadeAppearance | null;
 }) {
   const t = useTranslations('admin.view3d');
   const tt = useTranslations('admin.tables');
@@ -294,6 +298,7 @@ function View3DTab({
           measurements={measures}
           onMeasure={addMeasure}
           facetTints={facetTints}
+          appearance={appearance}
           className={cn(VIEW3D_HEIGHT, 'overflow-hidden rounded-panel border border-line bg-surface')}
         />
       </div>
@@ -447,21 +452,28 @@ export function RoofExplorer({
   recompute,
   aiTarget,
   showReport = false,
+  appearance = null,
+  initialTab = 'map',
 }: {
   source: RoofSource | null;
   recompute: LayoutRecompute;
   /** Whose AI reviews the "AI" tab shows (CC-6 request, CC-8 building); no tab without it. */
   aiTarget?: RefinementTarget;
   showReport?: boolean;
+  /** Facade for a building that has no request yet. A saved request reading wins. */
+  appearance?: FacadeAppearance | null;
+  initialTab?: Tab;
 }) {
   const t = useTranslations('admin.detail');
-  const [tab, setTab] = useState<Tab>('map');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [selected, setSelected] = useState<string | null>(null);
   // 3D measurements live here so they survive switching tabs.
   const [measures, setMeasures] = useState<Measure3D[]>([]);
   const select = (id: string) => setSelected((cur) => (cur === id ? null : id));
   // CC-9: the AI review's corrections go into the views: its obstacles on the map and in 3D, the
   // layout laid out around them. The "AI" tab itself keeps showing the original model.
+  const facade = useRequestFacade(aiTarget?.kind === 'request' ? aiTarget.id : null);
+  const drawnFacade = facade.data ?? appearance;
   const refinements = useRefinements(aiTarget);
   const reviews =
     aiTarget?.kind === 'request'
@@ -583,6 +595,7 @@ export function RoofExplorer({
             measures={measures}
             setMeasures={setMeasures}
             facetTints={facetTints}
+            appearance={drawnFacade}
           />
         ) : tab === 'layout' ? (
           <>

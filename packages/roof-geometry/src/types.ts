@@ -14,10 +14,18 @@ export type Vec2 = { x: number; y: number };
 /** Data quality, same values as the contract (`DataSource.quality`). */
 export type SourceQuality = DataSource['quality'];
 
+/**
+ * `roof` is the LOD2 building (and an eave recovered onto the same plane).
+ * `cover` is an attached canopy. Panel layout skips covers unless the caller lists the facet.
+ */
+export type RoofFacetRole = 'roof' | 'cover';
+
 /** One planar roof surface. Vertices form an open ring (first vertex not repeated), counter-clockwise from above. */
 export type RoofFacetInput = {
   id: string;
   vertices: Vec3[];
+  /** Defaults to `roof` when omitted. */
+  role?: RoofFacetRole;
 };
 
 export type RoofObstacleInput = {
@@ -52,4 +60,9 @@ export type RoofModel = {
   obstaclesKnown?: boolean;
   /** True when the adapter already changed the source geometry, e.g. dropped holes (→ GEOMETRY_REPAIRED). */
   repaired?: boolean;
+  /**
+   * The footprint is concave and no canopy was recovered (→ PARTIAL_COVERAGE).
+   * An eave strip does not clear it. Set by `completeRoof`.
+   */
+  partialCoverage?: boolean;
 };

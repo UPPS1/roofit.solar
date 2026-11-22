@@ -1,10 +1,21 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../../src/config';
 
 describe('loadConfig (BE-1.1)', () => {
   const DB_URL = 'postgresql://roofit:roofit@localhost:5432/roofit';
+
+  it('documents GEOCODER=inads and BUILDINGS=lod2 as the local real-data pair', () => {
+    // The defaults stay fixture, so a fresh clone runs without network or imported data; the comments
+    // tell how to switch to real houses.
+    const text = readFileSync(new URL('../../../../.env.example', import.meta.url), 'utf8');
+    expect(text).toMatch(/^GEOCODER=fixture$/m);
+    expect(text).toMatch(/^BUILDINGS=fixture$/m);
+    expect(text).toMatch(/inads \+ lod2 finds real houses/);
+    expect(text).toMatch(/data:import-lod2/);
+  });
 
   it('has working defaults for local development', () => {
     const c = loadConfig({ DATABASE_URL: DB_URL });

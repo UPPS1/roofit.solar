@@ -20,10 +20,12 @@ import { useStartRefinement } from '@/features/admin/api/refinements';
 import { ApiError } from '@/lib/api';
 import { formatArea, formatKwp, formatLength } from '@/lib/format';
 import { useBuildingRoof } from '../api/building-roof';
+import { useKnownBuilding } from '../api/known-building';
 import { statusPath } from '../api/roof-requests';
 import { ContactForm } from '../components/ContactForm';
 import { FLOW_PATHS } from '../components/FlowSteps';
 import { CONTACT_PATH } from '../components/ContactStep';
+import type { FacadeAppearance } from '../facade';
 import { useRequireAddress } from '../use-require-address';
 import { MANUFACTURERS, productById } from './catalog';
 import {
@@ -103,6 +105,8 @@ function Planner({ buildingId }: { buildingId: string }) {
   const t = useTranslations('customer.planner');
   const tc = useTranslations('common');
   const roof = useBuildingRoof(buildingId);
+  // Walls, openings and porch for a building whose facade ships with the API (404 → none).
+  const known = useKnownBuilding(buildingId);
   const { address, photos } = useRequireAddress();
   const photoIds = useMemo(() => (photos?.buildingId === buildingId ? photos.ids : []), [photos, buildingId]);
 
@@ -115,7 +119,7 @@ function Planner({ buildingId }: { buildingId: string }) {
     startAi.mutate(undefined, { onError: () => undefined });
   }, [roof.isSuccess, startAi]);
 
-  if (roof.isPending) {
+  if (roof.isPending || known.isPending) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
         <Spinner label={t('loading')} />
@@ -155,6 +159,7 @@ function Planner({ buildingId }: { buildingId: string }) {
       layout={roof.data.layout}
       addressLabel={address.label}
       photoIds={photoIds}
+      appearance={known.data?.facade ?? null}
     />
   );
 }
@@ -165,12 +170,14 @@ function PlannerView({
   layout,
   addressLabel,
   photoIds,
+  appearance,
 }: {
   buildingId: string;
   measurement: RoofMeasurement;
   layout: PanelLayout | null;
   addressLabel: string;
   photoIds: string[];
+  appearance: FacadeAppearance | null;
 }) {
   const t = useTranslations('customer.planner');
   const locale = useLocale();
@@ -422,6 +429,7 @@ function PlannerView({
           gutters={gutters}
           edgePickMode={picking}
           onPickEdge={onPickEdge}
+          appearance={appearance}
         />
         <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-3">
           <div className="pointer-events-auto max-w-[26rem] rounded-2xl border border-line bg-surface/90 px-4 py-2.5 backdrop-blur">

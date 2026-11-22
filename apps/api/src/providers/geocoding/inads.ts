@@ -1,8 +1,9 @@
 // In-ADS geocoder (Maa- ja Ruumiamet), the real implementation per ADR 0001 (BE-3.1).
 //
-// https://inaadress.maaamet.ee/inaadress/gazetteer?address=<q>&results=<n>
-// The response is JSON; every hit has `pikkaadress` (full address) and WGS84 `viitepunkt_l`/`_b`
-// (lat/lon). A building hit carries `ehak`/`ehr` codes; `tunnus` is the stable address id.
+// Public gazetteer, no API key: https://inaadress.maaamet.ee/inaadress/gazetteer?address=<q>&results=<n>
+// The response is JSON; every hit has `pikkaadress` (county-first) and often `ipikkaadress`
+// (street-first). WGS84 is `viitepunkt_l` (lon) / `viitepunkt_b` (lat). A building hit (`liik` E /
+// `liikVal` EHITISHOONE) carries the EHR code in `tunnus`.
 import type { AddressSuggestion } from '@roofit/contracts';
 import { UpstreamError } from '../../errors';
 import { GEOCODER_TIMEOUT_MS, type GeocodingProvider } from './types';
@@ -14,10 +15,14 @@ type InAdsHit = {
   tunnus?: string;
   ads_oid?: string;
   pikkaadress?: string;
+  ipikkaadress?: string;
   taisaadress?: string;
   viitepunkt_b?: string | number;
   viitepunkt_l?: string | number;
   ehr?: string;
+  liik?: string;
+  liikVal?: string;
+  onkort?: string | number;
 };
 
 type InAdsResponse = { addresses?: InAdsHit[] };
@@ -32,6 +37,7 @@ const num = (v: string | number | undefined): number | null => {
  * Street first, like every other label in the app ("Raekoja plats 1, Tartu linn, Tartu maakond").
  * In-ADS `pikkaadress` runs from the county down ("Tartu maakond, Tartu linn, Tartu linn, Raekoja
  * plats 1") and repeats the city for a city municipality; drop the repeat and reverse the order.
+ * Prefer `ipikkaadress` when the gazetteer already sent the street-first form.
  */
 export function streetFirst(label: string): string {
   const parts = label
@@ -43,19 +49,38 @@ export function streetFirst(label: string): string {
   return parts.join(', ');
 }
 
-/** Keeps only hits that have an id, a label and a usable coordinate. */
+/** Building-level hits pair with LOD2 footprints; apartments and streets do not. */
+export function isBuildingHit(hit: InAdsHit): boolean {
+  if (hit.onkort === '1' || hit.onkort === 1) return false;
+  if (hit.liikVal !== undefined) return hit.liikVal === 'EHITISHOONE';
+  if (hit.liik !== undefined) return hit.liik === 'E';
+  return true;
+}
+
+function toSuggestion(hit: InAdsHit): AddressSuggestion | null {
+  const id = hit.tunnus ?? hit.ads_oid;
+  const raw = hit.ipikkaadress ?? hit.pikkaadress ?? hit.taisaadress;
+  const label = raw === undefined ? undefined : hit.ipikkaadress !== undefined ? raw : streetFirst(raw);
+  const lat = num(hit.viitepunkt_b);
+  const lng = num(hit.viitepunkt_l);
+  if (id === undefined || label === undefined || lat === null || lng === null) return null;
+  return { id, label, lat, lng };
+}
+
+/** Keeps only hits that have an id, a label and a usable coordinate. Prefers EHITISHOONE. */
 export function toSuggestions(body: InAdsResponse): AddressSuggestion[] {
-  const out: AddressSuggestion[] = [];
-  for (const hit of body.addresses ?? []) {
-    const id = hit.tunnus ?? hit.ads_oid;
-    const raw = hit.pikkaadress ?? hit.taisaadress;
-    const label = raw === undefined ? undefined : streetFirst(raw);
-    const lat = num(hit.viitepunkt_b);
-    const lng = num(hit.viitepunkt_l);
-    if (id === undefined || label === undefined || lat === null || lng === null) continue;
-    out.push({ id, label, lat, lng });
-  }
-  return out;
+  const hits = body.addresses ?? [];
+  const mapped = (preferBuildings: boolean): AddressSuggestion[] => {
+    const out: AddressSuggestion[] = [];
+    for (const hit of hits) {
+      if (preferBuildings && !isBuildingHit(hit)) continue;
+      const item = toSuggestion(hit);
+      if (item !== null) out.push(item);
+    }
+    return out;
+  };
+  const buildings = mapped(true);
+  return buildings.length > 0 ? buildings : mapped(false);
 }
 
 export function createInAdsGeocoder(
@@ -71,6 +96,7 @@ export function createInAdsGeocoder(
       const url = new URL(baseUrl);
       url.searchParams.set('address', q);
       url.searchParams.set('results', String(limit));
+      // include apartments in the gazetteer query; toSuggestions keeps EHITISHOONE first
       url.searchParams.set('appartment', '1');
 
       const controller = new AbortController();

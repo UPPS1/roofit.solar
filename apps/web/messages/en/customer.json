@@ -171,6 +171,11 @@
     "overlayLabel": "Rotatable 3D view: building and Roofit panel layout",
     "overlayUnavailable": "The 3D view could not be shown (the browser does not support WebGL).",
     "lod2Note": "The LOD2 model is coarse. The actual roof and installation may differ; the figures are estimates.",
+    "facade": {
+      "working": "Updating the house from your photos. This can take a minute.",
+      "failed": "The house could not be updated from the photos this time. The 3D model stayed as it was.",
+      "guide": "One photo per wall, with the ground and the eaves in the frame, camera facing the wall."
+    },
     "no3d": "The 3D shape of this roof is not available yet. Below is the layout by roof side.",
     "layoutTitle": "Panels by roof side",
     "roofSide": "Roof side",
@@ -181,7 +186,7 @@
       "title": "Add photos of your roof",
       "optional": "Optional",
       "lead": "If you like, add up to {max} photos of your roof. The AI assistant compares them with the map data and finds, for example, chimneys, roof windows and vents that the aerial photo does not show. You get a quote without photos too.",
-      "tips": "A good photo shows the whole roof, e.g. from the yard, through a window or from a drone. Please do not photograph people or car number plates.",
+      "tips": "A good photo shows the whole roof, e.g. from the yard, through a window or from a drone. One photo per wall, with the ground and the eaves in the frame, camera facing the wall. Please do not photograph people or car number plates.",
       "choose": "Choose photos",
       "chooseMore": "Add more photos",
       "selected": "{count, plural, one {# photo selected} other {# photos selected}}",
@@ -223,7 +228,10 @@
     "lead": "Take photos of each side and of each corner of the building.",
     "manualLead": "Your house was not on the map, so Roofit’s team measures the roof by hand. You can add photos after sending the request.",
     "generate": "Generate my 3D model",
-    "continueManual": "Continue with contact details"
+    "continueManual": "Continue with contact details",
+    "knownTitle": "Photos of this building",
+    "knownLead": "These pictures belong to this house. The 3D model follows them. The positions of the windows and doors are estimated from the photos.",
+    "knownAlt": "Building photo {n}"
   },
   "planner": {
     "loading": "Building your 3D model…",

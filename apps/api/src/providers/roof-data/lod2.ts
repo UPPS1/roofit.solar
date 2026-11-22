@@ -4,6 +4,7 @@
 // "no roof data" (null → needs_manual_review). A GeometryError propagates: the job turns it into
 // GEOMETRY_INVALID, also a manual review. Other errors are technical and are retried by the queue.
 import { layoutPanels, lod2ToRoofModel, measureRoof, toWgs84 } from '@roofit/roof-geometry';
+import { withRoofCompletion } from '../../completion/apply';
 import type { Db } from '../../db';
 import { createLod2Repo } from '../../lod2/repo';
 import { toProduct } from '../../modules/products/mapper';
@@ -30,7 +31,12 @@ export function createLod2RoofDataProvider(db: Db, opts: Lod2RoofDataOptions = {
       const row = await lod2.findById(buildingId);
       if (row === null) return null;
 
-      const model = lod2ToRoofModel(row.cityGml, { asOf: now().toISOString().slice(0, 10) });
+      const parsed = lod2ToRoofModel(row.cityGml, { asOf: now().toISOString().slice(0, 10) });
+      const model = await withRoofCompletion(db, parsed, {
+        buildingId: row.id,
+        cityGml: row.cityGml,
+        alsYear: row.alsYear,
+      });
       const measurement = measureRoof(model);
 
       // default layout with the first active product; the admin can recompute it (BE-6.3)

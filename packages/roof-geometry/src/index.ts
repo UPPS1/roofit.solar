@@ -63,6 +63,13 @@ export {
   type Lod2Options,
 } from './adapters/lod2-ee';
 export {
+  completeRoof,
+  type CompleteRoofEvidence,
+  type CompleteRoofReport,
+  type CompletionPoint,
+  type RoofedAreaInput,
+} from './complete-roof';
+export {
   BASE_SPECIFIC_YIELD,
   DEFAULT_SETBACKS,
   SIMPLE_PRODUCTION_ASSUMPTIONS,

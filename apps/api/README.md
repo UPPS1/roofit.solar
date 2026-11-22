@@ -1,0 +1,87 @@
+# API — kohalik In-ADS + LOD2
+
+Päris majad (mitte MSW mock, mitte fixture): **GEOCODER=inads** ja **BUILDINGS=lod2** koos imporditud CityGML-iga.
+
+`GEOCODER=inads` + `BUILDINGS=fixture` (või tühi `lod2_buildings`) annab `GET /v1/buildings` tühja nimekirja: In-ADS-i koordinaadid ei kattu fixture-jalajälgedega.
+
+In-ADS on avalik gazetteer (`inaadress.maaamet.ee`), võtit pole. LOD2 on Maa- ja Ruumiameti avaandmed ([ADR 0001](../../docs/decisions/0001-roof-data-source.md)).
+
+## 1. `.env`
+
+Kopeeri juurest `.env.example` → `.env`. Kohaliku pärisandmete paari näidis:
+
+```
+NEXT_PUBLIC_API_MOCK=0
+GEOCODER=inads
+BUILDINGS=lod2
+WORKER_INLINE=true
+```
+
+Frontend: `pnpm dev:web` (mitte `pnpm dev:web:mock`).
+
+## 2. Import
+
+```bash
+pnpm db:migrate
+```
+
+### Kiire tee: 15 testaadressi (allalaadimist pole)
+
+Repost on juba Maa-ameti LOD2 väljavõtted (`apps/api/test-data/raw/maaamet-lod2`). Nende aadresside otsing (nt „Kreutzwaldi 31 Võru“, „Võru 70 Tartu“) leiab hoone.
+
+```bash
+pnpm --filter @roofit/api data:import-lod2 --demo
+```
+
+### Omavalitsuse fail (kõik majad selles vallas)
+
+1. Laadi CityGML zip: [3D-andmete allalaadimine](https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html) (eesti keeles sama leht, `page_id=837`). Failinimi `hooned_lod2-<Omavalitsus>-citygml.zip`, nt `Tallinn`, `Tartu_linn`, `Võru_linn` (`V%C3%B5ru_linn`).
+2. Paki lahti. Ära anna zip-i impordile — see pole CityGML.
+3. Impordi `.gml` või kaust (globaalne `*.gml` tuleb käsk ise laiendada, sest Windowsi `cmd.exe` ei tee seda).
+
+```bash
+pnpm --filter @roofit/api data:import-lod2 /path/to/hooned_lod2-Tartu_linn.gml
+pnpm --filter @roofit/api data:import-lod2 ./lod2
+```
+
+## 3. Windows (`C:\Users\matti\Documents\roofit.solar`)
+
+PowerShell:
+
+```powershell
+cd C:\Users\matti\Documents\roofit.solar
+copy .env.example .env
+# kontrolli .env: GEOCODER=inads, BUILDINGS=lod2, NEXT_PUBLIC_API_MOCK=0
+
+pnpm db:migrate
+pnpm --filter @roofit/api data:import-lod2 --demo
+
+# Omavalitsus (ADR 0001). Näide: Võru linn, zip Allalaadimiste kaustas.
+tar -xf $env:USERPROFILE\Downloads\hooned_lod2-Voru_linn-citygml.zip
+pnpm --filter @roofit/api data:import-lod2 .\hooned_lod2-Voru_linn.gml
+
+# Kui gml on kaustas (cmd.exe ei laienda *.gml):
+pnpm --filter @roofit/api data:import-lod2 .\lod2
+```
+
+`Expand-Archive` zip-i kausta, kui `tar` ei sobi:
+
+```powershell
+Expand-Archive -Path $env:USERPROFILE\Downloads\hooned_lod2-Tallinn-citygml.zip -DestinationPath .\lod2
+pnpm --filter @roofit/api data:import-lod2 .\lod2
+```
+
+## 4. Käivitus ja kontroll
+
+```bash
+WORKER_INLINE=true pnpm dev:api
+```
+
+```bash
+curl "http://localhost:4000/v1/addresses/search?q=Kreutzwaldi%2031%20Võru"
+curl "http://localhost:4000/v1/buildings?lat=57.843812&lng=26.997485"
+```
+
+Oodatav: aadressiotsing tagastab F. R. Kreutzwaldi tn 31; hooned `ehr-113026062` (kui Võru LOD2 on imporditud, sh `--demo`). Tühi `items` + logis `lod2_buildings is empty` = import tegemata.
+
+Koodis jääb vaikeväärtus `fixture` (testid ilma env-ita). Kohalik `.env.example` on `inads` + `lod2`.
