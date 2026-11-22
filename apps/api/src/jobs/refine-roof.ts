@@ -71,7 +71,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
       });
       return {
         measurement: toMeasurement(measurementRow),
-        model: roofModelFor(measurementRow),
+        model: await roofModelFor(measurementRow, db),
         layout: layoutRow ? { layout: toLayout(layoutRow), product: toProduct(layoutRow.product) } : null,
       };
     }
@@ -83,7 +83,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
     const product = data.layout ? await createProductRepo(db).findById(data.layout.productId) : null;
     return {
       measurement: { ...data.measurement, id: randomUUID(), measuredAt: data.measurement.measuredAt ?? at },
-      model: roofModelOf(data, at.slice(0, 10)),
+      model: await roofModelOf(db, data, at.slice(0, 10)),
       layout:
         data.layout && product
           ? { layout: { ...data.layout, id: randomUUID(), createdAt: at }, product: toProduct(product) }

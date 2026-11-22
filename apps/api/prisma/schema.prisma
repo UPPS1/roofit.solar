@@ -263,3 +263,18 @@ model Lod2Building {
   @@index([ehrCode])
   @@map("lod2_buildings")
 }
+
+/// Official roofed area (katusealune). Own ETAK id. The ring is the plan outline in EPSG:3301.
+model RoofedArea {
+  id         String   @id
+  gmlId      String?
+  /// Open ring, [[x, y], ...] in EPSG:3301 metres.
+  ring       Json
+  centerX    Float
+  centerY    Float
+  source     String
+  importedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([centerX, centerY])
+  @@map("roofed_areas")
+}

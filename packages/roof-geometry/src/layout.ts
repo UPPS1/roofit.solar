@@ -335,6 +335,11 @@ export function layoutPanels(
   let usableTotal = 0;
 
   a.facets.forEach((f, k) => {
+    // Canopies stay in the measured model (the 3D draws them) but are not an automatic panel roof.
+    // The id survives a contract round-trip, which has no role field. An explicit include list can
+    // still place modules on one.
+    const cover = f.role === 'cover' || /^C\d+$/.test(f.id);
+    if (cover && !includeFacetIds?.includes(f.id)) return;
     const m = a.measurements[k]!;
     const frame = frameFor(f.vertices, m);
     const g: FacetGeometry = {

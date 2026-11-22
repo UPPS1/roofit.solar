@@ -6,8 +6,10 @@ import { NotFoundError, TooManyRequestsError } from '../../errors';
 import { createRateLimiter } from '../../lib/rate-limit';
 import { MEASURE_ROOF_JOB, type MeasureRoofJob } from '../../jobs/measure-roof';
 import type { Queue } from '../../jobs/queue';
+import { facadeStore } from '../../facade/store';
 import { createPhotoRepo } from '../photos/repo';
 import { MAX_PHOTOS, photoExpiry } from '../photos/service';
+import { knownAppearance } from '../../showcase/known-building';
 import { createRoofRequestRepo, newPublicToken } from './repo';
 import { toPublic } from './mapper';
 
@@ -57,6 +59,13 @@ export async function roofRequestRoutes(app: FastifyInstance, opts: RoofRequestR
       consent: { acceptedAt: new Date().toISOString(), textVersion: body.consent.textVersion },
       publicToken,
     });
+
+    // A house with a saved facade keeps that model on every new request for it.
+    const known = knownAppearance(body.buildingId);
+    if (known) {
+      const facades = facadeStore(app.config.photoStorageDir);
+      if ((await facades.load(created.id)) === null) await facades.save(created.id, known);
+    }
 
     // CC-9: photos from the building step belong to this request from now on
     if (body.buildingId && body.photoIds && body.photoIds.length > 0) {

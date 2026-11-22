@@ -645,6 +645,11 @@ Jäi: BIM/glTF import, prototüübi fotomaterjalid/räästad/autovarjualune, adm
 Oletused: `PublicRoofView.panels` on juba API paigutus; servatüübid jäävad töötajale. Tahvli rida ei muudetud (FE-4.2 on `valmis`).
 Järgmisele: haru `fe/customer-3d-layout-overlay`. Admini 3D-d ei puututud (`src/components/roof/Roof3D.tsx` jääb töötajale).
 
+2026-11-22 · In-ADS + LOD2 kohalik paar · BE-API · ülevaatusel
+Tehtud: lokaalne päris aadressiotsing (mitte mock): `.env.example` on `GEOCODER=inads`, `BUILDINGS=lod2`, `NEXT_PUBLIC_API_MOCK=0`. Import laiendab kausta, globi ja `--demo` (Windows `cmd.exe` ei laienda `*.gml`); zip → juhis lahti pakkida. Tühi `lod2_buildings` logitakse hoiatusena (`GET /buildings []`). In-ADS eelistab `ipikkaadress` ja `EHITISHOONE`. Windows: `C:\Users\matti\Documents\roofit.solar`, Maa-ameti GML ADR 0001. Juhend `apps/api/README.md`. Haru `be/inads-lod2-local`.
+Jäi: koodi Zod-vaikimisi jääb `fixture` (testid ilma env-ita ei lähe võrku). Täis omavalitsus tuleb kasutajal geoportaalist alla laadida.
+Järgmisele: `pnpm --filter @roofit/api data:import-lod2 --demo`, siis `pnpm dev:api` + `pnpm dev:web`.
+
 2026-11-22 · House X kujundus kogu rakendusele · kasutaja + Claude · ülevaatusel
 Tehtud (kasutaja soov: artefakti „House X“ kujundus, nimi House X, tekstid eesti keeles, kogu rakendus): tokenid `globals.css` (roheline `#4e8845`, paber `#fbfcf3`, tume navigeerimisriba `#162014`, uus `soft`), fondid Outfit (pealkirjad, paks, mitte kaldkiri) ja Figtree (tekst; mono-klass kasutab ka Figtree't), pillinupud ja ümarad väljad, kaardid heleda piiri ja varjuga, `rounded-panel` 20 px. Uus avaleht (`src/app/(public)/page.tsx`): kangelasplokk pööreva 3D-majaga (Pilliroo fixture, `Roof3D bare`), „Kuidas see käib“ 4 sammu, „Meist“, aadressiotsing; tume päis (`SiteHeader`) ja jalus (`SiteFooter`), logo `components/brand/Logo.tsx`; admin-päis samas stiilis. Avalik layout on täislaiuses, sammud kasutavad `PageContainer`-it. „Roofit“ jääb ettevõtte ja toodete nimeks (meeskond, NuClick), platvormi nimi on House X.
 Kontroll: lint, typecheck, format, web 84 testi; Chrome: avaleht, hoone samm (fotod, 3D, AI), admin, telefonivaade (375 px, horisontaalset kerimist pole).

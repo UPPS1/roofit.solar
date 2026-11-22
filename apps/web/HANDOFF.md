@@ -1,5 +1,8 @@
 # Üleandmine järgmisele frontendi sessioonile
 
+> 2026-11-22 seis on [HANDOFF.md](../../HANDOFF.md). See fail on 2026-11-21 ega kirjelda jooksvat House X lehte ega fotodega 3D-vaadet.
+
+
 **Kuupäev:** 2026-11-21 · **Roll:** FE-meeskond = **Lead** (leping, fixture'id, juurkonfiguratsioon) + **FE-alus / FE-klient / FE-admin** · **Haru:** `frontend`
 
 Backendi teeb eraldi meeskond (haru `claude/loving-einstein-kpzo3e`, vt [apps/api/HANDOFF.md](../api/HANDOFF.md)). Meie ei muuda `apps/api/**` ega `packages/roof-geometry/**`.

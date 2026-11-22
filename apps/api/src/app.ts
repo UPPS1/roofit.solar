@@ -19,8 +19,12 @@ import { adminRoofRequestRoutes } from './modules/roof-requests/admin-routes';
 import { roofRequestRoutes } from './modules/roof-requests/routes';
 import { queuePlugin, type QueuePluginOptions } from './plugins/queue';
 import { refinementRoutes } from './modules/refinements/routes';
+import { facadeRoutes } from './facade/routes';
+import { knownBuildingRoutes } from './showcase/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { autoRefineForPhotos } from './modules/refinements/service';
+import { createLod2Repo } from './lod2/repo';
+import { LOD2_EMPTY_WARNING } from './lod2/paths';
 import { createLocalPhotoStorage, type PhotoStorage } from './storage/photo-storage';
 
 /** Personal data is never written to the logs (AGENTS.md, BE-1.1). */
@@ -88,6 +92,12 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     await app.register(queuePlugin, opts.refiner ? { refiner: opts.refiner } : {});
     await app.register(authPlugin);
   }
+  app.log.info({ geocoder: config.geocoder, buildings: config.buildings }, 'address and building sources');
+  if (config.buildings === 'lod2' && config.databaseUrl !== null) {
+    const count = await createLod2Repo(app.db).count();
+    if (count === 0) app.log.warn(LOD2_EMPTY_WARNING);
+    else app.log.info({ count }, 'LOD2 buildings available');
+  }
   await app.register(contractPlugin, { mode: config.contractValidation });
   if (config.env !== 'production') await app.register(docsPlugin);
 
@@ -109,6 +119,8 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
           ? { onUploaded: autoRefineForPhotos(app.db, { queue: app.queue, ai }, app.log) }
           : {}),
       });
+      await app.register(facadeRoutes);
+      await app.register(knownBuildingRoutes);
     }
   }
   return app;

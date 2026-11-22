@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BuildingRoof, LayoutParams, PanelLayout } from '@roofit/contracts';
 import { GeometryError, layoutPanels, lod2ToRoofModel, type RoofModel } from '@roofit/roof-geometry';
+import { withRoofCompletion } from '../../completion/apply';
 import type { Db } from '../../db';
 import { NotFoundError, ValidationError } from '../../errors';
 import { withProduction, type ProductionEstimator } from '../../providers/production';
@@ -17,7 +18,7 @@ import { createProductRepo } from '../products/repo';
 const NO_ROOF_DATA = 'Hoone kohta puuduvad katuse 3D-andmed.';
 const GEOMETRY_INVALID = 'Hoone 3D-andmeid ei õnnestunud automaatselt mõõta.';
 
-type Lod2Raw = { provider: 'lod2-ee'; cityGml: string };
+type Lod2Raw = { provider: 'lod2-ee'; cityGml: string; buildingId?: string; alsYear?: string | null };
 const isLod2Raw = (raw: unknown): raw is Lod2Raw =>
   typeof raw === 'object' &&
   raw !== null &&
@@ -38,10 +39,17 @@ export async function measureBuilding(roofData: RoofDataProvider, buildingId: st
 }
 
 /** The model that was measured: parsed again from LOD2, or rebuilt from the measurement (fixtures). */
-export function roofModelOf(data: RoofData, asOf: string): RoofModel {
-  return isLod2Raw(data.raw)
-    ? lod2ToRoofModel(data.raw.cityGml, { asOf })
-    : roofModelFromMeasurement({ ...data.measurement, measuredAt: data.measurement.measuredAt ?? asOf });
+export async function roofModelOf(db: Db, data: RoofData, asOf: string): Promise<RoofModel> {
+  if (!isLod2Raw(data.raw)) {
+    return roofModelFromMeasurement({ ...data.measurement, measuredAt: data.measurement.measuredAt ?? asOf });
+  }
+  const model = lod2ToRoofModel(data.raw.cityGml, { asOf });
+  if (!data.raw.buildingId) return model;
+  return withRoofCompletion(db, model, {
+    buildingId: data.raw.buildingId,
+    cityGml: data.raw.cityGml,
+    alsYear: data.raw.alsYear ?? null,
+  });
 }
 
 export type RoofPreviewDeps = {
@@ -56,7 +64,7 @@ export function createRoofPreviewService(deps: RoofPreviewDeps) {
   const now = deps.now ?? (() => new Date());
 
   const measure = (buildingId: string) => measureBuilding(deps.roofData, buildingId);
-  const modelOf = roofModelOf;
+  const modelOf = (data: RoofData, asOf: string) => roofModelOf(deps.db, data, asOf);
 
   return {
     async roof(buildingId: string): Promise<BuildingRoof> {
@@ -85,7 +93,7 @@ export function createRoofPreviewService(deps: RoofPreviewDeps) {
 
       const at = now().toISOString();
       const layout = await withProduction(
-        layoutPanels(modelOf(data, at.slice(0, 10)), toProduct(product), {
+        layoutPanels(await modelOf(data, at.slice(0, 10)), toProduct(product), {
           setbacks: params.setbacks,
           mounting: params.mounting,
           includeFacetIds: params.includeFacetIds,

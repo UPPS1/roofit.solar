@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useRequireAddress } from '../use-require-address';
 import { CONTACT_PATH } from './ContactStep';
 import { FLOW_PATHS, FlowSteps } from './FlowSteps';
+import { KnownPhotos } from './KnownPhotos';
 import { PhotoUpload } from './PhotoUpload';
 
 export function PhotosStep() {
@@ -44,6 +45,8 @@ export function PhotosStep() {
         <h1 className="font-display text-4xl leading-tight sm:text-5xl">{t('title')}</h1>
         <p className="text-lg text-ink-muted">{manual ? t('manualLead') : t('lead')}</p>
       </div>
+
+      {!manual && <KnownPhotos buildingId={buildingId} />}
 
       {!manual && (
         <PhotoUpload

@@ -1,0 +1,253 @@
+// A photo quad of a wall, mapped onto the LOD2 rectangle of that wall.
+// The model marks pixels. Metres come from lengthM × heightM, not from the model's guess.
+import type { FacadeOpening } from './types';
+import { clampOpening, eaveMetres } from './walls';
+
+export type Px = { x: number; y: number };
+
+export type WallQuad = {
+  groundLeft: Px;
+  groundRight: Px;
+  eaveRight: Px;
+  eaveLeft: Px;
+};
+
+export type PixelBox = {
+  kind?: 'window' | 'door';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type ImageSize = { widthPx: number; heightPx: number };
+
+/** Center and size may each miss the wall by this fraction and still count as the same opening. */
+export const WALL_FRACTION = 0.05;
+
+type MapPoint = (x: number, y: number) => Px | null;
+
+function solveLinear(a: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  const m = a.map((row, i) => [...row, b[i]!]);
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(m[r]![col]!) > Math.abs(m[pivot]![col]!)) pivot = r;
+    }
+    const pivotRow = m[pivot]!;
+    if (Math.abs(pivotRow[col]!) < 1e-10) return null;
+    if (pivot !== col) {
+      m[pivot] = m[col]!;
+      m[col] = pivotRow;
+    }
+    const div = m[col]![col]!;
+    for (let c = col; c <= n; c++) m[col]![c]! /= div;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const factor = m[r]![col]!;
+      if (factor === 0) continue;
+      for (let c = col; c <= n; c++) m[r]![c]! -= factor * m[col]![c]!;
+    }
+  }
+  return m.map((row) => row[n]!);
+}
+
+function homography(src: Px[], dst: Px[]): MapPoint | null {
+  const rows: number[][] = [];
+  const rhs: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const { x, y } = src[i]!;
+    const { x: u, y: v } = dst[i]!;
+    rows.push([x, y, 1, 0, 0, 0, -x * u, -y * u]);
+    rhs.push(u);
+    rows.push([0, 0, 0, x, y, 1, -x * v, -y * v]);
+    rhs.push(v);
+  }
+  const h = solveLinear(rows, rhs);
+  if (!h) return null;
+  return (x, y) => {
+    const den = h[6]! * x + h[7]! * y + 1;
+    if (!Number.isFinite(den) || Math.abs(den) < 1e-8) return null;
+    const u = (h[0]! * x + h[1]! * y + h[2]!) / den;
+    const v = (h[3]! * x + h[4]! * y + h[5]!) / den;
+    if (!Number.isFinite(u) || !Number.isFinite(v)) return null;
+    return { x: u, y: v };
+  };
+}
+
+function cross(o: Px, a: Px, b: Px): number {
+  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+}
+
+/** A folded or hairline quad cannot be a wall seen in perspective. */
+export function isUsableQuad(quad: WallQuad): boolean {
+  const pts = [quad.groundLeft, quad.groundRight, quad.eaveRight, quad.eaveLeft];
+  if (pts.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
+  let sign = 0;
+  let area = 0;
+  for (let i = 0; i < 4; i++) {
+    const c = cross(pts[i]!, pts[(i + 1) % 4]!, pts[(i + 2) % 4]!);
+    area += pts[i]!.x * pts[(i + 1) % 4]!.y - pts[(i + 1) % 4]!.x * pts[i]!.y;
+    if (Math.abs(c) < 1) return false;
+    const s = Math.sign(c);
+    if (sign === 0) sign = s;
+    else if (s !== sign) return false;
+  }
+  return Math.abs(area) / 2 > 8_000;
+}
+
+function insideImage(p: Px, image: ImageSize): boolean {
+  const mx = image.widthPx * 0.04;
+  const my = image.heightPx * 0.04;
+  return p.x >= -mx && p.y >= -my && p.x <= image.widthPx + mx && p.y <= image.heightPx + my;
+}
+
+function lineDistance(p: Px, a: Px, b: Px): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y);
+  return Math.abs(dx * (a.y - p.y) - dy * (a.x - p.x)) / len;
+}
+
+function overhangMetres(quad: WallQuad, outer: [Px, Px], heightM: number): number | null {
+  const left = Math.hypot(quad.eaveLeft.x - quad.groundLeft.x, quad.eaveLeft.y - quad.groundLeft.y);
+  const right = Math.hypot(quad.eaveRight.x - quad.groundRight.x, quad.eaveRight.y - quad.groundRight.y);
+  const wallPx = (left + right) / 2;
+  if (wallPx < 8) return null;
+  const mid = { x: (outer[0].x + outer[1].x) / 2, y: (outer[0].y + outer[1].y) / 2 };
+  const dist = lineDistance(mid, quad.eaveLeft, quad.eaveRight);
+  return eaveMetres((dist / wallPx) * heightM);
+}
+
+function boxFractions(
+  map: MapPoint,
+  box: PixelBox,
+  image: ImageSize,
+): { centerAlong: number; width: number; sill: number; height: number } | null {
+  if (!(box.w > 1) || !(box.h > 1)) return null;
+  const corners = [
+    { x: box.x / image.widthPx, y: box.y / image.heightPx },
+    { x: (box.x + box.w) / image.widthPx, y: box.y / image.heightPx },
+    { x: (box.x + box.w) / image.widthPx, y: (box.y + box.h) / image.heightPx },
+    { x: box.x / image.widthPx, y: (box.y + box.h) / image.heightPx },
+  ];
+  const mapped = corners.map((p) => map(p.x, p.y));
+  if (mapped.some((p) => p === null)) return null;
+  const pts = mapped as Px[];
+  const us = pts.map((p) => p.x);
+  const vs = pts.map((p) => p.y);
+  const minU = Math.min(...us);
+  const maxU = Math.max(...us);
+  const minV = Math.min(...vs);
+  const maxV = Math.max(...vs);
+  const centerAlong = (minU + maxU) / 2;
+  const width = maxU - minU;
+  const sill = minV;
+  const height = maxV - minV;
+  if (centerAlong < -0.05 || centerAlong > 1.05 || sill < -0.05 || sill + height > 1.05) return null;
+  return { centerAlong, width, sill, height };
+}
+
+export type RectifiedWall = {
+  openings: FacadeOpening[];
+  overhangM: number | null;
+  /** Top of a shelter where it meets the wall, in metres. */
+  shelterTopM: number | null;
+};
+
+/**
+ * Maps `quad` onto the wall rectangle. Returns null when the quad is folded, tiny, or outside the photo.
+ * Opening fractions are of `lengthM` and `heightM`.
+ */
+export function rectifyWall(input: {
+  quad: WallQuad;
+  lengthM: number;
+  heightM: number;
+  openings: PixelBox[];
+  image: ImageSize;
+  eaveOuter?: [Px, Px] | null;
+  shelter?: PixelBox | null;
+}): RectifiedWall | null {
+  const { quad, image } = input;
+  if (!(input.lengthM > 0) || !(input.heightM > 0)) return null;
+  if (!isUsableQuad(quad)) return null;
+  const corners = [quad.groundLeft, quad.groundRight, quad.eaveRight, quad.eaveLeft];
+  if (corners.some((p) => !insideImage(p, image))) return null;
+
+  const src = corners.map((p) => ({ x: p.x / image.widthPx, y: p.y / image.heightPx }));
+  const dst = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+    { x: 0, y: 1 },
+  ];
+  const map = homography(src, dst);
+  if (!map) return null;
+  for (let i = 0; i < 4; i++) {
+    const back = map(src[i]!.x, src[i]!.y);
+    if (!back || Math.hypot(back.x - dst[i]!.x, back.y - dst[i]!.y) > 0.02) return null;
+  }
+
+  const openings: FacadeOpening[] = [];
+  for (const box of input.openings) {
+    const frac = boxFractions(map, box, image);
+    if (!frac) continue;
+    const opening = clampOpening({ kind: box.kind, ...frac });
+    if (opening) openings.push(opening);
+  }
+
+  let shelterTopM: number | null = null;
+  if (input.shelter) {
+    const frac = boxFractions(map, input.shelter, image);
+    if (frac) {
+      const top = (frac.sill + frac.height) * input.heightM;
+      if (top >= 1.2 && top <= input.heightM + 0.05) shelterTopM = Math.round(top * 100) / 100;
+    }
+  }
+
+  return {
+    openings,
+    overhangM: input.eaveOuter ? overhangMetres(quad, input.eaveOuter, input.heightM) : null,
+    shelterTopM,
+  };
+}
+
+function sameOpening(a: FacadeOpening, b: FacadeOpening): boolean {
+  return (
+    a.kind === b.kind &&
+    Math.abs(a.centerAlong - b.centerAlong) <= WALL_FRACTION &&
+    Math.abs(a.width - b.width) <= WALL_FRACTION &&
+    Math.abs(a.sill - b.sill) <= WALL_FRACTION &&
+    Math.abs(a.height - b.height) <= WALL_FRACTION
+  );
+}
+
+/**
+ * One successful photo is measured. Two photos that disagree by more than 5% of the wall stay approximate.
+ */
+export function mergeReadings(
+  readings: FacadeOpening[][],
+): { openings: FacadeOpening[]; accuracy: 'measured' | 'approximate' } | null {
+  if (readings.length === 0) return null;
+  const richest = readings.reduce((a, b) => (a.length >= b.length ? a : b));
+  if (readings.length === 1) return { openings: readings[0]!, accuracy: 'measured' };
+  const first = [...readings[0]!].sort((a, b) => a.centerAlong - b.centerAlong);
+  for (const other of readings.slice(1)) {
+    const sorted = [...other].sort((a, b) => a.centerAlong - b.centerAlong);
+    if (sorted.length !== first.length || sorted.some((opening, i) => !sameOpening(opening, first[i]!))) {
+      return { openings: richest, accuracy: 'approximate' };
+    }
+  }
+  return { openings: first, accuracy: 'measured' };
+}
+
+/** Average when every reading is within 5 cm. A wider spread is not a measurement. */
+export function mergeOverhangs(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (max - min > 0.05) return null;
+  return Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 100) / 100;
+}
