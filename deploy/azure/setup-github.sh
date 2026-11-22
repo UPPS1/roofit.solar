@@ -37,6 +37,35 @@ if ! az identity federated-credential show -g "$RG" --identity-name "$IDENTITY" 
     --audiences api://AzureADTokenExchange --output none
 fi
 
+REPO_INFO="$(gh api "repos/$REPO" --jq '[.owner.login, .owner.id, .name, .id] | @tsv')"
+IFS=$'\t' read -r OWNER OWNER_ID REPO_NAME REPO_ID <<<"$REPO_INFO"
+IMMUTABLE_SUBJECT="repo:${OWNER}@${OWNER_ID}/${REPO_NAME}@${REPO_ID}:environment:staging"
+
+ensure_federated_subject() {
+  local name="$1"
+  local subject="$2"
+
+  if az identity federated-credential show -g "$RG" --identity-name "$IDENTITY" --name "$name" --output none 2>/dev/null; then
+    local current_subject
+    current_subject="$(az identity federated-credential show -g "$RG" --identity-name "$IDENTITY" --name "$name" --query subject --output tsv)"
+    if [ "$current_subject" != "$subject" ]; then
+      az identity federated-credential update -g "$RG" --identity-name "$IDENTITY" --name "$name" \
+        --issuer https://token.actions.githubusercontent.com \
+        --subject "$subject" \
+        --audiences api://AzureADTokenExchange --output none
+    fi
+  else
+    az identity federated-credential create -g "$RG" --identity-name "$IDENTITY" --name "$name" \
+      --issuer https://token.actions.githubusercontent.com \
+      --subject "$subject" \
+      --audiences api://AzureADTokenExchange --output none
+  fi
+}
+
+# New and transferred repositories use immutable OIDC subjects containing owner/repo IDs.
+# Keep the legacy subject for repositories that have immutable subjects disabled.
+ensure_federated_subject github-staging-immutable "$IMMUTABLE_SUBJECT"
+
 echo "==> roles on $RG"
 # Contributor: deploy resources and push images. RBAC Administrator: the Bicep keeps the AcrPull assignment.
 for role in Contributor "Role Based Access Control Administrator"; do
