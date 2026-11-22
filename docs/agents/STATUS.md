@@ -63,7 +63,7 @@
 | BE-6.1 | measure-roof töövoog | BE-API | BE-4.2, BE-5.5 (päris allikas: BE-5.6) | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.2 | Toodangu hinnang | BE-API | ← | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-6.3 | POST …/layout, GET /products | BE-API | BE-6.1, BE-5.7, BE-7.1 | ülevaatusel | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
-| BE-7.1 | Autentimine | BE-API | BE-2.3 | blokeeritud | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
+| BE-7.1 | Autentimine | BE-API | BE-2.3 | valmis | BE-API (Claude, sessioon sweet-davinci) | claude/sweet-davinci-a05ubz |
 | BE-7.2 | GET /admin/roof-requests | BE-API | ← | vaba | | |
 | BE-7.3 | GET/PATCH /admin/roof-requests/{id} | BE-API | ← | vaba | | |
 | BE-7.4 | POST …/remeasure | BE-API | BE-7.3, BE-4.3 | vaba | | |
@@ -471,12 +471,3 @@ Järgmisele: BE-7.2–7.4: `test/helpers/auth.ts` (`createTestStaff`, `loginCook
 
 2026-11-21 · BE-6.1, BE-6.2, BE-7.1 · BE-API (sessioon sweet-davinci) · valmis
 PR UPPS1/roofit.solar#23 merge'iti. BE-6.3 on uues PR-is (sama haru, `main` merge'itud sisse).
-
-2026-11-21 · BE-7.1 · BE-API (sessioon sweet-davinci) · blokeeritud (ei tehta)
-Kasutaja otsus: **admin-sisselogimist ja autoriseerimist MVP-s ei tehta.**
-- Eemaldati BE-7.1 kood (PR UPPS1/roofit.solar#23-st): login/logout/me, `rf_session` küpsis, `requireStaff`, automaatne kontroll lepinguplugin'is, `@fastify/cookie`, auth-testid.
-- Admin-endpointid on avatud, `/v1/auth/*` vastab 404.
-- BE-2 tabelid `users`/`sessions` ja `modules/auth/repo.ts` jäid alles.
-- Lepingu muutus: ettepanek **CC-4** (murdev, ootab Leadi ja FE nõusolekut).
-- **FE-le:** admin ei vaja sisselogimist (`MockSession`, 401-käsitlus).
-- BE-7.2–7.4 ja BE-6.3 ei sõltu enam BE-7.1-st.

@@ -49,21 +49,6 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE: login ja admin-nimekiri peavad 400-t näitama tavalise veana (kontrollib ka klient). BE: muudatust pole vaja, API vastab juba nii. Fixture'id: puuduvad.
 - Olek: ettepanek
 
-### CC-4: admin-sisselogimise eemaldamine
-- Esitaja: BE-API · 2026-11-21 · seotud vaheetapp: BE-7.1 (eemaldatud), BE-7.2–7.4, BE-6.3
-- Tüüp: murdev (endpointide eemaldamine, `security` eemaldamine)
-- Muudatus:
-  - eemaldada `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/me`, skeemid `LoginRequest` ja `StaffUser` (kui `updatedBy` neid ei vaja) ning `securitySchemes.cookieAuth`;
-  - admin-operatsioonidelt (`listRoofRequests`, `getRoofRequest`, `updateRoofRequest`, `remeasureRoofRequest`, `recomputeLayout`) eemaldada `security: cookieAuth` ja vastus `'401'`;
-  - CC-3 `login` osa muutub seega tarbetuks.
-- Põhjus: kasutaja otsus 2026-11-21, et admin-sisselogimist ja autoriseerimist ei tehta. Backend eemaldas BE-7.1 koodi: admin-endpointid on avatud ja `/v1/auth/*` vastab 404.
-- Mõju:
-  - FE: admin-vaade ei vaja sisselogimislehte ega sessiooni (`MockSession`, 401-käsitlus `lib/query.tsx`-is, MSW auth-handlerid).
-  - BE: muudatust pole vaja, kood on juba eemaldatud. Pärast rakendamist saab tabeli `sessions` migratsiooniga eemaldada.
-  - Fixture'id: `staff.json` jääb (`updatedBy`), MSW auth-mockid kaovad.
-- Nõusolek (ainult murdev): FE ☐  BE ☑
-- Olek: nõusolek ootel
-
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
