@@ -1,8 +1,8 @@
 'use client';
 
-// Step 2 (FE-2): confirm the building on the map. Candidates come from GET /v1/buildings; the one with
-// the address point inside (else the nearest) is preselected. "Not on the map" continues with
-// buildingId = null, and Roofit measures the roof by hand. Below the map: the selected building's roof
+// Step 2 (FE-2): pick the building on the map. Candidates come from GET /v1/buildings; the one with
+// the address point inside (else the nearest) is preselected. The customer continues from below the
+// roof preview; "Not on the map" continues with buildingId = null, and Roofit measures the roof by hand. Below the map: the selected building's roof
 // (CC-5) with the same tabs as the admin view.
 import type { BuildingCandidate } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
@@ -103,13 +103,23 @@ function CandidateList({
  * CC-9: optional photos first, then the roof (3D, measurements, layout, AI). The AI review starts
  * with the photos, so it can add what the aerial photo does not show.
  */
-function RoofSection({ buildingId }: { buildingId: string }) {
+function RoofSection({ buildingId, onContinue }: { buildingId: string; onContinue: () => void }) {
   const t = useTranslations('customer.building.photos');
+  const tb = useTranslations('customer.building');
   const { photos, addPhotos } = useFlow();
   const [showRoof, setShowRoof] = useState(false);
   const ids = photos?.buildingId === buildingId ? photos.ids : [];
 
-  if (showRoof) return <RoofPreview buildingId={buildingId} photoIds={ids} />;
+  if (showRoof) {
+    return (
+      <div className="flex flex-col gap-6">
+        <RoofPreview buildingId={buildingId} photoIds={ids} />
+        <Button variant="accent" size="lg" trailingArrow className="self-start" onClick={onContinue}>
+          {tb('continue')}
+        </Button>
+      </div>
+    );
+  }
   return (
     <section className="flex flex-col gap-5 border-t border-line pt-10" data-testid="building-photos">
       <PhotoUpload
@@ -135,7 +145,6 @@ export function BuildingStep() {
 
   // undefined = the customer hasn't clicked anything yet, so the default pick applies.
   const [picked, setPicked] = useState<string | undefined>(undefined);
-  const [showChooseError, setShowChooseError] = useState(false);
   const selectedId =
     picked && items.some((b) => b.id === picked) ? picked : pickDefaultBuilding(items, buildingId);
 
@@ -149,15 +158,10 @@ export function BuildingStep() {
 
   function select(id: string) {
     setPicked(id);
-    setShowChooseError(false);
   }
 
-  function confirm() {
-    if (!selectedId) {
-      setShowChooseError(true);
-      return;
-    }
-    setBuilding(selectedId);
+  function confirm(id: string) {
+    setBuilding(id);
     router.push(CONTACT_PATH);
   }
 
@@ -233,41 +237,26 @@ export function BuildingStep() {
               MOCK_ENABLED && 'pb-16 lg:pb-0',
             )}
           >
-            {showChooseError && (
-              <p role="alert" className="text-sm text-danger">
-                {t('chooseFirst')}
-              </p>
-            )}
             {empty || buildings.isError ? (
               <Button variant="accent" size="lg" trailingArrow className="w-full" onClick={notOnMap}>
                 {t('continueWithout')}
               </Button>
             ) : (
-              <>
-                <Button
-                  variant="accent"
-                  size="lg"
-                  trailingArrow
-                  className="w-full"
-                  disabled={buildings.isPending}
-                  onClick={confirm}
-                >
-                  {t('confirm')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full text-sm underline underline-offset-4"
-                  onClick={notOnMap}
-                >
-                  {t('notOnMap')}
-                </Button>
-              </>
+              <Button
+                variant="ghost"
+                className="w-full text-sm underline underline-offset-4"
+                onClick={notOnMap}
+              >
+                {t('notOnMap')}
+              </Button>
             )}
           </div>
         </aside>
       </div>
 
-      {selectedId && <RoofSection key={selectedId} buildingId={selectedId} />}
+      {selectedId && (
+        <RoofSection key={selectedId} buildingId={selectedId} onContinue={() => confirm(selectedId)} />
+      )}
     </div>
   );
 }

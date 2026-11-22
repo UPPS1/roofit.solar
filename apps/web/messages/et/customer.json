@@ -65,7 +65,7 @@
     "results": "{count, plural, one {# aadress} other {# aadressi}} leitud. Vali nooleklahvidega."
   },
   "building": {
-    "title": "Kas see on sinu maja?",
+    "title": "Vali õige hoone",
     "lead": "Kontrolli, et kaardil oleks valitud õige hoone. Hoone saad valida kaardilt või nimekirjast.",
     "addressAmbiguous": "Aadressipunkti järgi ei saa üht hoonet kindlalt valida. Vali hoone enne jätkamist.",
     "addressLabel": "Aadress",
@@ -79,10 +79,9 @@
     "errorText": "Proovi uuesti või jätka ilma hooneta, siis mõõdab Roofiti meeskond katuse käsitsi.",
     "emptyTitle": "Hooneid ei leitud",
     "emptyText": "Aadressi juurest ei leitud ühtegi hoonet. Võid jätkata, siis mõõdab Roofiti meeskond katuse käsitsi.",
-    "confirm": "See on minu maja",
+    "continue": "Jätka",
     "continueWithout": "Jätka ilma hooneta",
     "notOnMap": "Minu maja pole kaardil",
-    "chooseFirst": "Vali kaardilt või nimekirjast oma maja.",
     "map": {
       "title": "Kaart: hooned aadressi ümber",
       "attribution": "Ortofoto © Maa- ja Ruumiamet",
