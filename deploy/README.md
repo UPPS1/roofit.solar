@@ -58,7 +58,7 @@ Logid: Azure Portal → Container Apps → rakendus → *Log stream* või
 deploy/azure/setup-github.sh
 ```
 
-Skript loob ressursigruppi hallatud identiteedi `roofit-github`, lisab sellele GitHubi OIDC föderatiivse tunnuse (`repo:UPPS1/roofit.solar:environment:staging`), annab ressursigrupis rollid Contributor ja Role Based Access Control Administrator ning seab GitHubis keskkonna `staging`, muutujad (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION`, `ACR_NAME`, `SEED_ADMIN_EMAIL`) ja saladused (`POSTGRES_ADMIN_PASSWORD`, `SEED_ADMIN_PASSWORD`). Rakenduse registreerimist Entra ID-s pole vaja (ülikooli kataloog seda sageli ei luba) ega Azure'i parooli GitHubis.
+Skript loob ressursigruppi hallatud identiteedi `roofit-github`, lisab sellele mõlemad GitHubi OIDC tunnuse vormid keskkonna `staging` jaoks: tavavormi (`repo:UPPS1/roofit.solar:environment:staging`) ja muutmatu vormi, mis sisaldab omaniku ja repo numbrilisi ID-sid. See on vajalik pärast GitHubi muutmatute OIDC subjekti claim'ide sisselülitamist või repo loomist peale 2026-07-15. Skript annab ressursigrupis rollid Contributor ja Role Based Access Control Administrator ning seab GitHubis keskkonna `staging`, muutujad (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION`, `ACR_NAME`, `SEED_ADMIN_EMAIL`) ja saladused (`POSTGRES_ADMIN_PASSWORD`, `SEED_ADMIN_PASSWORD`). Rakenduse registreerimist Entra ID-s pole vaja (ülikooli kataloog seda sageli ei luba) ega Azure'i parooli GitHubis.
 
 ## 4. Kustutamine
 

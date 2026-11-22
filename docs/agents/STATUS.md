@@ -676,3 +676,7 @@ Tehtud: kliendi voog on nüüd kolm sammu (Aadress → Fotod → 3D-mudel): `/pa
 Kontroll: `pnpm --filter @roofit/web lint`, `typecheck`, `test` (97), `build` rohelised. Playwright mock-režiimis: kogu voog kuni päringu saatmiseni, mõõtmine, EN, 360 px telefon ilma horisontaalse kerimiseta. `e2e:mock`: 2/3 läbis; a11y-test kukub `/dev/ui` lehel valge teksti kontrastil rohelisel `#4e8845` (4,25 : 1). See on main'is juba olemas (House X kujunduse värv), seda haru see ei muutnud.
 Oletused: leping ei muutunud (CC-d pole vaja). Planeerija hinnad ja kogused on kliendi abivahend, mitte API andmed; Roofiti töötaja näeb neid päringu märkustes.
 Jäi: nupuvärvi kontrast (disaini otsus, kas `accent` tumedamaks); admin-vaates planeerijat pole; `velario` värvide pildid on värvilaigud.
+
+2026-11-22 · INT-5.2 · Integraator · ülevaatusel
+Kasutaja palve: paranda deploy-töö Azure OIDC viga. Juhtimine: Actions logis on viga AADSTS700213 ja GitHubi sub-claim kasutab muutmatut vormi `repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:staging`, samas kui setup-github.sh seadis ainult nimepõhise tunnuse. setup-github.sh tõstab kummagi repo välimusvormi (tavavorm + muutmatute ID-dega) ja uuendab olemasolevat föderatiivset tunnust; deploy README dokumenteerib põhjuse ja seadistuse. Kontroll: `bash -n`, `git diff --check`, mockitud gh/az setup käivitus ja saladuste skannimine rohelised.
+Jäi: setup-github.sh tuleb käivitada Azure Cloud Shellis, millel on Entra roll ja GitHub repo admin; see muudab Azure föderatiivsed tunnused, mida töövoog ise ei saa teha.
