@@ -46,6 +46,40 @@ describe('In-ADS geocoder (BE-3.1)', () => {
     ]);
   });
 
+  it('prefers ipikkaadress and keeps EHITISHOONE over apartments (live gazetteer shape)', () => {
+    const live = {
+      addresses: [
+        {
+          tunnus: '113026062',
+          ads_oid: 'ME01646716',
+          pikkaadress: 'Võru maakond, Võru linn, F. R. Kreutzwaldi tn 31',
+          ipikkaadress: 'F. R. Kreutzwaldi tn 31, Võru linn, Võru maakond',
+          viitepunkt_b: '57.843812',
+          viitepunkt_l: '26.997485',
+          liik: 'E',
+          liikVal: 'EHITISHOONE',
+          onkort: '0',
+        },
+        {
+          tunnus: 'APT-1',
+          pikkaadress: 'Võru maakond, Võru linn, F. R. Kreutzwaldi tn 31-2',
+          viitepunkt_b: '57.843812',
+          viitepunkt_l: '26.997485',
+          liikVal: 'KORTER',
+          onkort: '1',
+        },
+      ],
+    };
+    expect(toSuggestions(live)).toEqual([
+      {
+        id: '113026062',
+        label: 'F. R. Kreutzwaldi tn 31, Võru linn, Võru maakond',
+        lat: 57.843812,
+        lng: 26.997485,
+      },
+    ]);
+  });
+
   it('puts the street first and drops the repeated city (real In-ADS order is county first)', () => {
     expect(streetFirst('Tartu maakond, Tartu linn, Tartu linn, Raekoja plats 1')).toBe(
       'Raekoja plats 1, Tartu linn, Tartu maakond',

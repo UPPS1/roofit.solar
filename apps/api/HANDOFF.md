@@ -66,19 +66,21 @@ pnpm dev:web                     # :3000, /api/* proksitakse :4000-le (apps/web/
 Kontrollitud käsitsi kogu ahel **läbi frontendi proksi** (`http://localhost:3000/api/...`), ilma ühegi koodimuudatuseta:
 `GET /api/v1/addresses/search?q=Tamme` → `GET /api/v1/buildings?lat=&lng=` → `POST /api/v1/roof-requests` → `GET /api/v1/roof-requests/{id}?token=` → `measured`, `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`.
 
-**Piirangud, mida demol teada:** mõõtmine tuleb fixture'itest, seega päris katusemõõdud annavad ainult 6 fixture-hoonet (`fixture-bld-*`, `ehr-121388566`); muu hoone → `needs_manual_review` / `NO_ROOF_DATA`. Aadressiotsing on `GEOCODER=fixture` (10 aadressi). `GEOCODER=inads` annab päris aadressid, aga nende juurde ei käi fixture-hooneid, nii et voog katkeb hoone valikul — päris aadresside jaoks on vaja BE-6.1-t (LOD2).
+**Piirangud, mida demol teada (ainult fixture):** mõõtmine tuleb fixture'itest, seega päris katusemõõdud annavad ainult 6 fixture-hoonet (`fixture-bld-*`, `ehr-121388566`); muu hoone → `needs_manual_review` / `NO_ROOF_DATA`. Aadressiotsing on `GEOCODER=fixture` (10 aadressi). **Päris majad:** `GEOCODER=inads` + `BUILDINGS=lod2` + import (vt §2c ja [README.md](README.md)). `inads` + fixture või tühi LOD2 tabel → `GET /buildings` `[]`.
 
 ## 2c. Päris LOD2 andmed (BE-6.1)
 
 `BUILDINGS=lod2` korral tulevad hoonekandidaadid ja katuse geomeetria imporditud Maa- ja Ruumiameti LOD2-st (ADR 0001). Mõõtmine: `lod2ToRoofModel` → `measureRoof` → vaikepaigutus (esimene aktiivne toode). Toorandmed salvestatakse `RoofMeasurement.raw`-sse.
 
 ```bash
-# 1. import: omavalitsuse CityGML (hooned_lod2-<omavalitsus>-citygml.zip, lahtipakitud) või testhooned
-pnpm --filter @roofit/api data:import-lod2 apps/api/test-data/raw/maaamet-lod2/*.gml
+# 1. import: --demo (15 testaadressi) või omavalitsuse CityGML (zip lahti pakkida)
+pnpm --filter @roofit/api data:import-lod2 --demo
 pnpm --filter @roofit/api data:import-lod2 /path/to/hooned_lod2-Tartu_linn.gml
-# 2. päris aadressid + päris hooned + päris katused
-GEOCODER=inads BUILDINGS=lod2 WORKER_INLINE=true pnpm dev:api
+# 2. päris aadressid + päris hooned + päris katused (.env: GEOCODER=inads BUILDINGS=lod2)
+WORKER_INLINE=true pnpm dev:api
 ```
+
+Windows (`C:\Users\matti\Documents\roofit.solar`) ja zip-i lahtipakkimine: [apps/api/README.md](README.md). `cmd.exe` ei laienda `*.gml` — anna kaust või `--demo`. Zip-i otse importida ei saa.
 
 - Allalaadimine: `https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=hooned_lod2&dl=1&f=hooned_lod2-<Omavalitsus>-citygml.zip&page_id=837` (nt `Tartu_linn`, `Tallinn`, `V%C3%B5ru_linn`). Kõik failid on lehel `https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html`.
 - Import loeb faili voona ja on idempotentne (upsert hoone ID järgi). Võru linn (35 MB, 4363 hoonet) võtab 3,3 s; Tallinn (568 MB) võtab hinnanguliselt ~1 min.

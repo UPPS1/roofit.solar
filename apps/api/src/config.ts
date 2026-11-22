@@ -20,6 +20,8 @@ const schema = z.object({
     .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// or postgresql:// URL')
     .optional(),
   WORKER_INLINE: bool(false),
+  // Code default is fixture so tests without env never hit the network or an empty LOD2 table.
+  // Local .env.example is GEOCODER=inads BUILDINGS=lod2 (real houses after data:import-lod2).
   GEOCODER: z.enum(['fixture', 'inads']).default('fixture'),
   BUILDINGS: z.enum(['fixture', 'lod2']).default('fixture'),
   PRODUCTION_ESTIMATOR: z.enum(['pvgis', 'simple']).default('pvgis'),

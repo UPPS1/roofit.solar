@@ -54,6 +54,18 @@ describe('request ids and logging (BE-1.1)', () => {
   });
 });
 
+describe('LOD2 empty table (local In-ADS pairing)', () => {
+  it('warns when BUILDINGS=lod2 and lod2_buildings is empty', async () => {
+    t = await buildTestApp({ BUILDINGS: 'lod2' });
+    expect(t.logs.some((l) => String(l.msg).includes('lod2_buildings is empty'))).toBe(true);
+  });
+
+  it('does not warn for fixture buildings', async () => {
+    t = await buildTestApp({ BUILDINGS: 'fixture' });
+    expect(t.logs.some((l) => String(l.msg).includes('lod2_buildings is empty'))).toBe(false);
+  });
+});
+
 describe('Swagger UI (BE-1.3)', () => {
   it('/docs serves the UI and /docs/json the full contract with every endpoint', async () => {
     t = await buildTestApp();

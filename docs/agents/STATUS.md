@@ -644,3 +644,8 @@ Tehtud: `measured` olekulehel (`RoofResult`) pööratav 3D kahe kihina. Alus = L
 Jäi: BIM/glTF import, prototüübi fotomaterjalid/räästad/autovarjualune, admini 3D, Roofiti tooteparameetrite kinnitus domeeni vaikeväärtustesse.
 Oletused: `PublicRoofView.panels` on juba API paigutus; servatüübid jäävad töötajale. Tahvli rida ei muudetud (FE-4.2 on `valmis`).
 Järgmisele: haru `fe/customer-3d-layout-overlay`. Admini 3D-d ei puututud (`src/components/roof/Roof3D.tsx` jääb töötajale).
+
+2026-11-22 · In-ADS + LOD2 kohalik paar · BE-API · ülevaatusel
+Tehtud: lokaalne päris aadressiotsing (mitte mock): `.env.example` on `GEOCODER=inads`, `BUILDINGS=lod2`, `NEXT_PUBLIC_API_MOCK=0`. Import laiendab kausta, globi ja `--demo` (Windows `cmd.exe` ei laienda `*.gml`); zip → juhis lahti pakkida. Tühi `lod2_buildings` logitakse hoiatusena (`GET /buildings []`). In-ADS eelistab `ipikkaadress` ja `EHITISHOONE`. Windows: `C:\Users\matti\Documents\roofit.solar`, Maa-ameti GML ADR 0001. Juhend `apps/api/README.md`. Haru `be/inads-lod2-local`.
+Jäi: koodi Zod-vaikimisi jääb `fixture` (testid ilma env-ita ei lähe võrku). Täis omavalitsus tuleb kasutajal geoportaalist alla laadida.
+Järgmisele: `pnpm --filter @roofit/api data:import-lod2 --demo`, siis `pnpm dev:api` + `pnpm dev:web`.

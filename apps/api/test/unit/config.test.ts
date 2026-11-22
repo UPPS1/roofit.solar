@@ -1,10 +1,19 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../../src/config';
 
 describe('loadConfig (BE-1.1)', () => {
   const DB_URL = 'postgresql://roofit:roofit@localhost:5432/roofit';
+
+  it('documents GEOCODER=inads and BUILDINGS=lod2 as the local real-data pair', () => {
+    const text = readFileSync(new URL('../../../../.env.example', import.meta.url), 'utf8');
+    expect(text).toMatch(/^GEOCODER=inads$/m);
+    expect(text).toMatch(/^BUILDINGS=lod2$/m);
+    expect(text).toMatch(/data:import-lod2/);
+    expect(text).toContain('C:\\Users\\matti\\Documents\\roofit.solar');
+  });
 
   it('has working defaults for local development', () => {
     const c = loadConfig({ DATABASE_URL: DB_URL });
