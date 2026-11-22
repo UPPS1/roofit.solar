@@ -132,7 +132,8 @@ describe('customer photo upload (CC-7)', () => {
 
     const rows = await db.roofPhoto.findMany({
       where: { requestId: PILLIROO },
-      orderBy: { createdAt: 'asc' },
+      // Same tie-break as the API: both photos can share a createdAt.
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     expect(rows).toHaveLength(2);
     for (const row of rows) {
