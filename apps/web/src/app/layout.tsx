@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTimeZone } from 'next-intl/server';
+import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { fontVariables } from './fonts';
 import './globals.css';
@@ -8,15 +8,15 @@ import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'House X',
-  description: 'Katuse mõõtmine ja päikesepaneelide paigutus aadressi järgi',
+  description: 'Katuse mõõtmine 3D-s, metall- ja päikesekatuse tooted ning hinnapakkumine aadressi järgi',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [messages, timeZone] = await Promise.all([getMessages(), getTimeZone()]);
+  const [messages, timeZone, locale] = await Promise.all([getMessages(), getTimeZone(), getLocale()]);
   return (
-    <html lang="et" className={fontVariables}>
+    <html lang={locale} className={fontVariables}>
       <body>
-        <NextIntlClientProvider messages={messages} timeZone={timeZone}>
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
       </body>

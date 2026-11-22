@@ -10,9 +10,10 @@ import { Spinner } from '@/components/ui/Spinner';
 import { statusPath } from '../api/roof-requests';
 import type { SubmittedRequest } from '../flow-store';
 import { useRequireAddress } from '../use-require-address';
-import { BUILDING_PATH } from './AddressForm';
 import { ContactForm } from './ContactForm';
-import { FlowSteps } from './FlowSteps';
+import { FLOW_PATHS, FlowSteps } from './FlowSteps';
+
+export const CONTACT_PATH = '/paring/kontakt';
 
 export function ContactStep() {
   const t = useTranslations('customer.contact');
@@ -24,7 +25,7 @@ export function ContactStep() {
   // The building step must come first: undefined means it was skipped (e.g. typed URL).
   const buildingMissing = ready && buildingId === undefined;
   useEffect(() => {
-    if (buildingMissing) router.replace(BUILDING_PATH);
+    if (buildingMissing) router.replace(FLOW_PATHS.address);
   }, [buildingMissing, router]);
 
   // Set on our own submit, so the form stays (busy) until the status page opens.
@@ -46,9 +47,9 @@ export function ContactStep() {
 
   return (
     <div className="flex flex-col gap-8 pt-6 sm:pt-10">
-      <FlowSteps current="contact" />
+      <FlowSteps current="model" />
       <div className="flex flex-col gap-3">
-        <h1 className="font-display text-5xl italic leading-none sm:text-6xl">{t('title')}</h1>
+        <h1 className="font-display text-4xl leading-tight sm:text-5xl">{t('title')}</h1>
         <p className="text-lg text-ink-muted">{t('lead')}</p>
       </div>
 
@@ -66,7 +67,7 @@ export function ContactStep() {
               {buildingId ? t('buildingChosen') : t('buildingManual')}
             </span>
             <Link
-              href={BUILDING_PATH}
+              href={FLOW_PATHS.address}
               className="text-sm underline underline-offset-4 hover:text-accent-strong"
             >
               {t('changeBuilding')}

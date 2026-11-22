@@ -43,10 +43,18 @@ export interface ContactFormProps {
   buildingId: string | null;
   /** CC-9: photos uploaded on the building step. */
   photoIds?: string[];
+  /** Planner summary sent in the notes (the customer does not see or edit it). */
+  extraNotes?: string;
   onSubmitted: (request: SubmittedRequest) => void;
 }
 
-export function ContactForm({ address, buildingId, photoIds = [], onSubmitted }: ContactFormProps) {
+export function ContactForm({
+  address,
+  buildingId,
+  photoIds = [],
+  extraNotes = '',
+  onSubmitted,
+}: ContactFormProps) {
   const t = useTranslations('customer.contact');
   const tc = useTranslations('common.states');
   const create = useCreateRoofRequest();
@@ -78,7 +86,9 @@ export function ContactForm({ address, buildingId, photoIds = [], onSubmitted }:
     inFlight.current = true;
     setFormError(null);
     try {
-      const res = await create.mutateAsync(toCreateRequest(values, address, buildingId, photoIds));
+      const res = await create.mutateAsync(
+        toCreateRequest(values, address, buildingId, photoIds, extraNotes),
+      );
       setDone(true); // stay disabled while the status page loads
       onSubmitted({ id: res.id, publicToken: res.publicToken });
     } catch (err) {

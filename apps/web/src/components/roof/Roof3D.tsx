@@ -41,6 +41,29 @@ export interface Measure3D {
 /** Only the panels are drawn; a full `PanelLayout` fits, so does the customer's view. */
 export type PanelSet = { panels: readonly PlacedPanel[] };
 
+/** Planner: an area being marked or measured (world coordinates, metres). */
+export interface Polygon3D {
+  id: string;
+  points: readonly Vec3[];
+  closed: boolean;
+  label?: string | null;
+  saved?: boolean;
+}
+
+/** Planner: gutters along eave edges and downpipes at [lon, lat, eave height]. */
+export interface GutterDraw {
+  edgeIds: readonly string[];
+  /** Eaves that can be picked; shown thin while picking. */
+  pickable: readonly string[];
+  showPickable: boolean;
+  color: string;
+  radius: number;
+  boxy: boolean;
+  downpipes: readonly (readonly [number, number, number])[];
+}
+
+export type PointSurface = 'roof' | 'wall' | 'ground';
+
 export interface Roof3DProps {
   measurement: RoofShape;
   layout?: PanelSet | null;
@@ -55,6 +78,19 @@ export interface Roof3DProps {
   facetTints?: Readonly<Record<string, number>>;
   /** Hero use: no ground disc or north arrow (only a soft shadow), slowly turning, no zoom. */
   bare?: boolean;
+  /** Planner: surfaces shown as highlighted (several at once). */
+  highlightFacetIds?: readonly string[];
+  /** Planner: roof covering colour of the sloped surfaces (flat ones keep theirs) and the panel colour. */
+  roofColor?: string | null;
+  panelColor?: string | null;
+  /** Planner: every click gives one point (area measuring); `polygons` draws the shapes. */
+  pointMode?: boolean;
+  onPoint?: (p: Vec3, surface: PointSurface) => void;
+  polygons?: readonly Polygon3D[];
+  /** Planner: gutters and downpipes; with `edgePickMode` a click picks the nearest eave instead. */
+  gutters?: GutterDraw | null;
+  edgePickMode?: boolean;
+  onPickEdge?: (edgeId: string) => void;
   className?: string;
 }
 
@@ -68,6 +104,10 @@ const COLORS = {
   panelEdge: 0xc9ccd1,
   ground: 0xc4c9b4,
 };
+
+/** Planner highlight (House X light yellow-green). */
+const HIGHLIGHT = 0xeef173;
+const HIGHLIGHT_CSS = '#eef173';
 
 /** Snap to a corner when the pointer is this close to it on screen. */
 const SNAP_PX = 14;
@@ -100,6 +140,11 @@ interface Built {
   facetMeshes: Map<string, THREE.Mesh>;
   walls: THREE.Group;
   panels: THREE.Group;
+  panelMat: THREE.MeshStandardMaterial;
+  /** Ends of every contract edge in world coordinates, for gutters and picking. */
+  edgeWorld: Map<string, [THREE.Vector3, THREE.Vector3]>;
+  /** [lon, lat] + height → world point. */
+  toWorldLL: (c: readonly number[], h: number) => THREE.Vector3;
   edges: THREE.Group;
   obstacles: THREE.Group;
   /** Roof corners and the wall foot under each, for snapping measuring points. */
@@ -156,6 +201,7 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
     );
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData.facetId = f.id;
+    mesh.userData.flat = f.orientation === 'FLAT';
     mesh.userData.baseColor = f.orientation === 'FLAT' ? COLORS.flat : COLORS.roof;
     scene.add(mesh);
     facetMeshes.set(f.id, mesh);
@@ -301,15 +347,27 @@ function buildRoof(m: RoofShape, layout: PanelSet | null | undefined, scene: THR
         : new THREE.LineBasicMaterial({ color }),
     );
   }
+  const edgeWorld = new Map<string, [THREE.Vector3, THREE.Vector3]>();
   for (const e of m.edges) {
     const pts = e.line.coordinates.map((c) => toWorld(project(c), heightAt(c, e.facetIds) + 0.02));
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), edgeMats.get(e.type)!);
     line.computeLineDistances();
     edges.add(line);
+    if (pts.length >= 2) edgeWorld.set(e.id, [pts[0]!, pts[pts.length - 1]!]);
   }
   scene.add(edges);
 
-  return { facetMeshes, walls, panels, edges, obstacles, snapPoints: [...snap.values()] };
+  return {
+    facetMeshes,
+    walls,
+    panels,
+    panelMat,
+    edgeWorld,
+    toWorldLL: (c, h) => toWorld(project(c), h),
+    edges,
+    obstacles,
+    snapPoints: [...snap.values()],
+  };
 }
 
 function disposeObject(root: THREE.Object3D) {
@@ -324,6 +382,10 @@ function disposeObject(root: THREE.Object3D) {
 
 interface MeasureKit {
   group: THREE.Group;
+  /** Planner overlays, rebuilt from props: marked areas and gutters. */
+  polygons: THREE.Group;
+  gutters: THREE.Group;
+  center: THREE.Vector3;
   radius: number;
   color: number;
   /** Drops a started measurement (Esc, or measuring switched off). */
@@ -360,6 +422,15 @@ export default function Roof3D({
   measureMode = false,
   measurements = [],
   onMeasure,
+  highlightFacetIds,
+  roofColor,
+  panelColor,
+  pointMode = false,
+  onPoint,
+  polygons,
+  gutters,
+  edgePickMode = false,
+  onPickEdge,
   className,
 }: Roof3DProps) {
   const t = useTranslations('common.roof3d');
@@ -369,13 +440,23 @@ export default function Roof3D({
   const onSelectRef = useRef(onSelectFacet);
   const onMeasureRef = useRef(onMeasure);
   const measureModeRef = useRef(measureMode);
+  const pointModeRef = useRef(pointMode);
+  const onPointRef = useRef(onPoint);
+  const edgePickRef = useRef(edgePickMode);
+  const onPickEdgeRef = useRef(onPickEdge);
+  const pickableRef = useRef<readonly string[]>(gutters?.pickable ?? []);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     onSelectRef.current = onSelectFacet;
     onMeasureRef.current = onMeasure;
-  }, [onSelectFacet, onMeasure]);
+    onPointRef.current = onPoint;
+    onPickEdgeRef.current = onPickEdge;
+    pointModeRef.current = pointMode;
+    edgePickRef.current = edgePickMode;
+    pickableRef.current = gutters?.pickable ?? [];
+  }, [onSelectFacet, onMeasure, onPoint, onPickEdge, pointMode, edgePickMode, gutters]);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -494,7 +575,9 @@ export default function Roof3D({
     const radius = THREE.MathUtils.clamp(span * 0.006, 0.05, 0.2);
     const tool = new THREE.Group();
     const measured = new THREE.Group(); // finished measurements (rebuilt from props)
-    scene.add(tool, measured);
+    const polys = new THREE.Group();
+    const gutterGroup = new THREE.Group();
+    scene.add(tool, measured, polys, gutterGroup);
     const hover = marker(radius, overlayMaterial(accent, 0.55));
     const start = marker(radius, overlayMaterial(accent));
     const rubber = segment(new THREE.Vector3(), new THREE.Vector3(), accent);
@@ -507,7 +590,15 @@ export default function Roof3D({
       pending = null;
       start.visible = rubber.visible = live.visible = false;
     };
-    kitRef.current = { group: measured, radius, color: accent, cancel };
+    kitRef.current = {
+      group: measured,
+      polygons: polys,
+      gutters: gutterGroup,
+      center,
+      radius,
+      color: accent,
+      cancel,
+    };
 
     const ray = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -523,7 +614,8 @@ export default function Roof3D({
       return (hit?.object.userData.facetId as string | undefined) ?? null;
     };
     /** Point under the pointer: a nearby corner (snap), else the surface hit (roof, wall or ground). */
-    const pointAt = (ev: PointerEvent): THREE.Vector3 | null => {
+    const pointAt = (ev: PointerEvent): THREE.Vector3 | null => pointHit(ev)?.p ?? null;
+    const pointHit = (ev: PointerEvent): { p: THREE.Vector3; surface: PointSurface } | null => {
       const r = aim(ev);
       const mx = ev.clientX - r.left;
       const my = ev.clientY - r.top;
@@ -539,10 +631,42 @@ export default function Roof3D({
           best = v;
         }
       }
-      if (best) return best.clone();
+      if (best) return { p: best.clone(), surface: best.y > 0.05 ? 'roof' : 'ground' };
       const targets: THREE.Object3D[] = [...built.facetMeshes.values(), ground];
       if (built.walls.visible) targets.push(...built.walls.children);
-      return ray.intersectObjects(targets, false)[0]?.point.clone() ?? null;
+      const hit = ray.intersectObjects(targets, false)[0];
+      if (!hit) return null;
+      const surface: PointSurface =
+        hit.object === ground ? 'ground' : hit.object.userData.facetId ? 'roof' : 'wall';
+      return { p: hit.point.clone(), surface };
+    };
+    /** The pickable eave nearest to the pointer on screen (within 16 px). */
+    const edgeAt = (ev: PointerEvent): string | null => {
+      const r = aim(ev);
+      const mx = ev.clientX - r.left;
+      const my = ev.clientY - r.top;
+      const screen = (v: THREE.Vector3) => {
+        const q = v.clone().project(camera);
+        return { x: ((q.x + 1) / 2) * r.width, y: ((1 - q.y) / 2) * r.height, behind: q.z > 1 };
+      };
+      let best: string | null = null;
+      let bestPx = 16;
+      for (const id of pickableRef.current) {
+        const ends = built.edgeWorld.get(id);
+        if (!ends) continue;
+        const a = screen(ends[0]);
+        const b = screen(ends[1]);
+        if (a.behind || b.behind) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((mx - a.x) * dx + (my - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const px = Math.hypot(mx - a.x - t * dx, my - a.y - t * dy);
+        if (px < bestPx) {
+          bestPx = px;
+          best = id;
+        }
+      }
+      return best;
     };
     const setRubber = (to: THREE.Vector3) => {
       if (!pending) return;
@@ -563,6 +687,16 @@ export default function Roof3D({
       const click = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5;
       down = null;
       if (!click) return;
+      if (edgePickRef.current) {
+        const id = edgeAt(ev);
+        if (id) onPickEdgeRef.current?.(id);
+        return;
+      }
+      if (pointModeRef.current) {
+        const hit = pointHit(ev);
+        if (hit) onPointRef.current?.(toVec3(hit.p), hit.surface);
+        return;
+      }
       if (!measureModeRef.current) {
         const id = facetAt(ev);
         if (id) onSelectRef.current(id);
@@ -581,7 +715,12 @@ export default function Roof3D({
     };
     const onMove = (ev: PointerEvent) => {
       if (down) return;
-      if (!measureModeRef.current) {
+      if (edgePickRef.current) {
+        hover.visible = false;
+        renderer.domElement.style.cursor = edgeAt(ev) ? 'pointer' : 'grab';
+        return;
+      }
+      if (!measureModeRef.current && !pointModeRef.current) {
         hover.visible = false;
         renderer.domElement.style.cursor = facetAt(ev) ? 'pointer' : 'grab';
         return;
@@ -591,7 +730,7 @@ export default function Roof3D({
       hover.visible = !!p;
       if (p) {
         hover.position.copy(p);
-        setRubber(p);
+        if (measureModeRef.current) setRubber(p);
       }
     };
     const onLeave = () => {
@@ -625,10 +764,12 @@ export default function Roof3D({
       renderer.domElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('keydown', onKey);
       controls.dispose();
-      scene.remove(tool, measured); // CSS2D labels leave the DOM on removal
+      scene.remove(tool, measured, polys, gutterGroup); // CSS2D labels leave the DOM on removal
       disposeObject(scene);
       disposeObject(tool);
       disposeObject(measured);
+      disposeObject(polys);
+      disposeObject(gutterGroup);
       renderer.dispose();
       renderer.domElement.remove();
       labels.domElement.remove();
@@ -638,17 +779,32 @@ export default function Roof3D({
     };
   }, [measurement, layout, bare]);
 
-  // Selection colour.
+  // Selection colour; planner: product colour and highlighted surfaces.
+  const highlightKey = (highlightFacetIds ?? []).join('|');
   useEffect(() => {
     const built = builtRef.current;
     if (!built) return;
     const accent = tokenHex('accent', 0xee7623);
+    const highlighted = new Set(highlightKey ? highlightKey.split('|') : []);
+    const mark = new THREE.Color(HIGHLIGHT);
     for (const [id, mesh] of built.facetMeshes) {
-      (mesh.material as THREE.MeshStandardMaterial).color.setHex(
-        id === selectedFacetId ? accent : (facetTints?.[id] ?? (mesh.userData.baseColor as number)),
-      );
+      const color = (mesh.material as THREE.MeshStandardMaterial).color;
+      if (id === selectedFacetId) {
+        color.setHex(accent);
+        continue;
+      }
+      const tint = facetTints?.[id];
+      if (tint !== undefined) color.setHex(tint);
+      else if (roofColor && !mesh.userData.flat) color.set(roofColor);
+      else color.setHex(mesh.userData.baseColor as number);
+      if (highlighted.has(id)) color.lerp(mark, 0.6);
     }
-  }, [selectedFacetId, ready, facetTints]);
+  }, [selectedFacetId, ready, facetTints, highlightKey, roofColor]);
+
+  // Planner: panel colour of the chosen product.
+  useEffect(() => {
+    builtRef.current?.panelMat.color.set(panelColor ?? COLORS.panel);
+  }, [panelColor, ready]);
 
   // Layer visibility.
   useEffect(() => {
@@ -664,6 +820,129 @@ export default function Roof3D({
     measureModeRef.current = measureMode;
     if (!measureMode) kitRef.current?.cancel();
   }, [measureMode, ready]);
+
+  // Planner: marked areas (points, outline, fill once there are three points, label).
+  useEffect(() => {
+    const kit = kitRef.current;
+    if (!kit) return;
+    const old = [...kit.polygons.children];
+    kit.polygons.remove(...old);
+    old.forEach(disposeObject);
+    for (const poly of polygons ?? []) {
+      const color = poly.saved ? kit.color : HIGHLIGHT;
+      const pts = poly.points.map((p) => new THREE.Vector3(...p));
+      const mat = overlayMaterial(color);
+      for (const v of pts) {
+        const m = marker(kit.radius, mat);
+        m.position.copy(v);
+        kit.polygons.add(m);
+      }
+      const ring = poly.closed && pts.length > 2 ? [...pts, pts[0]!] : pts;
+      for (let i = 1; i < ring.length; i++) kit.polygons.add(segment(ring[i - 1]!, ring[i]!, color));
+      if (pts.length >= 3) {
+        // triangulate in the shape's own plane (Newell normal)
+        const n = new THREE.Vector3();
+        pts.forEach((a, i) => {
+          const b = pts[(i + 1) % pts.length]!;
+          n.x += (a.y - b.y) * (a.z + b.z);
+          n.y += (a.z - b.z) * (a.x + b.x);
+          n.z += (a.x - b.x) * (a.y + b.y);
+        });
+        n.normalize();
+        const ref = Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+        const u = ref.clone().cross(n).normalize();
+        const w = n.clone().cross(u);
+        try {
+          const tris = THREE.ShapeUtils.triangulateShape(
+            pts.map((v) => new THREE.Vector2(v.dot(u), v.dot(w))),
+            [],
+          );
+          const g = new THREE.BufferGeometry().setFromPoints(pts);
+          g.setIndex(tris.flat());
+          const fill = new THREE.Mesh(
+            g,
+            new THREE.MeshBasicMaterial({
+              color,
+              transparent: true,
+              opacity: 0.4,
+              side: THREE.DoubleSide,
+              depthTest: false,
+            }),
+          );
+          fill.renderOrder = OVERLAY_ORDER - 1;
+          kit.polygons.add(fill);
+        } catch {
+          // self-crossing outline: no fill
+        }
+      }
+      if (poly.label) {
+        const c = pts
+          .reduce((a, v) => a.add(v), new THREE.Vector3())
+          .multiplyScalar(1 / Math.max(1, pts.length));
+        const tag = label(poly.label, poly.saved ? LABEL : LIVE_LABEL);
+        tag.position.copy(c);
+        kit.polygons.add(tag);
+      }
+    }
+  }, [polygons, ready]);
+
+  // Planner: gutters along the chosen eaves, downpipes to the ground; eaves that can be picked shown thin.
+  useEffect(() => {
+    const kit = kitRef.current;
+    const built = builtRef.current;
+    if (!kit || !built) return;
+    const old = [...kit.gutters.children];
+    kit.gutters.remove(...old);
+    old.forEach(disposeObject);
+    if (!gutters) return;
+    const tube = (a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, opacity = 1) => {
+      const len = a.distanceTo(b);
+      if (len < 1e-3) return;
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r, len, gutters.boxy ? 4 : 14),
+        new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.45,
+          metalness: 0.3,
+          transparent: opacity < 1,
+          opacity,
+        }),
+      );
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      m.castShadow = true;
+      kit.gutters.add(m);
+    };
+    const outward = (v: THREE.Vector3) => {
+      const d = new THREE.Vector3(v.x - kit.center.x, 0, v.z - kit.center.z);
+      return d.lengthSq() ? d.normalize() : new THREE.Vector3(1, 0, 0);
+    };
+    const chosen = new Set(gutters.edgeIds);
+    for (const id of new Set([...gutters.edgeIds, ...(gutters.showPickable ? gutters.pickable : [])])) {
+      const ends = built.edgeWorld.get(id);
+      if (!ends) continue;
+      const off = outward(ends[0].clone().add(ends[1]).multiplyScalar(0.5))
+        .multiplyScalar(0.11)
+        .add(new THREE.Vector3(0, -0.12, 0));
+      const a = ends[0].clone().add(off);
+      const b = ends[1].clone().add(off);
+      if (chosen.has(id)) tube(a, b, gutters.radius, gutters.color);
+      else tube(a, b, 0.04, HIGHLIGHT_CSS, 0.9);
+    }
+    for (const [lon, lat, h] of gutters.downpipes) {
+      const top = built.toWorldLL([lon, lat], h);
+      const off = outward(top).multiplyScalar(0.2);
+      tube(
+        top
+          .clone()
+          .add(off)
+          .add(new THREE.Vector3(0, -0.14, 0)),
+        new THREE.Vector3(top.x, 0.05, top.z).add(off),
+        gutters.radius * 0.6,
+        gutters.color,
+      );
+    }
+  }, [gutters, ready]);
 
   // Finished measurements: endpoints, line and "n · length" label.
   useEffect(() => {
