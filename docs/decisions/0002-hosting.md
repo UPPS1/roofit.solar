@@ -14,6 +14,7 @@ MVP koosneb kolmest osast: Next.js veeb (klient + admin), Fastify API koos pg-bo
 |---|---|---|
 | veeb | Container Apps (`roofit-web`, avalik HTTPS) | konteiner, automaatne TLS ja skaleerimine, tasu kasutuse järgi |
 | API + worker | Container Apps (`roofit-api`, ainult sisevõrgus, 1 koopia, `WORKER_INLINE=true`) | sama keskkond; brauser API-t otse ei näe |
+| LOD2 import | Container Apps Job (`roofit-lod2-import`, käsitsi käivitus) | sama kujutis kui API |
 | andmebaas | Azure Database for PostgreSQL Flexible Server 16, Burstable B1ms | hallatud Postgres, varukoopiad 7 päeva |
 | kujutised | Azure Container Registry (Basic) | Container Apps tõmbab hallatud identiteediga (AcrPull), paroole pole |
 | logid | Log Analytics | Container Appsi vaikimisi logid |
@@ -22,12 +23,22 @@ Piirkond: `swedencentral` (lähim EL-i piirkond, kus Container Apps ja Flexible 
 
 Infra on koodina: [deploy/azure/main.bicep](../../deploy/azure/main.bicep), juurutus [deploy/azure/deploy.sh](../../deploy/azure/deploy.sh) või GitHub Actions ([deploy-azure.yml](../../.github/workflows/deploy-azure.yml), OIDC). Juhend: [deploy/README.md](../../deploy/README.md).
 
+## Päris andmed
+
+| Andmed | Allikas | Seade |
+|---|---|---|
+| aadressiotsing | Maa- ja Ruumiameti In-ADS | `GEOCODER=inads` |
+| hooned ja katused | Maa- ja Ruumiameti LOD2 3D-mudelid, **kogu Eesti** | `BUILDINGS=lod2` |
+| aastatoodang | EU PVGIS 5.3 (varu: lihtne tabel) | `PRODUCTION_ESTIMATOR=pvgis` |
+| aluskaart | Maa- ja Ruumiameti ortofoto | vaikimisi |
+
+LOD2 laaditakse Container Appsi tööga `roofit-lod2-import` ([import-lod2-estonia.sh](../../deploy/scripts/import-lod2-estonia.sh)): failide nimekiri loetakse geoportaali allalaadimislehelt, iga zip voogedastatakse läbi `unzip`-i otse andmebaasi (lahtipakitult ~6 GB CityGML-i, kettale ei pakita). `deploy.sh` käivitab töö, kuni üks käivitus on õnnestunud; värskendamiseks käivita uuesti (idempotentne). Litsents: Maa- ja Ruumiameti avaandmete litsents, viide „Ehitiste 3D-mudelid: Maa- ja Ruumiamet“.
+
 ## Teadlikud lihtsustused (staging, mitte tootmine)
 
 - Postgres on avalikus võrgus, tulemüür lubab ainult Azure'i teenuseid (`0.0.0.0`). Tootmises: VNet + privaatne lõpp-punkt.
 - Klientide fotod (`PHOTO_STORAGE_DIR`) on konteineri kettal ja kaovad uue versiooni juurutamisel. Tootmises: Azure Files või Blob Storage.
-- Seed käib iga API käivitusega (`RUN_SEED=true`): tooted, admin ja 10 näidispäringut fixture'itest (näidispäringute muudatused kirjutatakse üle). Tootmises `runSeed=false`.
-- Hooned ja aadressid tulevad fixture'itest (`BUILDINGS=fixture`, `GEOCODER=fixture`), kuni LOD2 import ja In-ADS on staging'us seadistatud.
+- Seed käib iga API käivitusega režiimis `SEED_MODE=production`: ainult tooted ja admin; varasemad näidispäringud ja näidistöötajad kustutatakse. **Tooted on lepingu fixture'itest ja märgitud „(ajutine)“** — Roofiti päris tootespetsifikatsioonid on vaja asendada.
 - Saladused on Container Appi saladustena, mitte Key Vaultis.
 
 ## Hind (hinnang, 2026-11)

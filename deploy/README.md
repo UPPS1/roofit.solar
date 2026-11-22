@@ -8,6 +8,8 @@ deploy/
   docker/web.Dockerfile   Next.js; API_URL küpsetatakse ehitamisel /api/* rewrite'i
   azure/main.bicep        ACR, PostgreSQL Flexible Server, Container Apps keskkond ja 2 rakendust
   azure/deploy.sh         kogu juurutus ühe käsuga
+  azure/setup-github.sh   GitHub Actionsi ühekordne seadistus
+  scripts/                LOD2 import (kogu Eesti) ja tootmise seed, käivituvad API kujutises
 ```
 
 ## 1. Käsitsi juurutus (arendaja masinast)
@@ -31,7 +33,17 @@ Seaded (keskkonnamuutujad): `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION` (vaikimisi 
 |---|---|
 | `roofit-web` | `https://roofit-web.<keskkonna-domeen>` — avaleht, kliendi voog, `/admin/login` |
 | `roofit-api` | ainult sisevõrgus (`http://roofit-api`); brauser käib läbi veebi `/api/*` |
+| `roofit-lod2-import` | töö: laadib kogu Eesti LOD2 hooned andmebaasi (1–3 h). `deploy.sh` käivitab selle esimesel korral |
 | Postgres | `roofit-pg-<räsi>.postgres.database.azure.com`, andmebaas `roofit` |
+
+Andmed on päris (ADR 0002 „Päris andmed“): In-ADS aadressid, LOD2 hooned, PVGIS. Kuni LOD2 import pole lõppenud, aadressi juures hooneid ei leita.
+
+LOD2 import käsitsi ja selle jälgimine:
+
+```bash
+az containerapp job start -n roofit-lod2-import -g roofit-solar-staging
+az containerapp job execution list -n roofit-lod2-import -g roofit-solar-staging -o table
+```
 
 Logid: Azure Portal → Container Apps → rakendus → *Log stream* või
 `az containerapp logs show -g roofit-solar-staging -n roofit-api --follow`.

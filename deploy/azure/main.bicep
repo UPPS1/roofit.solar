@@ -1,6 +1,7 @@
 // roofit.solar staging on Azure (INT-5.2, ADR 0002).
-// Container Apps (web + api with the inline pg-boss worker), Azure Database for PostgreSQL
-// Flexible Server, Azure Container Registry, Log Analytics.
+// Container Apps (web + api with the inline pg-boss worker + LOD2 import job), Azure Database for
+// PostgreSQL Flexible Server, Azure Container Registry, Log Analytics.
+// Real data only: In-ADS address search, Land Board LOD2 buildings (imported by the job), PVGIS.
 //
 // Two passes (deploy/azure/deploy.sh, .github/workflows/deploy-azure.yml):
 //   1. deployApps=false: registry, database, environment (images do not exist yet)
@@ -35,8 +36,18 @@ param apiImage string = ''
 @description('Full image reference of the web app.')
 param webImage string = ''
 
-@description('Seed demo data from the contract fixtures on every API start (idempotent).')
-param runSeed bool = true
+@description('Seed on API start: production = products + admin only (removes demo data), demo = all fixtures, none.')
+@allowed(['production', 'demo', 'none'])
+param seedMode string = 'production'
+
+@description('Address search: inads = Land Board In-ADS (real), fixture = demo addresses.')
+@allowed(['inads', 'fixture'])
+param geocoder string = 'inads'
+
+@description('Buildings and roofs: lod2 = imported Land Board 3D models (real), fixture = demo buildings.')
+@allowed(['lod2', 'fixture'])
+param buildings string = 'lod2'
+
 
 @description('Web replicas kept warm (0 = scale to zero, cold start of a few seconds).')
 param webMinReplicas int = 1
@@ -87,7 +98,7 @@ resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2023-12-01-preview' = {
     version: '16'
     administratorLogin: pgAdmin
     administratorLoginPassword: postgresAdminPassword
-    storage: { storageSizeGB: 32, autoGrow: 'Disabled' }
+    storage: { storageSizeGB: 32, autoGrow: 'Enabled' }
     backup: { backupRetentionDays: 7, geoRedundantBackup: 'Disabled' }
     highAvailability: { mode: 'Disabled' }
     network: { publicNetworkAccess: 'Enabled' }
@@ -156,12 +167,12 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'WEB_ORIGIN', value: webOrigin }
             { name: 'DATABASE_URL', secretRef: 'database-url' }
             { name: 'WORKER_INLINE', value: 'true' }
-            { name: 'GEOCODER', value: 'fixture' }
-            { name: 'BUILDINGS', value: 'fixture' }
+            { name: 'GEOCODER', value: geocoder }
+            { name: 'BUILDINGS', value: buildings }
             { name: 'PRODUCTION_ESTIMATOR', value: 'pvgis' }
             { name: 'PUBLIC_SUMMARY_ENABLED', value: 'true' }
             { name: 'RUN_MIGRATIONS', value: 'true' }
-            { name: 'RUN_SEED', value: runSeed ? 'true' : 'false' }
+            { name: 'SEED_MODE', value: seedMode }
             { name: 'SEED_ADMIN_EMAIL', value: seedAdminEmail }
             { name: 'SEED_ADMIN_PASSWORD', secretRef: 'seed-admin-password' }
           ]
@@ -211,6 +222,40 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         maxReplicas: 3
         rules: [{ name: 'http', http: { metadata: { concurrentRequests: '50' } } }]
       }
+    }
+  }
+}
+
+// LOD2 import of all of Estonia (deploy/scripts/import-lod2-estonia.sh). Manual trigger: deploy.sh
+// starts it once when it has never succeeded; re-run any time to refresh (idempotent).
+resource lod2Job 'Microsoft.App/jobs@2024-03-01' = if (deployApps) {
+  name: '${prefix}-lod2-import'
+  location: location
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${identity.id}': {} } }
+  dependsOn: [acrPull, pgDb, pgAzure]
+  properties: {
+    environmentId: env.id
+    configuration: {
+      triggerType: 'Manual'
+      replicaTimeout: 21600
+      replicaRetryLimit: 0
+      manualTriggerConfig: { parallelism: 1, replicaCompletionCount: 1 }
+      registries: registries
+      secrets: [{ name: 'database-url', value: databaseUrl }]
+    }
+    template: {
+      containers: [
+        {
+          name: 'import'
+          image: apiImage
+          command: ['/usr/local/bin/import-lod2-estonia.sh']
+          resources: { cpu: json('1.0'), memory: '2Gi' }
+          env: [
+            { name: 'NODE_ENV', value: 'production' }
+            { name: 'DATABASE_URL', secretRef: 'database-url' }
+          ]
+        }
+      ]
     }
   }
 }

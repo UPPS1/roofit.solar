@@ -82,6 +82,18 @@ echo "==> container apps"
 OUT="$(deploy apps deployApps=true apiImage="$API_IMAGE" webImage="$WEB_IMAGE")"
 WEB_URL="$(echo "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["webUrl"]["value"])')"
 
+# LOD2 buildings of all of Estonia: start the import job once (until one run has succeeded).
+JOB="$PREFIX-lod2-import"
+az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors > /dev/null 2>&1 || true
+RUNS="$(az containerapp job execution list --name "$JOB" --resource-group "$RG" \
+  --query "length([?properties.status=='Succeeded' || properties.status=='Running'])" --output tsv 2>/dev/null || echo 0)"
+if [ "${RUNS:-0}" = "0" ]; then
+  echo "==> starting the LOD2 import of all of Estonia (job $JOB, 1-3 h)"
+  az containerapp job start --name "$JOB" --resource-group "$RG" --output none
+else
+  echo "==> LOD2 import already done or running (re-run: az containerapp job start -n $JOB -g $RG)"
+fi
+
 echo
 echo "Done: $WEB_URL"
 echo "Admin: $WEB_URL/admin/login  ($SEED_ADMIN_EMAIL, password in $SECRETS_FILE)"

@@ -665,3 +665,7 @@ Kasutaja palve: juuruta MVP Azure'i (uus tellimus, GitHub Actions + Container Ap
 Tehtud: ADR 0002 (Azure Container Apps + PostgreSQL Flexible + ACR), deploy/docker (api, web), deploy/azure/main.bicep, deploy.sh (Docker või ACR Tasks), setup-github.sh, .github/workflows/deploy-azure.yml (OIDC hallatud identiteediga). Kujutised ja kogu stack kontrollitud lokaalselt (migratsioonid, seed, API, veeb, /api proxy, admin-login).
 Jäi: esimene juurutus käib kasutaja Azure Cloud Shellis (TalTechi tingimuslik ligipääs blokeerib device-code sisselogimise agendi sessioonist). GitHub Actions hakkab tööle pärast setup-github.sh-i ja haru merge'i main'i.
 Järgmisele: staging kasutab fixture'eid (GEOCODER/BUILDINGS=fixture), fotod konteineri kettal, RUN_SEED=true — vt ADR 0002 lihtsustused.
+
+2026-11-22 · INT-5.2 · Integraator · töös
+Kasutaja palve: kõik andmed päris. Staging: GEOCODER=inads, BUILDINGS=lod2, SEED_MODE=production (ainult tooted + admin, näidisandmed kustutatakse). Uus Container Appsi töö roofit-lod2-import laadib kogu Eesti LOD2 (deploy/scripts/import-lod2-estonia.sh, voogedastus, kasutab apps/api lod2 mooduleid muutmata). Kontrollitud lokaalselt: tootmise seed, import võltsportaalist, API leiab ja mõõdab imporditud hoone.
+Jäi: In-ADS-i ei saanud siit testida (võrk); tooted on endiselt fixture'i „(ajutine)“ väärtused — vaja Roofiti päris spetsifikatsioone (BE / Lead).
