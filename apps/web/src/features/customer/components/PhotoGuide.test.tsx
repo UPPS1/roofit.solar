@@ -8,7 +8,7 @@ import { server } from '../../../../test/server';
 import pilliroo from '@roofit/contracts/fixtures/measurements/pilliroo-11.json';
 import type { DeviceReading } from '../capture/side';
 import { wallsOf } from '../capture/walls';
-import { PhotoGuide } from './PhotoGuide';
+import { BuildingPhotoGuide } from './PhotoGuide';
 
 vi.mock('@/lib/api', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@/lib/api')>();
@@ -76,7 +76,9 @@ function captureUploads() {
 async function openGuide(photoCount = 0) {
   const user = userEvent.setup({ applyAccept: false });
   const onUploaded = vi.fn();
-  renderWithProviders(<PhotoGuide buildingId={BUILDING} photoCount={photoCount} onUploaded={onUploaded} />);
+  renderWithProviders(
+    <BuildingPhotoGuide buildingId={BUILDING} photoCount={photoCount} onUploaded={onUploaded} />,
+  );
   const section = await screen.findByTestId('photo-guide');
   return { user, section, onUploaded };
 }

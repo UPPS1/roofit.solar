@@ -1,6 +1,6 @@
 'use client';
 
-// FE-11.2: the photo guide on the building step (roadmap D). The customer walks around the house
+// FE-11.2, FE-11.4: the photo guide on the building step and on the status page (roadmap D). The customer walks around the house
 // with the plan: one spot at a time, the phone's camera opens, the photo is checked (sharpness,
 // light) and tied to a wall: by the phone's position and compass when allowed, by the spot
 // otherwise, or by the customer when the phone saw another wall. Each photo is sent with that
@@ -14,7 +14,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { Spinner } from '@/components/ui/Spinner';
 import { ApiError } from '@/lib/api';
 import { useBuildingRoof } from '../api/building-roof';
-import { MAX_PHOTO_BYTES, MAX_PHOTOS, useUploadPhotos } from '../api/photos';
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, useUploadPhotos, type PhotoTarget } from '../api/photos';
 import { checkPhoto, type QualityReport } from '../capture/quality';
 import { useDeviceReading, type SensorStatus } from '../capture/sensors';
 import { guessSide, matchesSpot, type DeviceReading, type SideGuess } from '../capture/side';
@@ -96,7 +96,8 @@ function metresBetween(frame: PlanFrame, a: [number, number], b: [number, number
   return Math.hypot(p.x - q.x, p.y - q.y);
 }
 
-export function PhotoGuide({
+/** Building step (CC-9): loads the building's roof for its footprint. */
+export function BuildingPhotoGuide({
   buildingId,
   photoCount,
   onUploaded,
@@ -109,45 +110,60 @@ export function PhotoGuide({
   const t = useTranslations('customer.photoGuide');
   const tc = useTranslations('common');
   const roof = useBuildingRoof(buildingId);
-  const footprint = roof.data?.measurement.building.footprint;
-
   if (roof.isPending)
     return (
       <div className="flex justify-center py-10">
         <Spinner label={tc('states.loading')} />
       </div>
     );
-  if (!footprint || (footprint.coordinates[0]?.length ?? 0) < 4)
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-ink-muted">{t('roofMissing')}</p>
-        <PhotoUpload
-          target={{ kind: 'building', buildingId }}
-          photoCount={photoCount}
-          onUploaded={onUploaded}
-        />
-      </div>
-    );
+  const footprint = roof.data?.measurement.building.footprint ?? null;
   return (
-    <GuideBody
-      buildingId={buildingId}
-      footprint={footprint}
-      photoCount={photoCount}
-      onUploaded={onUploaded}
-    />
+    <div className="flex flex-col gap-3">
+      {!hasPlan(footprint) && <p className="text-sm text-ink-muted">{t('roofMissing')}</p>}
+      <PhotoGuide
+        target={{ kind: 'building', buildingId }}
+        footprint={footprint}
+        photoCount={photoCount}
+        onUploaded={onUploaded}
+      />
+    </div>
   );
 }
 
-function GuideBody({
-  buildingId,
+const hasPlan = (footprint: GeoJsonPolygon | null | undefined): footprint is GeoJsonPolygon =>
+  (footprint?.coordinates[0]?.length ?? 0) >= 4;
+
+/**
+ * The guide for any photo target. Without a footprint (no 3D data, manual review) there is no plan,
+ * and the plain uploader is shown instead.
+ */
+export function PhotoGuide({
+  target,
   footprint,
   photoCount,
   onUploaded,
 }: {
-  buildingId: string;
+  target: PhotoTarget;
+  footprint: GeoJsonPolygon | null | undefined;
+  /** Photos already stored for the target. */
+  photoCount: number;
+  onUploaded?: (ids: string[]) => void;
+}) {
+  if (!hasPlan(footprint))
+    return <PhotoUpload target={target} photoCount={photoCount} onUploaded={onUploaded} />;
+  return <GuideBody target={target} footprint={footprint} photoCount={photoCount} onUploaded={onUploaded} />;
+}
+
+function GuideBody({
+  target,
+  footprint,
+  photoCount,
+  onUploaded,
+}: {
+  target: PhotoTarget;
   footprint: GeoJsonPolygon;
   photoCount: number;
-  onUploaded: (ids: string[]) => void;
+  onUploaded?: (ids: string[]) => void;
 }) {
   const t = useTranslations('customer.photoGuide');
   const tPhotos = useTranslations('customer.status.photos'); // upload errors are the same as there
@@ -158,7 +174,7 @@ function GuideBody({
   const [budget] = useState(() => Math.max(0, MAX_PHOTOS - photoCount));
   const spots = useMemo(() => captureSpots(walls, frame, budget), [walls, frame, budget]);
   const sensors = useDeviceReading();
-  const upload = useUploadPhotos({ kind: 'building', buildingId });
+  const upload = useUploadPhotos(target);
 
   const [shots, setShots] = useState<Shot[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>(spots[0]?.id);
@@ -268,10 +284,11 @@ function GuideBody({
       batch.map((s) => ({ file: s.file, capture: captureOf(s, walls) })),
       {
         onSuccess: (res) => {
-          setStored((n) => n + res.photoCount);
+          // a building-step upload answers with this upload's photos, a request with its total
+          setStored((n) => (target.kind === 'building' ? n + res.photoCount : res.photoCount));
           const keys = new Set(batch.map((s) => s.key));
           setShots((list) => list.map((s) => (keys.has(s.key) ? { ...s, sent: true } : s)));
-          onUploaded(res.items.map((i) => i.id));
+          onUploaded?.(res.items.map((i) => i.id));
         },
       },
     );

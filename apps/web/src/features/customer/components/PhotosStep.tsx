@@ -14,7 +14,7 @@ import { useRequireAddress } from '../use-require-address';
 import { CONTACT_PATH } from './ContactStep';
 import { FLOW_PATHS, FlowSteps } from './FlowSteps';
 import { KnownPhotos } from './KnownPhotos';
-import { PhotoGuide } from './PhotoGuide';
+import { BuildingPhotoGuide } from './PhotoGuide';
 
 export function PhotosStep() {
   const t = useTranslations('customer.photosStep');
@@ -50,7 +50,7 @@ export function PhotosStep() {
       {!manual && <KnownPhotos buildingId={buildingId} />}
 
       {!manual && (
-        <PhotoGuide
+        <BuildingPhotoGuide
           buildingId={buildingId}
           photoCount={ids.length}
           onUploaded={(newIds) => addPhotos(buildingId, newIds)}
