@@ -192,14 +192,33 @@ function wallsPerPhoto(choices: WallChoice[]): Map<string, StoredWall[]> {
   return out;
 }
 
+/** Runs in this process, per request: a second caller waits for the first instead of asking again. */
+const inFlight = new Map<string, Promise<ObliqueSummary>>();
+
 /**
  * Finds and stores the oblique photos of a measured request. Throws NotFoundError (no request),
  * ConflictError NOT_MEASURED / NO_WALLS, or ObliqueError (Fotoladu down or changed).
+ *
+ * The find-oblique job (A1.1) and a refinement started by hand can ask for the same request at
+ * once: in one process the second gets the first one's result. Across processes the loser of the
+ * database write cleans up its files and fails; the refinement then goes on without the photos.
  */
-export async function findObliquePhotos(
+export function findObliquePhotos(
   deps: FindDeps,
   requestId: string,
   opts: { force?: boolean } = {},
+): Promise<ObliqueSummary> {
+  const running = inFlight.get(requestId);
+  if (running) return running;
+  const run = findOnce(deps, requestId, opts).finally(() => inFlight.delete(requestId));
+  inFlight.set(requestId, run);
+  return run;
+}
+
+async function findOnce(
+  deps: FindDeps,
+  requestId: string,
+  opts: { force?: boolean },
 ): Promise<ObliqueSummary> {
   const now = deps.now?.() ?? new Date();
   const { db } = deps;
@@ -320,8 +339,14 @@ export async function findObliquePhotos(
     throw err;
   }
 
-  await db.obliquePhoto.deleteMany({ where: { requestId } });
-  if (rows.length > 0) await db.obliquePhoto.createMany({ data: rows });
+  try {
+    await db.obliquePhoto.deleteMany({ where: { requestId } });
+    if (rows.length > 0) await db.obliquePhoto.createMany({ data: rows });
+  } catch (err) {
+    // e.g. another process stored the same photos meanwhile (unique requestId + sourceId)
+    await Promise.allSettled(written.map((k) => deps.storage.delete(k)));
+    throw err;
+  }
   await Promise.allSettled(existing.flatMap((r) => filesOf(r).map((k) => deps.storage.delete(k))));
 
   return summarize(

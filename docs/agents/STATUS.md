@@ -142,7 +142,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 |---|---|---|---|---|---|---|
 | A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | ülevaatusel | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
 | A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1-oblique-photos |
-| A1.1 | Kaldaerofotode otsing kohe pärast mõõtmist (töö `find-oblique`), AI-täpsustus pärast seda | BE-API | A1, AI-1.2 | töös | Claude (Lead + FE sessioon, kasutaja loal) | be/A1.1-oblique-after-measure |
+| A1.1 | Kaldaerofotode otsing kohe pärast mõõtmist (töö `find-oblique`), AI-täpsustus pärast seda | BE-API | A1, AI-1.2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1.1-oblique-after-measure |
 | A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | vaba | | |
 | CC-11 | Leping: fassaadi tulemus ja kaldaerofotod seinte kaupa | Lead | A1 | vaba | | |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
@@ -806,3 +806,12 @@ Tehtud: AI täpsustaja näeb ka kaldaerofotosid, haru `be/AI-1.2-oblique-refiner
 Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 162 rohelised (uued: väljalõiked, suunad, märkused, algussõnumi järjekord). Päris proov Kakumäe tee 37: 4 väljalõiget (E, W, N, S), igaüks ~16 s, ~4 cm/px, maja on keskel, näha päikesepaneelid kahel katusepoolel, katuseaknad, korsten.
 Jäi: päris agendiga (Anthropic) pole proovitud: kohapeal pole andmebaasi ega agendi seadistust. Agendi süsteemiviipa ei muudetud (juhis on algussõnumis), `ai:setup` pole vaja uuesti teha.
 Järgmisele: admin-vaade ei näita veel, et agent nägi kaldaerofotosid (andmed on `usage.obliquePhotos`-is); see sobib A4 või lepingu CC-11 juurde.
+
+2026-11-23 · A1.1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: kaldaerofotod otsitakse kohe pärast mõõtmist, haru `be/A1.1-oblique-after-measure` (põhineb `be/AI-1.2-oblique-refiner`-il).
+- Uus töö `find-oblique` (`jobs/find-oblique.ts`): `measure-roof` → `find-oblique` → (`AI_REFINEMENT=auto`) `refine-roof`. Kui `OBLIQUE_PHOTOS=0`, on kõik nagu enne (mõõtmine → täpsustus otse).
+- Fotoladu ei vasta → pg-boss proovib uuesti (kuni 3 korda, 60 s vahega); pärast viimast katset või kui pole midagi leida (mõõtmata, lehe kuju muutunud) läheb täpsustus järjekorda ilma fotodeta.
+- Üks Fotoladu klient protsessi kohta: 1 päring/s kehtib mõlemale tööle koos.
+- `findObliquePhotos`: sama päringu teine samaaegne kutse samas protsessis ootab esimese tulemust; kui andmebaasi kirjutamine ebaõnnestub (teine protsess jõudis ette), kustutatakse selle käivituse failid.
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 166 rohelised (uued: töö, kordus, samaaegsus, koristus). Ühendus API (inline) ja workeri vahel on tüübikontrolliga kaetud, päris pg-boss'iga pole kohapeal proovitud (Postgresit pole).
+Järgmisele: admin-vaade võiks näidata, et kaldaerofotod on leitud (A4 / CC-11).

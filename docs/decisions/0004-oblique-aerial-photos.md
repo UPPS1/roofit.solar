@@ -70,6 +70,7 @@ Järeldus: ligipääs võib lähiajal muutuda. Lahendus peab töötama ka siis, 
 - Kogu suhtlus käib **ainult serverist**, ühe liidese taga `apps/api/src/providers/oblique`. Brauser ei pöördu kunagi Fotoladu poole.
 - Lüliti `OBLIQUE_PHOTOS=off | on`, vaikimisi `off`. Kui `off`, töötab kõik muu nagu enne.
 - Päringuid tehakse **ainult hoonetele, millel on päring** (`roof_request`). Massilist allalaadimist ja kogu Eesti läbikäimist ei tehta.
+- Otsing käivitub automaatselt, kui päring on mõõdetud (töö `find-oblique`, A1.1); AI-täpsustus (`AI_REFINEMENT=auto`) tuleb pärast seda ja kasutab salvestatud fotosid.
 - Koormus:
   - kõige rohkem 1 päring sekundis kogu rakenduse peale;
   - ühe hoone kohta üks nimekiri, kõige rohkem 8 eelvaadet (HD-pilt) ja 4 maja väljalõiget täisresolutsioonis, igaüks kuni 16 plaati (AI-1.2), kokku kuni ~73 päringut 30 päeva jooksul;

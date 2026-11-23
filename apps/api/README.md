@@ -102,3 +102,5 @@ pnpm --filter @roofit/api oblique:find --measurement test-data/raw/maaamet-lod2/
 Piirangud: Fotoladu poole üks päring sekundis, kõige rohkem 8 eelvaadet päringu kohta. Kasutatakse ainult 2017+ fotosid (neil on nurgad maapinnal). Seina asukoht pildil on maapinna homograafiast ja võib olla mõne meetri võrra nihkes; täpne kaamera asend tuleb A2-s.
 
 AI-1.2: kuni 4 fotole (üks iga suuna kohta, kuhu kaamera vaatab) tehakse ka maja väljalõige täisresolutsioonis (Fotoladu plaadid, ~4 cm/px, kuni 16 plaati ja ~16 s väljalõike kohta). Kui `OBLIQUE_PHOTOS=1` ja AI-täpsustus on sees, otsib `refine-roof` päringu fotod (või kasutab salvestatuid) ja saadab väljalõiked agendile pärast kliendi fotosid. Kui Fotoladu ei vasta, jätkab agent ilma nendeta.
+
+A1.1: kui `OBLIQUE_PHOTOS=1`, käivitub pärast iga mõõtmist töö `find-oblique` (API-s `WORKER_INLINE=true` korral või `pnpm dev:worker`-is): see otsib fotod, eelvaated ja väljalõiked. `AI_REFINEMENT=auto` korral järjekorrastatakse AI-täpsustus alles pärast seda, ka siis, kui Fotoladu ei vastanud (Fotoladu vea korral proovitakse kuni 3 korda, minutiliste vahedega).

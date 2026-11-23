@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { Prisma, type Db } from '../../src/db';
+import { createFindObliqueHandler } from '../../src/jobs/find-oblique';
 import { obliqueForAgent } from '../../src/oblique/agent';
 import {
   CROPS_PER_REQUEST,
@@ -16,12 +17,7 @@ import {
   type StoredCrop,
   type StoredWall,
 } from '../../src/oblique/find';
-import {
-  ObliqueError,
-  parseFotoladuList,
-  tilePlan,
-  type ObliqueClient,
-} from '../../src/providers/oblique';
+import { ObliqueError, parseFotoladuList, tilePlan, type ObliqueClient } from '../../src/providers/oblique';
 import { createMemoryPhotoStorage } from '../../src/storage/photo-storage';
 
 const require = createRequire(import.meta.url);
@@ -42,7 +38,7 @@ type Row = Record<string, unknown> & {
   expiresAt: Date;
 };
 
-function fakeDb(opts: { measured?: boolean; alsYear?: string | null } = {}) {
+function fakeDb(opts: { measured?: boolean; alsYear?: string | null; failWrite?: boolean } = {}) {
   let rows: Row[] = [];
   const db = {
     roofRequest: {
@@ -75,6 +71,7 @@ function fakeDb(opts: { measured?: boolean; alsYear?: string | null } = {}) {
         return { count: 0 };
       },
       createMany: async ({ data }: { data: Row[] }) => {
+        if (opts.failWrite) throw new Error('Unique constraint failed on (requestId, sourceId)');
         // the database reads Prisma.DbNull back as null
         rows.push(...data.map((r) => ({ ...r, crop: r.crop === Prisma.DbNull ? null : r.crop })));
         return { count: data.length };
@@ -101,11 +98,12 @@ const tileOf = (col: number, row: number) => {
   return tiles.get(key)!;
 };
 
-function fakeClient(opts: { failPreview?: ObliqueError } = {}) {
+function fakeClient(opts: { failPreview?: ObliqueError; failList?: ObliqueError } = {}) {
   const calls = { list: 0, preview: 0, tile: 0 };
   const client: ObliqueClient = {
     list: async () => {
       calls.list += 1;
+      if (opts.failList) throw opts.failList;
       return photos;
     },
     preview: async () => {
@@ -324,5 +322,64 @@ describe('house crops for the AI refiner (AI-1.2)', () => {
     const big = tilePlan(frame, { x: 1000, y: 1000, width: 3000, height: 2000 });
     expect(big.factor).toBeGreaterThanOrEqual(4);
     expect((big.cols[1] - big.cols[0] + 1) * (big.rows[1] - big.rows[0] + 1)).toBeLessThanOrEqual(16);
+  });
+});
+
+describe('find-oblique job and parallel runs (A1.1)', () => {
+  const deps = (over: { db?: Db; client?: ObliqueClient } = {}) => ({
+    db: over.db ?? fakeDb().db,
+    client: over.client ?? fakeClient().client,
+    storage: createMemoryPhotoStorage(),
+    retentionMonths: 24,
+    now,
+  });
+
+  it('finds the photos, then hands the request on (AI_REFINEMENT=auto: refine)', async () => {
+    const { db, rows } = fakeDb();
+    const done: string[] = [];
+    const job = createFindObliqueHandler({ ...deps({ db }), onDone: async (id) => void done.push(id) });
+    await job({ requestId });
+    expect(rows().length).toBeGreaterThan(0);
+    expect(done).toEqual([requestId]);
+  });
+
+  it('Fotoladu down: retried, and after the last attempt the refinement goes on without photos', async () => {
+    const down = new ObliqueError('OBLIQUE_UNAVAILABLE', 'Fotoladu answered 503');
+    const done: string[] = [];
+    const job = createFindObliqueHandler({
+      ...deps({ client: fakeClient({ failList: down }).client }),
+      onDone: async (id) => void done.push(id),
+    });
+    await expect(job({ requestId }, { attempt: 1, lastAttempt: false })).rejects.toBe(down);
+    expect(done).toEqual([]);
+    await job({ requestId }, { attempt: 3, lastAttempt: true });
+    expect(done).toEqual([requestId]);
+
+    // nothing to find (not measured, page changed): no retry, hand on at once
+    const changed = createFindObliqueHandler({
+      ...deps({ client: fakeClient({ failList: new ObliqueError('OBLIQUE_FORMAT_CHANGED', 'x') }).client }),
+      onDone: async (id) => void done.push(id),
+    });
+    await changed({ requestId }, { attempt: 1, lastAttempt: false });
+    const unmeasured = createFindObliqueHandler({
+      ...deps({ db: fakeDb({ measured: false }).db }),
+      onDone: async (id) => void done.push(id),
+    });
+    await unmeasured({ requestId }, { attempt: 1, lastAttempt: false });
+    expect(done).toEqual([requestId, requestId, requestId]);
+  });
+
+  it('two runs at once for one request ask Fotoladu once', async () => {
+    const { client, calls } = fakeClient();
+    const d = deps({ client });
+    const [a, b] = await Promise.all([findObliquePhotos(d, requestId), findObliquePhotos(d, requestId)]);
+    expect(calls.list).toBe(1);
+    expect(b).toBe(a);
+  });
+
+  it('a failed database write leaves no files behind', async () => {
+    const d = deps({ db: fakeDb({ failWrite: true }).db });
+    await expect(findObliquePhotos(d, requestId)).rejects.toThrow(/Unique constraint/);
+    expect(d.storage.files.size).toBe(0);
   });
 });

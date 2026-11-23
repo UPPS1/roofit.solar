@@ -23,6 +23,8 @@ export type JobOptions = {
  */
 export const PER_JOB_OPTIONS: Record<string, Partial<JobOptions>> = {
   'refine-roof': { retryLimit: 0, expireInSeconds: 3700 },
+  // A1.1: Fotoladu may be down for a while; up to 4 crops × 16 tiles at one a second take minutes
+  'find-oblique': { retryLimit: 2, retryDelay: 60, expireInSeconds: 600 },
 };
 
 export function createPgBossQueue(connectionString: string): Queue {
