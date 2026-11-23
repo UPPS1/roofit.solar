@@ -143,7 +143,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | ülevaatusel | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
 | A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1-oblique-photos |
 | A1.1 | Kaldaerofotode otsing kohe pärast mõõtmist (töö `find-oblique`), AI-täpsustus pärast seda | BE-API | A1, AI-1.2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1.1-oblique-after-measure |
-| A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | töös | Claude (Lead + FE sessioon, kasutaja loal) | geo/A2-oblique-pose |
+| A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | geo/A2-oblique-pose |
 | CC-11 | Leping: fassaadi tulemus ja kaldaerofotod seinte kaupa | Lead | A1 | vaba | | |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
 | A4 | Admin: fassaadi vahekaart (foto seina kohta, LOD2 joonis, avad, kinnita/paranda) | FE-admin | CC-11 | vaba | | |
@@ -815,3 +815,17 @@ Tehtud: kaldaerofotod otsitakse kohe pärast mõõtmist, haru `be/A1.1-oblique-a
 - `findObliquePhotos`: sama päringu teine samaaegne kutse samas protsessis ootab esimese tulemust; kui andmebaasi kirjutamine ebaõnnestub (teine protsess jõudis ette), kustutatakse selle käivituse failid.
 Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 166 rohelised (uued: töö, kordus, samaaegsus, koristus). Ühendus API (inline) ja workeri vahel on tüübikontrolliga kaetud, päris pg-boss'iga pole kohapeal proovitud (Postgresit pole).
 Järgmisele: admin-vaade võiks näidata, et kaldaerofotod on leitud (A4 / CC-11).
+
+2026-11-23 · A2 · BE-geomeetria + BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel (osaliselt: „Valmis kui“ ≤ 0,5 m pole automaatselt täidetud)
+Tehtud: kaldaerofoto kaamera asend, haru `geo/A2-oblique-pose` (põhineb `be/A1.1-oblique-after-measure`-il).
+- `packages/roof-geometry/src/oblique-pose.ts`: homograafia, asend nelja maapinna nurga järgi (fookus, pööre, asukoht), kinnitatud fookusega asend, `poseAtHeight` (fookus lennukõrgusest), `focalOf` (mediaan), PnP Levenberg–Marquardtiga (admini 4–6 klõpsu).
+- `packages/roof-geometry/src/oblique-refine.ts`: suunatundlik servade kauguskaart (8 suunda), katuseservade sobitamine (ruudustikuotsing + Nelder–Mead, jäme → peen), nähtavad tahud.
+- `apps/api/src/oblique/pose.ts` + `find.ts`: iga maja väljalõike juurde asend (`oblique_photos.pose`, migratsioon `20261123200000_oblique_photo_pose`): fookus lennukõrgusest (lennukõrgus − LOD2 maapinna kõrgus) või kaamera mediaanist, täpsustus servade järgi vastu võetud ainult ≥ 30% paranemise ja ≤ 5 m nihke korral (`source: edges`), muidu `corners`.
+- CLI `oblique:find --measurement … --overlay <kaust>`: kontrollpildid (kollane = nurgad, punane = salvestatud, sinine = tagasi lükatud täpsustus); väljalõiked salvestatakse kausta ja korduskäivitus ei küsi Fotoladult uuesti.
+Leitud:
+- Fotoladu nurgad on maapinnal (mitte merepinnal): 5 majal 7–54 m üle merepinna sobis parim maapind 0 ± 18 m.
+- Ühe kaadri nurgad annavad fookuse 9 000 – 326 000 px; lennukõrgusega on see ühtlane (cm2 37–39k, a7r3 ~19k, a7r4 ~9,8k). a7r3 kaadritel kaamera kõrgus + maapinna kõrgus = lennukõrgus 2% piires.
+- Nurkade asend on 3–8 m nihkes. Servade järgi täpsustamine leiab maja ~pooltel kaadritel (Kakumäe 37: 3/4 head; Sihi 127, Peetri, Võru: osa), ülejäänutel jääb kinni puude, varjude, tee või naabermaja servadesse; servade kaugus ei erista õiget valest usaldusväärselt. Kakumäe 50 (keeruline katus, puud) ei õnnestu.
+Kontroll: roof-geometry `lint`, `typecheck`, `test` (193) rohelised; api `lint`, `typecheck`, ühiktestid ilma andmebaasita (170) rohelised; päris kontroll 5 majal 20 kaadriga (pildid ei ole gitis).
+Jäi: „Valmis kui“ (LOD2 kontuur ≤ 0,5 m 5 majal) vajab admini parandust: PnP on olemas ja testitud, aga klõpsamiseks on vaja leping (CC-11: kaldaerofotod, asend, `POST …/pose`) ja admin-vaade (A4).
+Järgmisele: CC-11 (Lead) — admin näeb väljalõiget koos LOD2 joonisega ja klõpsab 4–6 nurka; API kutsub `refinePoseOnPoints` ja salvestab `source: admin`.

@@ -8,6 +8,7 @@
 // AI-1.2: for up to CROPS_PER_REQUEST photos, one per direction the camera looks, it also stitches a
 // full-resolution crop of the house from the tiles (3–5 cm per pixel). The roof refiner gets these.
 import { randomUUID } from 'node:crypto';
+import { lod2ToRoofModel } from '@roofit/roof-geometry';
 import type { Db, DbConnection } from '../db';
 import { Prisma } from '../db';
 import { ConflictError, NotFoundError } from '../errors';
@@ -29,6 +30,7 @@ import {
   type WallChoice,
 } from '../providers/oblique';
 import { photoKey, type PhotoStorage } from '../storage/photo-storage';
+import { cameraKey, focalsByCamera, poseForCrop, type StoredPose } from './pose';
 
 export const LIST_TTL_DAYS = 30;
 export const PREVIEWS_PER_REQUEST = 8;
@@ -87,6 +89,17 @@ export type FindDeps = {
   now?: () => Date;
   log?: { warn: (o: object, m: string) => void };
 };
+
+/** The LOD2 building's ground height above sea level (EH2000), null without a usable model. */
+export function groundZOf(cityGml: string | null | undefined): number | null {
+  if (!cityGml) return null;
+  try {
+    const z = lod2ToRoofModel(cityGml, { asOf: '2000-01-01' }).groundZ;
+    return Number.isFinite(z) ? z : null;
+  } catch {
+    return null;
+  }
+}
 
 /** First four digits of the LOD2 laser scan, e.g. "2020 madal" → 2020. */
 export function modelYearOf(alsYear: string | null | undefined): number | null {
@@ -171,7 +184,7 @@ export function photosToCrop(
     .map((b) => b.id);
 }
 
-function wallsPerPhoto(choices: WallChoice[]): Map<string, StoredWall[]> {
+export function wallsPerPhoto(choices: WallChoice[]): Map<string, StoredWall[]> {
   const out = new Map<string, StoredWall[]>();
   for (const choice of choices) {
     choice.candidates.forEach((c, rank) => {
@@ -248,8 +261,13 @@ async function findOnce(
   const lon = points.reduce((s, p) => s + p[0], 0) / points.length;
   const lat = points.reduce((s, p) => s + p[1], 0) / points.length;
   const lod2 = request.buildingId
-    ? await db.lod2Building.findUnique({ where: { id: request.buildingId }, select: { alsYear: true } })
+    ? await db.lod2Building.findUnique({
+        where: { id: request.buildingId },
+        select: { alsYear: true, cityGml: true },
+      })
     : null;
+  // A2: the ground's height above sea level, for the camera's height above it (flight height − ground)
+  const groundZ = groundZOf(lod2?.cityGml);
 
   const photos = await deps.client.list(lon, lat);
   const choices = chooseForWalls(walls, photos, { modelYear: modelYearOf(lod2?.alsYear), today: now });
@@ -266,6 +284,7 @@ async function findOnce(
     return g;
   };
   const toCrop = new Set(photosToCrop(shown, geometryOf));
+  const focals = focalsByCamera(photos);
   const building = (measurement.building ?? {}) as { ridgeHeightM?: unknown; eaveHeightM?: unknown };
   const heightM =
     typeof building.ridgeHeightM === 'number'
@@ -301,6 +320,7 @@ async function findOnce(
         }
       }
       let crop: StoredCrop | null = null;
+      let pose: StoredPose | null = null;
       const box = toCrop.has(sourceId) ? houseBox(photo, geometry, points, { heightM }) : null;
       if (box) {
         try {
@@ -309,6 +329,19 @@ async function findOnce(
           await deps.storage.put(cropKey, made.jpeg);
           written.push(cropKey);
           crop = { storageKey: cropKey, ...made.box, scale: made.scale };
+          // A2: where the camera was, refined on the crop's roof edges
+          pose = await poseForCrop({
+            corners: photo.groundCorners,
+            widthPx: photo.widthPx,
+            heightPx: photo.heightPx,
+            facets: measurement.facets as FacetLike[],
+            crop: made,
+            focalPx: focals.get(cameraKey(photo)),
+            cameraHeightM: groundZ !== null ? photo.flightAltitudeM - groundZ : undefined,
+          }).catch((err: unknown) => {
+            deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique pose not estimated');
+            return null;
+          });
         } catch (err) {
           if (err instanceof ObliqueError && err.code === 'OBLIQUE_FORMAT_CHANGED') throw err;
           deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique crop not made');
@@ -330,6 +363,7 @@ async function findOnce(
         walls: wallList as unknown as Prisma.InputJsonValue,
         storageKey,
         crop: crop === null ? Prisma.DbNull : (crop as unknown as Prisma.InputJsonValue),
+        pose: pose === null ? Prisma.DbNull : (pose as unknown as Prisma.InputJsonValue),
         fetchedAt: now,
         expiresAt,
       });

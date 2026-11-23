@@ -104,3 +104,11 @@ Piirangud: Fotoladu poole üks päring sekundis, kõige rohkem 8 eelvaadet päri
 AI-1.2: kuni 4 fotole (üks iga suuna kohta, kuhu kaamera vaatab) tehakse ka maja väljalõige täisresolutsioonis (Fotoladu plaadid, ~4 cm/px, kuni 16 plaati ja ~16 s väljalõike kohta). Kui `OBLIQUE_PHOTOS=1` ja AI-täpsustus on sees, otsib `refine-roof` päringu fotod (või kasutab salvestatuid) ja saadab väljalõiked agendile pärast kliendi fotosid. Kui Fotoladu ei vasta, jätkab agent ilma nendeta.
 
 A1.1: kui `OBLIQUE_PHOTOS=1`, käivitub pärast iga mõõtmist töö `find-oblique` (API-s `WORKER_INLINE=true` korral või `pnpm dev:worker`-is): see otsib fotod, eelvaated ja väljalõiked. `AI_REFINEMENT=auto` korral järjekorrastatakse AI-täpsustus alles pärast seda, ka siis, kui Fotoladu ei vastanud (Fotoladu vea korral proovitakse kuni 3 korda, minutiliste vahedega).
+
+A2: iga väljalõike juurde arvutatakse kaamera asend (`oblique_photos.pose`): esmalt Fotoladu nurkade järgi (homograafia → fookus, pööre, asukoht), siis täpsustatakse seda LOD2 katuse servade järgi väljalõikel (Sobel → kauguskaart → otsing). Täpsustus jääb kehtima ainult siis, kui servad tulevad selgelt lähemale (`source: edges`), muidu jääb nurkade asend (`source: corners`). Kontrolliks:
+
+```bash
+pnpm --filter @roofit/api oblique:find --measurement test-data/raw/maaamet-lod2/sihi-127.gml --overlay ./oblique-check
+```
+
+Pildil: kollane = asend nurkade järgi, punane = salvestatud asend.

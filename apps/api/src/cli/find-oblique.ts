@@ -6,16 +6,36 @@
 //       dry run, stores nothing: <file> is a measurement JSON (facets, edges; e.g. a contract fixture),
 //       a facade JSON (walls; e.g. src/showcase/ehr-120667867.json) or a LOD2 CityGML building
 //       (e.g. test-data/raw/maaamet-lod2/*.gml)
+//   --overlay <dir>: also writes each house crop with the roof drawn on it (A2): yellow = the pose
+//       from Fotoladu's ground corners, red = the pose kept (refined on the roof edges when it fits),
+//       blue = an edge-refined pose that was not kept
 //
 // Needs OBLIQUE_PHOTOS=1 (the switch also stops this command). Fotoladu is asked at most once a second.
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, parse } from 'node:path';
 import { lod2ToRoofModel, measureRoof } from '@roofit/roof-geometry';
 import { ConfigError, loadConfig } from '../config';
 import { createDb } from '../db';
 import type { FacadeWall } from '../facade/types';
 import { exteriorWalls, type EdgeLike, type FacetLike } from '../facade/walls';
-import { findObliquePhotos, type ObliqueSummary } from '../oblique/find';
-import { chooseForWalls, createFotoladuClient, obliqueCredit } from '../providers/oblique';
+import {
+  findObliquePhotos,
+  photosToCrop,
+  wallsPerPhoto,
+  type ObliqueSummary,
+  type StoredCrop,
+} from '../oblique/find';
+import { cameraKey, focalsByCamera, overlayPng, poseForCrop, type StoredPose } from '../oblique/pose';
+import {
+  chooseForWalls,
+  createFotoladuClient,
+  fetchCrop,
+  houseBox,
+  obliqueCredit,
+  photoGeometry,
+  type GroundCorners,
+  type PixelBox,
+} from '../providers/oblique';
 import { createLocalPhotoStorage } from '../storage/photo-storage';
 
 try {
@@ -36,8 +56,19 @@ const option = (name: string) => {
 };
 const measurementFile = option('--measurement');
 const requestId = args.find(
-  (a, i) => !a.startsWith('-') && args[i - 1] !== '--measurement' && args[i - 1] !== '--model-year',
+  (a, i) => !a.startsWith('-') && !['--measurement', '--model-year', '--overlay'].includes(args[i - 1] ?? ''),
 );
+const overlayDir = option('--overlay');
+if (overlayDir) mkdirSync(overlayDir, { recursive: true });
+
+function describePose(pose: StoredPose | null): string {
+  if (!pose) return 'no pose';
+  const cost =
+    pose.edgeCostBefore !== undefined
+      ? `, edge distance ${pose.edgeCostBefore} → ${pose.edgeCostAfter} px`
+      : '';
+  return `pose ${pose.source}${cost}${pose.shiftM !== undefined ? `, camera moved ${pose.shiftM} m` : ''}, focal ${Math.round(pose.focalPx)} px`;
+}
 if (!measurementFile && !requestId) {
   console.error(USAGE);
   process.exit(2);
@@ -92,11 +123,16 @@ function print(summary: ObliqueSummary, credits: Map<string, string>): void {
 
 if (measurementFile) {
   const text = readFileSync(measurementFile, 'utf8');
-  const m = (
-    measurementFile.toLowerCase().endsWith('.gml')
-      ? measureRoof(lod2ToRoofModel(text, { asOf: new Date().toISOString().slice(0, 10) }))
-      : JSON.parse(text)
-  ) as { facets?: unknown; edges?: unknown; walls?: unknown };
+  const lod2 = measurementFile.toLowerCase().endsWith('.gml')
+    ? lod2ToRoofModel(text, { asOf: new Date().toISOString().slice(0, 10) })
+    : null;
+  const m = (lod2 ? measureRoof(lod2) : JSON.parse(text)) as {
+    facets?: unknown;
+    edges?: unknown;
+    walls?: unknown;
+  };
+  // A2: the camera's height above the house's ground = flight height − ground height (EH2000)
+  const groundZ = lod2?.groundZ ?? null;
   const walls = Array.isArray(m.walls)
     ? (m.walls as FacadeWall[])
     : exteriorWalls(
@@ -137,6 +173,68 @@ if (measurementFile) {
   print(summary, new Map(photos.map((p) => [p.id, obliqueCredit(p)])));
   const missing = choices.filter((c) => c.candidates.length === 0).map((c) => c.wallId);
   if (missing.length > 0) console.log(`  walls without a photo: ${missing.join(', ')}`);
+
+  // A2: house crops and their pose, drawn for checking
+  if (overlayDir) {
+    const facets = (Array.isArray(m.facets) ? m.facets : []) as FacetLike[];
+    if (facets.length === 0) {
+      console.error('  --overlay needs roof facets (a measurement JSON or a GML)');
+      process.exit(1);
+    }
+    const geometryOf = (id: string) => {
+      const p = byId.get(id)!;
+      return photoGeometry({ ...p, groundCorners: p.groundCorners! })!;
+    };
+    const ridge = (m as { building?: { ridgeHeightM?: number } }).building?.ridgeHeightM ?? 10;
+    const name = parse(measurementFile).name;
+    const focals = focalsByCamera(photos);
+    for (const id of photosToCrop(wallsPerPhoto(choices), geometryOf)) {
+      const photo = byId.get(id)!;
+      const box = houseBox(photo, geometryOf(id), points, { heightM: ridge });
+      if (!box) continue;
+      // a crop already in the folder is used again (checking twice does not ask Fotoladu twice)
+      const cached = join(overlayDir, `${name}-${id}.jpg`);
+      const crop = existsSync(cached)
+        ? {
+            jpeg: readFileSync(cached),
+            ...(JSON.parse(readFileSync(`${cached}.json`, 'utf8')) as { box: PixelBox; scale: number }),
+          }
+        : await fetchCrop(client, photo, box);
+      writeFileSync(cached, crop.jpeg);
+      writeFileSync(`${cached}.json`, JSON.stringify({ box: crop.box, scale: crop.scale }));
+      const corners = photo.groundCorners!;
+      const focalPx = focals.get(cameraKey(photo));
+      const size = { widthPx: photo.widthPx, heightPx: photo.heightPx };
+      const cameraHeightM = groundZ !== null ? photo.flightAltitudeM - groundZ : undefined;
+      const pose = await poseForCrop({
+        corners,
+        ...size,
+        facets,
+        crop,
+        focalPx,
+        cameraHeightM,
+        keepCandidate: true,
+      });
+      const file = join(overlayDir, `${name}-${id}.png`);
+      if (pose)
+        writeFileSync(
+          file,
+          await overlayPng({
+            crop,
+            facets,
+            corners,
+            ...size,
+            pose,
+            focalPx,
+            cameraHeightM,
+            candidate: pose.candidate,
+          }),
+        );
+      console.log(
+        `  crop ${id} ${photo.takenOn} looks ${Math.round(geometryOf(id).viewAzimuthDeg)}°: ${describePose(pose)} → ${file}`,
+      );
+    }
+  }
 } else {
   const db = createDb(config);
   try {
@@ -153,6 +251,37 @@ if (measurementFile) {
     );
     const rows = await db.obliquePhoto.findMany({ where: { requestId: requestId! } });
     print(summary, new Map(rows.map((r) => [r.sourceId, obliqueCredit(r)])));
+    if (overlayDir) {
+      const storage = createLocalPhotoStorage(config.photoStorageDir);
+      const request = await db.roofRequest.findUnique({
+        where: { id: requestId! },
+        include: { measurements: { orderBy: { measuredAt: 'desc' }, take: 1 } },
+      });
+      const facets = (request?.measurements[0]?.facets ?? []) as FacetLike[];
+      for (const row of rows) {
+        const crop = row.crop as StoredCrop | null;
+        const pose = row.pose as StoredPose | null;
+        if (!crop) continue;
+        const jpeg = await storage.get(crop.storageKey);
+        if (!jpeg || !pose) {
+          console.log(`  crop ${row.sourceId}: ${describePose(pose)}`);
+          continue;
+        }
+        const file = join(overlayDir, `${requestId}-${row.sourceId}.png`);
+        writeFileSync(
+          file,
+          await overlayPng({
+            crop: { jpeg, box: crop, scale: crop.scale },
+            facets,
+            corners: row.groundCorners as unknown as GroundCorners,
+            widthPx: row.widthPx,
+            heightPx: row.heightPx,
+            pose,
+          }),
+        );
+        console.log(`  crop ${row.sourceId} ${row.takenOn}: ${describePose(pose)} → ${file}`);
+      }
+    }
   } finally {
     await db.$disconnect();
   }

@@ -271,6 +271,9 @@ model ObliquePhoto {
   /// AI-1.2: full-resolution crop of the house { storageKey, x, y, width, height, scale } (frame
   /// pixels); null = none (one photo per direction gets one)
   crop            Json?
+  /// A2: camera pose for the crop { origin, focalPx, cx, cy, rotation, center, source, edgeCost… }
+  /// in EPSG:3301 metres minus origin, z above the house's ground; null = none
+  pose            Json?
   fetchedAt       DateTime    @db.Timestamptz(3)
   expiresAt       DateTime    @db.Timestamptz(3)
 

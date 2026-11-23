@@ -90,3 +90,33 @@ export function polygonAreaM2(points: ReadonlyArray<readonly [number, number]>):
   }
   return Math.abs(sum) / 2;
 }
+// Roadmap A2: camera pose of an oblique aerial photo
+export {
+  focalOf,
+  homography,
+  perturb,
+  poseAtHeight,
+  poseFromGroundCorners,
+  poseFromGroundHomography,
+  projectPoint,
+  refinePoseOnPoints,
+  rodrigues,
+  viewOf,
+  type CameraPose,
+  type GroundCornersLocal,
+  type PointPair,
+  type PoseDelta,
+} from './oblique-pose';
+export {
+  downscale,
+  edgeCost,
+  edgeDistanceMap,
+  nelderMead,
+  refinePoseOnEdges,
+  visibleRoofSegments,
+  type DistanceMap,
+  type EdgeRefinement,
+  type GrayImage,
+  type ImageView,
+  type Segment3,
+} from './oblique-refine';
