@@ -334,6 +334,122 @@ describe('the AI agent and customer photos (CC-7)', () => {
   });
 });
 
+describe('photo guide capture info (CC-10, BE-10.1)', () => {
+  const wallLine = {
+    type: 'LineString',
+    coordinates: [
+      [24.57216758894, 58.36534062441],
+      [24.57238348199, 58.36547209311],
+    ],
+  };
+  const capture = (facingDeg: number, extra: Record<string, unknown> = {}) => ({
+    kind: 'wall',
+    spotId: 'W1',
+    walls: [wallLine],
+    facingDeg,
+    sideSource: 'device',
+    camera: { position: [24.5723, 58.36535], accuracyM: 6, headingDeg: (facingDeg + 180) % 360 },
+    ...extra,
+  });
+  const captures = (list: unknown[]): Part => ({
+    name: 'captures',
+    file: Buffer.from(JSON.stringify(list)),
+    filename: 'blob',
+    type: 'application/json',
+  });
+
+  it('stored per photo and returned to the admin; null and missing entries have none', async () => {
+    t = await buildTestApp({}, undefined, { photoStorage: createMemoryPhotoStorage() });
+    const south = capture(152, { qualityWarnings: ['dark'] });
+    const res = await upload([
+      consent,
+      photo(await gpsPhoto()),
+      photo(await gpsPhoto('#a75')),
+      photo(await gpsPhoto('#57a')),
+      captures([south, null]),
+    ]);
+    expectMatchesContract(res, 'uploadRoofPhotos', 201);
+
+    const cookie = await loginCookie(t.app, STAFF);
+    const listRes = await t.app.inject({
+      method: 'GET',
+      url: `/v1/admin/roof-requests/${PILLIROO}/photos`,
+      headers: { cookie },
+    });
+    expectMatchesContract(listRes, 'listRoofPhotos', 200);
+    const items = listRes.json<RoofPhotoList>().items;
+    expect(items).toHaveLength(3);
+    const withCapture = items.filter((p) => p.capture);
+    expect(withCapture).toHaveLength(1);
+    expect(withCapture[0]!.capture).toEqual(south);
+  });
+
+  it('a plain field works too; a bad entry is a 422 that names it and stores nothing', async () => {
+    t = await buildTestApp({}, undefined, { photoStorage: createMemoryPhotoStorage() });
+    const ok = await upload([
+      consent,
+      photo(await gpsPhoto()),
+      { name: 'captures', value: JSON.stringify([capture(90)]) },
+    ]);
+    expect(ok.statusCode).toBe(201);
+
+    const bad = await upload([
+      consent,
+      photo(await gpsPhoto()),
+      captures([{ kind: 'wall', facingDeg: 400 }]),
+    ]);
+    expectMatchesContract(bad, 'uploadRoofPhotos', 422);
+    expect(bad.json<{ errors: { field: string }[] }>().errors.map((e) => e.field)).toEqual([
+      'captures[0].facingDeg',
+    ]);
+    const tooMany = await upload([consent, photo(await gpsPhoto()), captures([capture(90), capture(0)])]);
+    expect(tooMany.statusCode).toBe(422);
+    const tooLong = await upload([
+      consent,
+      photo(await gpsPhoto()),
+      { name: 'captures', value: JSON.stringify([capture(90, { spotId: 'x'.repeat(70_000) })]) },
+    ]);
+    expect(tooLong.statusCode).toBe(422);
+    expect(tooLong.json<{ errors: { field: string }[] }>().errors.map((e) => e.field)).toEqual(['captures']);
+    expect(await db.roofPhoto.count({ where: { requestId: PILLIROO } })).toBe(1);
+  });
+
+  it('the agent sees as many sides as possible, each with its note and no coordinates', async () => {
+    const sessions = fakeSessions(zoomThenSubmit(SUBMISSION));
+    t = await buildTestApp(AI_ENV, undefined, {
+      refiner: { sessions, imagery: fakeImagery() },
+      photoStorage: createMemoryPhotoStorage(),
+    });
+    // oldest first: north, east, then three of the south-east wall
+    for (const facing of [0, 90, 152, 152, 152]) {
+      const res = await upload([consent, photo(await gpsPhoto()), captures([capture(facing)])]);
+      expect(res.statusCode).toBe(201);
+    }
+    const cookie = await loginCookie(t.app, STAFF);
+    const started = await t.app.inject({
+      method: 'POST',
+      url: `/v1/admin/roof-requests/${PILLIROO}/refinements`,
+      headers: { cookie },
+    });
+    expect(started.statusCode).toBe(202);
+    await vi.waitFor(
+      async () => {
+        const rows = await db.roofRefinement.findMany({ where: { requestId: PILLIROO } });
+        expect(rows.map((r) => r.status)).toEqual(['completed']);
+      },
+      { timeout: 10_000, interval: 100 },
+    );
+    const kickoff = sessions.sent[0] as { content: { type: string; text?: string }[] };
+    const notes = kickoff.content.find((c) => c.type === 'text' && c.text?.includes('photo guide'))!.text!;
+    // four photos: the newest south-east one, then north and east, then the next newest
+    expect(notes).toContain('kliendi foto 1: south-east wall');
+    expect(notes).toMatch(/kliendi foto \d: north wall/);
+    expect(notes).toMatch(/kliendi foto \d: east wall/);
+    expect(notes).toContain('from the wall');
+    expect(JSON.stringify(sessions.sent)).not.toMatch(/24\.57|58\.36/); // no coordinates leave the API
+  });
+});
+
 describe('retention (CC-7)', () => {
   it('expired photos are deleted, file and row; current ones stay', async () => {
     const storage = createMemoryPhotoStorage();

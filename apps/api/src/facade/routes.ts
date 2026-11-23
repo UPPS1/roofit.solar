@@ -3,6 +3,7 @@
 import type { FastifyInstance } from 'fastify';
 import { ConflictError, NotFoundError, TooManyRequestsError } from '../errors';
 import { createRateLimiter } from '../lib/rate-limit';
+import { describeCapture, matchWalls } from '../modules/photos/capture';
 import { createPhotoService } from '../modules/photos/service';
 import { createRoofRequestRepo } from '../modules/roof-requests/repo';
 import { readFacade } from './read';
@@ -65,7 +66,7 @@ export async function facadeRoutes(app: FastifyInstance) {
     if (walls.length === 0)
       throw new ConflictError('This building has no exterior walls to decorate', 'NO_WALLS');
 
-    const { images } = await photos.forAgent(requestId, 8);
+    const { images, captures } = await photos.forAgent(requestId, 8);
     if (images.length === 0) throw new ConflictError('Upload facade photos first', 'NO_PHOTOS');
 
     const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -80,6 +81,9 @@ export async function facadeRoutes(app: FastifyInstance) {
       apiKey,
       images,
       walls,
+      // CC-10: which walls each photo shows, from the customer's photo guide
+      photoWalls: captures.map((c) => matchWalls(c, walls)),
+      photoNotes: captures.map(describeCapture),
       ...(shelterPhoto
         ? {
             orthophoto: {

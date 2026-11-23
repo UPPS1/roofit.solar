@@ -1,5 +1,5 @@
 // Database access for customer photos (CC-7).
-import type { Db, DbConnection } from '../../db';
+import { Prisma, type Db, type DbConnection } from '../../db';
 
 export function createPhotoRepo(db: Db | DbConnection) {
   return {
@@ -14,9 +14,16 @@ export function createPhotoRepo(db: Db | DbConnection) {
         sizeBytes: number;
         createdAt: Date;
         expiresAt: Date;
+        /** CC-10: the photo guide's capture info; null = none */
+        capture?: unknown;
       }[],
     ) {
-      return db.roofPhoto.createMany({ data: rows });
+      return db.roofPhoto.createMany({
+        data: rows.map(({ capture, ...row }) => ({
+          ...row,
+          capture: capture == null ? Prisma.DbNull : (capture as Prisma.InputJsonValue),
+        })),
+      });
     },
 
     /** CC-9: building-step photos (not attached to a request) among `ids`. */
@@ -56,7 +63,7 @@ export function createPhotoRepo(db: Db | DbConnection) {
       return db.roofPhoto.findFirst({ where: { id: photoId, requestId } });
     },
 
-    /** What the AI agent sees: the newest photos that have not expired. */
+    /** What the AI agent chooses from: the newest photos that have not expired. */
     newest(requestId: string, take: number, now: Date) {
       return db.roofPhoto.findMany({
         where: { requestId, expiresAt: { gt: now } },

@@ -228,6 +228,9 @@ model RoofPhoto {
   widthPx    Int
   heightPx   Int
   sizeBytes  Int
+  /// CC-10: where and how the photo was taken (contract RoofPhotoCapture), when the customer used the
+  /// photo guide. The camera position is personal data: it goes with the row at `expiresAt`.
+  capture    Json?
   createdAt  DateTime     @default(now()) @db.Timestamptz(3)
   expiresAt  DateTime     @db.Timestamptz(3)
 
