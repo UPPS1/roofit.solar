@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.8.0",
+    version: "0.9.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -417,6 +417,9 @@ var openapi_default = {
               encoding: {
                 photos: {
                   contentType: "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                },
+                captures: {
+                  contentType: "application/json"
                 }
               }
             }
@@ -580,6 +583,9 @@ var openapi_default = {
               encoding: {
                 photos: {
                   contentType: "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                },
+                captures: {
+                  contentType: "application/json"
                 }
               }
             }
@@ -3001,6 +3007,21 @@ var openapi_default = {
               true
             ],
             description: "Klient lubab fotosid t\xF6\xF6delda (sh AI-agendil) pakkumise tegemiseks"
+          },
+          captures: {
+            type: "array",
+            maxItems: 10,
+            items: {
+              oneOf: [
+                {
+                  $ref: "#/components/schemas/RoofPhotoCapture"
+                },
+                {
+                  type: "null"
+                }
+              ]
+            },
+            description: "CC-10, valikuline: iga foto pildistamisinfo (mis sein, kust, mis suunas). \xDCks JSON-osa\n(`application/json`), massiiv samas j\xE4rjekorras nagu `photos`; `null` fotol, mille kohta infot\npole. Kui massiiv on l\xFChem kui `photos`, pole \xFClej\xE4\xE4nud fotodel infot. Vigane kirje \u2192 422\n(`errors[].field` nt `captures[1].facingDeg`).\n"
           }
         }
       },
@@ -3081,6 +3102,119 @@ var openapi_default = {
           sizeBytes: {
             type: "integer",
             minimum: 1
+          },
+          capture: {
+            description: "CC-10, valikuline. Pildistamisinfo, kui klient selle saatis",
+            oneOf: [
+              {
+                $ref: "#/components/schemas/RoofPhotoCapture"
+              },
+              {
+                type: "null"
+              }
+            ]
+          }
+        }
+      },
+      PhotoKind: {
+        type: "string",
+        enum: [
+          "wall",
+          "corner",
+          "eave",
+          "roof",
+          "attic",
+          "other"
+        ],
+        description: "CC-10. Mida foto n\xE4itab:\n- `wall`: \xFCks sein otse eest;\n- `corner`: maja nurk diagonaalis, kaks seina korraga;\n- `eave`: r\xE4\xE4stas v\xF5i vihmavees\xFCsteem l\xE4hedalt;\n- `roof`: katus (nt korsten, katuseaken);\n- `attic`: p\xF6\xF6ning seest (sarikad, soojustus);\n- `other`: muu.\n"
+      },
+      PhotoSideSource: {
+        type: "string",
+        enum: [
+          "guide",
+          "device",
+          "customer"
+        ],
+        description: "CC-10. Kuidas pildistatud sein m\xE4\xE4rati:\n- `guide`: klient pildistas juhendi soovitatud kohast, telefoni asukohta ega suunda ei kontrollitud;\n- `device`: telefoni asukoht ja kompass n\xE4itasid seda seina;\n- `customer`: klient valis seina plaanil ise (nt kui telefon n\xE4itas teist seina).\n"
+      },
+      PhotoQualityWarning: {
+        type: "string",
+        enum: [
+          "blurry",
+          "dark",
+          "overexposed",
+          "low_resolution"
+        ],
+        description: "CC-10. Brauseri kvaliteedikontrolli hoiatus, millest hoolimata klient foto saatis"
+      },
+      PhotoCamera: {
+        type: "object",
+        description: "CC-10. Telefoni andmed pildistamise hetkel (brauseri Geolocation ja DeviceOrientation, mitte EXIF).\nAsukoht on isikuandmed: see kustutatakse koos fotoga.\n",
+        properties: {
+          position: {
+            $ref: "#/components/schemas/Position"
+          },
+          accuracyM: {
+            type: "number",
+            minimum: 0,
+            description: "Asukoha t\xE4psus meetrites (Geolocation `accuracy`)"
+          },
+          headingDeg: {
+            type: "number",
+            minimum: 0,
+            exclusiveMaximum: 360,
+            description: "Kaamera vaatesuund, 0 = p\xF5hi, p\xE4rip\xE4eva"
+          },
+          pitchDeg: {
+            type: "number",
+            minimum: -90,
+            maximum: 90,
+            description: "Kaamera kalle, 0 = horisontaalne, positiivne = \xFCles"
+          }
+        }
+      },
+      RoofPhotoCapture: {
+        type: "object",
+        required: [
+          "kind"
+        ],
+        description: "CC-10. \xDChe foto pildistamisinfo pildistamisjuhendist (roadmap D). Seob foto hoone k\xFCljega, et AI ja\nt\xF6\xF6taja teaksid, mida foto n\xE4itab. Seinad on p\xF5hjajoone servad WGS84-s, mitte id-d: id-d s\xF5ltuvad\nalgoritmist, joon mitte.\n",
+        properties: {
+          kind: {
+            $ref: "#/components/schemas/PhotoKind"
+          },
+          spotId: {
+            type: "string",
+            maxLength: 40,
+            description: "Pildistamiskoht juhendis (nt `W1`, `C2`). Ainult info, server seda ei kontrolli"
+          },
+          walls: {
+            type: "array",
+            maxItems: 2,
+            items: {
+              $ref: "#/components/schemas/GeoJsonLineString"
+            },
+            description: "Pildistatud sein(ad) plaanil. `wall` ja `eave` - \xFCks, `corner` - kaks"
+          },
+          facingDeg: {
+            type: "number",
+            minimum: 0,
+            exclusiveMaximum: 360,
+            description: "Pildistatud seina v\xE4lisnormaal (nurga korral kahe seina poolitaja), 0 = p\xF5hi, p\xE4rip\xE4eva"
+          },
+          sideSource: {
+            $ref: "#/components/schemas/PhotoSideSource"
+          },
+          camera: {
+            $ref: "#/components/schemas/PhotoCamera"
+          },
+          qualityWarnings: {
+            type: "array",
+            maxItems: 4,
+            uniqueItems: true,
+            items: {
+              $ref: "#/components/schemas/PhotoQualityWarning"
+            }
           }
         }
       },

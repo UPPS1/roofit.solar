@@ -40,7 +40,7 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 ## Kuldreeglid
 
 1. **Leping on tõde.** FE ja BE räägivad ainult `openapi.yaml` kaudu. Lepingut muudab ainult Lead. Teised kirjutavad ettepaneku.
-2. **Genereeritud faile ei muudeta käsitsi** (`packages/contracts/src/generated/**`). Käivita `pnpm contract:gen`.
+2. **Genereeritud faile ei muudeta käsitsi** (`packages/contracts/src/generated/**`, `apps/web/vendor/roofit-contracts/**`). Käivita `pnpm contract:gen` ja `pnpm contracts:vendor`.
 3. **Üks vaheetapp = üks haru = üks PR.** Ära alusta vaheetappi, mille sõltuvused pole STATUS.md-s `valmis`.
 4. **Ära puuduta teise rolli faile.** Kui leiad seal vea, kirjuta STATUS.md logisse (omanik + kirjeldus) ja jätka oma tööga.
 5. **Iga vaheetapi lõpus on rohelised** `pnpm lint`, `pnpm typecheck` ja `pnpm test` (vähemalt sinu paketis). Ära keela teste ega lintereeglit, et rohelist saada.
@@ -72,7 +72,7 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 3. Lead:
    - **lisav** (uus valikuline väli, uus endpoint, uus enum-väärtus ainult väljundis): rakendab, tõstab minor-versiooni, käivitab `contract:gen`, uuendab fixture'id ja mockid samas PR-is, märgib ettepaneku `rakendatud`.
    - **murdev** (eemaldamine, ümbernimetamine, tüübi muutus, kohustuslikuks tegemine, uus enum-väärtus sisendis): vajab logis mõlema raja nõusolekut. Pärast M2a/M2b-d ainult erandkorras.
-4. Pärast lepingu muutumist: `git pull` → `pnpm install` → `pnpm contract:gen` → paranda oma pool.
+4. Pärast lepingu muutumist: `git pull` → `pnpm install` → `pnpm contract:gen` → paranda oma pool. Lead käivitab lepingu PR-is ka `pnpm contracts:vendor` (veebi npm-koopia), muidu näeb majutatud veebirakendus vana lepingut.
 
 ## Käsud
 
@@ -90,6 +90,7 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 | `pnpm db:migrate` / `db:seed` | migratsioonid, seed (luuakse BE-2.1 / BE-2.2) |
 | `pnpm contract:lint` / `contract:gen` / `contract:test` / `contract:mock` | lepingu lint, tüüpide genereerimine, fixture'ite ja mockide valideerimine, Prism mock :4010 (127.0.0.1) |
 | `pnpm fixtures:build` / `fixtures:check` | genereeri `packages/contracts/fixtures/**` uuesti `@roofit/roof-geometry`-ga (`tools/fixtures`, Lead) / kontrolli, et fixture'id ja roof-geometry klapivad (CI teeb mõlemat) |
+| `pnpm contracts:vendor` / `contracts:vendor:check` | ehita `@roofit/contracts` ja kopeeri see veebi npm-koopiasse `apps/web/vendor/roofit-contracts` (majutatud veeb paigaldab sealt) / kontrolli, et koopia klapib ja selles pole mock-parooli (CI) |
 | `pnpm lint` / `typecheck` / `test` | kõik paketid (Turborepo) |
 | `pnpm --filter @roofit/<pakett> test` | üks pakett (`web`, `api`, `contracts`, `roof-geometry`) |
 | `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu (esimesel korral `pnpm --filter @roofit/web exec playwright install chromium`) |

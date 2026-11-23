@@ -1,6 +1,6 @@
 import {
   CONTRACT_VERSION
-} from "../chunk-S2YBN32O.js";
+} from "../chunk-334NGAAQ.js";
 
 // src/mocks/handlers.ts
 import { delay, http, HttpResponse } from "msw";
@@ -231,6 +231,77 @@ function layoutPanels(m, product, params, meta) {
     },
     production: { method: "simple", assumptions: PRODUCTION_ASSUMPTIONS }
   };
+}
+
+// src/mocks/captures.ts
+var KINDS = /* @__PURE__ */ new Set(["wall", "corner", "eave", "roof", "attic", "other"]);
+var SOURCES = /* @__PURE__ */ new Set(["guide", "device", "customer"]);
+var WARNINGS = /* @__PURE__ */ new Set(["blurry", "dark", "overexposed", "low_resolution"]);
+var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var isNumber = (v) => typeof v === "number" && Number.isFinite(v);
+var isDegrees = (v) => isNumber(v) && v >= 0 && v < 360;
+var isPosition = (v) => Array.isArray(v) && v.length === 2 && isNumber(v[0]) && isNumber(v[1]) && Math.abs(v[0]) <= 180 && Math.abs(v[1]) <= 90;
+function checkOne(raw, at, errors) {
+  if (raw === null) return null;
+  if (!isObject(raw)) {
+    errors.push({ field: at, message: "Pildistamisinfo peab olema objekt v\xF5i null" });
+    return null;
+  }
+  const bad = (field, message) => errors.push({ field: `${at}.${field}`, message });
+  const before = errors.length;
+  if (typeof raw.kind !== "string" || !KINDS.has(raw.kind)) bad("kind", "Tundmatu foto liik");
+  if (raw.spotId !== void 0 && (typeof raw.spotId !== "string" || raw.spotId.length > 40))
+    bad("spotId", "Kuni 40 m\xE4rki");
+  if (raw.facingDeg !== void 0 && !isDegrees(raw.facingDeg))
+    bad("facingDeg", "Suund 0 kuni alla 360 kraadi");
+  if (raw.sideSource !== void 0 && (typeof raw.sideSource !== "string" || !SOURCES.has(raw.sideSource)))
+    bad("sideSource", "Tundmatu allikas");
+  if (raw.walls !== void 0) {
+    if (!Array.isArray(raw.walls) || raw.walls.length > 2) bad("walls", "Kuni kaks seina");
+    else
+      raw.walls.forEach((w, i) => {
+        const ok = isObject(w) && w.type === "LineString" && Array.isArray(w.coordinates) && w.coordinates.length >= 2 && w.coordinates.every(isPosition);
+        if (!ok) bad(`walls[${i}]`, "Sein peab olema GeoJSON LineString [lon, lat]");
+      });
+  }
+  if (raw.camera !== void 0) {
+    const c = raw.camera;
+    if (!isObject(c)) bad("camera", "Kaamera andmed peavad olema objekt");
+    else {
+      if (c.position !== void 0 && !isPosition(c.position)) bad("camera.position", "Asukoht [lon, lat]");
+      if (c.accuracyM !== void 0 && !(isNumber(c.accuracyM) && c.accuracyM >= 0))
+        bad("camera.accuracyM", "T\xE4psus \u2265 0 m");
+      if (c.headingDeg !== void 0 && !isDegrees(c.headingDeg))
+        bad("camera.headingDeg", "Suund 0 kuni alla 360 kraadi");
+      if (c.pitchDeg !== void 0 && !(isNumber(c.pitchDeg) && c.pitchDeg >= -90 && c.pitchDeg <= 90))
+        bad("camera.pitchDeg", "Kalle \u221290 kuni 90 kraadi");
+    }
+  }
+  if (raw.qualityWarnings !== void 0) {
+    const q = raw.qualityWarnings;
+    if (!Array.isArray(q) || q.length > 4 || new Set(q).size !== q.length || !q.every((w) => typeof w === "string" && WARNINGS.has(w)))
+      bad("qualityWarnings", "Tundmatu v\xF5i korduv hoiatus");
+  }
+  return errors.length === before ? raw : null;
+}
+async function readCaptures(form, photoCount) {
+  const part = form?.get("captures");
+  if (part === null || part === void 0) return { captures: [], errors: [] };
+  const text = typeof part === "string" ? part : await part.text();
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { captures: [], errors: [{ field: "captures", message: "Pildistamisinfo pole korrektne JSON" }] };
+  }
+  if (!Array.isArray(parsed) || parsed.length > 10 || parsed.length > photoCount)
+    return {
+      captures: [],
+      errors: [{ field: "captures", message: "Massiiv, kuni \xFCks kirje iga foto kohta" }]
+    };
+  const errors = [];
+  const captures = parsed.map((c, i) => checkOne(c, `captures[${i}]`, errors));
+  return { captures, errors };
 }
 
 // fixtures/address-roofs.json
@@ -27053,10 +27124,51 @@ var loggedIn = false;
 var refinementsByRequest = /* @__PURE__ */ new Map();
 var refinementsByBuilding = /* @__PURE__ */ new Map();
 var photosByRequest = /* @__PURE__ */ new Map();
+var buildingCaptures = /* @__PURE__ */ new Map();
 var MAX_PHOTOS = 10;
 var MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 var MAX_AGENT_PHOTOS = 4;
 var RETENTION_MONTHS = 24;
+function seedCapture(footprint) {
+  const ring = footprint ?? [];
+  if (ring.length < 4) return null;
+  const [lon0 = 0, lat0 = 0] = ring[0];
+  const kLat = 111320;
+  const kLon = 111320 * Math.cos(lat0 * Math.PI / 180);
+  const xy = ring.map(([lon = 0, lat = 0]) => [(lon - lon0) * kLon, (lat - lat0) * kLat]);
+  let area = 0;
+  for (let i = 0; i + 1 < xy.length; i++) area += xy[i][0] * xy[i + 1][1] - xy[i + 1][0] * xy[i][1];
+  let best = null;
+  for (let i = 0; i + 1 < xy.length; i++) {
+    const [ax, ay] = xy[i];
+    const [bx, by] = xy[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len < 4) continue;
+    const n = area > 0 ? [(by - ay) / len, -(bx - ax) / len] : [-(by - ay) / len, (bx - ax) / len];
+    const facing = (Math.atan2(n[0], n[1]) * 180 / Math.PI + 360) % 360;
+    const off = Math.abs(facing - 180);
+    if (!best || off < best.off) best = { i, facing, off, n };
+  }
+  if (!best) return null;
+  const a = ring[best.i];
+  const b = ring[best.i + 1];
+  const round2 = (v) => Math.round(v * 1e7) / 1e7;
+  const mid = [((a[0] ?? 0) + (b[0] ?? 0)) / 2, ((a[1] ?? 0) + (b[1] ?? 0)) / 2];
+  const facingDeg = Math.round(best.facing);
+  return {
+    kind: "wall",
+    spotId: "W1",
+    walls: [{ type: "LineString", coordinates: [a.map(round2), b.map(round2)] }],
+    facingDeg,
+    sideSource: "device",
+    camera: {
+      position: [round2(mid[0] + best.n[0] * 10 / kLon), round2(mid[1] + best.n[1] * 10 / kLat)],
+      accuracyM: 6,
+      headingDeg: (facingDeg + 180) % 360,
+      pitchDeg: 4
+    }
+  };
+}
 var SEED_PHOTO_ID = "6f0c2b1e-9d4a-4c51-8e2f-2a7b3c9d1e11";
 var PILLIROO_REQUEST_ID = "435acb8b-8214-424d-a053-dd3ddaf5fb43";
 var session = {
@@ -27074,16 +27186,19 @@ function seed() {
   refinementsByRequest = /* @__PURE__ */ new Map();
   refinementsByBuilding = /* @__PURE__ */ new Map();
   photosByRequest = /* @__PURE__ */ new Map();
+  buildingCaptures = /* @__PURE__ */ new Map();
   const pilliroo = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
   if (pilliroo) {
     const createdAt = new Date(Date.parse(pilliroo.createdAt) + 10 * 6e4);
+    const capture = seedCapture(pilliroo.measurement?.building.footprint.coordinates[0]);
     photosByRequest.set(PILLIROO_REQUEST_ID, [
       {
         photo: {
           id: SEED_PHOTO_ID,
           createdAt: createdAt.toISOString(),
           expiresAt: expiresAt(createdAt),
-          ...SAMPLE_PHOTO
+          ...SAMPLE_PHOTO,
+          ...capture ? { capture } : {}
         },
         bytes: samplePhotoBytes(),
         type: "image/jpeg"
@@ -27292,7 +27407,8 @@ function addPhotos(id, files) {
       expiresAt: expiresAt(createdAt),
       widthPx: f.widthPx,
       heightPx: f.heightPx,
-      sizeBytes: Math.max(1, f.bytes.byteLength)
+      sizeBytes: Math.max(1, f.bytes.byteLength),
+      ...f.capture ? { capture: structuredClone(f.capture) } : {}
     },
     bytes: f.bytes,
     type: f.type
@@ -27300,10 +27416,17 @@ function addPhotos(id, files) {
   photosByRequest.set(id, [...list, ...added]);
   return added.map((a) => structuredClone(a.photo));
 }
+function keepBuildingCapture(photoId, capture) {
+  buildingCaptures.set(photoId, capture);
+}
 
 // src/mocks/handlers.ts
 var MOCK_SESSION = "mock-session";
 var MOCK_LOGIN = { email: "admin@roofit.test", password: "" };
+function mockStaffPassword() {
+  const env = typeof process !== "undefined" ? process.env : void 0;
+  return env?.VITEST ? env.MOCK_STAFF_PASSWORD ?? "" : "";
+}
 var problemJson = (body, headers = {}) => new HttpResponse(JSON.stringify(body), {
   status: body.status,
   headers: { "Content-Type": "application/problem+json", ...headers }
@@ -27526,6 +27649,8 @@ var handlersByOperation = {
       if (form?.get("consent") !== "true")
         errors.push({ field: "consent", message: "Fotode saatmiseks on vaja n\xF5usolekut" });
       if (files.length === 0) errors.push({ field: "photos", message: "Lisa v\xE4hemalt \xFCks foto" });
+      const { captures, errors: captureErrors } = await readCaptures(form, files.length);
+      errors.push(...captureErrors);
       if (errors.length) return validation(errors);
       if (files.length > MAX_PHOTOS || files.some((f) => f.size > MAX_PHOTO_BYTES))
         return problem(413, "Foto on liiga suur (kuni 10 MB) v\xF5i fotosid on liiga palju", "PHOTO_TOO_LARGE");
@@ -27537,9 +27662,10 @@ var handlersByOperation = {
       const items = addPhotos(
         id,
         await Promise.all(
-          files.map(async (f) => ({
+          files.map(async (f, i) => ({
             bytes: new Uint8Array(await f.arrayBuffer()),
             type: f.type,
+            capture: captures[i] ?? null,
             ...await sizeOf(f)
           }))
         )
@@ -27561,8 +27687,8 @@ var handlersByOperation = {
   login: http.post("*/v1/auth/login", async ({ request, cookies }) => {
     await wait(scenarioOf(request, cookies));
     const body = await request.json().catch(() => null);
-    const expectedPassword = typeof process !== "undefined" && process.env && process.env.VITEST ? process.env.MOCK_STAFF_PASSWORD ?? "" : "";
-    if (!expectedPassword || body?.email !== MOCK_LOGIN.email || body?.password !== expectedPassword)
+    const password = mockStaffPassword();
+    if (!password || body?.email !== MOCK_LOGIN.email || body?.password !== password)
       return problem(401, "Vale e-post v\xF5i parool", "INVALID_CREDENTIALS");
     session.loggedIn = true;
     return HttpResponse.json(staff[0], {
@@ -27734,15 +27860,19 @@ var handlersByOperation = {
       if (form?.get("consent") !== "true")
         errors.push({ field: "consent", message: "Fotode saatmiseks on vaja n\xF5usolekut" });
       if (files.length === 0) errors.push({ field: "photos", message: "Lisa v\xE4hemalt \xFCks foto" });
+      const { captures, errors: captureErrors } = await readCaptures(form, files.length);
+      errors.push(...captureErrors);
       if (errors.length) return validation(errors);
       if (files.length > MAX_PHOTOS || files.some((f) => f.size > MAX_PHOTO_BYTES))
         return problem(413, "Foto on liiga suur (kuni 10 MB) v\xF5i fotosid on liiga palju", "PHOTO_TOO_LARGE");
       if (files.some((f) => !PHOTO_TYPES.has(f.type)))
         return problem(415, "Fotot ei saa avada (JPEG, PNG, WebP v\xF5i HEIC)", "PHOTO_TYPE_UNSUPPORTED");
       const createdAt = new Date(now()).toISOString();
+      const items = files.map(() => ({ id: crypto.randomUUID(), createdAt }));
+      items.forEach((p, i) => keepBuildingCapture(p.id, captures[i] ?? null));
       return HttpResponse.json(
         {
-          items: files.map(() => ({ id: crypto.randomUUID(), createdAt })),
+          items,
           photoCount: files.length,
           maxPhotos: MAX_PHOTOS
         },

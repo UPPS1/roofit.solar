@@ -540,5 +540,97 @@
       "downpipes": "vihmaveetoru",
       "access": "Juurdepääs"
     }
+  },
+  "photoGuide": {
+    "title": "Pildista maja juhendi järgi",
+    "optional": "Vabatahtlik",
+    "lead": "Plaanil on numbritega kohad, kust maja pildistada. Iga foto seotakse õige seinaga, nii et 3D-mudel ja pakkumine tulevad täpsemad. Pakkumise saad ka ilma fotodeta.",
+    "privacyNote": "Palun ära pildista inimesi ega autode numbrimärke.",
+    "sensors": {
+      "enable": "Luba asukoht ja kompass",
+      "why": "Siis näitame, kui kaugel pildistamiskoht on ja kuhu telefon suunata, ning kontrollime, millist seina sa pildistasid.",
+      "asking": "Ootame luba…",
+      "on": "Asukoht ja kompass on sees.",
+      "denied": "Asukohta ega kompassi ei saanud kasutada. Pildista lihtsalt plaani järgi.",
+      "unsupported": "See seade ei anna asukohta ega kompassi. Pildista plaani järgi."
+    },
+    "planLabel": "Maja plaan: põhi on üleval, numbrid on pildistamiskohad",
+    "north": "P",
+    "you": "Sina",
+    "progress": "{done} / {total} kohta pildistatud",
+    "wallName": {
+      "N": "Põhjasein",
+      "NE": "Kirdesein",
+      "E": "Idasein",
+      "SE": "Kagusein",
+      "S": "Lõunasein",
+      "SW": "Edelasein",
+      "W": "Läänesein",
+      "NW": "Loodesein"
+    },
+    "cornerName": {
+      "N": "Põhjanurk",
+      "NE": "Kirdenurk",
+      "E": "Idanurk",
+      "SE": "Kagunurk",
+      "S": "Lõunanurk",
+      "SW": "Edelanurk",
+      "W": "Läänenurk",
+      "NW": "Loodenurk"
+    },
+    "spotTitle": {
+      "wall": "{order}. {wall} otse eest",
+      "corner": "{order}. {corner}",
+      "eave": "{order}. Räästas ja renn ({wall})"
+    },
+    "howTo": {
+      "wall": "Seisa umbes {distance} m kaugusel seina keskkohast, telefon rõhtsalt. Sein peab mahtuma tervikuna kaadrisse, maapind ja räästas kaasa arvatud.",
+      "corner": "Seisa nurgast umbes {distance} m kaugusel nii, et mõlemad seinad ja katuse serv on kaadris.",
+      "eave": "Mine seinale umbes {distance} m lähemale ja pildista räästast ning renni, telefon kergelt ülespoole."
+    },
+    "hint": {
+      "distance": "Pildistamiskohani on umbes {distance} m.",
+      "here": "Oled pildistamiskohas.",
+      "turnRight": "Pööra umbes {deg}° paremale.",
+      "turnLeft": "Pööra umbes {deg}° vasakule.",
+      "aimed": "Suund on õige."
+    },
+    "take": "Pildista",
+    "retake": "Pildista uuesti",
+    "remove": "Eemalda foto",
+    "skip": "Jäta vahele",
+    "select": "Vali koht {order}",
+    "done": "Pildistatud",
+    "sent": "Saadetud",
+    "extraTitle": "Muud fotod",
+    "extraLead": "Näiteks korsten, katuseaken või pööning seest (sarikad, soojustus).",
+    "addExtra": "Lisa muu foto",
+    "extraName": "Muu foto {n}",
+    "side": {
+      "device": "Telefon kinnitas: {walls}.",
+      "guide": "Seotud plaani järgi: {walls}.",
+      "customer": "Sinu valik: {walls}.",
+      "mismatch": "Telefoni järgi pildistasid hoopis: {walls}. Millist seina fotol näha on?",
+      "keep": "Ikka {walls}",
+      "useGuess": "{walls}",
+      "other": "Muu sein",
+      "pickTitle": "Vali sein, mis fotol on",
+      "none": "Seina ei saa määrata"
+    },
+    "quality": {
+      "blurry": "Foto tundub udune.",
+      "dark": "Foto on liiga tume.",
+      "overexposed": "Foto on liiga hele.",
+      "low_resolution": "Foto on väikese lahutusega.",
+      "retakeHint": "Võimalusel pildista uuesti. Saad saata ka nii."
+    },
+    "consent": "Nõustun, et Roofit ja tema AI-assistent (Anthropic) töötlevad neid fotosid, pildistamiskohta ja telefoni suunda minu maja hindamiseks ja pakkumise tegemiseks. Fotodelt eemaldatakse metaandmed ning kõik kustutatakse koos päringuga hiljemalt {months} kuu pärast. <link>Privaatsustingimused</link>",
+    "consentRequired": "Fotode saatmiseks on vaja sinu nõusolekut.",
+    "chooseSide": "Vali enne saatmist, millist seina iga märgitud foto näitab.",
+    "send": "{count, plural, one {Saada # foto} other {Saada # fotot}}",
+    "sending": "Saadame fotosid…",
+    "stored": "{count, plural, one {Aitäh! Saadetud on # foto.} other {Aitäh! Saadetud on # fotot.}}",
+    "limitReached": "Oled lisanud suurima lubatud arvu fotosid ({max}).",
+    "roofMissing": "Maja plaani ei õnnestunud laadida, seega saad fotod lisada ilma juhendita."
   }
 }

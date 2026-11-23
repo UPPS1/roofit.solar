@@ -246,7 +246,61 @@
       "seen": "AI saw",
       "alt": "Customer photo {n}",
       "open": "Open customer photo {n} large",
-      "retention": "The photos are personal data: location and other metadata are removed. They are deleted on {date}."
+      "retention": "The photos are personal data: location and other metadata are removed. They are deleted on {date}.",
+      "planLabel": "Building plan: walls with photos and where they were taken",
+      "planHint": "Press a wall to see the photos of that side. A numbered dot is where the phone took the photo.",
+      "filterLabel": "Photos by side",
+      "all": "All ({count})",
+      "sideCount": "{side} ({count})",
+      "wallLabel": "{side}: {count, plural, one {# photo} other {# photos}}",
+      "noInfo": "These photos were added without the photo guide, so their side is not known.",
+      "side": {
+        "N": "North side",
+        "NE": "North-east side",
+        "E": "East side",
+        "SE": "South-east side",
+        "S": "South side",
+        "SW": "South-west side",
+        "W": "West side",
+        "NW": "North-west side",
+        "roof": "Roof",
+        "attic": "Attic",
+        "other": "Other",
+        "unknown": "Side unknown"
+      },
+      "short": {
+        "N": "N",
+        "NE": "NE",
+        "E": "E",
+        "SE": "SE",
+        "S": "S",
+        "SW": "SW",
+        "W": "W",
+        "NW": "NW",
+        "roof": "Roof",
+        "attic": "Attic",
+        "other": "Other",
+        "unknown": "?"
+      },
+      "kind": {
+        "wall": "wall",
+        "corner": "corner",
+        "eave": "eave",
+        "roof": "roof",
+        "attic": "attic",
+        "other": "other"
+      },
+      "source": {
+        "guide": "guide spot",
+        "device": "phone confirmed",
+        "customer": "customer chose"
+      },
+      "warning": {
+        "blurry": "blurry",
+        "dark": "dark",
+        "overexposed": "overexposed",
+        "low_resolution": "low resolution"
+      }
     }
   }
 }

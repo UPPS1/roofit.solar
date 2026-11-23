@@ -17,7 +17,9 @@ import { cn } from '@/lib/cn';
 import { formatCount, formatKwp, formatNumber } from '@/lib/format';
 import { photoUrl, useRoofPhotos } from '../api/photos';
 import { useRefinements, useStartRefinement, type RefinementTarget } from '../api/refinements';
+import { hasCaptureInfo } from '../photo-sides';
 import type { RoofSource } from '../roof-source';
+import { PhotosByWall } from './PhotosByWall';
 import { RoofMap } from './RoofMap';
 
 const STATUS_TONE: Record<RoofRefinement['status'], BadgeTone> = {
@@ -405,9 +407,19 @@ export function AiRefinementTab({
         </>
       )}
 
-      {requestId && photos.data && (
-        <CustomerPhotos requestId={requestId} photos={photos.data} seen={shown?.photoIds ?? []} />
-      )}
+      {requestId &&
+        photos.data &&
+        // FE-11.3: photos from the photo guide (CC-10) by side of the house, on the plan
+        (hasCaptureInfo(photos.data) ? (
+          <PhotosByWall
+            requestId={requestId}
+            photos={photos.data}
+            measurement={source.measurement}
+            seen={shown?.photoIds ?? []}
+          />
+        ) : (
+          <CustomerPhotos requestId={requestId} photos={photos.data} seen={shown?.photoIds ?? []} />
+        ))}
     </div>
   );
 }

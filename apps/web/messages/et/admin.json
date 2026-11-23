@@ -246,7 +246,61 @@
       "seen": "AI nägi",
       "alt": "Kliendi foto {n}",
       "open": "Ava kliendi foto {n} suurelt",
-      "retention": "Fotod on isikuandmed: asukoht ja muud metaandmed on eemaldatud. Need kustutatakse {date}."
+      "retention": "Fotod on isikuandmed: asukoht ja muud metaandmed on eemaldatud. Need kustutatakse {date}.",
+      "planLabel": "Hoone plaan: fotodega seotud seinad ja pildistamiskohad",
+      "planHint": "Vajuta seinale, et näha selle külje fotosid. Numbriga ring on koht, kust telefon pildistas.",
+      "filterLabel": "Fotod külje järgi",
+      "all": "Kõik ({count})",
+      "sideCount": "{side} ({count})",
+      "wallLabel": "{side}: {count, plural, one {# foto} other {# fotot}}",
+      "noInfo": "Need fotod on lisatud ilma pildistamisjuhendita, nende külg pole teada.",
+      "side": {
+        "N": "Põhjakülg",
+        "NE": "Kirdekülg",
+        "E": "Idakülg",
+        "SE": "Kagukülg",
+        "S": "Lõunakülg",
+        "SW": "Edelakülg",
+        "W": "Läänekülg",
+        "NW": "Loodekülg",
+        "roof": "Katus",
+        "attic": "Pööning",
+        "other": "Muu",
+        "unknown": "Külg teadmata"
+      },
+      "short": {
+        "N": "P",
+        "NE": "KI",
+        "E": "I",
+        "SE": "KA",
+        "S": "L",
+        "SW": "E",
+        "W": "LÄ",
+        "NW": "LO",
+        "roof": "Katus",
+        "attic": "Pööning",
+        "other": "Muu",
+        "unknown": "?"
+      },
+      "kind": {
+        "wall": "sein",
+        "corner": "nurk",
+        "eave": "räästas",
+        "roof": "katus",
+        "attic": "pööning",
+        "other": "muu"
+      },
+      "source": {
+        "guide": "juhendi koht",
+        "device": "telefon kinnitas",
+        "customer": "klient valis"
+      },
+      "warning": {
+        "blurry": "udune",
+        "dark": "tume",
+        "overexposed": "ülevalgustatud",
+        "low_resolution": "väike resolutsioon"
+      }
     }
   }
 }

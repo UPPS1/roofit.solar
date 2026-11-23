@@ -4,7 +4,7 @@
 // Before sending, each photo is re-encoded in the browser as a JPEG of at most 2048 px where the
 // browser can decode it: smaller uploads on mobile data, HEIC from iPhones becomes JPEG, and EXIF
 // (GPS position, camera) never leaves the device. The server strips metadata again either way.
-import type { RoofPhotoUpload, RoofPhotoUploadResult } from '@roofit/contracts';
+import type { RoofPhotoCapture, RoofPhotoUpload, RoofPhotoUploadResult } from '@roofit/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/lib/api';
 
@@ -43,16 +43,26 @@ export type PhotoTarget =
   | { kind: 'request'; requestId: string; token: string }
   | { kind: 'building'; buildingId: string };
 
+/** A photo and, from the capture guide (FE-11, CC-10), where and how it was taken. */
+export type UploadItem = { file: File; capture?: RoofPhotoCapture | null };
+
 export function useUploadPhotos(target: PhotoTarget) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (files: File[]): Promise<RoofPhotoUploadResult> => {
+    mutationFn: async (input: (File | UploadItem)[]): Promise<RoofPhotoUploadResult> => {
+      // structural check: a File from another realm (tests, iframes) fails `instanceof File`
+      const items = input.map((i): UploadItem => ('file' in i ? i : { file: i }));
       const form = new FormData();
       form.append('consent', 'true');
-      for (const [i, file] of files.entries()) {
+      for (const [i, { file }] of items.entries()) {
         const blob = await preparePhoto(file);
         // no original file names: they can carry personal details
         form.append('photos', blob, blob === file ? `foto-${i + 1}` : `foto-${i + 1}.jpg`);
+      }
+      // CC-10: one JSON part, one entry per photo (null where the photo has none)
+      if (items.some((i) => i.capture)) {
+        const captures = items.map((i) => i.capture ?? null);
+        form.append('captures', new Blob([JSON.stringify(captures)], { type: 'application/json' }));
       }
       const body = form as unknown as RoofPhotoUpload;
       const bodySerializer = (b: RoofPhotoUpload) => b as unknown as FormData;
