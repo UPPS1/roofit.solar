@@ -53,10 +53,28 @@ export async function jpegSize(buf: Buffer): Promise<{ widthPx: number; heightPx
   return { widthPx: meta.width, heightPx: meta.height };
 }
 
+/** CC-10: what the photo guide says about photo `i`, as a suffix of its line in the prompt. */
+export function guideNote(
+  input: { photoWalls?: readonly string[][]; photoNotes?: readonly (string | null)[] },
+  i: number,
+): string {
+  const walls = input.photoWalls?.[i] ?? [];
+  const note = input.photoNotes?.[i];
+  if (walls.length === 0 && !note) return '';
+  const shows = walls.length
+    ? ` — the customer's photo guide says it shows wall ${walls.join(' and ')}`
+    : ' —';
+  return `${shows}${note ? ` (${note})` : ''}. Trust this for which wall it is unless the photo plainly shows another one.`;
+}
+
 export async function readFacade(input: {
   apiKey: string;
   images: Buffer[];
   walls: FacadeWall[];
+  /** CC-10: per photo, the wall ids the customer's photo guide says it shows (may be empty). */
+  photoWalls?: readonly string[][];
+  /** CC-10: per photo, the guide's note (side, how far, how it was decided), or null. */
+  photoNotes?: readonly (string | null)[];
   orthophoto?: { jpeg: Buffer; widthPx: number; heightPx: number };
   context?: ApplyContext;
   model?: string;
@@ -64,7 +82,9 @@ export async function readFacade(input: {
   const client = new Anthropic({ apiKey: input.apiKey });
   const sizes = await Promise.all(input.images.map((buf) => jpegSize(buf)));
   const sample = input.walls[0]?.id ?? 'S-1';
-  const photoLines = sizes.map((s, i) => `Photo ${i}: ${s.widthPx}×${s.heightPx} pixels`).join('\n');
+  const photoLines = sizes
+    .map((s, i) => `Photo ${i}: ${s.widthPx}×${s.heightPx} pixels${guideNote(input, i)}`)
+    .join('\n');
   const orthoLine = input.orthophoto
     ? `\nOrthophoto: ${input.orthophoto.widthPx}×${input.orthophoto.heightPx} pixels, north up. This is the last image.`
     : '';

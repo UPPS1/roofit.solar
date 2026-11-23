@@ -11,7 +11,7 @@ import { refineRoof } from '../ai/refiner/refiner';
 import type { SessionsApi } from '../ai/refiner/session';
 import { roofModelFor } from '../modules/layouts/roof-model';
 import { toProduct } from '../modules/products/mapper';
-import { createPhotoService } from '../modules/photos/service';
+import { createPhotoService, type AgentPhotos } from '../modules/photos/service';
 import { createRefinementRepo } from '../modules/refinements/repo';
 import { toLayout, toMeasurement } from '../modules/roof-requests/mapper';
 import type { OrthophotoProvider } from '../providers/imagery/orthophoto';
@@ -108,7 +108,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
       const photoService = deps.photos
         ? createPhotoService(db, deps.photos, { retentionMonths: 0, now })
         : null;
-      let photos: { ids: string[]; images: Buffer[] } | null = null;
+      let photos: AgentPhotos | null = null;
       if (photoService && refinement.requestId) {
         const selected = await photoService.forAgent(refinement.requestId);
         photos = selected;
@@ -134,6 +134,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
           log: deps.log,
         },
         photos?.images ?? [],
+        photos?.notes ?? [],
       );
       sessionId = result.sessionId;
       const run = {
