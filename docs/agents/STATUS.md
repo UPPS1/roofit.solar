@@ -129,7 +129,7 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | FE-11.1 | Pildistamise loogika: seinad, pildistamiskohad, seina tuvastus suunast, kvaliteedi kontroll (D1, D3, D4) | FE-klient | CC-10 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | vaba | | |
-| BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | vaba | | |
+| BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | töös | Claude (Lead + FE sessioon, kasutaja loal) | be/BE-10.1-photo-captures |
 
 ## Integratsioon
 
