@@ -1,4 +1,6 @@
 // Customer photos (CC-7): upload with limits, admin listing, the photos the AI agent sees, retention.
+import type { RoofPhotoCapture } from '@roofit/contracts';
+import { asCapture, describeCapture, pickForAgent } from './capture';
 import { randomUUID } from 'node:crypto';
 import type { RoofPhoto, RoofPhotoUploadResult } from '@roofit/contracts';
 import type { Db, DbConnection } from '../../db';
@@ -13,6 +15,15 @@ export const MAX_PHOTOS = 10;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 /** The AI agent sees the newest photos, at most this many per refinement. */
 export const MAX_AGENT_PHOTOS = 4;
+
+/** Photos for an AI agent: the images and, per photo, the capture info and its note (CC-10). */
+export type AgentPhotos = {
+  ids: string[];
+  images: Buffer[];
+  captures: (RoofPhotoCapture | null)[];
+  /** One English line per photo for the agent, null without capture info. No coordinates. */
+  notes: (string | null)[];
+};
 /** CC-9: building-step photos not attached to a request are deleted after this many days. */
 export const BUILDING_PHOTO_DAYS = 7;
 
@@ -43,9 +54,28 @@ export function createPhotoService(
   const repo = createPhotoRepo(db);
   const now = opts.now ?? (() => new Date());
 
+  /** The images of the rows, in order; a row whose file is gone (retention ran) is skipped. */
+  async function load(rows: { id: string; storageKey: string; capture: unknown }[]): Promise<AgentPhotos> {
+    const out: AgentPhotos = { ids: [], images: [], captures: [], notes: [] };
+    for (const row of rows) {
+      const data = await storage.get(row.storageKey);
+      if (data === null) continue;
+      const capture = asCapture(row.capture);
+      out.ids.push(row.id);
+      out.images.push(data);
+      out.captures.push(capture);
+      out.notes.push(describeCapture(capture));
+    }
+    return out;
+  }
+
   return {
     /** Normalises and stores the photos; all or none. */
-    async upload(request: { id: string; createdAt: Date }, files: Buffer[]): Promise<RoofPhotoUploadResult> {
+    async upload(
+      request: { id: string; createdAt: Date },
+      files: Buffer[],
+      captures: readonly (RoofPhotoCapture | null)[] = [],
+    ): Promise<RoofPhotoUploadResult> {
       if (files.length > MAX_PHOTOS || files.some((f) => f.length > MAX_PHOTO_BYTES)) {
         throw new PhotoTooLargeError();
       }
@@ -67,11 +97,12 @@ export function createPhotoService(
 
       const createdAt = now();
       const expiresAt = photoExpiry(request.createdAt, opts.retentionMonths);
-      const rows = normalized.map((p) => {
+      const rows = normalized.map((p, i) => {
         const id = randomUUID();
         return {
           id,
           requestId: request.id,
+          capture: captures[i] ?? null,
           storageKey: photoKey(request.id, id),
           widthPx: p.widthPx,
           heightPx: p.heightPx,
@@ -111,7 +142,11 @@ export function createPhotoService(
      * request attaches them (`attachToRequest`). The key is `<photoId>/<photoId>.jpg`, so it stays the
      * same when the photo is attached.
      */
-    async uploadForBuilding(buildingId: string, files: Buffer[]): Promise<RoofPhotoUploadResult> {
+    async uploadForBuilding(
+      buildingId: string,
+      files: Buffer[],
+      captures: readonly (RoofPhotoCapture | null)[] = [],
+    ): Promise<RoofPhotoUploadResult> {
       if (files.length > MAX_PHOTOS || files.some((f) => f.length > MAX_PHOTO_BYTES)) {
         throw new PhotoTooLargeError();
       }
@@ -127,12 +162,13 @@ export function createPhotoService(
       }
       const createdAt = now();
       const expiresAt = new Date(createdAt.getTime() + BUILDING_PHOTO_DAYS * 24 * 3600 * 1000);
-      const rows = normalized.map((p) => {
+      const rows = normalized.map((p, i) => {
         const id = randomUUID();
         return {
           id,
           requestId: null,
           buildingId,
+          capture: captures[i] ?? null,
           storageKey: photoKey(id, id),
           widthPx: p.widthPx,
           heightPx: p.heightPx,
@@ -179,15 +215,8 @@ export function createPhotoService(
     },
 
     /** CC-9: the images of the given photos for the agent (at most MAX_AGENT_PHOTOS, newest first). */
-    async imagesFor(ids: string[]): Promise<{ ids: string[]; images: Buffer[] }> {
-      const out = { ids: [] as string[], images: [] as Buffer[] };
-      for (const row of (await repo.byIds(ids)).slice(0, MAX_AGENT_PHOTOS)) {
-        const data = await storage.get(row.storageKey);
-        if (data === null) continue;
-        out.ids.push(row.id);
-        out.images.push(data);
-      }
-      return out;
+    async imagesFor(ids: string[]): Promise<AgentPhotos> {
+      return load((await repo.byIds(ids)).slice(0, MAX_AGENT_PHOTOS));
     },
 
     count(requestId: string): Promise<number> {
@@ -205,23 +234,16 @@ export function createPhotoService(
     },
 
     /**
-     * The photos for the AI agent: the newest ones (at most MAX_AGENT_PHOTOS), newest first.
+     * The photos for the AI agent, at most `limit`, newest first. With photo-guide info (CC-10) as
+     * many sides of the house as possible (`pickForAgent`), otherwise simply the newest.
      * `selectedAt` tells the refine-roof job which photos arrived while the agent was running.
      */
-    async forAgent(
-      requestId: string,
-      limit = MAX_AGENT_PHOTOS,
-    ): Promise<{ ids: string[]; images: Buffer[]; selectedAt: Date }> {
+    async forAgent(requestId: string, limit = MAX_AGENT_PHOTOS): Promise<AgentPhotos & { selectedAt: Date }> {
       const selectedAt = now();
-      const ids: string[] = [];
-      const images: Buffer[] = [];
-      for (const row of await repo.newest(requestId, limit, selectedAt)) {
-        const data = await storage.get(row.storageKey);
-        if (data === null) continue; // file gone (retention ran): skip it
-        ids.push(row.id);
-        images.push(data);
-      }
-      return { ids, images, selectedAt };
+      const rows = await repo.newest(requestId, MAX_PHOTOS, selectedAt);
+      const withCapture = rows.map((r) => ({ row: r, capture: asCapture(r.capture) }));
+      const picked = pickForAgent(withCapture, limit).map((i) => rows[i]!);
+      return { ...(await load(picked)), selectedAt };
     },
 
     countUploadedAfter(requestId: string, after: Date): Promise<number> {

@@ -131,7 +131,7 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | CC-10.1 | Lepingu koopia `apps/web/vendor` automaatseks: `contracts:vendor`, `contracts:vendor:check`, mock-logini kaitse lähtekoodis | Lead + FE-alus | CC-10 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.4 | Pildistamisjuhend ka staatuse lehel (mõõdetud päring, `roofView.footprint`) | FE-klient | FE-11.2 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11.3-admin-photo-walls |
-| BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | vaba | | |
+| BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/BE-10.1-photo-captures |
 
 ## Integratsioon
 
@@ -738,6 +738,17 @@ Tehtud:
 Kontroll: web lint, typecheck, test (128); contracts lint, typecheck, test (41); `contracts:vendor:check` roheline. Brauseris (mock, 375 px): mõõdetud Pilliroo staatuse lehel on juhend 9 kohaga (üks foto juba olemas).
 **Integraator:** palun lisa CI-sse `pnpm contracts:vendor:check` (sama koht, kus `fixtures:check`).
 Jäi: staatuse lehel ei tea juhend, milliseid kohti on varem pildistatud (avalik vastus annab ainult arvu). Vajadusel lisav lepingumuudatus `PublicRoofRequest.capturedSpotIds`. Olemasolev viga, mitte siit: `StatusStep` `fetchFacade` jätab vea püüdmata (mock-režiimis 500, konsoolis „Uncaught FacadeRequestError“).
+
+2026-11-23 · BE-10.1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: pildistamisinfo (CC-10) backendis, haru `be/BE-10.1-photo-captures` (põhineb `contract/v0.9.0-photo-capture`-il).
+- Andmebaas: `roof_photos.capture JSONB` (migratsioon `20261123090000_roof_photo_capture`, ainult uus veerg).
+- Vastuvõtt: `captures` osa (fail või väli) mõlemas üleslaadimises, kontroll `src/modules/photos/capture.ts` (`parseCaptures`): vigane kirje või rohkem kirjeid kui fotosid → 422 koos väljaga (`captures[1].facingDeg`), salvestatakse ainult lepingu väljad. Hoone sammu fotode sidumisel päringuga info jääb.
+- Vastus: `RoofPhoto.capture` admin-nimekirjas (ainult kui on).
+- AI täpsustaja: `forAgent` valib kuni 4 fotot võimalikult paljudest külgedest (seinad ja nurgad enne, udused viimasena, ilma infota fotod nagu varem uusimad ees) ja annab iga foto kohta märkuse („south-east wall (faces 152°), straight on, about 12 m from the wall, …“). Koordinaate agendile ei saadeta.
+- Fassaadilugeja: iga foto seotakse fassaadi seintega (`matchWalls`, ka kaheks jagatud otsasein) ja prompt ütleb, millist seina foto näitab.
+Kontroll: API `typecheck`, `eslint`, `prettier` rohelised; unit-testid ilma andmebaasita (`photo-capture`, `ai-refiner`, `facade`, `photos`: 61) rohelised. **Andmebaasiga testid (`test/contract/photos.test.ts`, uus plokk „photo guide capture info“) jäid kohapeal jooksutamata, sest Postgresit pole: CI peab need kinnitama.**
+Jäi: hoone sammu ülevaatus (CC-8) kasutab `imagesFor`-i, mis võtab endiselt valitud fotod uusimad ees (märkused tulevad kaasa, külgede valikut seal pole).
+Järgmisele: FE-11.3 (admin näeb fotosid seinte kaupa) saab alata.
 
 2026-11-23 · FE-11.3 · FE-admin (Lead + FE sessioon) · ülevaatusel
 Tehtud: admin näeb kliendi fotosid seinte kaupa, haru `fe/FE-11.3-admin-photo-walls` (põhineb `fe/FE-11-photo-guide`-il).
