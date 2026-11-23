@@ -2,6 +2,7 @@
 //
 // WORKER_INLINE=true (development, tests): jobs run in the API process, so there is no worker to
 // start. Otherwise pg-boss stores the job in Postgres and `pnpm dev:worker` picks it up.
+import { createFotoladuClient } from '../providers/oblique';
 import Anthropic from '@anthropic-ai/sdk';
 import fp from 'fastify-plugin';
 import type { FastifyInstance } from 'fastify';
@@ -55,6 +56,14 @@ export const queuePlugin = fp(async (app: FastifyInstance, opts: QueuePluginOpti
           roofData: createRoofDataProvider(app.config, app.db),
           log: app.log,
           photos: app.photoStorage,
+          ...(app.config.oblique
+            ? {
+                oblique: {
+                  client: createFotoladuClient(app.config.oblique),
+                  retentionMonths: app.config.retentionMonths,
+                },
+              }
+            : {}),
           ...(ai.mode === 'auto'
             ? { onPhotosMissed: autoRefineForPhotos(app.db, { queue, ai }, app.log) }
             : {}),

@@ -100,3 +100,5 @@ pnpm --filter @roofit/api oblique:find --measurement test-data/raw/maaamet-lod2/
 `--measurement` võtab mõõtmise JSON-i (`facets`, `edges`), fassaadi JSON-i (`walls`) või LOD2 CityGML-i. Iga rida: sein, suund, parim foto (ID, kuupäev, vaatenurk seina suhtes, seina jalami pikkus täisresolutsiooni pikslites, skoor) ja mitu kandidaati veel on. Hoiatus `OLDER_THAN_MODEL`: foto on LOD2 mudelist vanem, maja ei pruugi fotol olla.
 
 Piirangud: Fotoladu poole üks päring sekundis, kõige rohkem 8 eelvaadet päringu kohta. Kasutatakse ainult 2017+ fotosid (neil on nurgad maapinnal). Seina asukoht pildil on maapinna homograafiast ja võib olla mõne meetri võrra nihkes; täpne kaamera asend tuleb A2-s.
+
+AI-1.2: kuni 4 fotole (üks iga suuna kohta, kuhu kaamera vaatab) tehakse ka maja väljalõige täisresolutsioonis (Fotoladu plaadid, ~4 cm/px, kuni 16 plaati ja ~16 s väljalõike kohta). Kui `OBLIQUE_PHOTOS=1` ja AI-täpsustus on sees, otsib `refine-roof` päringu fotod (või kasutab salvestatuid) ja saadab väljalõiked agendile pärast kliendi fotosid. Kui Fotoladu ei vasta, jätkab agent ilma nendeta.

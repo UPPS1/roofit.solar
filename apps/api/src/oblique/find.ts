@@ -4,6 +4,9 @@
 // previews of the best ones (at most PREVIEWS_PER_REQUEST) and replaces the request's rows in
 // `oblique_photos`. A result younger than LIST_TTL_DAYS is reused, so a request costs Fotoladu one
 // list and a few previews, not one per click.
+//
+// AI-1.2: for up to CROPS_PER_REQUEST photos, one per direction the camera looks, it also stitches a
+// full-resolution crop of the house from the tiles (3–5 cm per pixel). The roof refiner gets these.
 import { randomUUID } from 'node:crypto';
 import type { Db, DbConnection } from '../db';
 import { Prisma } from '../db';
@@ -12,12 +15,16 @@ import { exteriorWalls, type EdgeLike, type FacetLike } from '../facade/walls';
 import { photoExpiry } from '../modules/photos/service';
 import {
   chooseForWalls,
+  fetchCrop,
+  houseBox,
   ObliqueError,
   photoGeometry,
   photosToDownload,
   type ObliqueClient,
   type ObliquePhoto,
   type ObliqueWarning,
+  type PhotoGeometry,
+  type PixelBox,
   type Px,
   type WallChoice,
 } from '../providers/oblique';
@@ -25,6 +32,15 @@ import { photoKey, type PhotoStorage } from '../storage/photo-storage';
 
 export const LIST_TTL_DAYS = 30;
 export const PREVIEWS_PER_REQUEST = 8;
+/** House crops: one per direction, at most this many (each is up to 16 tiles, one a second). */
+export const CROPS_PER_REQUEST = 4;
+
+/** The `crop` column: a full-resolution crop of the house. */
+export type StoredCrop = PixelBox & {
+  storageKey: string;
+  /** crop pixels per full-resolution pixel */
+  scale: number;
+};
 
 /** One wall a stored photo shows (the `walls` column). */
 export type StoredWall = {
@@ -59,6 +75,8 @@ export type ObliqueSummary = {
       preview: boolean;
     }[];
   }[];
+  /** AI-1.2: the photos with a house crop, one per direction */
+  crops: { sourceId: string; takenOn: string; viewAzimuthDeg: number }[];
 };
 
 export type FindDeps = {
@@ -78,7 +96,15 @@ export function modelYearOf(alsYear: string | null | undefined): number | null {
 
 function summarize(
   requestId: string,
-  rows: { sourceId: string; takenOn: string; walls: unknown; storageKey: string | null; fetchedAt: Date }[],
+  rows: {
+    sourceId: string;
+    takenOn: string;
+    walls: unknown;
+    storageKey: string | null;
+    fetchedAt: Date;
+    viewAzimuthDeg: number;
+    crop?: unknown;
+  }[],
   cached: boolean,
   listed: number,
 ): ObliqueSummary {
@@ -113,7 +139,36 @@ function summarize(
     (d, r) => (r.fetchedAt < d ? r.fetchedAt : d),
     rows[0]?.fetchedAt ?? new Date(0),
   );
-  return { requestId, cached, fetchedAt, listed, walls };
+  const crops = rows
+    .filter((r) => r.crop != null)
+    .map((r) => ({ sourceId: r.sourceId, takenOn: r.takenOn, viewAzimuthDeg: r.viewAzimuthDeg }));
+  return { requestId, cached, fetchedAt, listed, walls, crops };
+}
+
+/**
+ * Photos to crop: the best one for each direction the camera looks (N, E, S, W quarters), so the
+ * agent sees every side once. A photo older than the model counts for little.
+ */
+export function photosToCrop(
+  shown: Map<string, StoredWall[]>,
+  geometryOf: (sourceId: string) => PhotoGeometry,
+  max = CROPS_PER_REQUEST,
+): string[] {
+  const best = new Map<number, { id: string; value: number }>();
+  for (const [id, walls] of shown) {
+    const value = walls.reduce(
+      (s, w) => s + w.score * (w.warnings.length > 0 ? 0.3 : 1) * (w.rank === 0 ? 2 : 1),
+      0,
+    );
+    const quarter = Math.round(geometryOf(id).viewAzimuthDeg / 90) % 4;
+    const prev = best.get(quarter);
+    if (!prev || value > prev.value || (value === prev.value && id < prev.id))
+      best.set(quarter, { id, value });
+  }
+  return [...best.values()]
+    .sort((a, b) => b.value - a.value || a.id.localeCompare(b.id))
+    .slice(0, max)
+    .map((b) => b.id);
 }
 
 function wallsPerPhoto(choices: WallChoice[]): Map<string, StoredWall[]> {
@@ -181,6 +236,24 @@ export async function findObliquePhotos(
   const choices = chooseForWalls(walls, photos, { modelYear: modelYearOf(lod2?.alsYear), today: now });
   const shown = wallsPerPhoto(choices);
   const byId = new Map(photos.map((p) => [p.id, p]));
+  const geometries = new Map<string, PhotoGeometry>();
+  const geometryOf = (sourceId: string) => {
+    let g = geometries.get(sourceId);
+    if (!g) {
+      const photo = byId.get(sourceId)!;
+      g = photoGeometry({ ...photo, groundCorners: photo.groundCorners! })!;
+      geometries.set(sourceId, g);
+    }
+    return g;
+  };
+  const toCrop = new Set(photosToCrop(shown, geometryOf));
+  const building = (measurement.building ?? {}) as { ridgeHeightM?: unknown; eaveHeightM?: unknown };
+  const heightM =
+    typeof building.ridgeHeightM === 'number'
+      ? building.ridgeHeightM
+      : typeof building.eaveHeightM === 'number'
+        ? building.eaveHeightM + 4
+        : 10;
 
   // previews first, under new keys: a failure leaves the old rows and files as they were
   const rows: Prisma.ObliquePhotoCreateManyInput[] = [];
@@ -192,7 +265,7 @@ export async function findObliquePhotos(
       const photo = byId.get(sourceId) as ObliquePhoto & {
         groundCorners: NonNullable<ObliquePhoto['groundCorners']>;
       };
-      const geometry = photoGeometry(photo)!;
+      const geometry = geometryOf(sourceId);
       const id = randomUUID();
       let storageKey: string | null = null;
       if (toDownload.has(sourceId)) {
@@ -206,6 +279,20 @@ export async function findObliquePhotos(
           if (err instanceof ObliqueError && err.code === 'OBLIQUE_FORMAT_CHANGED') throw err;
           deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique preview not downloaded');
           storageKey = null;
+        }
+      }
+      let crop: StoredCrop | null = null;
+      const box = toCrop.has(sourceId) ? houseBox(photo, geometry, points, { heightM }) : null;
+      if (box) {
+        try {
+          const made = await fetchCrop(deps.client, photo, box);
+          const cropKey = photoKey(requestId, randomUUID());
+          await deps.storage.put(cropKey, made.jpeg);
+          written.push(cropKey);
+          crop = { storageKey: cropKey, ...made.box, scale: made.scale };
+        } catch (err) {
+          if (err instanceof ObliqueError && err.code === 'OBLIQUE_FORMAT_CHANGED') throw err;
+          deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique crop not made');
         }
       }
       rows.push({
@@ -223,6 +310,7 @@ export async function findObliquePhotos(
         viewAzimuthDeg: Math.round(geometry.viewAzimuthDeg * 10) / 10,
         walls: wallList as unknown as Prisma.InputJsonValue,
         storageKey,
+        crop: crop === null ? Prisma.DbNull : (crop as unknown as Prisma.InputJsonValue),
         fetchedAt: now,
         expiresAt,
       });
@@ -234,9 +322,7 @@ export async function findObliquePhotos(
 
   await db.obliquePhoto.deleteMany({ where: { requestId } });
   if (rows.length > 0) await db.obliquePhoto.createMany({ data: rows });
-  await Promise.allSettled(
-    existing.flatMap((r) => (r.storageKey ? [deps.storage.delete(r.storageKey)] : [])),
-  );
+  await Promise.allSettled(existing.flatMap((r) => filesOf(r).map((k) => deps.storage.delete(k))));
 
   return summarize(
     requestId,
@@ -246,13 +332,22 @@ export async function findObliquePhotos(
       walls: r.walls,
       storageKey: r.storageKey ?? null,
       fetchedAt: now,
+      crop: r.crop === Prisma.DbNull ? null : r.crop,
     })),
     false,
     photos.length,
   );
 }
 
-/** Retention: deletes expired oblique photos, previews first, then the rows. */
+/** Preview and crop files of a stored row. */
+export function filesOf(row: { storageKey: string | null; crop?: unknown }): string[] {
+  const crop = row.crop as Partial<StoredCrop> | null | undefined;
+  return [row.storageKey, typeof crop?.storageKey === 'string' ? crop.storageKey : null].filter(
+    (k): k is string => k !== null,
+  );
+}
+
+/** Retention: deletes expired oblique photos, previews and crops first, then the rows. */
 export async function purgeExpiredObliquePhotos(
   db: Db | DbConnection,
   storage: PhotoStorage,
@@ -260,7 +355,7 @@ export async function purgeExpiredObliquePhotos(
 ): Promise<number> {
   const rows = await db.obliquePhoto.findMany({ where: { expiresAt: { lte: now } }, take: 500 });
   const results = await Promise.allSettled(
-    rows.map((r) => (r.storageKey ? storage.delete(r.storageKey) : null)),
+    rows.map((r) => Promise.all(filesOf(r).map((k) => storage.delete(k)))),
   );
   const gone = rows.filter((_, i) => results[i]!.status === 'fulfilled').map((r) => r.id);
   if (gone.length > 0) await db.obliquePhoto.deleteMany({ where: { id: { in: gone } } });

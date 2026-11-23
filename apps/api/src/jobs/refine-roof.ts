@@ -20,6 +20,9 @@ import { measureBuilding, roofModelOf } from '../modules/buildings/roof-preview'
 import { createProductRepo } from '../modules/products/repo';
 import type { RefinementInput } from '../ai/refiner/context';
 import type { PhotoStorage } from '../storage/photo-storage';
+import { obliqueForAgent, type AgentObliquePhotos } from '../oblique/agent';
+import { findObliquePhotos } from '../oblique/find';
+import type { ObliqueClient } from '../providers/oblique';
 import type { JobContext } from './queue';
 
 export const REFINE_ROOF_JOB = 'refine-roof';
@@ -41,6 +44,12 @@ export type RefineRoofDeps = {
    * refinement can look at them.
    */
   onPhotosMissed?: (requestId: string) => Promise<void>;
+  /**
+   * AI-1.2 (OBLIQUE_PHOTOS=1): Maa- ja Ruumiamet oblique photos. The request's photos are found (or
+   * reused, A1) and the house crops go to the agent. Needs `photos` (the crops are stored there).
+   * Fotoladu being down or changed only leaves them out.
+   */
+  oblique?: { client: ObliqueClient; retentionMonths: number };
 };
 
 /** What the employee reads when the agent gave no answer. */
@@ -91,6 +100,29 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
     };
   }
 
+  /** AI-1.2: house crops of the request's oblique photos; null when off, none or Fotoladu failed. */
+  async function obliqueFor(requestId: string | null): Promise<AgentObliquePhotos | null> {
+    if (!deps.oblique || !deps.photos || requestId === null) return null;
+    try {
+      await findObliquePhotos(
+        {
+          db,
+          client: deps.oblique.client,
+          storage: deps.photos,
+          retentionMonths: deps.oblique.retentionMonths,
+          now,
+          log: deps.log,
+        },
+        requestId,
+      );
+      const found = await obliqueForAgent(db, deps.photos, requestId);
+      return found.images.length > 0 ? found : null;
+    } catch (err) {
+      deps.log?.warn({ requestId, err: String(err) }, 'refine-roof: no oblique photos');
+      return null;
+    }
+  }
+
   return async function refineRoofJob({ refinementId }: RefineRoofJob, _ctx?: JobContext): Promise<void> {
     if (!(await repo.start(refinementId))) {
       deps.log?.info({ refinementId }, 'refine-roof: not queued, skipped');
@@ -117,6 +149,7 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
       } else if (photoService && refinement.photoIds.length > 0) {
         photos = await photoService.imagesFor(refinement.photoIds);
       }
+      const oblique = await obliqueFor(refinement.requestId);
       const result = await refineRoof(
         deps.sessions,
         ctx,
@@ -135,13 +168,19 @@ export function createRefineRoofHandler(deps: RefineRoofDeps) {
         },
         photos?.images ?? [],
         photos?.notes ?? [],
+        oblique ?? undefined,
       );
       sessionId = result.sessionId;
       const run = {
         agentSessionId: result.sessionId,
         imagery,
         costUsd: result.costUsd,
-        usage: { stopReason: result.stopReason, zooms: result.zooms, errors: result.errors },
+        usage: {
+          stopReason: result.stopReason,
+          zooms: result.zooms,
+          errors: result.errors,
+          ...(oblique ? { obliquePhotos: oblique.sourceIds } : {}),
+        },
       };
       if (result.submission === null) {
         await repo.fail(

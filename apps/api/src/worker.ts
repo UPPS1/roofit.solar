@@ -1,5 +1,6 @@
 // Background worker process (BE-4.2): `pnpm dev:worker`.
 // The API only publishes jobs; this process runs them. With WORKER_INLINE=true it is not needed.
+import { createFotoladuClient } from './providers/oblique';
 import Anthropic from '@anthropic-ai/sdk';
 import { sdkSessions } from './ai/refiner/session';
 import { ConfigError, loadConfig } from './config';
@@ -72,6 +73,14 @@ if (ai !== null) {
       roofData: createRoofDataProvider(config, db),
       log,
       photos: photoStorage,
+      ...(config.oblique
+        ? {
+            oblique: {
+              client: createFotoladuClient(config.oblique),
+              retentionMonths: config.retentionMonths,
+            },
+          }
+        : {}),
       ...(ai.mode === 'auto' ? { onPhotosMissed: autoRefineForPhotos(db, { queue, ai }, log) } : {}),
     }),
   );

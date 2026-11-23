@@ -203,6 +203,34 @@ describe('what the agent sees', () => {
     ]);
   });
 
+  it('oblique aerial photos (AI-1.2) come last, numbered after the customer photos, one note each', async () => {
+    const ctx = await buildRefinementContext(input, fakeImagery({ heights: 'none' }));
+    const photo = Buffer.from([0xff, 0xd8, 0xff]);
+    const content = kickoffContent(ctx, [photo], [null], {
+      images: [photo, photo],
+      notes: ['taken 2024-05-08, camera looks toward 245°', 'taken 2023-04-14, camera looks toward 65°'],
+    });
+    expect(content.map((c) => c.type)).toEqual([
+      'text',
+      'image',
+      'image',
+      'text',
+      'text',
+      'image',
+      'text',
+      'image',
+      'image',
+    ]);
+    const intro = (content[6] as { text: string }).text;
+    // overview 1, overlay 2, customer photo 3 → oblique 4–5
+    expect(intro).toMatch(/^Images 4–5 are oblique aerial photos of the same house by Maa- ja Ruumiamet/);
+    expect(intro).toContain('- kaldaerofoto 1: taken 2024-05-08, camera looks toward 245°');
+    expect(intro).toContain('- kaldaerofoto 2: taken 2023-04-14');
+    expect(intro).toContain('placed on image 1');
+    // none: nothing added
+    expect(kickoffContent(ctx, [], [], { images: [], notes: [] })).toHaveLength(4);
+  });
+
   it('the overlay labels facets and obstacles and draws a ruler in overview pixels', () => {
     const frame = overviewFrame(measurement);
     const svg = overlaySvg(

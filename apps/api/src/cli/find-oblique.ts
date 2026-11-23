@@ -80,6 +80,11 @@ function print(summary: ObliqueSummary, credits: Map<string, string>): void {
           : 'no photo'),
     );
   }
+  for (const crop of summary.crops) {
+    console.log(
+      `  house crop: ${crop.sourceId} ${crop.takenOn}, camera looks ${Math.round(crop.viewAzimuthDeg)}°`,
+    );
+  }
   const used = new Set(summary.walls.flatMap((w) => w.candidates.map((c) => c.sourceId)));
   const dates = [...new Set([...used].map((id) => credits.get(id)).filter(Boolean))].sort();
   if (dates.length > 0) console.log(`  ${dates.join('; ')}`);
@@ -114,6 +119,7 @@ if (measurementFile) {
     cached: false,
     fetchedAt: new Date(),
     listed: photos.length,
+    crops: [],
     walls: choices.map((c) => ({
       wallId: c.wallId,
       facingDeg: c.facingDeg,

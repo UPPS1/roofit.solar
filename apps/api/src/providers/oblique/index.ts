@@ -14,3 +14,4 @@ export {
   type ObliqueWarning,
 } from './select';
 export { createFotoladuClient, FOTOLADU_BASE_URL, type ObliqueClient } from './client';
+export { fetchCrop, houseBox, tilePlan, fullLevel, type Crop, type PixelBox } from './crop';

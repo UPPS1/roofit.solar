@@ -268,6 +268,9 @@ model ObliquePhoto {
   walls           Json
   /// preview JPEG in the photo storage; null = not downloaded (only the best ones are)
   storageKey      String?     @unique
+  /// AI-1.2: full-resolution crop of the house { storageKey, x, y, width, height, scale } (frame
+  /// pixels); null = none (one photo per direction gets one)
+  crop            Json?
   fetchedAt       DateTime    @db.Timestamptz(3)
   expiresAt       DateTime    @db.Timestamptz(3)
 

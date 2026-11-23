@@ -19,6 +19,11 @@ export type ObliqueClient = {
   list(lon: number, lat: number): Promise<ObliquePhoto[]>;
   /** The preview JPEG of a photo from `list`. */
   preview(photo: Pick<ObliquePhoto, 'folder' | 'image'>): Promise<Buffer>;
+  /**
+   * One deep-zoom tile (256 px, 4 px overlap; level `fullLevel(photo)` is full resolution). A tile
+   * outside the image comes back as a 1×1 JPEG.
+   */
+  tile(image: string, level: number, col: number, row: number): Promise<Buffer>;
 };
 
 export type ObliqueClientOptions = {
@@ -95,6 +100,21 @@ export function createFotoladuClient(options: ObliqueClientOptions): ObliqueClie
       const data = Buffer.from(await res.arrayBuffer());
       if (data.length > MAX_IMAGE_BYTES || data[0] !== 0xff || data[1] !== 0xd8) {
         throw new ObliqueError('OBLIQUE_FORMAT_CHANGED', 'preview is not a JPEG');
+      }
+      return data;
+    },
+    async tile(image, level, col, row) {
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(image)) throw new RangeError(`not a Fotoladu photo: ${image}`);
+      for (const n of [level, col, row]) {
+        if (!Number.isInteger(n) || n < 0 || n > 10_000) throw new RangeError(`bad tile index ${n}`);
+      }
+      const res = await request(
+        `${baseUrl}/read_tiles.php?${image}/${level}/${col}_${row}.jpg`,
+        /^image\/jpeg/i,
+      );
+      const data = Buffer.from(await res.arrayBuffer());
+      if (data.length > MAX_IMAGE_BYTES || data[0] !== 0xff || data[1] !== 0xd8) {
+        throw new ObliqueError('OBLIQUE_FORMAT_CHANGED', 'tile is not a JPEG');
       }
       return data;
     },

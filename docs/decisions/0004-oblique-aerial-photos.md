@@ -26,6 +26,8 @@ Fassaadi katsetus (`apps/api/src/facade`) loeb praegu kliendi fotosid. `rectify.
 
 **Litsents:** [Maa- ja Ruumiameti avaandmete litsents](https://geoportaal.maaruum.ee/avaandmete-litsents) (01.01.2025) lubab andmeid kasutada tasuta, ka ärilisel eesmärgil, teha neist tuletisi ja neid edasi levitada. Kohustus: viidata päritolule (litsentsiandja, andmestik, andmete kuupäev) ja lisada viide litsentsile. Litsents räägib „Eesti topograafia andmekogu“ andmetest. Kas Fotoladu kaldaerofotod on selle osa, pole kirjas: see on kirja esimene küsimus.
 
+**Tallinna fotod (leitud 23.11.2026, AI-1.2):** Tallinnas on 2024. aasta mitme kaameraga lennu fotodel (failinimes `Forward`, `Backward`, `Left`, `Right`, kaamera 14192×10640) vesimärk „Tallinna Strateegiakeskus“. Need võivad olla linna tellitud lennud, millel on teine omanik, litsents ja viide. Kuni vastuseni kasutame neid samamoodi kui teisi (ainult admin ja AI, mitte kliendile), ja viites nimetame Maa- ja Ruumiameti; kiri küsib seda eraldi.
+
 **Privaatsus ja võimalik piirang:**
 
 - Õiguskantsler soovitas ametile (ERR, 28.11.2025), et detailsed orto- ja kaldaerofotod avaldataks ajalise viitega, väiksema resolutsiooniga või ainult tuvastatud kasutajale õigustatud huvi korral. Peadirektor ütles, et amet võtab ettepanekud tõenäoliselt üle.
@@ -70,7 +72,7 @@ Järeldus: ligipääs võib lähiajal muutuda. Lahendus peab töötama ka siis, 
 - Päringuid tehakse **ainult hoonetele, millel on päring** (`roof_request`). Massilist allalaadimist ja kogu Eesti läbikäimist ei tehta.
 - Koormus:
   - kõige rohkem 1 päring sekundis kogu rakenduse peale;
-  - ühe hoone kohta üks nimekiri ja kõige rohkem 8 HD-pilti (2 pilti iga põhisuuna kohta);
+  - ühe hoone kohta üks nimekiri, kõige rohkem 8 eelvaadet (HD-pilt) ja 4 maja väljalõiget täisresolutsioonis, igaüks kuni 16 plaati (AI-1.2), kokku kuni ~73 päringut 30 päeva jooksul;
   - plaate (`read_tiles.php`) loetakse ainult seina väljalõikeks, kui HD-pilt on liiga väike.
 - `User-Agent` on `roofit.solar` koos kontaktiaadressiga muutujast `OBLIQUE_USER_AGENT` (`.env.example`). Isiklikku e-posti koodi ei panda.
 - Vahemälu:
@@ -105,7 +107,7 @@ Järeldus: ligipääs võib lähiajal muutuda. Lahendus peab töötama ka siis, 
 - Igal pildil ja väljalõikel, mida keegi näeb, on viide **„Kaldaerofoto <kuupäev>, Maa- ja Ruumiamet“**, ja vaate juures link litsentsile.
 - **Kaldaerofotosid näeb ainult Roofiti töötaja** (admin). Kliendile ei näidata fotot ega väljalõiget, ainult tuletatud tulemust: seina pindala, akende ja uste arv, värv. Nii ei avalda me kliendile naabri hoovi ja kui amet ligipääsu piirab, ei pea kliendivaadet muutma.
 - Admin näeb vaikimisi seina väljalõiget. Kogu kaadrit näeb ta ainult kaamera asendi parandamiseks.
-- AI-le (Anthropic, ADR 0003) saadetakse ainult seina väljalõige ja LOD2 geomeetria. Aadressi, nime ega kontakti ei saadeta.
+- AI-le (Anthropic, ADR 0003) saadetakse ainult maja väljalõige (maja ja ~6 m ümber, kuni 4 suunast, AI-1.2) ja LOD2 geomeetria. Märkuses on kuupäev, kaamera suund ja mõõtkava, mitte aadress ega koordinaadid. Aadressi, nime ega kontakti ei saadeta.
 
 ### 6. Kui ligipääs muutub
 

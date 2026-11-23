@@ -2,16 +2,26 @@
 // the few Prisma calls it makes are faked over an in-memory table.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import type { Db } from '../../src/db';
+import { Prisma, type Db } from '../../src/db';
+import { obliqueForAgent } from '../../src/oblique/agent';
 import {
+  CROPS_PER_REQUEST,
+  filesOf,
   findObliquePhotos,
   modelYearOf,
   PREVIEWS_PER_REQUEST,
   purgeExpiredObliquePhotos,
+  type StoredCrop,
   type StoredWall,
 } from '../../src/oblique/find';
-import { ObliqueError, parseFotoladuList, type ObliqueClient } from '../../src/providers/oblique';
+import {
+  ObliqueError,
+  parseFotoladuList,
+  tilePlan,
+  type ObliqueClient,
+} from '../../src/providers/oblique';
 import { createMemoryPhotoStorage } from '../../src/storage/photo-storage';
 
 const require = createRequire(import.meta.url);
@@ -65,7 +75,8 @@ function fakeDb(opts: { measured?: boolean; alsYear?: string | null } = {}) {
         return { count: 0 };
       },
       createMany: async ({ data }: { data: Row[] }) => {
-        rows.push(...data);
+        // the database reads Prisma.DbNull back as null
+        rows.push(...data.map((r) => ({ ...r, crop: r.crop === Prisma.DbNull ? null : r.crop })));
         return { count: data.length };
       },
     },
@@ -73,8 +84,25 @@ function fakeDb(opts: { measured?: boolean; alsYear?: string | null } = {}) {
   return { db: db as unknown as Db, rows: () => rows };
 }
 
+const tiles = new Map<string, Promise<Buffer>>();
+/** A grey deep-zoom tile with the overlap a real one has (4 px on the sides that have a neighbour). */
+const tileOf = (col: number, row: number) => {
+  const width = 256 + (col > 0 ? 4 : 0) + 4;
+  const height = 256 + (row > 0 ? 4 : 0) + 4;
+  const key = `${width}x${height}`;
+  if (!tiles.has(key)) {
+    tiles.set(
+      key,
+      sharp({ create: { width, height, channels: 3, background: '#808080' } })
+        .jpeg()
+        .toBuffer(),
+    );
+  }
+  return tiles.get(key)!;
+};
+
 function fakeClient(opts: { failPreview?: ObliqueError } = {}) {
-  const calls = { list: 0, preview: 0 };
+  const calls = { list: 0, preview: 0, tile: 0 };
   const client: ObliqueClient = {
     list: async () => {
       calls.list += 1;
@@ -84,6 +112,10 @@ function fakeClient(opts: { failPreview?: ObliqueError } = {}) {
       calls.preview += 1;
       if (opts.failPreview && calls.preview === 2) throw opts.failPreview;
       return jpeg;
+    },
+    tile: async (_image, _level, col, row) => {
+      calls.tile += 1;
+      return tileOf(col, row);
     },
   };
   return { client, calls };
@@ -108,7 +140,8 @@ describe('findObliquePhotos (A1)', () => {
     const withPreview = stored.filter((r) => r.storageKey !== null);
     expect(withPreview.length).toBe(calls.preview);
     expect(withPreview.length).toBeLessThanOrEqual(PREVIEWS_PER_REQUEST);
-    expect(storage.files.size).toBe(withPreview.length);
+    const withCrop = stored.filter((r) => r.crop !== null);
+    expect(storage.files.size).toBe(withPreview.length + withCrop.length);
     // every wall's best photo has a preview
     for (const wall of first.walls) expect(wall.candidates[0]!.preview).toBe(true);
     // the row keeps what A2/A3 need, and expires with the request
@@ -139,16 +172,12 @@ describe('findObliquePhotos (A1)', () => {
     const storage = createMemoryPhotoStorage();
     const deps = { db, client, storage, retentionMonths: 24, now };
     await findObliquePhotos(deps, requestId);
-    const oldKeys = new Set(
-      rows()
-        .map((r) => r.storageKey)
-        .filter(Boolean),
-    );
+    const oldKeys = new Set(rows().flatMap(filesOf));
     await findObliquePhotos(deps, requestId, { force: true });
     expect(calls.list).toBe(2);
-    const newKeys = rows()
-      .map((r) => r.storageKey)
-      .filter(Boolean) as string[];
+    // previews and house crops
+    const newKeys = rows().flatMap(filesOf);
+    expect(newKeys.length).toBeGreaterThan(PREVIEWS_PER_REQUEST);
     expect(newKeys.some((k) => oldKeys.has(k))).toBe(false);
     expect([...storage.files.keys()].sort()).toEqual([...newKeys].sort());
   });
@@ -231,5 +260,69 @@ describe('findObliquePhotos (A1)', () => {
     expect(n).toBeGreaterThan(0);
     expect(rows()).toEqual([]);
     expect(storage.files.size).toBe(0);
+  });
+});
+
+describe('house crops for the AI refiner (AI-1.2)', () => {
+  it('one crop per direction the camera looks, at most four, stitched from full-resolution tiles', async () => {
+    const { db, rows } = fakeDb();
+    const { client, calls } = fakeClient();
+    const storage = createMemoryPhotoStorage();
+    const result = await findObliquePhotos({ db, client, storage, retentionMonths: 24, now }, requestId);
+
+    expect(result.crops.length).toBeGreaterThan(1);
+    expect(result.crops.length).toBeLessThanOrEqual(CROPS_PER_REQUEST);
+    const quarters = result.crops.map((c) => Math.round(c.viewAzimuthDeg / 90) % 4);
+    expect(new Set(quarters).size).toBe(quarters.length);
+    expect(calls.tile).toBeLessThanOrEqual(16 * result.crops.length);
+
+    for (const row of rows().filter((r) => r.crop !== null)) {
+      const crop = row.crop as StoredCrop;
+      const file = storage.files.get(crop.storageKey)!;
+      const meta = await sharp(file).metadata();
+      expect(meta.format).toBe('jpeg');
+      expect(meta.width).toBe(Math.round(crop.width * crop.scale));
+      expect(meta.height).toBe(Math.round(crop.height * crop.scale));
+      expect(Math.max(meta.width!, meta.height!)).toBeLessThanOrEqual(1200);
+      // the house is in the box: every wall foot of this photo
+      for (const wall of row.walls as StoredWall[]) {
+        for (const p of wall.foot) {
+          expect(p.x).toBeGreaterThanOrEqual(crop.x);
+          expect(p.x).toBeLessThanOrEqual(crop.x + crop.width);
+          expect(p.y).toBeGreaterThanOrEqual(crop.y);
+          expect(p.y).toBeLessThanOrEqual(crop.y + crop.height);
+        }
+      }
+    }
+
+    // the agent gets them with a note each: date, direction, scale; no address or coordinates
+    const agent = await obliqueForAgent(db, storage, requestId);
+    expect(agent.images).toHaveLength(result.crops.length);
+    expect(agent.notes[0]).toMatch(
+      /^taken \d{4}-\d{2}-\d{2} from about \d+ m\. The camera looks toward \d+°/,
+    );
+    expect(agent.notes[0]).toMatch(/About \d+ cm per pixel near the house\.$/);
+    expect(agent.notes.join(' ')).not.toMatch(/24\.57|58\.36|Pilliroo/);
+  });
+
+  it('a photo older than the model says so; a big box is read from a coarser level', async () => {
+    const { db } = fakeDb({ alsYear: '2025 madal' });
+    const storage = createMemoryPhotoStorage();
+    await findObliquePhotos(
+      { db, client: fakeClient().client, storage, retentionMonths: 24, now },
+      requestId,
+    );
+    const agent = await obliqueForAgent(db, storage, requestId);
+    expect(agent.notes.every((n) => n.includes('Taken before the building model'))).toBe(true);
+
+    const frame = { widthPx: 7952, heightPx: 5304 };
+    // 4 × 3 tiles at full resolution
+    expect(tilePlan(frame, { x: 1000, y: 1000, width: 600, height: 500 })).toMatchObject({
+      level: 13,
+      factor: 1,
+    });
+    const big = tilePlan(frame, { x: 1000, y: 1000, width: 3000, height: 2000 });
+    expect(big.factor).toBeGreaterThanOrEqual(4);
+    expect((big.cols[1] - big.cols[0] + 1) * (big.rows[1] - big.rows[0] + 1)).toBeLessThanOrEqual(16);
   });
 });

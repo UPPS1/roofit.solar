@@ -118,7 +118,7 @@
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
 | AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
 | AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
-| AI-1.2 | Agent näeb ka kaldaerofotosid: maja väljalõige täisresolutsioonis kuni 4 suunast (roadmap A) | BE-API | A1, AI-1 | töös | Claude (Lead + FE sessioon, kasutaja loal) | be/AI-1.2-oblique-refiner |
+| AI-1.2 | Agent näeb ka kaldaerofotosid: maja väljalõige täisresolutsioonis kuni 4 suunast (roadmap A) | BE-API | A1, AI-1 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/AI-1.2-oblique-refiner |
 
 ## Pildistamisjuhend (roadmap D)
 
@@ -795,3 +795,13 @@ Teadmiseks:
 - Seina jalam pildil on maapinna homograafiast: Sihi 127 langes fassaadile, Kakumäe tee 50 oli mõni meeter katuse peal. Valiku jaoks piisab, täpne asend on A2 töö.
 - Eelvaade on ~1917×1280 (täiskaader 7952×5304). Seina lugemiseks (A3) on vaja täisresolutsiooni plaate: `read_tiles.php?<fail>/<z>/<veerg>_<rida>.jpg`, 256 px, ülekate 4 px, z 13 = täissuurus.
 Järgmisele: A2 (BE-geomeetria) saab `oblique_photos.groundCorners`, `widthPx`/`heightPx`, `flightAltitudeM` ja seinte `foot` algväärtuseks. Automaatset käivitust pärast mõõtmist veel pole (ainult CLI); see tuleb koos A3 tööga.
+
+2026-11-23 · AI-1.2 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: AI täpsustaja näeb ka kaldaerofotosid, haru `be/AI-1.2-oblique-refiner` (põhineb `be/A1-oblique-photos`-il).
+- `providers/oblique/crop.ts`: maja kast pildil (seinte jalamid + 6 m külgedele + maja kõrgus ülespoole), väljalõige täisresolutsiooni plaatidest (256 px, ülekate 4 px), kuni 1200 px ja 16 plaati, suurem kast jämedamalt tasemelt.
+- `oblique/find.ts`: kuni 4 väljalõiget, üks iga suuna kohta, kuhu kaamera vaatab (N/E/S/W veerand). Veerg `oblique_photos.crop` (migratsioon `20261123180000_oblique_photo_crop`), failid kustuvad koos eelvaadetega.
+- `oblique/agent.ts` + `refine-roof`: kui `OBLIQUE_PHOTOS=1`, otsib töö päringu fotod (või kasutab salvestatuid) ja saadab väljalõiked agendile pärast kliendi fotosid („kaldaerofoto n“: kuupäev, kuhu kaamera vaatab, mõõtkava, vanema foto hoiatus). Fotoladu viga → agent jätkab ilma. Kasutatud fotode ID-d: `roof_refinements.usage.obliquePhotos`.
+- ADR 0004 ja kiri: Tallinna 2024. a fotodel on vesimärk „Tallinna Strateegiakeskus“ (võib olla linna lend, teine litsents) — küsimus kirjas; koormuse arvud täpsustatud.
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 162 rohelised (uued: väljalõiked, suunad, märkused, algussõnumi järjekord). Päris proov Kakumäe tee 37: 4 väljalõiget (E, W, N, S), igaüks ~16 s, ~4 cm/px, maja on keskel, näha päikesepaneelid kahel katusepoolel, katuseaknad, korsten.
+Jäi: päris agendiga (Anthropic) pole proovitud: kohapeal pole andmebaasi ega agendi seadistust. Agendi süsteemiviipa ei muudetud (juhis on algussõnumis), `ai:setup` pole vaja uuesti teha.
+Järgmisele: admin-vaade ei näita veel, et agent nägi kaldaerofotosid (andmed on `usage.obliquePhotos`-is); see sobib A4 või lepingu CC-11 juurde.
