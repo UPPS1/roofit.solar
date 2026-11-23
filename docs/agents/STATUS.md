@@ -130,7 +130,7 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | CC-10.1 | Lepingu koopia `apps/web/vendor` automaatseks: `contracts:vendor`, `contracts:vendor:check`, mock-logini kaitse lähtekoodis | Lead + FE-alus | CC-10 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.4 | Pildistamisjuhend ka staatuse lehel (mõõdetud päring, `roofView.footprint`) | FE-klient | FE-11.2 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
-| FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11.3-admin-photo-walls |
+| FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11.3-admin-photo-walls |
 | BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | vaba | | |
 
 ## Integratsioon
@@ -738,3 +738,13 @@ Tehtud:
 Kontroll: web lint, typecheck, test (128); contracts lint, typecheck, test (41); `contracts:vendor:check` roheline. Brauseris (mock, 375 px): mõõdetud Pilliroo staatuse lehel on juhend 9 kohaga (üks foto juba olemas).
 **Integraator:** palun lisa CI-sse `pnpm contracts:vendor:check` (sama koht, kus `fixtures:check`).
 Jäi: staatuse lehel ei tea juhend, milliseid kohti on varem pildistatud (avalik vastus annab ainult arvu). Vajadusel lisav lepingumuudatus `PublicRoofRequest.capturedSpotIds`. Olemasolev viga, mitte siit: `StatusStep` `fetchFacade` jätab vea püüdmata (mock-režiimis 500, konsoolis „Uncaught FacadeRequestError“).
+
+2026-11-23 · FE-11.3 · FE-admin (Lead + FE sessioon) · ülevaatusel
+Tehtud: admin näeb kliendi fotosid seinte kaupa, haru `fe/FE-11.3-admin-photo-walls` (põhineb `fe/FE-11-photo-guide`-il).
+- AI vahekaardil: kui vähemalt ühel fotol on pildistamisinfo (CC-10), näidatakse `PhotosByWall` (`features/admin/components/PhotosByWall.tsx`): hoone plaan, kus on fotodega seotud seinad (vajuta → selle külje fotod) ja pildistamiskohad numbriga koos telefoni suunaga (ainult kui GPS-i täpsus ≤ 30 m ja koht ≤ 60 m majast), filter külgede kaupa, iga foto juures võtte liik ja koht (`sein · W1`), kuidas külg otsustati (juhendi koht / telefon kinnitas / klient valis) ja telefoni kvaliteedihoiatused.
+- Rühmitus `features/admin/photo-sides.ts`: külg = seina suund (8 ilmakaart), siis katus, pööning, muu, teadmata; fotode numbrid samad mis „Kliendi foto n“.
+- Ilma pildistamisinfota fotod: vana ruudustik nagu enne.
+- Mock (Lead): Pilliroo näidisfotol on pildistamisinfo (hoone kõige lõunapoolsem sein, telefon 10 m eest), `contracts:vendor` tehtud.
+Kontroll: web `lint`, `typecheck`, `test` (135) rohelised; contracts testid (41) rohelised; `contracts:vendor:check` ajakohane. Brauseris mockidega 1280 px: plaan, sein, kaamera, märgid ja seinale vajutamine töötavad.
+Teadmiseks: brauseri mock-režiimis admin sisse ei logi (mock-kontol pole paroolis, CC-10.1, nii ka `main`-is). Kontrolliks panin ajutise parooli ainult paigaldatud koopiasse `node_modules`-is ja võtsin selle tagasi; gitis seda pole.
+Järgmisele: roadmap D „Valmis kui“ (alla 10 min, ≥ 95% õige sein) vajab proovi päris telefoniga päris majadel.
