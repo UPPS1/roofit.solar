@@ -128,8 +128,8 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | CC-10 | Leping v0.9.0: foto pildistamisinfo (`RoofPhotoCapture`) | Lead | AI-2 | valmis | Claude (Lead + FE, roadmap D) | contract/v0.9.0-photo-capture |
 | FE-11.1 | Pildistamise loogika: seinad, pildistamiskohad, seina tuvastus suunast, kvaliteedi kontroll (D1, D3, D4) | FE-klient | CC-10 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
-| CC-10.1 | Lepingu koopia `apps/web/vendor` automaatseks: `contracts:vendor`, `contracts:vendor:check`, mock-logini kaitse lähtekoodis | Lead + FE-alus | CC-10 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
-| FE-11.4 | Pildistamisjuhend ka staatuse lehel (mõõdetud päring, `roofView.footprint`) | FE-klient | FE-11.2 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
+| CC-10.1 | Lepingu koopia `apps/web/vendor` automaatseks: `contracts:vendor`, `contracts:vendor:check`, mock-logini kaitse lähtekoodis | Lead + FE-alus | CC-10 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
+| FE-11.4 | Pildistamisjuhend ka staatuse lehel (mõõdetud päring, `roofView.footprint`) | FE-klient | FE-11.2 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | vaba | | |
 | BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | vaba | | |
 
@@ -730,3 +730,11 @@ Kontroll: web lint, typecheck, test (127) rohelised; contracts lint, typecheck, 
 Jäi: päris telefonis kompassi ja GPS-i pole proovitud (iOS vajab HTTPS-i ja loa nuppu, Android `deviceorientationabsolute`). Kaamera suund on ligikaudne, kui telefon on väga kaldu. Staatuse lehe (`StatusStep`) fotod jäävad vanaks üleslaadijaks, sest seal pole põhjajoont.
 Oletused: telefoni horisontaalne vaatenurk 65°, pildistamiskaugus 4–25 m, seina kinnituseks piisab ühest ühisest seinast.
 Järgmisele: **BE-10.1** (BE-API) peab `captures`-i vastu võtma, salvestama ja AI-le andma; kuni selleni server ignoreerib seda välja ja fotod salvestuvad nagu varem. **FE-11.3** (admin) näitab fotosid seinte kaupa pärast BE-10.1-te.
+
+2026-11-23 · CC-10.1, FE-11.4 · Lead + FE · ülevaatusel
+Tehtud:
+- **CC-10.1:** mock-admini kaitse on nüüd lepingu lähtekoodis (`MOCK_LOGIN.password` on tühi, login töötab ainult Vitestis parooliga `MOCK_STAFF_PASSWORD`). Varem oli see ainult vendoritud koopias käsitsi ja CC-10 uuendus kaotas selle ära: harus `fe/FE-11-photo-guide` oli vahepeal koopias `password123` (parandatud 575e5c5, `main`-i see ei jõudnud). Uued käsud `pnpm contracts:vendor` (ehitab ja kopeerib `apps/web/vendor/roofit-contracts`-i) ja `pnpm contracts:vendor:check` (vananenud koopia või mock-parool → viga). AGENTS.md uuendatud.
+- **FE-11.4:** `PhotoGuide` võtab `target` ja `footprint`. Hoone samm kasutab `BuildingPhotoGuide`-i (laeb katuse), staatuse leht annab `roofView.footprint`-i. Ilma põhijooneta (käsitsi ülevaatus) jääb vana üleslaadija.
+Kontroll: web lint, typecheck, test (128); contracts lint, typecheck, test (41); `contracts:vendor:check` roheline. Brauseris (mock, 375 px): mõõdetud Pilliroo staatuse lehel on juhend 9 kohaga (üks foto juba olemas).
+**Integraator:** palun lisa CI-sse `pnpm contracts:vendor:check` (sama koht, kus `fixtures:check`).
+Jäi: staatuse lehel ei tea juhend, milliseid kohti on varem pildistatud (avalik vastus annab ainult arvu). Vajadusel lisav lepingumuudatus `PublicRoofRequest.capturedSpotIds`. Olemasolev viga, mitte siit: `StatusStep` `fetchFacade` jätab vea püüdmata (mock-režiimis 500, konsoolis „Uncaught FacadeRequestError“).
