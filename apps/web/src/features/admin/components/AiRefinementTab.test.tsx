@@ -1,5 +1,5 @@
 import tokens from '@roofit/contracts/fixtures/request-tokens.json';
-import type { PanelLayout, RoofMeasurement } from '@roofit/contracts';
+import type { PanelLayout, RoofMeasurement, RoofPhoto } from '@roofit/contracts';
 import layout from '@roofit/contracts/fixtures/layouts/flat-15x10.json';
 import measurement from '@roofit/contracts/fixtures/measurements/flat-15x10.json';
 import { screen, within } from '@testing-library/react';
@@ -121,7 +121,8 @@ describe('AI tab (AI-1, CC-6)', () => {
   it('customer photos (AI-2, CC-7): thumbnails; the ones the shown review saw are marked', async () => {
     const pilliroo = ids['measured-pilliroo-11']!;
     const { user, tab } = await openAiTab(pilliroo);
-    const photos = await within(tab).findByTestId('ai-photos');
+    // the seeded photo came through the photo guide (CC-10), so it is shown by side (FE-11.3)
+    const photos = await within(tab).findByTestId('photo-sides');
     const img = within(photos).getByRole('img', { name: 'Kliendi foto 1' });
     expect(img).toHaveAttribute(
       'src',
@@ -134,6 +135,96 @@ describe('AI tab (AI-1, CC-6)', () => {
     await user.click(within(tab).getByRole('button', { name: 'Käivita uuesti' }));
     expect(await within(tab).findByText('AI-ülevaade on järjekorras')).toBeVisible();
     expect(await within(photos).findByText('AI nägi')).toBeVisible();
+  });
+
+  it('photos by side (FE-11.3): the guide wall on the plan, where the phone stood, how the side was decided', async () => {
+    const { user, tab } = await openAiTab(ids['measured-pilliroo-11']!);
+    const photos = await within(tab).findByTestId('photo-sides');
+    const plan = within(photos).getByTestId('photo-plan');
+    const wall = plan.querySelector('[data-wall-side]')!;
+    // the seeded photo shows the wall facing closest to south
+    expect(wall.getAttribute('data-wall-side')).toMatch(/^(S|SE|SW)$/);
+    expect(plan.querySelector('[data-camera="1"]')).not.toBeNull();
+    expect(within(photos).getByText('sein · W1')).toBeVisible();
+    expect(within(photos).getByText('telefon kinnitas')).toBeVisible();
+
+    // pressing the wall picks its side in the list too; pressing again shows all
+    await user.click(wall);
+    expect(wall).toHaveAttribute('aria-pressed', 'true');
+    const side = within(photos).getByRole('group', { name: 'Fotod külje järgi' });
+    expect(within(side).getByRole('button', { name: /külg \(1\)$/ })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(wall);
+    expect(within(side).getByRole('button', { name: 'Kõik (1)' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('guide and plain photos together: grouped by side, warnings shown, the rest under "side unknown"', async () => {
+    const photo = (n: number, capture?: RoofPhoto['capture']): RoofPhoto => ({
+      id: `00000000-0000-4000-8000-00000000000${n}`,
+      createdAt: '2026-11-23T10:00:00Z',
+      expiresAt: '2028-11-23T10:00:00Z',
+      widthPx: 1568,
+      heightPx: 1176,
+      sizeBytes: 300_000,
+      ...(capture ? { capture } : {}),
+    });
+    server.use(
+      http.get('*/v1/admin/roof-requests/:requestId/photos', () =>
+        HttpResponse.json({
+          items: [
+            photo(1, {
+              kind: 'corner',
+              facingDeg: 92,
+              sideSource: 'customer',
+              qualityWarnings: ['blurry', 'dark'],
+            }),
+            photo(2),
+            photo(3, { kind: 'attic' }),
+          ],
+        }),
+      ),
+    );
+    const { user, tab } = await openAiTab(ids['measured-flat-15x10']!);
+    const photos = await within(tab).findByTestId('photo-sides');
+    // no wall lines from the guide → nothing to press on the plan, but the plan is still there
+    expect(within(photos).getByTestId('photo-plan').querySelector('[data-wall-side]')).toBeNull();
+    expect([...photos.querySelectorAll('[data-side]')].map((s) => s.getAttribute('data-side'))).toEqual([
+      'E',
+      'attic',
+      'unknown',
+    ]);
+    expect(within(photos).getByText('nurk')).toBeVisible();
+    expect(within(photos).getByText('klient valis')).toBeVisible();
+    expect(within(photos).getByText('udune')).toBeVisible();
+    expect(within(photos).getByText('tume')).toBeVisible();
+    expect(within(photos).getByText(/ilma pildistamisjuhendita/)).toBeVisible();
+
+    await user.click(within(photos).getByRole('button', { name: 'Pööning (1)' }));
+    expect([...photos.querySelectorAll('[data-side]')].map((s) => s.getAttribute('data-side'))).toEqual([
+      'attic',
+    ]);
+    expect(within(photos).getByRole('img', { name: 'Kliendi foto 3' })).toBeVisible();
+  });
+
+  it('photos without guide info keep the plain thumbnail list', async () => {
+    server.use(
+      http.get('*/v1/admin/roof-requests/:requestId/photos', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: '00000000-0000-4000-8000-000000000001',
+              createdAt: '2026-11-23T10:00:00Z',
+              expiresAt: '2028-11-23T10:00:00Z',
+              widthPx: 1568,
+              heightPx: 1176,
+              sizeBytes: 300_000,
+            },
+          ],
+        }),
+      ),
+    );
+    const { tab } = await openAiTab(ids['measured-flat-15x10']!);
+    expect(await within(tab).findByTestId('ai-photos')).toBeVisible();
+    expect(within(tab).queryByTestId('photo-sides')).toBeNull();
   });
 
   it('without customer photos the tab says that adding them is up to the customer', async () => {
