@@ -14,6 +14,8 @@ import * as mockStore from '../src/mocks/store';
 import { expectResponse, operationIds } from './contract';
 
 const server = setupServer(...handlers);
+// MOCK_LOGIN carries no password; Vitest provides it (vitest.config.ts)
+const STAFF = { ...MOCK_LOGIN, password: process.env.MOCK_STAFF_PASSWORD ?? '' };
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => mockControl.reset());
 afterAll(() => server.close());
@@ -128,8 +130,13 @@ describe('MSW mocks', () => {
       body: JSON.stringify({ ...MOCK_LOGIN, password: 'wrongpass1' }),
     });
     expect(wrong.status).toBe(401);
+    // no password is built into the mocks (the hosted web app ships them)
+    expect(MOCK_LOGIN.password).toBe('');
     expect(
       (await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) })).status,
+    ).toBe(401);
+    expect(
+      (await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) })).status,
     ).toBe(200);
     expect((await call('getMe', '/v1/auth/me')).body.email).toBe(MOCK_LOGIN.email);
 
@@ -202,7 +209,7 @@ describe('MSW mocks', () => {
     const queuedId = '3f30e55c-9687-414a-8618-4349822445d7'; // fixtures/requests/queued.json
 
     expect((await list(id)).status).toBe(401);
-    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
     const seeded = (await list(id)).body.items;
     expect(seeded).toHaveLength(1);
     expect(seeded[0]).toMatchObject({ status: 'completed', obstacles: [] });
@@ -258,7 +265,7 @@ describe('MSW mocks', () => {
     const list = () => call('listRoofPhotos', `/v1/admin/roof-requests/${id}/photos`);
     await call('logout', '/v1/auth/logout', { method: 'POST' }); // MSW keeps the previous test's cookie
     expect((await list()).status).toBe(401);
-    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
     const photos = (await list()).body.items;
     expect(photos).toHaveLength(3);
     const content = await fetch(`${BASE}/v1/admin/roof-requests/${id}/photos/${photos[0].id}`);
@@ -312,7 +319,7 @@ describe('MSW mocks', () => {
     };
     expect((await upload(2, [front, null])).status).toBe(201);
 
-    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
     const items = (await call('listRoofPhotos', `/v1/admin/roof-requests/${id}/photos`)).body.items;
     expect(items.at(-2).capture).toEqual(front);
     expect(items.at(-1).capture).toBeUndefined();

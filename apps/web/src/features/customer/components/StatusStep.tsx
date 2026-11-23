@@ -15,7 +15,7 @@ import { useRequestStatus, type RequestStatusOptions } from '../api/request-stat
 import { fetchFacade, readFacadePhotos, type FacadeAppearance } from '../facade';
 import { useFlow } from '../flow-store';
 import { FlowSteps } from './FlowSteps';
-import { PhotoUpload } from './PhotoUpload';
+import { PhotoGuide } from './PhotoGuide';
 import { RoofResult } from './RoofResult';
 
 const STEPS = ['findBuilding', 'measureRoof', 'placePanels'] as const;
@@ -142,9 +142,11 @@ function StatusBody({
 
   // AI-2: optional photos once the request is measured or goes to a person.
   // The same upload updates the 3D facade and roof from whatever the photos show.
+  // FE-11.4: a measured request has the footprint, so the photo guide shows where to stand.
   const photos = (
-    <PhotoUpload
+    <PhotoGuide
       target={{ kind: 'request', requestId: data.id, token }}
+      footprint={data.roofView?.footprint}
       photoCount={data.photoCount ?? 0}
       onUploaded={() => {
         if (!canDress) return;

@@ -23,6 +23,8 @@
     "contract:gen": "pnpm --filter @roofit/contracts contract:gen",
     "contract:test": "pnpm --filter @roofit/contracts contract:test",
     "contract:mock": "pnpm --filter @roofit/contracts contract:mock",
+    "contracts:vendor": "pnpm --filter @roofit/contracts build && node packages/contracts/scripts/vendor-web.mjs",
+    "contracts:vendor:check": "pnpm --filter @roofit/contracts build && node packages/contracts/scripts/vendor-web.mjs --check",
     "fixtures:build": "pnpm --filter @roofit/fixture-builder fixtures:build",
     "fixtures:check": "pnpm --filter @roofit/roof-geometry fixtures:check",
     "format": "prettier --write .",

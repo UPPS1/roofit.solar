@@ -1,7 +1,11 @@
 import { HttpHandler } from 'msw';
-import { o as operations } from '../schema.d-BhXxcxA8.js';
+import { o as operations } from '../schema.d-DrvcYz-G.js';
 
 type OperationId = keyof operations;
+/**
+ * The mocks' staff account. No working password is built into the package: the hosted web app ships
+ * these mocks, so login only succeeds in Vitest, with the password from MOCK_STAFF_PASSWORD.
+ */
 declare const MOCK_LOGIN: {
     readonly email: "admin@roofit.test";
     readonly password: "";

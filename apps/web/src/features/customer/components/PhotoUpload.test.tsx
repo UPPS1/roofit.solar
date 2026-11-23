@@ -47,6 +47,24 @@ async function openStatus() {
   return { user, section };
 }
 
+/** A request without a 3D model (manual review): the plain uploader, no photo guide (FE-11.4). */
+function manualRequest(photoCount: number) {
+  server.use(
+    http.get('*/v1/roof-requests/:requestId', () =>
+      HttpResponse.json({
+        id: PILLIROO,
+        addressLabel: 'Pilliroo tn 11',
+        measurementStatus: 'needs_manual_review',
+        createdAt: '2026-11-21T10:00:00Z',
+        summary: null,
+        roofView: null,
+        photoCount,
+      }),
+    ),
+  );
+}
+beforeEach(() => manualRequest(1));
+
 describe('optional customer photos (AI-2, CC-7)', () => {
   it('is clearly optional and shows how many photos the request already has', async () => {
     const { section } = await openStatus();
@@ -128,23 +146,22 @@ describe('optional customer photos (AI-2, CC-7)', () => {
   });
 
   it('at the limit of 10 photos the step only says so', async () => {
-    server.use(
-      http.get('*/v1/roof-requests/:requestId', () =>
-        HttpResponse.json({
-          id: PILLIROO,
-          addressLabel: 'Pilliroo tn 11',
-          measurementStatus: 'needs_manual_review',
-          createdAt: '2026-11-21T10:00:00Z',
-          summary: null,
-          roofView: null,
-          photoCount: 10,
-        }),
-      ),
-    );
+    manualRequest(10);
     const { section } = await openStatus();
     expect(
       await within(section).findByText(/Oled lisanud suurima lubatud arvu fotosid \(10\)/),
     ).toBeVisible();
     expect(within(section).queryByTestId('photo-input')).toBeNull();
+  });
+
+  it('a measured request gets the photo guide with the house plan instead (FE-11.4)', async () => {
+    server.resetHandlers(); // the seeded measured Pilliroo request, with roofView
+    renderWithProviders(<StatusStep requestId={PILLIROO} token={token} />);
+    const guide = await screen.findByTestId('photo-guide');
+    expect(within(guide).getByRole('img', { name: /Maja plaan/ })).toBeVisible();
+    // one photo is already stored: the plan leaves room for nine more
+    const spots = within(guide).getAllByRole('button', { name: /^Vali koht \d+$/ });
+    expect(spots.length).toBeLessThanOrEqual(9);
+    expect(screen.queryByTestId('photo-upload')).toBeNull();
   });
 });

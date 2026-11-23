@@ -1,7 +1,7 @@
 import * as openapi_fetch from 'openapi-fetch';
 import { ClientOptions } from 'openapi-fetch';
-import { c as components, p as paths } from './schema.d-BhXxcxA8.js';
-export { o as operations } from './schema.d-BhXxcxA8.js';
+import { c as components, p as paths } from './schema.d-DrvcYz-G.js';
+export { o as operations } from './schema.d-DrvcYz-G.js';
 
 type AddressSuggestion = components['schemas']['AddressSuggestion'];
 type BuildingCandidate = components['schemas']['BuildingCandidate'];
@@ -31,6 +31,10 @@ type Obstacle = components['schemas']['Obstacle'];
 type ObstacleType = components['schemas']['ObstacleType'];
 type Orientation = components['schemas']['Orientation'];
 type PanelLayout = components['schemas']['PanelLayout'];
+type PhotoCamera = components['schemas']['PhotoCamera'];
+type PhotoKind = components['schemas']['PhotoKind'];
+type PhotoQualityWarning = components['schemas']['PhotoQualityWarning'];
+type PhotoSideSource = components['schemas']['PhotoSideSource'];
 type PlacedPanel = components['schemas']['PlacedPanel'];
 type Position = components['schemas']['Position'];
 type Problem = components['schemas']['Problem'];
@@ -43,6 +47,7 @@ type RefinementObstacle = components['schemas']['RefinementObstacle'];
 type RefinementStatus = components['schemas']['RefinementStatus'];
 type RoofMeasurement = components['schemas']['RoofMeasurement'];
 type RoofPhoto = components['schemas']['RoofPhoto'];
+type RoofPhotoCapture = components['schemas']['RoofPhotoCapture'];
 type RoofPhotoList = components['schemas']['RoofPhotoList'];
 type RoofPhotoUpload = components['schemas']['RoofPhotoUpload'];
 type RoofPhotoUploadResult = components['schemas']['RoofPhotoUploadResult'];
@@ -73,4 +78,4 @@ declare const CONTRACT_VERSION: string;
 declare function createApiClient(baseUrl: string, options?: Omit<ClientOptions, 'baseUrl'>): openapi_fetch.Client<paths, `${string}/${string}`>;
 type ApiClient = ReturnType<typeof createApiClient>;
 
-export { type AddressSuggestion, type ApiClient, type BuildingCandidate, type BuildingInfo, type BuildingRoof, CONTRACT_VERSION, type Consent, type Contact, type CreateRoofRequest, type CreateRoofRequestResponse, type DataSource, type Drainage, type Edge, type EdgeLengths, type EdgeType, type Facet, type FacetFinding, type FacetFindingKind, type FacetLayout, type GeoJsonLineString, type GeoJsonPolygon, type GutterRun, type LayoutParams, type LoginRequest, type MeasurementError, type MeasurementStatus, type Obstacle, type ObstacleType, type Orientation, type PanelLayout, type PlacedPanel, type Position, type Problem, type Product, type PublicRoofPhoto, type PublicRoofRequest, type PublicRoofView, type RefinementLayoutImpact, type RefinementObstacle, type RefinementStatus, type RoofMeasurement, type RoofPhoto, type RoofPhotoList, type RoofPhotoUpload, type RoofPhotoUploadResult, type RoofRefinement, type RoofRefinementList, type RoofRequestDetail, type RoofRequestList, type RoofRequestListItem, type RoofSummary, type RoofTotals, type SalesStatus, type Setbacks, type StaffUser, type StartBuildingRefinement, type UpdateRoofRequest, type ValidationProblem, type Warning, type WarningCode, components, createApiClient, openapiDocument, paths };
+export { type AddressSuggestion, type ApiClient, type BuildingCandidate, type BuildingInfo, type BuildingRoof, CONTRACT_VERSION, type Consent, type Contact, type CreateRoofRequest, type CreateRoofRequestResponse, type DataSource, type Drainage, type Edge, type EdgeLengths, type EdgeType, type Facet, type FacetFinding, type FacetFindingKind, type FacetLayout, type GeoJsonLineString, type GeoJsonPolygon, type GutterRun, type LayoutParams, type LoginRequest, type MeasurementError, type MeasurementStatus, type Obstacle, type ObstacleType, type Orientation, type PanelLayout, type PhotoCamera, type PhotoKind, type PhotoQualityWarning, type PhotoSideSource, type PlacedPanel, type Position, type Problem, type Product, type PublicRoofPhoto, type PublicRoofRequest, type PublicRoofView, type RefinementLayoutImpact, type RefinementObstacle, type RefinementStatus, type RoofMeasurement, type RoofPhoto, type RoofPhotoCapture, type RoofPhotoList, type RoofPhotoUpload, type RoofPhotoUploadResult, type RoofRefinement, type RoofRefinementList, type RoofRequestDetail, type RoofRequestList, type RoofRequestListItem, type RoofSummary, type RoofTotals, type SalesStatus, type Setbacks, type StaffUser, type StartBuildingRefinement, type UpdateRoofRequest, type ValidationProblem, type Warning, type WarningCode, components, createApiClient, openapiDocument, paths };

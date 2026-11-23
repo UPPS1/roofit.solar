@@ -22,7 +22,16 @@ import * as store from './store';
 export type OperationId = keyof operations;
 
 const MOCK_SESSION = 'mock-session';
-export const MOCK_LOGIN = { email: 'admin@roofit.test', password: 'password123' } as const;
+/**
+ * The mocks' staff account. No working password is built into the package: the hosted web app ships
+ * these mocks, so login only succeeds in Vitest, with the password from MOCK_STAFF_PASSWORD.
+ */
+export const MOCK_LOGIN = { email: 'admin@roofit.test', password: '' } as const;
+
+function mockStaffPassword(): string {
+  const env = typeof process !== 'undefined' ? process.env : undefined;
+  return env?.VITEST ? (env.MOCK_STAFF_PASSWORD ?? '') : '';
+}
 
 // Error bodies are plain HttpResponse (not StrictResponse<Problem>) so a resolver can mix them with its
 // typed success response without MSW inferring the success body type from the first `return`.
@@ -326,7 +335,8 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
   login: http.post('*/v1/auth/login', async ({ request, cookies }) => {
     await wait(scenarioOf(request, cookies));
     const body = (await request.json().catch(() => null)) as { email?: string; password?: string } | null;
-    if (body?.email !== MOCK_LOGIN.email || body?.password !== MOCK_LOGIN.password)
+    const password = mockStaffPassword();
+    if (!password || body?.email !== MOCK_LOGIN.email || body?.password !== password)
       return problem(401, 'Vale e-post või parool', 'INVALID_CREDENTIALS');
     store.session.loggedIn = true;
     return HttpResponse.json(staff[0]!, {
