@@ -404,6 +404,13 @@ describe('photo guide capture info (CC-10, BE-10.1)', () => {
     ]);
     const tooMany = await upload([consent, photo(await gpsPhoto()), captures([capture(90), capture(0)])]);
     expect(tooMany.statusCode).toBe(422);
+    const tooLong = await upload([
+      consent,
+      photo(await gpsPhoto()),
+      { name: 'captures', value: JSON.stringify([capture(90, { spotId: 'x'.repeat(70_000) })]) },
+    ]);
+    expect(tooLong.statusCode).toBe(422);
+    expect(tooLong.json<{ errors: { field: string }[] }>().errors.map((e) => e.field)).toEqual(['captures']);
     expect(await db.roofPhoto.count({ where: { requestId: PILLIROO } })).toBe(1);
   });
 

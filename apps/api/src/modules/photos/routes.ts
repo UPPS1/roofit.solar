@@ -16,6 +16,15 @@ import { createPhotoService, MAX_PHOTO_BYTES, MAX_PHOTOS, PhotoTooLargeError } f
 /** Upload attempts per IP and hour (wrong tokens count too, so tokens cannot be guessed here). */
 const IP_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
 
+/**
+ * CC-10: the `captures` JSON, as a file or a plain field. A full guide (10 photos, two wall lines each)
+ * is a few kB; anything far above that is not from the guide.
+ */
+const MAX_CAPTURES_BYTES = 64 * 1024;
+
+const capturesTooLong = () =>
+  new ValidationError([{ field: 'captures', message: `at most ${MAX_CAPTURES_BYTES} bytes` }]);
+
 /** @fastify/multipart limit errors → 413 PHOTO_TOO_LARGE. */
 const LIMIT_CODES = new Set([
   'FST_REQ_FILE_TOO_LARGE',
@@ -37,7 +46,7 @@ export async function photoRoutes(app: FastifyInstance, opts: PhotoRoutesOptions
       fileSize: MAX_PHOTO_BYTES,
       files: MAX_PHOTOS,
       fields: 4,
-      fieldSize: 100,
+      fieldSize: MAX_CAPTURES_BYTES, // consent is tiny; captures may come as a plain field
       parts: MAX_PHOTOS + 4,
     },
     throwFileSizeLimit: true,
@@ -62,10 +71,14 @@ export async function photoRoutes(app: FastifyInstance, opts: PhotoRoutesOptions
           const data = await part.toBuffer();
           // an empty file input sends a part without content
           if (part.fieldname === 'photos' && data.length > 0) files.push(data);
-          else if (part.fieldname === 'captures') captures = data.toString('utf8');
+          else if (part.fieldname === 'captures') {
+            if (data.length > MAX_CAPTURES_BYTES) throw capturesTooLong();
+            captures = data.toString('utf8');
+          }
         } else if (part.fieldname === 'consent') {
           consent = part.value === 'true';
         } else if (part.fieldname === 'captures' && typeof part.value === 'string') {
+          if (part.valueTruncated) throw capturesTooLong();
           captures = part.value;
         }
       }
