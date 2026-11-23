@@ -2,10 +2,10 @@
 
 Andmeallikate toorandmed testaadresside kohta. Failinimi on `<provider>/<addressId>.*`, kus `addressId` on `../addresses.json` kirje `id`. Neid kasutavad andmeallika adapter (BE-5.6) ja selle testid.
 
-| Kaust            | Sisu                                                                                                                                                                          | Kirjeid                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `maaamet-lod2/`  | Maa- ja Ruumiameti LOD2 3D-hoonemudel: üks `bldg:Building` CityGML 2.0 element hoone kohta, välja võetud omavalitsuse failist (`spikes/roof-data/lod2_coverage.py --extract`) | 15 (kõik testaadressid)                                                             |
-| `maaamet-lidar/` | Maa- ja Ruumiameti ALS-i punktipilv (LAZ 1.4), välja lõigatud hoone ümbert (LOD2 katuse ulatus + 2 m)                                                                         | 3: `voru-70-tartu` (2024 madallend), `peetri-urvaste` (2024), `sagadi-moisa` (2022) |
+| Kaust | Sisu | Kirjeid |
+|---|---|---|
+| `maaamet-lod2/` | Maa- ja Ruumiameti LOD2 3D-hoonemudel: üks `bldg:Building` CityGML 2.0 element hoone kohta, välja võetud omavalitsuse failist (`spikes/roof-data/lod2_coverage.py --extract`) | 15 (kõik testaadressid) |
+| `maaamet-lidar/` | Maa- ja Ruumiameti ALS-i punktipilv (LAZ 1.4), välja lõigatud hoone ümbert (LOD2 katuse ulatus + 2 m) | 3: `voru-70-tartu` (2024 madallend), `peetri-urvaste` (2024), `sagadi-moisa` (2022) |
 
 ## Andmete eripärad
 
