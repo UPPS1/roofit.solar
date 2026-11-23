@@ -746,5 +746,5 @@ Tehtud: admin näeb kliendi fotosid seinte kaupa, haru `fe/FE-11.3-admin-photo-w
 - Ilma pildistamisinfota fotod: vana ruudustik nagu enne.
 - Mock (Lead): Pilliroo näidisfotol on pildistamisinfo (hoone kõige lõunapoolsem sein, telefon 10 m eest), `contracts:vendor` tehtud.
 Kontroll: web `lint`, `typecheck`, `test` (135) rohelised; contracts testid (41) rohelised; `contracts:vendor:check` ajakohane. Brauseris mockidega 1280 px: plaan, sein, kaamera, märgid ja seinale vajutamine töötavad.
-Teadmiseks: brauseri mock-režiimis admin sisse ei logi (mock-kontol pole paroolis, CC-10.1, nii ka `main`-is). Kontrolliks panin ajutise parooli ainult paigaldatud koopiasse `node_modules`-is ja võtsin selle tagasi; gitis seda pole.
+Teadmiseks: brauseri mock-režiimis admin sisse ei logi (mock-kontol pole parooli, CC-10.1, nii ka `main`-is). Kontrolliks panin ajutise parooli ainult paigaldatud koopiasse `node_modules`-is ja võtsin selle tagasi; gitis seda pole.
 Järgmisele: roadmap D „Valmis kui“ (alla 10 min, ≥ 95% õige sein) vajab proovi päris telefoniga päris majadel.
