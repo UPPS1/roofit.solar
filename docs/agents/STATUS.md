@@ -126,11 +126,11 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | CC-10 | Leping v0.9.0: foto pildistamisinfo (`RoofPhotoCapture`) | Lead | AI-2 | valmis | Claude (Lead + FE, roadmap D) | contract/v0.9.0-photo-capture |
-| FE-11.1 | Pildistamise loogika: seinad, pildistamiskohad, seina tuvastus suunast, kvaliteedi kontroll (D1, D3, D4) | FE-klient | CC-10 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
-| FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
+| FE-11.1 | Pildistamise loogika: seinad, pildistamiskohad, seina tuvastus suunast, kvaliteedi kontroll (D1, D3, D4) | FE-klient | CC-10 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
+| FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | CC-10.1 | Lepingu koopia `apps/web/vendor` automaatseks: `contracts:vendor`, `contracts:vendor:check`, mock-logini kaitse lähtekoodis | Lead + FE-alus | CC-10 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.4 | Pildistamisjuhend ka staatuse lehel (mõõdetud päring, `roofView.footprint`) | FE-klient | FE-11.2 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
-| FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | vaba | | |
+| FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11.3-admin-photo-walls |
 | BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | vaba | | |
 
 ## Integratsioon
