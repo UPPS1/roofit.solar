@@ -20,7 +20,8 @@
     "data:import-roofed-areas": "tsx src/cli/import-roofed-areas.ts",
     "data:fetch-laz": "tsx src/cli/fetch-laz.ts",
     "ai:setup": "tsx src/cli/ai-setup.ts",
-    "ai:try": "tsx src/cli/ai-try.ts"
+    "ai:try": "tsx src/cli/ai-try.ts",
+    "oblique:find": "tsx src/cli/find-oblique.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.6.0",

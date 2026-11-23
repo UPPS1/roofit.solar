@@ -115,10 +115,11 @@ model RoofRequest {
   updatedById       String?           @db.Uuid
   updatedBy         User?             @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
-  measurements RoofMeasurement[]
-  layouts      PanelLayout[]
-  refinements  RoofRefinement[]
-  photos       RoofPhoto[]
+  measurements  RoofMeasurement[]
+  layouts       PanelLayout[]
+  refinements   RoofRefinement[]
+  photos        RoofPhoto[]
+  obliquePhotos ObliquePhoto[]
 
   @@index([createdAt])
   @@index([measurementStatus])
@@ -238,6 +239,41 @@ model RoofPhoto {
   @@index([buildingId, createdAt])
   @@index([expiresAt])
   @@map("roof_photos")
+}
+
+/// Roadmap A (ADR 0004): Maa- ja Ruumiamet oblique aerial photos that show the request's walls.
+/// Only candidates are stored (a photo that shows at least one wall), with the preview of the best ones.
+/// Public data, but kept no longer than the request (`expiresAt`, RETENTION_MONTHS).
+model ObliquePhoto {
+  id              String      @id @default(uuid()) @db.Uuid
+  requestId       String      @db.Uuid
+  request         RoofRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// Fotoladu photo id
+  sourceId        String
+  /// file name without extension, e.g. 2024-05-03-16-06-54_K2
+  image           String
+  /// e.g. img/a7r3/2024-05/03
+  folder          String
+  /// YYYY-MM-DD
+  takenOn         String
+  flightAltitudeM Int
+  /// forward | backward | left | right | k1 | k2 | unknown
+  direction       String
+  widthPx         Int
+  heightPx        Int
+  /// { topLeft, topRight, bottomRight, bottomLeft }: image corners on the ground, [lon, lat]
+  groundCorners   Json
+  viewAzimuthDeg  Float
+  /// walls the photo shows: [{ wallId, facingDeg, rank, score, viewAngleDeg, foot, footPx, warnings }]
+  walls           Json
+  /// preview JPEG in the photo storage; null = not downloaded (only the best ones are)
+  storageKey      String?     @unique
+  fetchedAt       DateTime    @db.Timestamptz(3)
+  expiresAt       DateTime    @db.Timestamptz(3)
+
+  @@unique([requestId, sourceId])
+  @@index([expiresAt])
+  @@map("oblique_photos")
 }
 
 model Lod2Building {

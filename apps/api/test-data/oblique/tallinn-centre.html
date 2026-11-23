@@ -1,0 +1,690 @@
+
+
+
+<!doctype html>
+<html lang="et">
+  <head>
+    <meta charset="utf-8">
+		
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	    <meta name="robots" content="noindex">
+    <title>Maa-ameti fotoladu - kaldfotode rakendus
+    </title>
+    <link rel="stylesheet" href="etak/leaflet.css" />
+    <style type="text/css">
+      html, body {
+        width: 100%;
+        height: 100%;
+        padding: 0px;
+        margin: 0px;
+		overflow: hidden;
+		
+      }
+	  #image2d {
+		  position:absolute;
+		  width: calc(100% - 90px);
+        height: 100%;
+        padding: 0px;
+        margin: 0px;
+		
+	  }
+      @font-face {
+        font-family: 'Roboto';
+        font-style: normal;
+        font-weight: 400;
+        src: local('Roboto'), local('Roboto-Regular'), url(./src/Roboto-Regular.ttf) format('truetype');
+      }
+      ::-webkit-scrollbar {
+        width: 15px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #888;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #555;
+      }
+      .list {
+        position:absolute;
+        z-index:10000;
+        bottom:0px;
+        right:0px;
+        width:85px;
+        height:100%;
+        padding-left:5px;
+        padding-right:5px;
+        overflow-x:hidden;
+        overflow-y:scroll;
+        background-color:white;
+      }
+	  .listyr {
+		position:absolute;
+		z-index:10001;
+		top:0px;		
+		right:95px;
+		width:13px;
+		max-height:calc(100% - 45px);
+		border-radius: 0px 0px 0px 50px;  
+		text-align: center;
+		padding-right: 2px;
+		overflow-x:hidden;
+		overflow-y:scroll;
+ scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important;  /* IE 10+ */		
+		word-break: break-all;
+		white-space: pre-wrap;
+		font: 12px Roboto;
+		color: #FFFFFF;
+		font-weight: bold;
+		background:#32774e;
+      }
+	  .listyr::-webkit-scrollbar { /* WebKit */
+  width: 0px !important;
+}
+	  .listyrspan:hover{
+		 
+		   transition: 0.5s;
+		   color: rgba(255, 255, 255, 0.6);
+		   cursor:pointer;
+	  }
+	  
+	  .view4azimuthtext {
+		position: absolute;
+    z-index: 60001;
+    top: 0px;
+    right: 50%;
+    /* width: 13px; */
+    border-radius: 0px 0px 10px 10px;
+    text-align: center;
+    padding-right: 2px;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    /* word-break: break-all; */
+    /* white-space: pre-wrap; */
+    font: 13px Roboto;
+    color: #FFFFFF;
+    font-weight: bold;
+    background: #32774e;
+    padding: 2px 8px 2px;
+	-webkit-user-select: none; /* Safari */        
+-moz-user-select: none; /* Firefox */
+-ms-user-select: none; /* IE10+/Edge */
+user-select: none; /* Standard */
+      }
+      .dogisBaseLayerGalleryItem {
+       /* width: 90px; */
+        text-align: center;
+        padding-top: 8px;
+        padding-bottom: 3px;
+        padding-right: 5px;
+        display: inline-table;
+        justify-items: start;
+        margin-top: -2px;
+        margin-bottom: 3px;
+        font: 13px Roboto;
+      }
+      .dogisBaseLayerGalleryItem:hover {
+        background: #519862;
+        border-radius: 5px;
+        color: #FFFFFF;
+      }
+      .dogisBaseLayerGalleryItem img {
+        border: 1px solid #ffffff;
+        margin-left: 5px;
+        cursor: pointer;
+        object-fit: cover;
+        cursor:pointer;
+      }
+      .dogisBaseLayerGalleryItem.active img {
+      }
+      .dogisBaseLayerGalleryItem.active {
+        background: #32774e;
+        color: #FFFFFF;
+        border-radius: 5px;
+      }
+	  #next3_zoombtn {
+		position: absolute;
+		z-index: 10001;
+		bottom: 0px;
+		width: 30px;
+		right: 95px;
+		overflow: hidden;
+		cursor: pointer;
+		display: none;
+		height: 30px;
+		display: block;
+		-webkit-transform: rotate(180deg);
+		transform: rotate(180deg);
+		border-radius: 0px 5px 5px 5px !important;
+		background: #32774e url("data:image/svg+xml,%3C?xml version='1.0' encoding='utf-8'?%3E %3C!-- Generator: Adobe Illustrator 15.0.0, SVG Export Plug-In --%3E %3C!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd' %5B %3C!ENTITY ns_flows 'http://ns.adobe.com/Flows/1.0/'%3E %5D%3E %3Csvg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:a='http://ns.adobe.com/AdobeSVGViewerExtensions/3.0/' x='0px' y='0px' width='24px' height='24px' viewBox='-5.99 -5.979 24 24' style='enable-background:new -5.99 -5.979 24 24;' xml:space='preserve'%3E %3Cdefs%3E %3C/defs%3E %3Cpath style='fill:%23ffffff;' d='M10.605,12.021L2,3.415V11H0V0h11.01v1.994L3.416,2l8.604,8.606L10.605,12.021z'/%3E %3C/svg%3E") no-repeat 4px 4px !important;
+	  }
+	  #fototapsus {
+		 position: absolute;
+		z-index: 10001;
+		bottom: -1px;
+		display:none;
+		left: 50%; 
+		  background: rgba(255, 255, 0, 0.8);
+		  font: 12px Roboto;
+    color: #000000;
+    font-weight: bold;
+	padding: 0px 20px 0px 20px;
+    border-radius: 20px 20px 0px 0px;
+	transform: translate(-50%, 0px);
+	  }
+	  .keskele_taust {
+		position: absolute;
+		width: 100%;
+		height: 100%;
+		background: #FFFFFF !important;
+		z-index: 60000;
+		overflow: hidden;
+	  }
+	  .keskele {
+		text-align:center;
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		-moz-transform: translateX(-50%) translateY(-50%);
+		-webkit-transform: translateX(-50%) translateY(-50%);
+		transform: translateX(-50%) translateY(-50%);
+		z-index: 60001;
+	  }
+	  #hdDIVzoom {
+		position: absolute !important;
+		top: 10px !important;
+		left: 10px !important;
+	 }
+	#navINHD {
+		background-repeat: no-repeat;
+		background-position: center center;
+		background-image: url("data:image/svg+xml,%3C?xml version='1.0' encoding='utf-8'?%3E %3C!-- Generator: Adobe Illustrator 15.0.0, SVG Export Plug-In --%3E %3C!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd' %5B %3C!ENTITY ns_flows 'http://ns.adobe.com/Flows/1.0/'%3E %5D%3E %3Csvg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:a='http://ns.adobe.com/AdobeSVGViewerExtensions/3.0/' x='0px' y='0px' width='24px' height='24px' viewBox='0 0 24 24' style='enable-background:new 0 0 24 24;' xml:space='preserve'%3E %3Cdefs%3E %3C/defs%3E %3Cpath style='fill:none;' d='M0,0h24v24H0V0z'/%3E %3Cg%3E %3Cg%3E %3Cpath style='fill:%23ffffff;' d='M13.312,10.585H17.5v2.514h-4.188V18h-2.601v-4.901H6.5v-2.514h4.211V6h2.601V10.585z'/%3E %3C/g%3E %3C/g%3E %3C/svg%3E");
+	}
+
+	#navINHD.active {
+		background-repeat: no-repeat;
+		background-position: center center;
+		background-image: url("data:image/svg+xml,%3C?xml version='1.0' encoding='utf-8'?%3E %3C!-- Generator: Adobe Illustrator 15.0.0, SVG Export Plug-In --%3E %3C!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd' %5B %3C!ENTITY ns_flows 'http://ns.adobe.com/Flows/1.0/'%3E %5D%3E %3Csvg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:a='http://ns.adobe.com/AdobeSVGViewerExtensions/3.0/' x='0px' y='0px' width='24px' height='24px' viewBox='0 0 24 24' style='enable-background:new 0 0 24 24;' xml:space='preserve'%3E %3Cdefs%3E %3C/defs%3E %3Cpath style='fill:none;' d='M0,0h24v24H0V0z'/%3E %3Cg%3E %3Cg%3E %3Cpath style='fill:%23575756;' d='M13.312,10.585H17.5v2.514h-4.188V18h-2.601v-4.901H6.5v-2.514h4.211V6h2.601V10.585z'/%3E %3C/g%3E %3C/g%3E %3C/svg%3E");
+	}
+
+	#navOUTHD {
+		background-repeat: no-repeat;
+		background-position: center center;
+		background-image: url("data:image/svg+xml,%3C?xml version='1.0' encoding='utf-8'?%3E %3C!-- Generator: Adobe Illustrator 15.0.0, SVG Export Plug-In --%3E %3C!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd' %5B %3C!ENTITY ns_flows 'http://ns.adobe.com/Flows/1.0/'%3E %5D%3E %3Csvg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:a='http://ns.adobe.com/AdobeSVGViewerExtensions/3.0/' x='0px' y='0px' width='24px' height='24px' viewBox='0 0 24 24' style='enable-background:new 0 0 24 24;' xml:space='preserve'%3E %3Cdefs%3E %3C/defs%3E %3Cpath style='fill:none;' d='M0,0h24v24H0V0z'/%3E %3Cpath style='fill:%23ffffff;' d='M13.431,11H18v3h-4.569l0,0h-2.837l0,0H6v-3h4.594H13.431z'/%3E %3C/svg%3E");
+	}
+
+	#navOUTHD.active {
+		background-repeat: no-repeat;
+		background-position: center center;
+		background-image: url("data:image/svg+xml,%3C?xml version='1.0' encoding='utf-8'?%3E %3C!-- Generator: Adobe Illustrator 15.0.0, SVG Export Plug-In --%3E %3C!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd' %5B %3C!ENTITY ns_flows 'http://ns.adobe.com/Flows/1.0/'%3E %5D%3E %3Csvg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:a='http://ns.adobe.com/AdobeSVGViewerExtensions/3.0/' x='0px' y='0px' width='24px' height='24px' viewBox='0 0 24 24' style='enable-background:new 0 0 24 24;' xml:space='preserve'%3E %3Cdefs%3E %3C/defs%3E %3Cpath style='fill:none;' d='M0,0h24v24H0V0z'/%3E %3Cpath style='fill:%23575756;' d='M13.431,11H18v3h-4.569l0,0h-2.837l0,0H6v-3h4.594H13.431z'/%3E %3C/svg%3E");
+	}
+	
+	.navigation_button {
+		display: block;
+		margin: 2px;
+		width: 35px;
+		height: 35px;
+		background: rgba(50, 119, 78, 0.8);
+		color: white;
+		border: 0;
+		border-radius: 5px;
+		cursor: pointer;
+		font-weight: bold;
+	}
+
+	.navigation_button:hover:not(.active) {
+		background: rgba(81, 152, 98, 1);
+	}
+
+	.navigation_button.active {
+		background: rgba(107, 112, 116, 0.87);
+		cursor: default;
+	}
+
+	.navigation_button>img {
+		position: relative;
+		top: 5px;
+		left: 5px;
+	}
+	.ikoon{
+		width:60px;
+	}
+	#viewchange {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		-moz-transform: translateX(-50%) translateY(-50%);
+		-webkit-transform: translateX(-50%) translateY(-50%);
+		transform: translateX(-50%) translateY(-50%);
+		z-index: 60001;
+	}
+	.navigation_button {
+	display: block;
+	margin: 2px;
+	width: 35px;
+	height: 35px;
+	background: rgba(50, 119, 78, 0.8);
+	color: white;
+	border: 0;
+	border-radius: 5px;
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.navigation_button:hover:not(.active) {
+	background: rgba(81, 152, 98, 1);
+}
+
+.navigation_button.active {
+	background: rgba(107, 112, 116, 0.87);
+	cursor: default;
+}
+
+.navigation_button>img {
+	position: relative;
+	top: 6px;
+	left: 6px;
+}
+#view4 {height:100%; margin:0; padding:0; z-index: 80008;}
+	
+#etakview4NW { top:0;   left:0;   background:white; position:fixed; width:50%; height:50%;  margin-bottom: -4px; margin-right: -4px; }
+#etakview4NE { top:0;   left:50%; background:white; position:fixed; width:50%; height:50%;  margin-bottom: -4px; margin-left: -4px;  }
+
+#etakview4SW { top:50%; left:0;   background:white; position:fixed; width:50%; height:50%; margin-top: 4px;   }
+
+#etakview4SE { top:50%; left:50%; background:white; position:fixed; width:50%; height:50%; margin-top: 4px;  }   
+
+#etakview4NW.active, #etakview4NE.active, #etakview4SW.active, #etakview4SE.active {top:0 !important;   left:0 !important; width:100% !important; height:100% !important; margin: 0px !important; z-index: 60001;}
+    </style>
+  </head>
+  <body >
+      <div id="image2d"><div id="fototapsus"  title="Info foto täpsuse kohta!"></div></div>
+    <script src="src/jquery.min.js"></script>
+    <script type="text/javascript" src="etak/leaflet.js"></script>	
+    <script type="text/javascript" src="etak/leaflet-deepzoom.js"></script>  
+	<script type="text/javascript" src="etak/jquery.lazy.min.js"></script>  
+    <script type="text/javascript">
+	
+	
+	
+	$(document).ready(function(){		
+		$('.dogisBaseLayerGalleryItem').Lazy();
+	});
+	
+      function getUrlParameter(sParam) {
+        var sPageURL = decodeURIComponent(window.location.search.substring(1)),
+            sURLVariables = sPageURL.split('&'),
+            sParameterName,
+            i;
+        for (i = 0; i < sURLVariables.length; i++) {
+          sParameterName = sURLVariables[i].split('=');
+          if (sParameterName[0] === sParam) {
+            return sParameterName[1] === undefined ? true : sParameterName[1];
+          }
+        }
+      };
+      var CurrentImageID=0;
+      var map = L.map('image2d',{zoomControl: false, attributionControl: false}).setView(new L.LatLng(0,0), 0);
+      var bounds = [[0,0], [1000,1000]];
+      dzLayer = L.imageOverlay('', bounds).addTo(map);
+      map.on('moveend', function () {
+        document.getElementById(CurrentImageID).setAttribute('data-ImageLocAtts',map.getCenter().lat + ',' + map.getCenter().lng + ',' + map.getZoom());
+        linkatts=document.getElementById(CurrentImageID).getAttribute('data-ImageAtts').split(',');
+        linklocatts=document.getElementById(CurrentImageID).getAttribute('data-ImageLocAtts').split(',');
+        if (dzLayer._url.indexOf("/tiles/") > -1) {
+          document.getElementById('fotoladulink').href='https://fotoladu.maaruum.ee/?basemap=hybriidk&foto='+ linkatts[0] +'&zlevel=12,' + linkatts[3] + ',' + linkatts[4] + '&overlay=avaleht&HDzlevel=' +  linklocatts[2] + ',' + linklocatts[0] + ',' + linklocatts[1] + '&HD=' + linkatts[2] + ',' + linkatts[1] + '.jpg';
+        }
+        else {
+          document.getElementById('fotoladulink').href='https://fotoladu.maaruum.ee/foto=' + linkatts[0];
+        }
+      }
+            );
+      //8 - id,image,istiled,rada,fw,fh,ax,ay,y1,x1,y2,x2,y3,x3,y4,x4,korgus,imagedata,tapsus
+      //5.7 id,image,istiled,rada,fw,fh,ax,ay,x1,y1,x2,y2,x3,y3,x4,y4,korgus,imagedata,tapsus
+      function pilt(id,image,istiled,rada,fw,fh,ax,ay,x1,y1,x2,y2,x3,y3,x4,y4,korgus,imagedata,tapsus,aeg,tyyp) {		 
+        CurrentImageID=id;
+        document.getElementById("next3_zoombtn").onclick = function() {
+		window.open('https://fotoladu.maaruum.ee/?foto='+id);		 
+        }
+		$('#fototapsus').hide();
+		
+		
+		if(tapsus==0){			
+		$("#fototapsus").text("Foto asukoht on ligikaudne!");
+		$('#fototapsus').show();		
+		}
+		if(tapsus==3){			
+		$("#fototapsus").text("Foto asukoht on kasutaja määratud, kuid veel ülekontrollimata!");
+		$('#fototapsus').show();		
+		}
+		if(tapsus==2 && image.substring(0, 4)*1<2017){			
+		$("#fototapsus").text("Foto asukoht on ligikaudne!");
+		$('#fototapsus').show();		
+		}
+		
+		
+        if (typeof imagedatavalues !== 'undefined') {
+          delete imagedatavalues;
+        }
+		
+        if (imagedata!='0,0,0') {
+          imagedatavalues=imagedata.split(',');
+        }
+        if (istiled==0) {
+          allimages = document.getElementById('pildilist').querySelectorAll('img');
+          for(i=0;i<allimages.length;i++){
+            allimages[i].parentNode.classList.remove("active");
+          }
+          document.getElementById(id).parentNode.classList.add("active");
+          map.removeLayer(dzLayer);
+          f1000=1000/Math.max(fw,fh);
+          fw=fw*f1000;
+          fh=fh*f1000;
+          if (fw>fh) {
+            var bounds = [[0,0], [fw*1,fh/2.475]];
+          }
+          else {
+            var bounds = [[0,0], [fw/10,fh/16]];
+          }
+          dzLayer = L.imageOverlay('data/' + rada + '/hd/' + image + '.jpg', bounds).addTo(map);
+          map.fitBounds(bounds);
+		
+          return;
+        }
+        if (x1==0) {
+          allimages = document.getElementById('pildilist').querySelectorAll('img');
+          for(i=0;i<allimages.length;i++){
+            allimages[i].parentNode.classList.remove("active");
+          }
+          document.getElementById(id).parentNode.classList.add("active");
+          map.removeLayer(dzLayer);
+          dzLayer = L.tileLayer.deepzoom('read_tiles.php?' + image + '/', {
+            width: fw, 
+            height: fh,
+            minZoom: 10,            
+            maxZoom: (korgus<500?12:18),
+            maxNativeZoom: 12
+          }
+                                        ).addTo(map);
+          if (typeof imagedatavalues !== 'undefined') {
+            map.setView([imagedatavalues[0],imagedatavalues[1]],imagedatavalues[2]);
+
+          }
+          else {
+            map.fitBounds(dzLayer.options.bounds);
+			
+          }
+          return;
+        }
+        nax=ax*1000;
+        nay=ay*1000;
+        x1=x1*1000;
+        y1=y1*1000;
+        x2=x2*1000;
+        y2=y2*1000;
+        x3=x3*1000;
+        y3=y3*1000;
+        x4=x4*1000;
+        y4=y4*1000;
+        allimages = document.getElementById('pildilist').querySelectorAll('img');
+        for(i=0;i<allimages.length;i++){
+          allimages[i].parentNode.classList.remove("active");
+        }
+        document.getElementById(id).parentNode.classList.add("active");
+        a = [[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]];
+        b = [[0],[0],[0],[0],[0],[0],[0],[0]];
+        inv = [[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]];
+        n = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]];
+        m = [[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]];
+        p = [[0,0,0],[0,0,0],[0,0,0]];
+        minx=Math.min(x1,x2,x3,x4);
+        maxx=Math.max(x1,x2,x3,x4);
+        miny=Math.min(y1,y2,y3,y4);
+        maxy=Math.max(y1,y2,y3,y4);
+        x1=maxx-x1;
+        x2=maxx-x2;
+        x3=maxx-x3;
+        x4=maxx-x4;
+        y1=maxy-y1;
+        y2=maxy-y2;
+        y3=maxy-y3;
+        y4=maxy-y4;
+        nax=maxx-nax;
+        nay=maxy-nay;
+        fx=[x1,x2,x3,x4];
+        fy=[y1,y2,y3,y4];
+        tx=[0,0,1000,1000];
+        ty=[0,1000,1000,0];
+        a[0][0] = fx[0];
+        a[0][1] = fy[0];
+        a[0][2] = 1;
+        a[0][3] = 0;
+        a[0][4] = 0;
+        a[0][5] = 0;
+        a[0][6] = -1 * tx[0] * fx[0];
+        a[0][7] = -1 * tx[0] * fy[0];
+        a[1][0] = fx[1];
+        a[1][1] = fy[1];
+        a[1][2] = 1;
+        a[1][3] = 0;
+        a[1][4] = 0;
+        a[1][5] = 0;
+        a[1][6] = -1 * tx[1] * fx[1];
+        a[1][7] = -1 * tx[1] * fy[1];
+        a[2][0] = fx[2];
+        a[2][1] = fy[2];
+        a[2][2] = 1;
+        a[2][3] = 0;
+        a[2][4] = 0;
+        a[2][5] = 0;
+        a[2][6] = -1 * tx[2] * fx[2];
+        a[2][7] = -1 * tx[2] * fy[2];
+        a[3][0] = fx[3];
+        a[3][1] = fy[3];
+        a[3][2] = 1;
+        a[3][3] = 0;
+        a[3][4] = 0;
+        a[3][5] = 0;
+        a[3][6] = -1 * tx[3] * fx[3];
+        a[3][7] = -1 * tx[3] * fy[3];
+        a[4][0] = 0;
+        a[4][1] = 0;
+        a[4][2] = 0;
+        a[4][3] = fx[0];
+        a[4][4] = fy[0];
+        a[4][5] = 1;
+        a[4][6] = -1 * fx[0] * ty[0];
+        a[4][7] = -1 * fy[0] * ty[0];
+        a[5][0] = 0;
+        a[5][1] = 0;
+        a[5][2] = 0;
+        a[5][3] = fx[1];
+        a[5][4] = fy[1];
+        a[5][5] = 1;
+        a[5][6] = -1 * fx[1] * ty[1];
+        a[5][7] = -1 * fy[1] * ty[1];
+        a[6][0] = 0;
+        a[6][1] = 0;
+        a[6][2] = 0;
+        a[6][3] = fx[2];
+        a[6][4] = fy[2];
+        a[6][5] = 1;
+        a[6][6] = -1 * fx[2] * ty[2];
+        a[6][7] = -1 * fy[2] * ty[2];
+        a[7][0] = 0;
+        a[7][1] = 0;
+        a[7][2] = 0;
+        a[7][3] = fx[3];
+        a[7][4] = fy[3];
+        a[7][5] = 1;
+        a[7][6] = -1 * fx[3] * ty[3];
+        a[7][7] = -1 * fy[3] * ty[3];
+        b[0][0] = tx[0];
+        b[1][0] = tx[1];
+        b[2][0] = tx[2];
+        b[3][0] = tx[3];
+        b[4][0] = ty[0];
+        b[5][0] = ty[1];
+        b[6][0] = ty[2];
+        b[7][0] = ty[3];
+        // copy it
+        for( j = 0 ; j < 8 ; j++ )
+          for( i = 0 ; i < 8 ; i++ )
+            n[j][i] = a[j][i];
+        // insert identity matrix 
+        for( i = 0 ; i < 8 ; i++ )
+          n[i][i+8] = 1.0;
+        // start gauss elimination
+        for( i = 0 ; i < 8 ; i++ ){
+          // find max
+          max_key = i;
+          for( j = i+1 ; j < 8 ; j++ )
+            if( n[j][i] > n[max_key][i] )
+              max_key = j;
+          // swap with current row
+          if( max_key != i ){
+            for( j = 0 ; j < 8*2 ; j++ ){
+              tmp = n[i][j];
+              n[i][j] = n[max_key][j];
+              n[max_key][j] = tmp;
+            }
+          }
+          // normalize
+          v = n[i][i];
+          for( j = i+1 ; j < 8*2 ; j++ )
+            n[i][j] /= v;
+          for( j = i+1 ; j < 8 ; j++ ){
+            v = n[j][i];
+            n[j][i] = 0.0;
+            for( k = i+1 ; k < 8*2 ; k++ ){
+              n[j][k] -= n[i][k]*v;
+            }
+          }
+        }
+        for( i = 8-2 ; i >= 0 ; i-- ){
+          for( j = i ; j >= 0 ; j-- ){
+            v = n[j][i+1];
+            for( k = 0 ; k < 8*2 ; k++ ){
+              n[j][k] -= n[i+1][k]*v;
+            }
+          }
+        }
+        // copy it
+        for( j = 0 ; j < 8 ; j++ )
+          for( i = 0 ; i < 8 ; i++ )
+            inv[j][i] = n[j][i+8];
+        for(j=0;j<8;j++){
+          for(i=0;i<8;i++){
+            for(k=0;k<8;k++){
+              m[j][i] += inv[j][k]*b[k][i];
+            }
+          }
+        }
+        p[0][0] = m[0][0];
+        p[0][1] = m[1][0];
+        p[0][2] = m[2][0];
+        p[1][0] = m[3][0];
+        p[1][1] = m[4][0];
+        p[1][2] = m[5][0];
+        p[2][0] = m[6][0];
+        p[2][1] = m[7][0];
+        p[2][2] = 1.0;
+        w = p[2][0]*nax + p[2][1]*nay + p[2][2];
+        x = 1000-(p[0][0]*nax + p[0][1]*nay + p[0][2]) / w;
+        y = (p[1][0]*nax + p[1][1]*nay + p[1][2]) / w;
+        x=x-500;
+        y=y-500;
+       
+		 map.eachLayer(function(layer) {
+			map.removeLayer(layer);
+		});	 
+				
+        dzLayer = new L.tileLayer.deepzoom('read_tiles.php?' + image + '/', {
+          width: fw, 
+          height: fh,
+          minZoom: 9,
+          maxZoom: 18          
+        });	        
+       
+        if(tyyp==8){
+        dzLayer.options.maxNativeZoom=13;
+      } else if (tyyp!==8 && korgus<500) {
+        dzLayer.options.maxNativeZoom=12;
+      } else {
+        dzLayer.options.maxNativeZoom=13;
+      }
+        xc=(dzLayer.options.bounds.getNorthEast().lng+(dzLayer.options.bounds.getSouthWest().lng-dzLayer.options.bounds.getNorthEast().lng)/2);
+        yc=(dzLayer.options.bounds.getNorthEast().lat+(dzLayer.options.bounds.getSouthWest().lat-dzLayer.options.bounds.getNorthEast().lat)/2);
+        xs=(dzLayer.options.bounds.getSouthWest().lng-dzLayer.options.bounds.getNorthEast().lng)/1000;
+        ys=(dzLayer.options.bounds.getSouthWest().lat-dzLayer.options.bounds.getNorthEast().lat)/1000;
+        x=xc-xs*x;
+        y=yc-ys*y;	
+        if(tile=8){
+          z=13;
+        } else {
+        z=Math.min(Math.round(document.getElementById("image2d").clientWidth/1920*2)+11,(korgus<500?12:13));
+      }
+      
+       
+       
+		map.setView([y,x],z);
+		
+	
+		dzLayer.addTo(map);
+		
+   
+       
+      }
+	  
+      function init() {
+        allimages = document.getElementById('pildilist').querySelectorAll('img');
+        allimages[0].click();
+        if (typeof getUrlParameter('fotoladu') == 'undefined') {
+          document.getElementById("fotoladulinkdiv").style.display = "block";
+          document.getElementById("next3_zoombtn").style.display = "none";
+        }
+        else {
+          document.getElementById("fotoladulinkdiv").style.display = "none";
+          document.getElementById("next3_zoombtn").style.display = "block";
+        }
+      }
+
+    </script>
+
+      <div id="hdDIVzoom" class="leaflet-control-zoom leaflet-control">
+		<div  id="navINHD" onclick="map.zoomIn(0.5);" class="navigation_button" title="Suumi sisse"></div>
+		<div id="navOUTHD" onclick="map.zoomOut(1);" class="navigation_button" title="Suumi välja"></div>
+		
+		<div  class="navigation_button" title="Vaheta vaadet" onclick="window.location.href='etak.php?B=59.4370&L=24.7450&view4'">
+			<img src="etak\compass.png" alt="Vaheta vaadet" height="23" >   
+		</div>
+		 	 </div>
+	  
+	  	<div class="listyr"><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#8063556')[0].offsetParent.offsetTop+$('#pildilist').find('#8063556')[0].offsetTop-10);pilt('8063556','2024-04-12-10-03-04_K2','1','img/a7r3/2024-04/12','7952',5304,24.7450,59.4370,24.7421265885938,59.4374818238444,24.7443997269628,59.4346421878526,24.7529498193981,59.4362549101889,24.7491996183517,59.4390806003817,970,this.getAttribute('data-ImageLocAtts'),2,2024-04-12,5);" >2024</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#6756482')[0].offsetParent.offsetTop+$('#pildilist').find('#6756482')[0].offsetTop-10);pilt('6756482','2023-04-10-16-42-19_K2','1','img/a7r3/2023-04/10','7952',5304,24.7450,59.4370,24.7429379025663,59.436350557397,24.7463725103164,59.4354252318259,24.7480190579594,59.4375255981068,24.7440591614944,59.4378678389454,366,this.getAttribute('data-ImageLocAtts'),2,2023-04-10,5);" >2023</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#6467008')[0].offsetParent.offsetTop+$('#pildilist').find('#6467008')[0].offsetTop-10);pilt('6467008','2022-10-12-15-32-17_K2','1','img/a7r3/2022-10/12','7952',5304,24.7450,59.4370,24.7485178167352,59.4361418900291,24.7448984086574,59.4397154110566,24.7378728772923,59.4366804694918,24.7430144415219,59.4339869222839,783,this.getAttribute('data-ImageLocAtts'),2,2022-10-12,5);" >2022</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#5390526')[0].offsetParent.offsetTop+$('#pildilist').find('#5390526')[0].offsetTop-10);pilt('5390526','2021-09-17-10-45-06_K2','1','img/a7r3/2021-09/17','7952',5304,24.7450,59.4370,24.7416029236234,59.4353394136087,24.7485759952653,59.4343347133117,24.7501330079544,59.4387555578961,24.7425566935271,59.438664276123,753,this.getAttribute('data-ImageLocAtts'),2,2021-09-17,5);" >2021</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#4026067')[0].offsetParent.offsetTop+$('#pildilist').find('#4026067')[0].offsetTop-10);pilt('4026067','2020-09-18-10-37-21_K1','1','img/a7r3/2020-09/18','7952',5304,24.7450,59.4370,24.7462788490218,59.4379301010847,24.7397568019408,59.4381785981551,24.7400896880374,59.4337119148425,24.746695023752,59.4342944724403,876,this.getAttribute('data-ImageLocAtts'),2,2020-09-18,5);" >2020</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#2826578')[0].offsetParent.offsetTop+$('#pildilist').find('#2826578')[0].offsetTop-10);pilt('2826578','2019-09-10-16-46-23_K1','1','img/a7r3/2019-09/10','7952',5304,24.7450,59.4370,24.7470842472478,59.4390518814374,24.7414251322502,59.4365700758738,24.748173665227,59.4354237304842,24.7509484234772,59.4380146339654,385,this.getAttribute('data-ImageLocAtts'),2,2019-09-10,5);" >2019</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#1471818')[0].offsetParent.offsetTop+$('#pildilist').find('#1471818')[0].offsetTop-10);pilt('1471818','2018-04-20-15-33-06','1','img/a7r2/2018-04','7952',5304,24.7450,59.4370,24.7395377494225,59.4378310700361,24.7459883067993,59.4339623611401,24.7552772637706,59.4389111413464,24.7466633586824,59.4419143779466,1280,this.getAttribute('data-ImageLocAtts'),2,2018-04-20,5);" >2018</span><br><br><span class="listyrspan" data-ImageLocAtts="0,0,0" onclick="$('#pildilist').scrollTop($('#pildilist').find('#1374686')[0].offsetParent.offsetTop+$('#pildilist').find('#1374686')[0].offsetTop-10);pilt('1374686','2017-09-05-11-00-53','1','img/a7r2/2017-09','7952',5304,24.7450,59.4370,24.7422683690537,59.4342726784678,24.7478637081239,59.4365556152274,24.7407518501235,59.4407215164172,24.7357725829504,59.4376851480569,1217,this.getAttribute('data-ImageLocAtts'),2,2017-09-05,5);" >2017</span><br><br></div>
+    <div id="pildilist" class="list">
+
+      <div class='dogisBaseLayerGalleryItem'><img id="8063556" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8063556,2024-04-12-10-03-04_K2,img/a7r3/2024-04/12,24.7450,59.4370"  onclick="pilt('8063556','2024-04-12-10-03-04_K2','1','img/a7r3/2024-04/12','7952',5304,24.7450,59.4370,24.7421265885938,59.4374818238444,24.7443997269628,59.4346421878526,24.7529498193981,59.4362549101889,24.7491996183517,59.4390806003817,970,this.getAttribute('data-ImageLocAtts'),2,2024-04-12,5);" alt="2024-04-12" title="ID:8063556 Pildistuskõrgus: 1 km" src="data/img/a7r3/2024-04/12/thumbs/2024-04-12-10-03-04_K2.jpg"><br />2024-04-12<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="8838233" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8838233,20240505_101552_044_101155_189_Backward,img/cm2/2024-05/05,24.7450,59.4370"  onclick="pilt('8838233','20240505_101552_044_101155_189_Backward','1','img/cm2/2024-05/05','14192',10640,24.7450,59.4370,24.750426600516835,59.43858877546246,24.740323213082085,59.43922193972567,24.740389050903445,59.433641642585066,24.750501956832142,59.43432051495391,1070,this.getAttribute('data-ImageLocAtts'),2,2024-05-05,8);" alt="20240505_1" title="ID:8838233 Pildistuskõrgus: 1.1 km" src="data/img/cm2/2024-05/05/thumbs/20240505_101552_044_101155_189_Backward.jpg"><br />2024-05-05<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="8851276" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8851276,20240508_083956_038_083636_168_Left,img/cm2/2024-05/08,24.7450,59.4370"  onclick="pilt('8851276','20240508_083956_038_083636_168_Left','1','img/cm2/2024-05/08','14192',10640,24.7450,59.4370,24.739758938116893,59.439534367136886,24.738467211021142,59.434321591558515,24.749519589626438,59.43424518692641,24.74817140545413,59.43949446254466,1070,this.getAttribute('data-ImageLocAtts'),2,2024-05-08,8);" alt="20240508_0" title="ID:8851276 Pildistuskõrgus: 1.1 km" src="data/img/cm2/2024-05/08/thumbs/20240508_083956_038_083636_168_Left.jpg"><br />2024-05-08<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="8838104" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8838104,20240505_101515_044_101155_157_Forward,img/cm2/2024-05/05,24.7450,59.4370"  onclick="pilt('8838104','20240505_101515_044_101155_157_Forward','1','img/cm2/2024-05/05','14192',10640,24.7450,59.4370,24.738196187604366,59.43445867990486,24.74852195434738,59.43379648377051,24.74858217757195,59.43940910776118,24.73816663630488,59.438689163638095,1070,this.getAttribute('data-ImageLocAtts'),2,2024-05-05,8);" alt="20240505_1" title="ID:8838104 Pildistuskõrgus: 1.1 km" src="data/img/cm2/2024-05/05/thumbs/20240505_101515_044_101155_157_Forward.jpg"><br />2024-05-05<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="8808299" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8808299,20240502_143155_050_142835_168_Right,img/cm2/2024-05/02,24.7450,59.4370"  onclick="pilt('8808299','20240502_143155_050_142835_168_Right','1','img/cm2/2024-05/02','14192',10640,24.7450,59.4370,24.74876098940561,59.43366804898109,24.750093971065528,59.438984083232796,24.739037799394975,59.43885501871628,24.740392699859687,59.433629268785396,1070,this.getAttribute('data-ImageLocAtts'),2,2024-05-02,8);" alt="20240502_1" title="ID:8808299 Pildistuskõrgus: 1.1 km" src="data/img/cm2/2024-05/02/thumbs/20240502_143155_050_142835_168_Right.jpg"><br />2024-05-02<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="8144111" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8144111,2024-04-29-08-55-48_K1,img/a7r3/2024-04/29,24.7450,59.4370"  onclick="pilt('8144111','2024-04-29-08-55-48_K1','1','img/a7r3/2024-04/29','7952',5304,24.7450,59.4370,24.7486897779271,59.4377986137272,24.748159571814,59.4429776312802,24.7424883770259,59.4386116822762,24.744770116085,59.4361527353946,360,this.getAttribute('data-ImageLocAtts'),2,2024-04-29,5);" alt="2024-04-29" title="ID:8144111 Pildistuskõrgus: 0.4 km" src="data/img/a7r3/2024-04/29/thumbs/2024-04-29-08-55-48_K1.jpg"><br />2024-04-29<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="8015525" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="8015525,2024-04-12-10-00-58,img/a7r4/2024-04/12,24.7450,59.4370"  onclick="pilt('8015525','2024-04-12-10-00-58','1','img/a7r4/2024-04/12','9504',6336,24.7450,59.4370,24.7312093928192,59.4372730349953,24.7443336900964,59.4328827289259,24.752746735851,59.4442660424935,24.7372924142391,59.4454215352702,1031,this.getAttribute('data-ImageLocAtts'),2,2024-04-12,6);" alt="2024-04-12" title="ID:8015525 Pildistuskõrgus: 1 km" src="data/img/a7r4/2024-04/12/thumbs/2024-04-12-10-00-58.jpg"><br />2024-04-12<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="271454" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="271454,2015-03-17-12-12-47_01,img/nex7/2015-03,24.7450,59.4370"  onclick="pilt('271454','2015-03-17-12-12-47_01','1','img/nex7/2015-03','6000',4000,24.7450,59.4370,0,0,0,0,0,0,0,0,1380,this.getAttribute('data-ImageLocAtts'),2,2015-03-17,3);" alt="2015-03-17" title="ID:271454 Pildistuskõrgus: 1.4 km" src="data/img/nex7/2015-03/thumbs/2015-03-17-12-12-47_01.jpg"><br />2015-03-17<br /></div>
+<div class='dogisBaseLayerGalleryItem'><img id="27017" class="ikoon" data-ImageLocAtts="0,0,0" data-ImageAtts="27017,2013-10-11-16-45-13_nikon,img/own/2013-10,24.7450,59.4370"  onclick="pilt('27017','2013-10-11-16-45-13_nikon','0','img/own/2013-10','1920',1280,24.7450,59.4370,0,0,0,0,0,0,0,0,415,this.getAttribute('data-ImageLocAtts'),2,2013-10-11,2);" alt="2013-10-11" title="ID:27017 Pildistuskõrgus: 0.4 km" src="data/img/own/2013-10/thumbs/2013-10-11-16-45-13_nikon.jpg"><br />2013-10-11<br /></div>    </div>
+    <div id="fotoladulinkdiv" style="position:absolute; z-index:90001; bottom:12px; left:12px; overflow:hidden; ">
+      <a id="fotoladulink" style="color:black; font-weight:bold; text-decoration:none;" target="fotoladu" href="https://fotoladu.maaruum.ee/">
+        <img src="etak\MARU_must_logo.png" alt="Otselink Maa-ameti fotolao kaardirakendusse" height="50">
+      </a>
+    </div>
+    <div id="next3_zoombtn"  title="Pöördu konkreetse foto juurde!"></div>
+	
+	 <script>
+
+		 pilt('8063556','2024-04-12-10-03-04_K2','1','img/a7r3/2024-04/12','7952',5304,24.7450,59.4370,24.7421265885938,59.4374818238444,24.7443997269628,59.4346421878526,24.7529498193981,59.4362549101889,24.7491996183517,59.4390806003817,970,'0,0,0',2,2024-04-12,5);    </script>
+	
+	 
+  </body>
+</html>

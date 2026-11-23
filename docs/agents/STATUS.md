@@ -140,7 +140,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
 | A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | ülevaatusel | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
-| A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | töös | Claude (Lead + FE sessioon, kasutaja loal) | be/A1-oblique-photos |
+| A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1-oblique-photos |
 | A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | vaba | | |
 | CC-11 | Leping: fassaadi tulemus ja kaldaerofotod seinte kaupa | Lead | A1 | vaba | | |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
@@ -781,3 +781,16 @@ Tehtud: [ADR 0004](../decisions/0004-oblique-aerial-photos.md) (proposed) ja [ki
 - Risk: õiguskantsler (11/2025) ja ministeerium (4/2026) kaaluvad detailsete aerofotode piiramist tuvastatud kasutajatele. Varuvariant on kliendi fotod (roadmap D).
 Jäi: kiri on saatmata (saadab inimene, täida nurksulgudes kohad); ADR vajab inimese kinnitust. A0 on `valmis`, kui ADR on `main`-is ja kiri saadetud.
 Järgmisele: A1 (BE-API) võib alata ADR punkti 1–2 järgi; parseri testid salvestatud HTML-iga `apps/api/test-data/oblique/`. Kaamera asendi matemaatika (A2) läheb `packages/roof-geometry`-sse.
+
+2026-11-23 · A1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: kaldaerofotod seinte kaupa, haru `be/A1-oblique-photos` (põhineb `docs/A0-oblique-photos-adr`-il, ADR 0004).
+- `apps/api/src/providers/oblique`: Fotoladu nimekirja parser (`OBLIQUE_FORMAT_CHANGED`, kui lehe kuju muutub), maapinnalt pildile homograafia nelja nurga järgi, vaatesuund, seinale fotode valik (vaatab seina poole ≤ 60°, sein kaadris, uuem, suurem), klient (1 päring/s, `User-Agent`, ainult Eesti koordinaadid ja Fotoladu failinimed).
+- Nurkade järjekord: x1..y4 = all paremal, üleval paremal, üleval vasakul, all vasakul (lehe oma vaatur; kontrollitud Pilliroo kahel fotol).
+- `apps/api/src/oblique/find.ts` + tabel `oblique_photos` (migratsioon `20261123150000_oblique_photos`): salvestab ainult fotod, mis näitavad mõnda seina, ja kuni 8 eelvaadet; tulemus kehtib 30 päeva; kustub koos päringu säilitusajaga (`server.ts`).
+- CLI `pnpm --filter @roofit/api oblique:find <requestId> | --measurement <json|gml>`; konfiguratsioon `OBLIQUE_PHOTOS` (vaikimisi 0), `OBLIQUE_USER_AGENT` (`.env.example`).
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita (159, sh uued 22) rohelised; andmebaasiga testid jooksevad CI-s (kohapeal Postgresit pole). Kuivkäik päris Fotoladu vastu 7 majal (Pilliroo 11, Teksi 27, Kakumäe tee 50 ja 37, Sihi 127, Võru 70 Tartu, Peetri Urvaste): **igal seinal ≥ 5 kandidaati**.
+Teadmiseks:
+- Pilliroo 11: uusimad fotod on 2024-05, kus krunt on veel tühi (maja ehitati hiljem). `OLDER_THAN_MODEL` hoiatab ainult siis, kui LOD2 laserskaneerimise aasta on foto aastast suurem; ehitusaasta (EHR) võrdlus on veel tegemata.
+- Seina jalam pildil on maapinna homograafiast: Sihi 127 langes fassaadile, Kakumäe tee 50 oli mõni meeter katuse peal. Valiku jaoks piisab, täpne asend on A2 töö.
+- Eelvaade on ~1917×1280 (täiskaader 7952×5304). Seina lugemiseks (A3) on vaja täisresolutsiooni plaate: `read_tiles.php?<fail>/<z>/<veerg>_<rida>.jpg`, 256 px, ülekate 4 px, z 13 = täissuurus.
+Järgmisele: A2 (BE-geomeetria) saab `oblique_photos.groundCorners`, `widthPx`/`heightPx`, `flightAltitudeM` ja seinte `foot` algväärtuseks. Automaatset käivitust pärast mõõtmist veel pole (ainult CLI); see tuleb koos A3 tööga.

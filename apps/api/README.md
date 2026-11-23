@@ -85,3 +85,18 @@ curl "http://localhost:4000/v1/buildings?lat=57.843812&lng=26.997485"
 Oodatav: aadressiotsing tagastab F. R. Kreutzwaldi tn 31; hooned `ehr-113026062` (kui Võru LOD2 on imporditud, sh `--demo`). Tühi `items` + logis `lod2_buildings is empty` = import tegemata.
 
 Koodis jääb vaikeväärtus `fixture` (testid ilma env-ita). Kohalik `.env.example` on `inads` + `lod2`.
+
+## 5. Kaldaerofotod seinte kaupa (roadmap A1, ADR 0004)
+
+Maa- ja Ruumiameti kaldaerofotod tulevad Fotoladust (`fotoladu.maaruum.ee`, dokumenteerimata leht). Lüliti on vaikimisi väljas.
+
+```bash
+# .env: OBLIQUE_PHOTOS=1 ja OBLIQUE_USER_AGENT="roofit.solar (+mailto:<tiimi aadress>)"
+pnpm --filter @roofit/api oblique:find <requestId>            # mõõdetud päring: leiab, salvestab oblique_photos, eelvaated
+pnpm --filter @roofit/api oblique:find <requestId> --force    # küsi uuesti (muidu kasutatakse 30 päeva vanust tulemust)
+pnpm --filter @roofit/api oblique:find --measurement test-data/raw/maaamet-lod2/sihi-127.gml   # kuivkäik, ei salvesta
+```
+
+`--measurement` võtab mõõtmise JSON-i (`facets`, `edges`), fassaadi JSON-i (`walls`) või LOD2 CityGML-i. Iga rida: sein, suund, parim foto (ID, kuupäev, vaatenurk seina suhtes, seina jalami pikkus täisresolutsiooni pikslites, skoor) ja mitu kandidaati veel on. Hoiatus `OLDER_THAN_MODEL`: foto on LOD2 mudelist vanem, maja ei pruugi fotol olla.
+
+Piirangud: Fotoladu poole üks päring sekundis, kõige rohkem 8 eelvaadet päringu kohta. Kasutatakse ainult 2017+ fotosid (neil on nurgad maapinnal). Seina asukoht pildil on maapinna homograafiast ja võib olla mõne meetri võrra nihkes; täpne kaamera asend tuleb A2-s.

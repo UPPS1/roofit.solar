@@ -42,6 +42,10 @@ const schema = z.object({
   AI_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
   /** CC-8: AI reviews started from the public building step, per day in total (each one costs). */
   AI_PUBLIC_DAILY_LIMIT: z.coerce.number().int().min(0).max(1000).default(20),
+  // Roadmap A (ADR 0004): Maa- ja Ruumiamet oblique aerial photos from Fotoladu. Off by default.
+  OBLIQUE_PHOTOS: bool(false),
+  OBLIQUE_USER_AGENT: z.string().min(1).max(200).default('roofit.solar'),
+  OBLIQUE_BASE_URL: z.url().default('https://fotoladu.maaruum.ee'),
 });
 
 export type Config = {
@@ -78,6 +82,11 @@ export type Config = {
     /** CC-8: reviews from the public building step per day, in total. */
     publicDailyLimit: number;
   } | null;
+  /**
+   * Oblique aerial photos (roadmap A, ADR 0004). `null` when OBLIQUE_PHOTOS is off: nothing talks to
+   * Fotoladu, the CLI refuses too.
+   */
+  oblique: { userAgent: string; baseUrl: string } | null;
 };
 
 export class ConfigError extends Error {
@@ -137,5 +146,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
             timeoutMs: c.AI_TIMEOUT_SECONDS * 1000,
             publicDailyLimit: c.AI_PUBLIC_DAILY_LIMIT,
           },
+    oblique: c.OBLIQUE_PHOTOS ? { userAgent: c.OBLIQUE_USER_AGENT, baseUrl: c.OBLIQUE_BASE_URL } : null,
   };
 }

@@ -53,6 +53,18 @@ describe('loadConfig (BE-1.1)', () => {
     expect(c.retentionMonths).toBe(12);
   });
 
+  it('oblique photos (ADR 0004): off by default, on with our User-Agent', () => {
+    expect(loadConfig({ NODE_ENV: 'test' }).oblique).toBeNull();
+    expect(
+      loadConfig({ NODE_ENV: 'test', OBLIQUE_PHOTOS: '1', OBLIQUE_USER_AGENT: 'roofit.solar (+x)' }).oblique,
+    ).toEqual({
+      userAgent: 'roofit.solar (+x)',
+      baseUrl: 'https://fotoladu.maaruum.ee',
+    });
+    const text = readFileSync(new URL('../../../../.env.example', import.meta.url), 'utf8');
+    expect(text).toMatch(/^OBLIQUE_PHOTOS=0$/m);
+  });
+
   it('production estimate: PVGIS by default, the simple table on request (BE-6.2)', () => {
     expect(loadConfig({ NODE_ENV: 'test' }).productionEstimator).toBe('pvgis');
     expect(loadConfig({ NODE_ENV: 'test', PRODUCTION_ESTIMATOR: 'simple' }).productionEstimator).toBe(
