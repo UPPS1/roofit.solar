@@ -27129,6 +27129,46 @@ var MAX_PHOTOS = 10;
 var MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 var MAX_AGENT_PHOTOS = 4;
 var RETENTION_MONTHS = 24;
+function seedCapture(footprint) {
+  const ring = footprint ?? [];
+  if (ring.length < 4) return null;
+  const [lon0 = 0, lat0 = 0] = ring[0];
+  const kLat = 111320;
+  const kLon = 111320 * Math.cos(lat0 * Math.PI / 180);
+  const xy = ring.map(([lon = 0, lat = 0]) => [(lon - lon0) * kLon, (lat - lat0) * kLat]);
+  let area = 0;
+  for (let i = 0; i + 1 < xy.length; i++) area += xy[i][0] * xy[i + 1][1] - xy[i + 1][0] * xy[i][1];
+  let best = null;
+  for (let i = 0; i + 1 < xy.length; i++) {
+    const [ax, ay] = xy[i];
+    const [bx, by] = xy[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len < 4) continue;
+    const n = area > 0 ? [(by - ay) / len, -(bx - ax) / len] : [-(by - ay) / len, (bx - ax) / len];
+    const facing = (Math.atan2(n[0], n[1]) * 180 / Math.PI + 360) % 360;
+    const off = Math.abs(facing - 180);
+    if (!best || off < best.off) best = { i, facing, off, n };
+  }
+  if (!best) return null;
+  const a = ring[best.i];
+  const b = ring[best.i + 1];
+  const round2 = (v) => Math.round(v * 1e7) / 1e7;
+  const mid = [((a[0] ?? 0) + (b[0] ?? 0)) / 2, ((a[1] ?? 0) + (b[1] ?? 0)) / 2];
+  const facingDeg = Math.round(best.facing);
+  return {
+    kind: "wall",
+    spotId: "W1",
+    walls: [{ type: "LineString", coordinates: [a.map(round2), b.map(round2)] }],
+    facingDeg,
+    sideSource: "device",
+    camera: {
+      position: [round2(mid[0] + best.n[0] * 10 / kLon), round2(mid[1] + best.n[1] * 10 / kLat)],
+      accuracyM: 6,
+      headingDeg: (facingDeg + 180) % 360,
+      pitchDeg: 4
+    }
+  };
+}
 var SEED_PHOTO_ID = "6f0c2b1e-9d4a-4c51-8e2f-2a7b3c9d1e11";
 var PILLIROO_REQUEST_ID = "435acb8b-8214-424d-a053-dd3ddaf5fb43";
 var session = {
@@ -27150,13 +27190,15 @@ function seed() {
   const pilliroo = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
   if (pilliroo) {
     const createdAt = new Date(Date.parse(pilliroo.createdAt) + 10 * 6e4);
+    const capture = seedCapture(pilliroo.measurement?.building.footprint.coordinates[0]);
     photosByRequest.set(PILLIROO_REQUEST_ID, [
       {
         photo: {
           id: SEED_PHOTO_ID,
           createdAt: createdAt.toISOString(),
           expiresAt: expiresAt(createdAt),
-          ...SAMPLE_PHOTO
+          ...SAMPLE_PHOTO,
+          ...capture ? { capture } : {}
         },
         bytes: samplePhotoBytes(),
         type: "image/jpeg"

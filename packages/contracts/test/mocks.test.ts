@@ -321,6 +321,15 @@ describe('MSW mocks', () => {
 
     await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
     const items = (await call('listRoofPhotos', `/v1/admin/roof-requests/${id}/photos`)).body.items;
+    // FE-11.3: the seeded photo shows the south-facing wall of the footprint, the phone 10 m in front
+    const seed = items[0].capture;
+    expect(seed).toMatchObject({ kind: 'wall', spotId: 'W1', sideSource: 'device' });
+    expect(Math.abs(seed.facingDeg - 180)).toBeLessThan(45);
+    expect(seed.camera.headingDeg).toBe((seed.facingDeg + 180) % 360);
+    const footprint = (await call('getRoofRequest', `/v1/admin/roof-requests/${id}`)).body.measurement
+      .building.footprint.coordinates[0] as number[][];
+    const corners = footprint.map((p) => p.map((v) => Math.round(v * 1e7) / 1e7).join());
+    for (const p of seed.walls[0].coordinates as number[][]) expect(corners).toContain(p.join());
     expect(items.at(-2).capture).toEqual(front);
     expect(items.at(-1).capture).toBeUndefined();
 
