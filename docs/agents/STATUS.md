@@ -133,6 +133,20 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11.3-admin-photo-walls |
 | BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/BE-10.1-photo-captures |
 
+## Kaldaerofotod fassaadi jaoks (roadmap A)
+
+Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fotodeta. Vt [roadmap.md](../roadmap.md) punkt A ja [ADR 0004](../decisions/0004-oblique-aerial-photos.md).
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | töös | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
+| A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | vaba | | |
+| A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | vaba | | |
+| CC-11 | Leping: fassaadi tulemus ja kaldaerofotod seinte kaupa | Lead | A1 | vaba | | |
+| A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
+| A4 | Admin: fassaadi vahekaart (foto seina kohta, LOD2 joonis, avad, kinnita/paranda) | FE-admin | CC-11 | vaba | | |
+| A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
+
 ## Integratsioon
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
