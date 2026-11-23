@@ -139,7 +139,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | töös | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
+| A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | ülevaatusel | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
 | A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | vaba | | |
 | A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | vaba | | |
 | CC-11 | Leping: fassaadi tulemus ja kaldaerofotod seinte kaupa | Lead | A1 | vaba | | |
@@ -773,3 +773,11 @@ Tehtud: admin näeb kliendi fotosid seinte kaupa, haru `fe/FE-11.3-admin-photo-w
 Kontroll: web `lint`, `typecheck`, `test` (135) rohelised; contracts testid (41) rohelised; `contracts:vendor:check` ajakohane. Brauseris mockidega 1280 px: plaan, sein, kaamera, märgid ja seinale vajutamine töötavad.
 Teadmiseks: brauseri mock-režiimis admin sisse ei logi (mock-kontol pole parooli, CC-10.1, nii ka `main`-is). Kontrolliks panin ajutise parooli ainult paigaldatud koopiasse `node_modules`-is ja võtsin selle tagasi; gitis seda pole.
 Järgmisele: roadmap D „Valmis kui“ (alla 10 min, ≥ 95% õige sein) vajab proovi päris telefoniga päris majadel.
+
+2026-11-23 · A0 · Lead (Lead + FE sessioon) · ülevaatusel
+Tehtud: [ADR 0004](../decisions/0004-oblique-aerial-photos.md) (proposed) ja [kirja mustand Maa- ja Ruumiametile](../decisions/0004-oblique-aerial-photos-letter.md); STATUS-es roadmap A read A0–A5 ja CC-11; roadmap A täpsustatud.
+- Fotoladu `etak.php` annab 2017+ fotodel pildi neli nurka maapinnal → kaamera esimene asend ilma inimeseta (A2). HD-pilt `data/<kaust>/hd/<fail>.jpg`.
+- Otsus: Fotoladu ainult serverist (`providers/oblique`), ainult päringuga hoonetele, ≤ 1 päring/s, ≤ 8 pilti hoone kohta, vahemälu, lüliti `OBLIQUE_PHOTOS` (vaikimisi `off`). Fotosid näeb ainult admin, klient ainult tuletatud tulemust. Viide „Kaldaerofoto <kuupäev>, Maa- ja Ruumiamet“.
+- Risk: õiguskantsler (11/2025) ja ministeerium (4/2026) kaaluvad detailsete aerofotode piiramist tuvastatud kasutajatele. Varuvariant on kliendi fotod (roadmap D).
+Jäi: kiri on saatmata (saadab inimene, täida nurksulgudes kohad); ADR vajab inimese kinnitust. A0 on `valmis`, kui ADR on `main`-is ja kiri saadetud.
+Järgmisele: A1 (BE-API) võib alata ADR punkti 1–2 järgi; parseri testid salvestatud HTML-iga `apps/api/test-data/oblique/`. Kaamera asendi matemaatika (A2) läheb `packages/roof-geometry`-sse.
