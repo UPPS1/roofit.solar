@@ -119,6 +119,18 @@
 | AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
 | AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
 
+## Pildistamisjuhend (roadmap D)
+
+Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja suunaga, et AI teaks, mida foto näitab. Vt [roadmap.md](../roadmap.md) punkt D.
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| CC-10 | Leping v0.9.0: foto pildistamisinfo (`RoofPhotoCapture`) | Lead | AI-2 | valmis | Claude (Lead + FE, roadmap D) | contract/v0.9.0-photo-capture |
+| FE-11.1 | Pildistamise loogika: seinad, pildistamiskohad, seina tuvastus suunast, kvaliteedi kontroll (D1, D3, D4) | FE-klient | CC-10 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
+| FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
+| FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | vaba | | |
+| BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/BE-10.1-photo-captures |
+
 ## Integratsioon
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
@@ -700,3 +712,20 @@ Kasutaja palve: Teksi tn 27 (Aespa, Kohila vald, `ehr-120667867`) peab totally.e
 Tehtud: `be/inads-lod2-local` merge main'i. Konfliktid #46 planeerijaga: BuildingStep ja RoofPreview jäävad kustutatuks; teadaoleva hoone fotod on nüüd `/paring/fotod` lehel (`KnownPhotos`), fassaadi joonistab planeerija `Roof3D` (`appearance` koos planeerija propidega; katuse värv tuleb valitud tootest). `.env.example` vaikeväärtused jäävad main'i omadeks (mock + fixture), inads + lod2 paar on kommentaaris ilma isikliku teeta. Haru punased kontrollid parandatud: inglise tekstid, veebitestide MSW 404 fassaadi teedele, lidar'i alamprotsess (`execFile`, @fastify/busboy tüübid), Windowsi tee testis, Prettier haru failidel. Uus test `KnownPhotos.test.tsx`.
 Kontroll: `pnpm lint`, `typecheck`, `format:check`, `fixtures:check` rohelised; testid: roof-geometry 185, contracts 40, api 279 (kohaliku Postgresiga), web 105. `@roofit/api` ja `@roofit/web` production build õnnestub, API kimbus sisaldab Teksi fassaadi; fotod tulevad konteineris `src/showcase/photos` kaustast. Brauser (mock): aadress → fotod → 3D-planeerija töötab, konsoolis ainult oodatud 404 `known-appearance` päringult.
 Jäi: Teksi mudelit päris LOD2 katusega pole brauseris nähtud, sest totally.ee oli kontrolli ajal maas (domeeni seos kadus juurutusel). Uus migratsioon `roofed_areas` (ainult uus tabel) jookseb stagingus esimesel juurutusel. Katuse lõpetamine (`ROOF_COMPLETION`) on stagingus väljas.
+
+2026-11-23 · CC-10 · Lead (FE-meeskond) · valmis
+Tehtud: leping **v0.9.0** ([contract-changes.md](contract-changes.md) CC-10): `RoofPhotoUpload.captures` (üks JSON-osa, massiiv fotode järjekorras), `RoofPhotoCapture` (liik, pildistamiskoht, seina joon(ed), seina suund, kuidas sein määrati, telefoni asukoht ja suund, kvaliteedihoiatused), `RoofPhoto.capture`. Mockid kontrollivad ja salvestavad.
+Kontroll: `contract:lint`, `contract:gen`, contracts testid (41) rohelised.
+**BE-API (BE-10.1):** `captures` vastuvõtt mõlemas üleslaadimises, salvestus `roof_photos` juurde, `RoofPhoto.capture` admin-vastuses, info fassaadilugejale ja AI täpsustajale. Operatsioonide arv ei muutunud (api lepingutest ei vaja muutust).
+Järgmisele: FE-11.1–11.2 (pildistamisjuhend) saadab `captures`.
+
+2026-11-23 · BE-10.1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: pildistamisinfo (CC-10) backendis, haru `be/BE-10.1-photo-captures` (põhineb `contract/v0.9.0-photo-capture`-il).
+- Andmebaas: `roof_photos.capture JSONB` (migratsioon `20261123090000_roof_photo_capture`, ainult uus veerg).
+- Vastuvõtt: `captures` osa (fail või väli) mõlemas üleslaadimises, kontroll `src/modules/photos/capture.ts` (`parseCaptures`): vigane kirje või rohkem kirjeid kui fotosid → 422 koos väljaga (`captures[1].facingDeg`), salvestatakse ainult lepingu väljad. Hoone sammu fotode sidumisel päringuga info jääb.
+- Vastus: `RoofPhoto.capture` admin-nimekirjas (ainult kui on).
+- AI täpsustaja: `forAgent` valib kuni 4 fotot võimalikult paljudest külgedest (seinad ja nurgad enne, udused viimasena, ilma infota fotod nagu varem uusimad ees) ja annab iga foto kohta märkuse („south-east wall (faces 152°), straight on, about 12 m from the wall, …“). Koordinaate agendile ei saadeta.
+- Fassaadilugeja: iga foto seotakse fassaadi seintega (`matchWalls`, ka kaheks jagatud otsasein) ja prompt ütleb, millist seina foto näitab.
+Kontroll: API `typecheck`, `eslint`, `prettier` rohelised; unit-testid ilma andmebaasita (`photo-capture`, `ai-refiner`, `facade`, `photos`: 61) rohelised. **Andmebaasiga testid (`test/contract/photos.test.ts`, uus plokk „photo guide capture info“) jäid kohapeal jooksutamata, sest Postgresit pole: CI peab need kinnitama.**
+Jäi: hoone sammu ülevaatus (CC-8) kasutab `imagesFor`-i, mis võtab endiselt valitud fotod uusimad ees (märkused tulevad kaasa, külgede valikut seal pole).
+Järgmisele: FE-11.3 (admin näeb fotosid seinte kaupa) saab alata.

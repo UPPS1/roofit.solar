@@ -106,6 +106,21 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Olek: rakendatud v0.6.0
 - NB: harul `frontend` on ettepanek „CC-4: mõõtmise parandus ja versioonid“, sealne leping on v0.3.0. `main`-is on CC-4 ja v0.3.0–v0.6.0 juba kasutusel, nii et merge'imisel tuleb see ettepanek ümber nummerdada (järgmine vaba on CC-8, versioon ≥ 0.7.0).
 
+### CC-10: foto pildistamisinfo (pildistamisjuhend, roadmap D)
+- Esitaja: Lead (FE-meeskond) · 2026-11-23 · seotud vaheetapp: CC-10, FE-11.1–11.3, BE-10.1
+- Tüüp: lisav (uus valikuline sisendväli, uus valikuline väljundväli, uued skeemid)
+- Muudatus:
+  - `RoofPhotoUpload.captures` (valikuline, `uploadRoofPhotos` ja `uploadBuildingPhotos`): üks JSON-osa (`application/json`), massiiv samas järjekorras nagu `photos`, `null` fotol, mille kohta infot pole.
+  - `RoofPhotoCapture`: `kind` (`PhotoKind`: wall, corner, eave, roof, attic, other), `spotId`, `walls` (0–2 `GeoJsonLineString`, pildistatud põhjajoone servad), `facingDeg` (seina välisnormaal), `sideSource` (`PhotoSideSource`: guide, device, customer), `camera` (`PhotoCamera`: `position`, `accuracyM`, `headingDeg`, `pitchDeg`), `qualityWarnings` (`PhotoQualityWarning`: blurry, dark, overexposed, low_resolution).
+  - `RoofPhoto.capture` (valikuline) admin-vastuses.
+  - Vigane kirje → 422, `errors[].field` nt `captures[1].facingDeg`.
+- Põhjus: roadmap D. Klient pildistab juhendi järgi ja iga foto on seotud seina ja suunaga, et AI ei peaks oletama, mida foto näitab. Seinad on jooned, mitte id-d, sest seinte id-d sõltuvad algoritmist (`apps/api/src/facade/walls.ts` ja veebi oma erinevad).
+- Mõju:
+  - FE: FE-11.1–11.2 pildistamisjuhend saadab `captures`. FE-11.3 admin näeb fotosid seinte kaupa.
+  - BE: BE-10.1 parsib `captures`, salvestab `roof_photos` juurde (nt JSON veerg), tagastab `RoofPhoto.capture` ja annab fassaadilugejale ning AI täpsustajale (seina joon ja suund iga foto juures). Kaamera asukoht on isikuandmed: kustub koos fotoga (`RETENTION_MONTHS`). EXIF eemaldatakse endiselt.
+  - Mockid: mõlemad üleslaadimised kontrollivad `captures`-it (`src/mocks/captures.ts`). Päringu fotodel on `capture` admin-nimekirjas, hoone sammu fotodel jäetakse see meelde foto id järgi.
+- Olek: rakendatud v0.9.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -118,3 +133,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.6.0 | 2026-11-21 | CC-7: `POST /v1/roof-requests/{requestId}/photos`, `GET /v1/admin/roof-requests/{requestId}/photos[/{photoId}]`, `PublicRoofRequest.photoCount`, `RoofRefinement.photoIds` (kliendi fotod AI-agendile) |
 | 0.7.0 | 2026-11-21 | CC-8: `GET`/`POST /v1/buildings/{buildingId}/refinements` (AI-ülevaatus katuse eelvaates) |
 | 0.8.0 | 2026-11-21 | CC-9: `RoofRefinement.refinedLayout`, `POST /v1/buildings/{buildingId}/photos`, `StartBuildingRefinement.photoIds`, `CreateRoofRequest.photoIds` (AI-parandused 3D-s, fotod hoone sammus) |
+| 0.9.0 | 2026-11-23 | CC-10: `RoofPhotoUpload.captures`, `RoofPhoto.capture`, `RoofPhotoCapture` (pildistamisjuhend, roadmap D) |

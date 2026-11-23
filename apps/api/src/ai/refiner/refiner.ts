@@ -53,11 +53,13 @@ const text = (t: string) => ({ type: 'text', text: t }) as const;
 /**
  * The first user message: orthophoto, model overlay, height map (when there is one), model text.
  * Customer photos (CC-7) follow the model text; they carry no address or other details, only the
- * pixels (metadata was stripped on upload).
+ * pixels (metadata was stripped on upload). With the photo guide (CC-10) each photo also has a note:
+ * which side of the house it shows and how that was decided (never coordinates).
  */
 export function kickoffContent(
   ctx: RefinementContext,
   customerPhotos: readonly Buffer[] = [],
+  customerPhotoNotes: readonly (string | null)[] = [],
 ): KickoffContent {
   const { clean, annotated, heights } = ctx.images;
   const n = customerPhotos.length;
@@ -81,8 +83,21 @@ export function kickoffContent(
               ? `Image ${first} is a photo the customer took of their own roof (not to scale, not north-up). Refer to it as "kliendi foto 1".`
               : `Images ${first}–${first + n - 1} are photos the customer took of their own roof (not to scale, not north-up), newest first. Refer to them as "kliendi foto 1" … "kliendi foto ${n}".`,
           ),
+          ...photoNotes(customerPhotoNotes.slice(0, n)),
           ...customerPhotos.map((p) => image(p)),
         ]),
+  ];
+}
+
+/** CC-10: one text block with what the photo guide knows about each customer photo, if anything. */
+function photoNotes(notes: readonly (string | null)[]) {
+  const lines = notes.flatMap((note, i) => (note ? [`- kliendi foto ${i + 1}: ${note}`] : []));
+  if (lines.length === 0) return [];
+  return [
+    text(
+      'The customer used a photo guide that ties each photo to a side of the house (compass directions are where the wall faces, 0° = north). Use it to know which facets and walls a photo shows; the photo itself still decides what is there.\n' +
+        lines.join('\n'),
+    ),
   ];
 }
 
@@ -181,12 +196,13 @@ export async function refineRoof(
   imagery: OrthophotoProvider,
   opts: RunOptions,
   customerPhotos: readonly Buffer[] = [],
+  customerPhotoNotes: readonly (string | null)[] = [],
 ): Promise<RefinementResult> {
   const state: { zooms: number; submission: RefinementResult['submission'] } = { zooms: 0, submission: null };
   const run = await runAgentSession(
     api,
     opts,
-    kickoffContent(ctx, customerPhotos),
+    kickoffContent(ctx, customerPhotos, customerPhotoNotes),
     refinerTools(ctx, imagery, state),
   );
   return {

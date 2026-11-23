@@ -175,6 +175,34 @@ describe('what the agent sees', () => {
     }
   });
 
+  it('customer photos come with the photo guide notes (CC-10) when there are any', async () => {
+    const ctx = await buildRefinementContext(input, fakeImagery({ heights: 'none' }));
+    const photo = Buffer.from([0xff, 0xd8, 0xff]);
+    const content = kickoffContent(ctx, [photo, photo], ['south wall (faces 180°), straight on', null]);
+    expect(content.map((c) => c.type)).toEqual([
+      'text',
+      'image',
+      'image',
+      'text',
+      'text',
+      'text',
+      'image',
+      'image',
+    ]);
+    const notes = content[5] as { text: string };
+    expect(notes.text).toContain('- kliendi foto 1: south wall (faces 180°), straight on');
+    expect(notes.text).not.toContain('kliendi foto 2');
+    // no notes at all: no extra text block
+    expect(kickoffContent(ctx, [photo], [null]).map((c) => c.type)).toEqual([
+      'text',
+      'image',
+      'image',
+      'text',
+      'text',
+      'image',
+    ]);
+  });
+
   it('the overlay labels facets and obstacles and draws a ruler in overview pixels', () => {
     const frame = overviewFrame(measurement);
     const svg = overlaySvg(

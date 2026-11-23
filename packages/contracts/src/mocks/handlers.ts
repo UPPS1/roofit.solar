@@ -14,6 +14,7 @@ import type {
 } from '../index';
 import { CONTRACT_VERSION } from '../index';
 import { DEFAULT_SETBACKS, layoutPanels } from '../fixture-engine/layout';
+import { readCaptures } from './captures';
 import { addresses, buildings, layouts, measurements, products, staff } from './data';
 import { scenarioOf, type Scenario } from './scenario';
 import * as store from './store';
@@ -285,6 +286,8 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       if (form?.get('consent') !== 'true')
         errors.push({ field: 'consent', message: 'Fotode saatmiseks on vaja nõusolekut' });
       if (files.length === 0) errors.push({ field: 'photos', message: 'Lisa vähemalt üks foto' });
+      const { captures, errors: captureErrors } = await readCaptures(form, files.length);
+      errors.push(...captureErrors);
       if (errors.length) return validation(errors);
       if (files.length > store.MAX_PHOTOS || files.some((f) => f.size > store.MAX_PHOTO_BYTES))
         return problem(413, 'Foto on liiga suur (kuni 10 MB) või fotosid on liiga palju', 'PHOTO_TOO_LARGE');
@@ -296,9 +299,10 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       const items = store.addPhotos(
         id,
         await Promise.all(
-          files.map(async (f) => ({
+          files.map(async (f, i) => ({
             bytes: new Uint8Array(await f.arrayBuffer()),
             type: f.type,
+            capture: captures[i] ?? null,
             ...(await sizeOf(f)),
           })),
         ),
@@ -513,15 +517,20 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
       if (form?.get('consent') !== 'true')
         errors.push({ field: 'consent', message: 'Fotode saatmiseks on vaja nõusolekut' });
       if (files.length === 0) errors.push({ field: 'photos', message: 'Lisa vähemalt üks foto' });
+      const { captures, errors: captureErrors } = await readCaptures(form, files.length);
+      errors.push(...captureErrors);
       if (errors.length) return validation(errors);
       if (files.length > store.MAX_PHOTOS || files.some((f) => f.size > store.MAX_PHOTO_BYTES))
         return problem(413, 'Foto on liiga suur (kuni 10 MB) või fotosid on liiga palju', 'PHOTO_TOO_LARGE');
       if (files.some((f) => !PHOTO_TYPES.has(f.type)))
         return problem(415, 'Fotot ei saa avada (JPEG, PNG, WebP või HEIC)', 'PHOTO_TYPE_UNSUPPORTED');
       const createdAt = new Date(store.now()).toISOString();
+      const items = files.map(() => ({ id: crypto.randomUUID(), createdAt }));
+      // the mock keeps only the capture info (no bytes), so tests can read it back
+      items.forEach((p, i) => store.keepBuildingCapture(p.id, captures[i] ?? null));
       return HttpResponse.json(
         {
-          items: files.map(() => ({ id: crypto.randomUUID(), createdAt })),
+          items,
           photoCount: files.length,
           maxPhotos: store.MAX_PHOTOS,
         },
