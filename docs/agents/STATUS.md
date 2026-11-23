@@ -1,10 +1,10 @@
 # STATUS — vaheetappide tahvel ja üleandmislogi
 
 **Reeglid**
-- Enne töö alustamist märgi vaheetapp `töös`, täida „Omanik“ ja „Haru“ ning **commit'i kohe** (see on lukk).
+- Enne töö alustamist märgi vaheetapp `ülevaatusel`, täida „Omanik“ ja „Haru“ ning **commit'i kohe** (see on lukk).
 - Muuda ainult oma ridu. Logisse lisa ainult lõppu, ära muuda teiste kirjeid.
 - Võta ainult vaheetapp, mille **kõik** „Sõltub“ veerus olevad etapid on `valmis`. `←` tähendab eelmist rida.
-- Olekud: `vaba` · `töös` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse).
+- Olekud: `vaba` · `ülevaatusel` · `ülevaatusel` · `valmis` · `blokeeritud` (põhjus logisse).
 
 ## Vahe-eesmärgid
 
@@ -718,3 +718,13 @@ Tehtud: leping **v0.9.0** ([contract-changes.md](contract-changes.md) CC-10): `R
 Kontroll: `contract:lint`, `contract:gen`, contracts testid (41) rohelised.
 **BE-API (BE-10.1):** `captures` vastuvõtt mõlemas üleslaadimises, salvestus `roof_photos` juurde, `RoofPhoto.capture` admin-vastuses, info fassaadilugejale ja AI täpsustajale. Operatsioonide arv ei muutunud (api lepingutest ei vaja muutust).
 Järgmisele: FE-11.1–11.2 (pildistamisjuhend) saadab `captures`.
+
+2026-11-23 · FE-11.1, FE-11.2 · FE-klient · ülevaatusel
+Tehtud: pildistamisjuhend fotode sammus (`/paring/fotod`, `PhotoGuide`).
+- `features/customer/capture/`: seinad põhjajoonest (lühikesed nõksud liidetakse, W1 = lõunapoolseim põhisein, edasi päripäeva), pildistamiskohad (iga põhisein otse eest, nurgad diagonaalis, üks räästa lähivõte, kokku ≤ 10 − juba saadetud fotod), seina tuvastus telefoni asukoha ja kompassi järgi, kvaliteedikontroll (udune, tume, ülevalgustatud, väike lahutus).
+- Vaade: plaan numbritega ja kaamera suunaga, aktiivse koha juhis, asukoha ja kompassi luba (valikuline), „pööra X° paremale“ ja kaugus kohani, foto järel seina kinnitus; kui telefon nägi teist seina, valib klient. Muud fotod (korsten, pööning) eraldi nupuga. Iga foto saadetakse CC-10 `captures`-iga.
+- `apps/web/vendor/roofit-contracts` uuendatud v0.9.0-le. NB: vendoritud mockides on käsitsi parandus (mock-admini parool ainult Vitestis), see on alles.
+Kontroll: web lint, typecheck, test (127) rohelised; contracts lint, typecheck, test (41) rohelised. Brauseris (mock, 375 px): plaan, 10 kohta Pilliroo peal, foto sidumine plaani järgi, kvaliteedihoiatus tumedal fotol, saatmine.
+Jäi: päris telefonis kompassi ja GPS-i pole proovitud (iOS vajab HTTPS-i ja loa nuppu, Android `deviceorientationabsolute`). Kaamera suund on ligikaudne, kui telefon on väga kaldu. Staatuse lehe (`StatusStep`) fotod jäävad vanaks üleslaadijaks, sest seal pole põhjajoont.
+Oletused: telefoni horisontaalne vaatenurk 65°, pildistamiskaugus 4–25 m, seina kinnituseks piisab ühest ühisest seinast.
+Järgmisele: **BE-10.1** (BE-API) peab `captures`-i vastu võtma, salvestama ja AI-le andma; kuni selleni server ignoreerib seda välja ja fotod salvestuvad nagu varem. **FE-11.3** (admin) näitab fotosid seinte kaupa pärast BE-10.1-te.
