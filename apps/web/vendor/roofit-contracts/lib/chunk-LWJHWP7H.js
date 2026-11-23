@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.9.0",
+    version: "0.10.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -1186,6 +1186,189 @@ var openapi_default = {
           }
         }
       }
+    },
+    "/v1/admin/roof-requests/{requestId}/oblique-photos": {
+      get: {
+        tags: [
+          "admin"
+        ],
+        operationId: "listObliquePhotos",
+        summary: "Kaldaerofotod seinte kaupa (CC-11, roadmap A)",
+        description: "Maa- ja Ruumiameti kaldaerofotod (Fotoladu), mis n\xE4itavad p\xE4ringu maja seinu (ADR 0004).\nLeitakse p\xE4rast m\xF5\xF5tmist (`OBLIQUE_PHOTOS=1`) ja salvestatakse koos p\xE4ringuga. Kuni 4 fotol\n(\xFCks iga suuna kohta) on maja v\xE4ljal\xF5ige, kaamera asend ja LOD2 katuse joonis v\xE4ljal\xF5ikel.\nFotosid n\xE4eb ainult Roofiti t\xF6\xF6taja; iga pildi juures on viide `credit`.\nPole veel otsitud v\xF5i midagi ei leitud \u2192 `items` ja `walls` on t\xFChjad.\n",
+        security: [
+          {
+            cookieAuth: []
+          }
+        ],
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Kaldaerofotod ja seinad",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ObliquePhotoList"
+                }
+              }
+            }
+          },
+          "401": {
+            $ref: "#/components/responses/Unauthorized"
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          }
+        }
+      },
+      post: {
+        tags: [
+          "admin"
+        ],
+        operationId: "refreshObliquePhotos",
+        summary: "Otsi kaldaerofotod uuesti (CC-11)",
+        description: "J\xE4rjekorrastab t\xF6\xF6 `find-oblique` ka siis, kui salvestatud tulemus on alla 30 p\xE4eva vana.\nAdmini parandatud asendid l\xE4hevad kaotsi (fotod leitakse uuesti).\n",
+        security: [
+          {
+            cookieAuth: []
+          }
+        ],
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          }
+        ],
+        responses: {
+          "202": {
+            description: "Otsing on j\xE4rjekorras; tulemus tuleb `GET`-iga m\xF5ne minuti p\xE4rast"
+          },
+          "401": {
+            $ref: "#/components/responses/Unauthorized"
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          },
+          "409": {
+            description: "`OBLIQUE_DISABLED` (kaldaerofotod on v\xE4lja l\xFClitatud), `NO_MEASUREMENT` (m\xF5\xF5tmist pole v\xF5i see k\xE4ib)\n",
+            content: {
+              "application/problem+json": {
+                schema: {
+                  $ref: "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/crop": {
+      get: {
+        tags: [
+          "admin"
+        ],
+        operationId: "getObliqueCrop",
+        summary: "Maja v\xE4ljal\xF5ige kaldaerofotolt (JPEG, CC-11)",
+        description: "Pikslid vastavad `ObliquePhoto.crop` m\xF5\xF5tudele ja `outline` koordinaatidele.",
+        security: [
+          {
+            cookieAuth: []
+          }
+        ],
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          },
+          {
+            $ref: "#/components/parameters/ObliquePhotoId"
+          }
+        ],
+        responses: {
+          "200": {
+            description: "V\xE4ljal\xF5ige (JPEG)",
+            content: {
+              "image/jpeg": {
+                schema: {
+                  type: "string",
+                  contentMediaType: "image/jpeg"
+                }
+              }
+            }
+          },
+          "401": {
+            $ref: "#/components/responses/Unauthorized"
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/pose": {
+      post: {
+        tags: [
+          "admin"
+        ],
+        operationId: "correctObliquePose",
+        summary: "Paranda kaamera asendit kl\xF5psudega (CC-11)",
+        description: "Admin valib joonisel katusenurga (`outline.points`) ja vajutab kohta, kus see nurk fotol\ntegelikult on. 4\u20135 punktiga arvutatakse asend, alates 6 punktist ka fookus. Vastus on uus joonis.\n",
+        security: [
+          {
+            cookieAuth: []
+          }
+        ],
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          },
+          {
+            $ref: "#/components/parameters/ObliquePhotoId"
+          }
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ObliquePoseCorrection"
+              }
+            }
+          }
+        },
+        responses: {
+          "200": {
+            description: "Foto parandatud asendi ja joonisega",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ObliquePhoto"
+                }
+              }
+            }
+          },
+          "401": {
+            $ref: "#/components/responses/Unauthorized"
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          },
+          "409": {
+            description: "`NO_CROP` (fotol pole v\xE4ljal\xF5iget ega asendit)",
+            content: {
+              "application/problem+json": {
+                schema: {
+                  $ref: "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            $ref: "#/components/responses/ValidationFailed"
+          }
+        }
+      }
     }
   },
   components: {
@@ -1218,6 +1401,15 @@ var openapi_default = {
       },
       PhotoId: {
         name: "photoId",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid"
+        }
+      },
+      ObliquePhotoId: {
+        name: "obliquePhotoId",
         in: "path",
         required: true,
         schema: {
@@ -3228,6 +3420,359 @@ var openapi_default = {
             type: "array",
             items: {
               $ref: "#/components/schemas/RoofPhoto"
+            }
+          }
+        }
+      },
+      ObliqueDirection: {
+        type: "string",
+        enum: [
+          "forward",
+          "backward",
+          "left",
+          "right",
+          "k1",
+          "k2",
+          "unknown"
+        ],
+        description: "CC-11. Kaamera Fotoladu failinimest (mitme kaameraga lennul `forward` jne, muidu K1/K2)."
+      },
+      ObliqueWarning: {
+        type: "string",
+        enum: [
+          "OLDER_THAN_MODEL"
+        ],
+        description: "CC-11. `OLDER_THAN_MODEL`: foto on vanem kui LOD2 mudel, maja ei pruugi fotol olla."
+      },
+      ObliquePoseSource: {
+        type: "string",
+        enum: [
+          "corners",
+          "edges",
+          "admin"
+        ],
+        description: "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3\u20138 m nihkes);\n- `edges`: t\xE4psustatud LOD2 katuse servade j\xE4rgi fotol;\n- `admin`: admin parandas kl\xF5psudega.\n"
+      },
+      ObliquePose: {
+        type: "object",
+        required: [
+          "source",
+          "focalPx"
+        ],
+        description: "CC-11. Kaamera asendi kokkuv\xF5te (asend ise j\xE4\xE4b serverisse).",
+        properties: {
+          source: {
+            $ref: "#/components/schemas/ObliquePoseSource"
+          },
+          focalPx: {
+            type: "number",
+            exclusiveMinimum: 0,
+            description: "Fookus t\xE4iskaadri pikslites"
+          },
+          rmsPx: {
+            type: "number",
+            minimum: 0,
+            description: "`admin`: kl\xF5psude keskmine viga v\xE4ljal\xF5ike pikslites"
+          },
+          edgeDistancePx: {
+            type: "number",
+            minimum: 0,
+            description: "`corners`/`edges`: katuseservade keskmine kaugus fotoservadest v\xE4ljal\xF5ike pikslites"
+          }
+        }
+      },
+      ObliqueCrop: {
+        type: "object",
+        required: [
+          "widthPx",
+          "heightPx"
+        ],
+        description: "CC-11. Maja v\xE4ljal\xF5ike m\xF5\xF5dud (`GET \u2026/crop`).",
+        properties: {
+          widthPx: {
+            type: "integer",
+            minimum: 1
+          },
+          heightPx: {
+            type: "integer",
+            minimum: 1
+          }
+        }
+      },
+      ObliqueOutlinePoint: {
+        type: "object",
+        required: [
+          "id",
+          "x",
+          "y"
+        ],
+        properties: {
+          id: {
+            type: "string",
+            minLength: 1,
+            maxLength: 40,
+            description: "Katusenurga tunnus, sama mis `ObliquePoseCorrection.points[].pointId`"
+          },
+          x: {
+            type: "number",
+            description: "V\xE4ljal\xF5ike piksel vasakult"
+          },
+          y: {
+            type: "number",
+            description: "V\xE4ljal\xF5ike piksel \xFClevalt"
+          }
+        }
+      },
+      ObliqueOutline: {
+        type: "object",
+        required: [
+          "rings",
+          "points"
+        ],
+        description: "CC-11. LOD2 katus v\xE4ljal\xF5ikel praeguse asendiga: tahkude servad (`rings`, iga ring [[x, y], \u2026])\nja katusenurgad (`points`), mida admin saab parandamiseks valida.\n",
+        properties: {
+          rings: {
+            type: "array",
+            items: {
+              type: "array",
+              minItems: 3,
+              items: {
+                type: "array",
+                minItems: 2,
+                maxItems: 2,
+                items: {
+                  type: "number"
+                }
+              }
+            }
+          },
+          points: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/ObliqueOutlinePoint"
+            }
+          }
+        }
+      },
+      ObliquePhotoWall: {
+        type: "object",
+        required: [
+          "wallId",
+          "rank",
+          "viewAngleDeg",
+          "warnings"
+        ],
+        properties: {
+          wallId: {
+            type: "string"
+          },
+          rank: {
+            type: "integer",
+            minimum: 0,
+            description: "0 = selle seina parim foto"
+          },
+          viewAngleDeg: {
+            type: "number",
+            minimum: 0,
+            maximum: 180,
+            description: "Seina v\xE4lisnormaali ja kaamera suuna vaheline nurk"
+          },
+          warnings: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/ObliqueWarning"
+            }
+          }
+        }
+      },
+      ObliquePhoto: {
+        type: "object",
+        required: [
+          "id",
+          "sourceId",
+          "takenOn",
+          "credit",
+          "direction",
+          "viewAzimuthDeg",
+          "flightAltitudeM",
+          "walls"
+        ],
+        properties: {
+          id: {
+            type: "string",
+            format: "uuid"
+          },
+          sourceId: {
+            type: "string",
+            description: "Fotoladu foto id"
+          },
+          takenOn: {
+            type: "string",
+            format: "date"
+          },
+          credit: {
+            type: "string",
+            description: 'Viide pildi juurde, nt "Kaldaerofoto 2024-05-08, Maa- ja Ruumiamet"'
+          },
+          direction: {
+            $ref: "#/components/schemas/ObliqueDirection"
+          },
+          viewAzimuthDeg: {
+            type: "number",
+            minimum: 0,
+            maximum: 360,
+            description: "Kuhu kaamera vaatab (0 = p\xF5hi, p\xE4rip\xE4eva)"
+          },
+          flightAltitudeM: {
+            type: "number",
+            minimum: 0
+          },
+          walls: {
+            type: "array",
+            description: "Seinad, mida foto n\xE4itab",
+            items: {
+              $ref: "#/components/schemas/ObliquePhotoWall"
+            }
+          },
+          crop: {
+            description: "Maja v\xE4ljal\xF5ige; `null`, kui seda fotot v\xE4lja ei l\xF5igatud",
+            oneOf: [
+              {
+                $ref: "#/components/schemas/ObliqueCrop"
+              },
+              {
+                type: "null"
+              }
+            ]
+          },
+          pose: {
+            oneOf: [
+              {
+                $ref: "#/components/schemas/ObliquePose"
+              },
+              {
+                type: "null"
+              }
+            ]
+          },
+          outline: {
+            description: "LOD2 katus v\xE4ljal\xF5ikel; `null` ilma asendita",
+            oneOf: [
+              {
+                $ref: "#/components/schemas/ObliqueOutline"
+              },
+              {
+                type: "null"
+              }
+            ]
+          }
+        }
+      },
+      ObliqueWall: {
+        type: "object",
+        required: [
+          "id",
+          "facingDeg",
+          "line",
+          "photoIds"
+        ],
+        properties: {
+          id: {
+            type: "string"
+          },
+          facingDeg: {
+            type: "number",
+            minimum: 0,
+            maximum: 360,
+            description: "Seina v\xE4lisnormaal (0 = p\xF5hi, p\xE4rip\xE4eva)"
+          },
+          line: {
+            $ref: "#/components/schemas/GeoJsonLineString"
+          },
+          photoIds: {
+            type: "array",
+            description: "`ObliquePhoto.id`, parim esimesena",
+            items: {
+              type: "string",
+              format: "uuid"
+            }
+          }
+        }
+      },
+      ObliquePhotoList: {
+        type: "object",
+        required: [
+          "fetchedAt",
+          "attribution",
+          "licenceUrl",
+          "walls",
+          "items"
+        ],
+        properties: {
+          fetchedAt: {
+            description: "Millal Fotoladult k\xFCsiti; `null`, kui pole veel k\xFCsitud",
+            oneOf: [
+              {
+                type: "string",
+                format: "date-time"
+              },
+              {
+                type: "null"
+              }
+            ]
+          },
+          attribution: {
+            type: "string",
+            description: 'Andmete omanik, "Maa- ja Ruumiamet"'
+          },
+          licenceUrl: {
+            type: "string",
+            format: "uri"
+          },
+          walls: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/ObliqueWall"
+            }
+          },
+          items: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/ObliquePhoto"
+            }
+          }
+        }
+      },
+      ObliquePoseCorrection: {
+        type: "object",
+        required: [
+          "points"
+        ],
+        properties: {
+          points: {
+            type: "array",
+            minItems: 4,
+            maxItems: 12,
+            items: {
+              type: "object",
+              required: [
+                "pointId",
+                "x",
+                "y"
+              ],
+              properties: {
+                pointId: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 40
+                },
+                x: {
+                  type: "number"
+                },
+                y: {
+                  type: "number"
+                }
+              }
             }
           }
         }

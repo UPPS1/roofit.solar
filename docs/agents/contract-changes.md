@@ -121,6 +121,22 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
   - Mockid: mõlemad üleslaadimised kontrollivad `captures`-it (`src/mocks/captures.ts`). Päringu fotodel on `capture` admin-nimekirjas, hoone sammu fotodel jäetakse see meelde foto id järgi.
 - Olek: rakendatud v0.9.0
 
+### CC-11: kaldaerofotod seinte kaupa ja kaamera asendi parandus (roadmap A)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-23 · seotud vaheetapp: CC-11, A1, A2, A4
+- Tüüp: lisav (uued admin-endpointid, uued skeemid; olemasolevaid ei muudeta)
+- Muudatus:
+  - `GET /v1/admin/roof-requests/{requestId}/oblique-photos` → `ObliquePhotoList`: seinad (`ObliqueWall`: id, suund, põhjajoon, fotod parimast alates) ja fotod (`ObliquePhoto`: Fotoladu id, kuupäev, viide, suund, kaamera asendi kokkuvõte, maja väljalõike suurus, LOD2 katus väljalõikel pikslites koos klõpsatavate punktidega).
+  - `POST /v1/admin/roof-requests/{requestId}/oblique-photos` → 202: otsi uuesti (töö `find-oblique`, ka 30 päeva vahemälu mööda). 409 `OBLIQUE_DISABLED`, `NO_MEASUREMENT`.
+  - `GET /v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/crop` → `image/jpeg` maja väljalõige.
+  - `POST /v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/pose` (`ObliquePoseCorrection`: 4–12 punkti `pointId` + `x`, `y` väljalõike pikslites) → uuendatud `ObliquePhoto`, `pose.source = admin`, `pose.rmsPx`. 422 (tundmatu punkt, alla 4 punkti), 409 `NO_CROP`.
+- Põhjus: A2 automaatne asend on 3–8 m nihkes ja servade järgi täpsustus tabab maja ~pooltel kaadritel. ≤ 0,5 m täpsuseks klõpsab admin 4–6 katusenurka (ADR 0004 §3). FE ei arvuta projektsiooni ise: API annab katuse joonise juba väljalõike pikslites ja võtab vastu klõpsud.
+- Fassaadi tulemus (`/facade`, praegu väljaspool lepingut) tuleb eraldi CC-12-ga koos A3-ga, et see PR jääks väikeseks.
+- Mõju:
+  - FE (A4): admin-vaade näitab väljalõikeid seinte kaupa, katuse joonist ja klõpse; viide „Kaldaerofoto <kuupäev>, Maa- ja Ruumiamet“ iga pildi juures. Kliendile midagi ei näidata (ADR 0004 §5).
+  - BE (A4 backend): endpointid `oblique_photos` peale; joonis = LOD2 katus projitseeritud salvestatud asendiga; parandus = `refinePoseOnPoints` (roof-geometry).
+  - Mockid: Pilliroo päringul üks kaldaerofoto (joonistatud näidisfoto väljalõikena), klõpsud nihutavad joonise.
+- Olek: rakendatud v0.10.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -134,3 +150,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.7.0 | 2026-11-21 | CC-8: `GET`/`POST /v1/buildings/{buildingId}/refinements` (AI-ülevaatus katuse eelvaates) |
 | 0.8.0 | 2026-11-21 | CC-9: `RoofRefinement.refinedLayout`, `POST /v1/buildings/{buildingId}/photos`, `StartBuildingRefinement.photoIds`, `CreateRoofRequest.photoIds` (AI-parandused 3D-s, fotod hoone sammus) |
 | 0.9.0 | 2026-11-23 | CC-10: `RoofPhotoUpload.captures`, `RoofPhoto.capture`, `RoofPhotoCapture` (pildistamisjuhend, roadmap D) |
+| 0.10.0 | 2026-11-23 | CC-11: `GET`/`POST /v1/admin/roof-requests/{requestId}/oblique-photos`, `…/{obliquePhotoId}/crop`, `…/{obliquePhotoId}/pose` (kaldaerofotod seinte kaupa, roadmap A) |

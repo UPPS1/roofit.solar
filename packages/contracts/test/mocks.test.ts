@@ -232,6 +232,75 @@ describe('MSW mocks', () => {
     expect((await list('00000000-0000-4000-8000-000000000000')).status).toBe(404);
   });
 
+  it('oblique aerial photos (CC-11): list by wall, house crop, admin clicks move the roof outline', async () => {
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // Pilliroo tn 11
+    await call('logout', '/v1/auth/logout', { method: 'POST' }); // MSW keeps the previous test's cookie
+    expect((await call('listObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`)).status).toBe(
+      401,
+    );
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
+
+    const list = (await call('listObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`)).body;
+    expect(list.attribution).toBe('Maa- ja Ruumiamet');
+    expect(list.walls.map((w: { id: string }) => w.id)).toEqual(['SE-1', 'SW-4']);
+    const photo = list.items.find((p: { crop: unknown }) => p.crop !== null);
+    expect(photo.credit).toBe('Kaldaerofoto 2024-05-03, Maa- ja Ruumiamet');
+    expect(photo.pose.source).toBe('corners');
+    // a photo without a crop has no outline to correct
+    const plain = list.items.find((p: { crop: unknown }) => p.crop === null);
+    expect(plain.outline).toBeNull();
+
+    const crop = await fetch(`${BASE}/v1/admin/roof-requests/${id}/oblique-photos/${photo.id}/crop`);
+    expect(crop.status).toBe(200);
+    expect(crop.headers.get('content-type')).toBe('image/jpeg');
+    expect((await fetch(`${BASE}/v1/admin/roof-requests/${id}/oblique-photos/${plain.id}/crop`)).status).toBe(
+      404,
+    );
+
+    // the outline is 18 px right and 12 px up of the house: four clicks put it back
+    const pose = (body: unknown, photoId = photo.id) =>
+      call('correctObliquePose', `/v1/admin/roof-requests/${id}/oblique-photos/${photoId}/pose`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    const truth: Record<string, [number, number]> = {
+      v1: [90, 260],
+      v2: [550, 260],
+      v3: [322, 120],
+      v4: [560, 250],
+    };
+    const points = Object.entries(truth).map(([pointId, [x, y]]) => ({ pointId, x, y }));
+    const fixed = await pose({ points });
+    expect(fixed.status).toBe(200);
+    expect(fixed.body.pose).toEqual({ source: 'admin', focalPx: 18900, rmsPx: 0 });
+    expect(fixed.body.outline.points[0]).toEqual({ id: 'v1', x: 90, y: 260 });
+    const again = (await call('listObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`)).body;
+    expect(again.items.find((p: { id: string }) => p.id === photo.id).pose.source).toBe('admin');
+
+    const bad = await pose({ points: [...points.slice(0, 3), { pointId: 'nope', x: 1, y: 2 }] });
+    expect(bad.status).toBe(422);
+    expect(bad.body.errors.map((e: { field: string }) => e.field)).toEqual(['points[3].pointId']);
+    expect((await pose({ points: points.slice(0, 3) })).status).toBe(422);
+    expect((await pose({ points }, plain.id)).status).toBe(409);
+
+    // search again: measured → 202; a request still being measured → 409
+    expect(
+      (await call('refreshObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`, { method: 'POST' }))
+        .status,
+    ).toBe(202);
+    const other = (await call('listRoofRequests', '/v1/admin/roof-requests?status=queued')).body.items[0];
+    if (other) {
+      const r = await call('refreshObliquePhotos', `/v1/admin/roof-requests/${other.id}/oblique-photos`, {
+        method: 'POST',
+      });
+      expect(r.status).toBe(409);
+      // nothing found yet: empty lists
+      const empty = (await call('listObliquePhotos', `/v1/admin/roof-requests/${other.id}/oblique-photos`))
+        .body;
+      expect([empty.fetchedAt, empty.items, empty.walls]).toEqual([null, [], []]);
+    }
+  });
+
   it('customer photos (CC-7): upload with consent, limits, admin list and content, agent sees them', async () => {
     const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // measured Pilliroo, one seeded photo
     const token = (await import('../fixtures/request-tokens.json')).default[id as never] as string;

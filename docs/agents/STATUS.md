@@ -144,7 +144,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1-oblique-photos |
 | A1.1 | Kaldaerofotode otsing kohe pärast mõõtmist (töö `find-oblique`), AI-täpsustus pärast seda | BE-API | A1, AI-1.2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1.1-oblique-after-measure |
 | A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | geo/A2-oblique-pose |
-| CC-11 | Leping v0.10.0: kaldaerofotod seinte kaupa, maja väljalõige, kaamera asendi parandus (fassaadi tulemus eraldi, CC-12) | Lead | A1, A2 | töös | Claude (Lead + FE sessioon) | contract/v0.10.0-oblique-photos |
+| CC-11 | Leping v0.10.0: kaldaerofotod seinte kaupa, maja väljalõige, kaamera asendi parandus (fassaadi tulemus eraldi, CC-12) | Lead | A1, A2 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.10.0-oblique-photos |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
 | CC-12 | Leping: fassaadi tulemus (`apps/api/src/facade`) lepingusse | Lead | A3 | vaba | | |
 | A4 | Admin: fassaadi vahekaart (foto seina kohta, LOD2 joonis, avad, kinnita/paranda) | FE-admin | CC-11 | vaba | | |
@@ -830,3 +830,14 @@ Leitud:
 Kontroll: roof-geometry `lint`, `typecheck`, `test` (193) rohelised; api `lint`, `typecheck`, ühiktestid ilma andmebaasita (170) rohelised; päris kontroll 5 majal 20 kaadriga (pildid ei ole gitis).
 Jäi: „Valmis kui“ (LOD2 kontuur ≤ 0,5 m 5 majal) vajab admini parandust: PnP on olemas ja testitud, aga klõpsamiseks on vaja leping (CC-11: kaldaerofotod, asend, `POST …/pose`) ja admin-vaade (A4).
 Järgmisele: CC-11 (Lead) — admin näeb väljalõiget koos LOD2 joonisega ja klõpsab 4–6 nurka; API kutsub `refinePoseOnPoints` ja salvestab `source: admin`.
+
+2026-11-23 · CC-11 · Lead (Lead + FE sessioon) · ülevaatusel
+Tehtud: leping v0.10.0, haru `contract/v0.10.0-oblique-photos` (põhineb `geo/A2-oblique-pose`-il). Ettepanek ja versioon: [contract-changes.md](contract-changes.md) CC-11.
+- Uued admin-endpointid (kõik lisavad): `GET`/`POST /v1/admin/roof-requests/{requestId}/oblique-photos` (seinad + fotod / otsi uuesti, 202), `GET …/{obliquePhotoId}/crop` (JPEG), `POST …/{obliquePhotoId}/pose` (4–12 klõpsu → uus asend ja joonis).
+- Skeemid: `ObliquePhotoList`, `ObliqueWall`, `ObliquePhoto` (viide `credit`, suund, väljalõike mõõdud, asendi kokkuvõte, `outline` = LOD2 katus väljalõike pikslites + klõpsatavad nurgad), `ObliquePoseCorrection`, enumid `ObliqueDirection`, `ObliqueWarning`, `ObliquePoseSource`.
+- FE ei arvuta projektsiooni: joonis tuleb API-st, klõpsud lähevad API-sse.
+- Fixture `fixtures/oblique/pilliroo-11.json`; mockid (`src/mocks/oblique.ts`): Pilliroo päringul üks väljalõige (joonistatud näidisfoto) ja üks ilma, joonis algul ~20 px nihkes, klõpsud nihutavad selle paika; vead 404/409/422.
+- `contract:gen`, `contracts:vendor` tehtud; API test `operations.size` 24 → 28.
+- Fassaadi tulemus lepingusse eraldi: uus rida CC-12 (koos A3-ga).
+Kontroll: `contract:lint` ok; contracts `lint`, `typecheck`, `test` (43) rohelised; `fixtures:check` ok; `contracts:vendor:check` ajakohane; web `lint`, `typecheck`, `test` (135) rohelised; api `typecheck` roheline.
+Järgmisele: API endpointid (A4 backend, BE-API) `oblique_photos` peale: joonis = `projectPoint` salvestatud asendiga, punktid = katuse tipud (`v1…`, sama järjestus iga kord), parandus = `refinePoseOnPoints` → `pose.source = admin`; admin-vaade (A4, FE-admin) mockide peal.

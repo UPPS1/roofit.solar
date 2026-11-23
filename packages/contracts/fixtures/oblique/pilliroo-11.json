@@ -1,0 +1,80 @@
+{
+  "fetchedAt": "2026-11-21T10:30:00.000Z",
+  "attribution": "Maa- ja Ruumiamet",
+  "licenceUrl": "https://geoportaal.maaruum.ee/avaandmete-litsents",
+  "walls": [
+    {
+      "id": "SE-1",
+      "facingDeg": 131,
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [24.57216758894, 58.36534062441],
+          [24.57238348199, 58.36547209311]
+        ]
+      },
+      "photoIds": ["0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a01"]
+    },
+    {
+      "id": "SW-4",
+      "facingDeg": 222,
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [24.5719880002, 58.36542457252],
+          [24.57216758894, 58.36534062441]
+        ]
+      },
+      "photoIds": ["0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a02"]
+    }
+  ],
+  "items": [
+    {
+      "id": "0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a01",
+      "sourceId": "8313227",
+      "takenOn": "2024-05-03",
+      "credit": "Kaldaerofoto 2024-05-03, Maa- ja Ruumiamet",
+      "direction": "k1",
+      "viewAzimuthDeg": 303,
+      "flightAltitudeM": 1250,
+      "walls": [{ "wallId": "SE-1", "rank": 0, "viewAngleDeg": 8, "warnings": [] }],
+      "crop": { "widthPx": 640, "heightPx": 480 },
+      "pose": { "source": "corners", "focalPx": 18900, "edgeDistancePx": 4.6 },
+      "outline": {
+        "rings": [
+          [
+            [108, 248],
+            [568, 248],
+            [340, 108]
+          ],
+          [
+            [340, 108],
+            [568, 248],
+            [578, 238],
+            [350, 100]
+          ]
+        ],
+        "points": [
+          { "id": "v1", "x": 108, "y": 248 },
+          { "id": "v2", "x": 568, "y": 248 },
+          { "id": "v3", "x": 340, "y": 108 },
+          { "id": "v4", "x": 578, "y": 238 },
+          { "id": "v5", "x": 350, "y": 100 }
+        ]
+      }
+    },
+    {
+      "id": "0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a02",
+      "sourceId": "8315294",
+      "takenOn": "2024-05-03",
+      "credit": "Kaldaerofoto 2024-05-03, Maa- ja Ruumiamet",
+      "direction": "k1",
+      "viewAzimuthDeg": 54,
+      "flightAltitudeM": 1250,
+      "walls": [{ "wallId": "SW-4", "rank": 0, "viewAngleDeg": 12, "warnings": [] }],
+      "crop": null,
+      "pose": null,
+      "outline": null
+    }
+  ]
+}

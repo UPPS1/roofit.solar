@@ -389,6 +389,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/roof-requests/{requestId}/oblique-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kaldaerofotod seinte kaupa (CC-11, roadmap A)
+         * @description Maa- ja Ruumiameti kaldaerofotod (Fotoladu), mis näitavad päringu maja seinu (ADR 0004).
+         *     Leitakse pärast mõõtmist (`OBLIQUE_PHOTOS=1`) ja salvestatakse koos päringuga. Kuni 4 fotol
+         *     (üks iga suuna kohta) on maja väljalõige, kaamera asend ja LOD2 katuse joonis väljalõikel.
+         *     Fotosid näeb ainult Roofiti töötaja; iga pildi juures on viide `credit`.
+         *     Pole veel otsitud või midagi ei leitud → `items` ja `walls` on tühjad.
+         *
+         */
+        get: operations["listObliquePhotos"];
+        put?: never;
+        /**
+         * Otsi kaldaerofotod uuesti (CC-11)
+         * @description Järjekorrastab töö `find-oblique` ka siis, kui salvestatud tulemus on alla 30 päeva vana.
+         *     Admini parandatud asendid lähevad kaotsi (fotod leitakse uuesti).
+         *
+         */
+        post: operations["refreshObliquePhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/crop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maja väljalõige kaldaerofotolt (JPEG, CC-11)
+         * @description Pikslid vastavad `ObliquePhoto.crop` mõõtudele ja `outline` koordinaatidele.
+         */
+        get: operations["getObliqueCrop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/pose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paranda kaamera asendit klõpsudega (CC-11)
+         * @description Admin valib joonisel katusenurga (`outline.points`) ja vajutab kohta, kus see nurk fotol
+         *     tegelikult on. 4–5 punktiga arvutatakse asend, alates 6 punktist ka fookus. Vastus on uus joonis.
+         *
+         */
+        post: operations["correctObliquePose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -928,6 +1001,109 @@ export interface components {
         RoofPhotoList: {
             items: components["schemas"]["RoofPhoto"][];
         };
+        /**
+         * @description CC-11. Kaamera Fotoladu failinimest (mitme kaameraga lennul `forward` jne, muidu K1/K2).
+         * @enum {string}
+         */
+        ObliqueDirection: "forward" | "backward" | "left" | "right" | "k1" | "k2" | "unknown";
+        /**
+         * @description CC-11. `OLDER_THAN_MODEL`: foto on vanem kui LOD2 mudel, maja ei pruugi fotol olla.
+         * @enum {string}
+         */
+        ObliqueWarning: "OLDER_THAN_MODEL";
+        /**
+         * @description CC-11. Kust kaamera asend tuli:
+         *     - `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);
+         *     - `edges`: täpsustatud LOD2 katuse servade järgi fotol;
+         *     - `admin`: admin parandas klõpsudega.
+         *
+         * @enum {string}
+         */
+        ObliquePoseSource: "corners" | "edges" | "admin";
+        /** @description CC-11. Kaamera asendi kokkuvõte (asend ise jääb serverisse). */
+        ObliquePose: {
+            source: components["schemas"]["ObliquePoseSource"];
+            /** @description Fookus täiskaadri pikslites */
+            focalPx: number;
+            /** @description `admin`: klõpsude keskmine viga väljalõike pikslites */
+            rmsPx?: number;
+            /** @description `corners`/`edges`: katuseservade keskmine kaugus fotoservadest väljalõike pikslites */
+            edgeDistancePx?: number;
+        };
+        /** @description CC-11. Maja väljalõike mõõdud (`GET …/crop`). */
+        ObliqueCrop: {
+            widthPx: number;
+            heightPx: number;
+        };
+        ObliqueOutlinePoint: {
+            /** @description Katusenurga tunnus, sama mis `ObliquePoseCorrection.points[].pointId` */
+            id: string;
+            /** @description Väljalõike piksel vasakult */
+            x: number;
+            /** @description Väljalõike piksel ülevalt */
+            y: number;
+        };
+        /** @description CC-11. LOD2 katus väljalõikel praeguse asendiga: tahkude servad (`rings`, iga ring [[x, y], …])
+         *     ja katusenurgad (`points`), mida admin saab parandamiseks valida.
+         *      */
+        ObliqueOutline: {
+            rings: number[][][];
+            points: components["schemas"]["ObliqueOutlinePoint"][];
+        };
+        ObliquePhotoWall: {
+            wallId: string;
+            /** @description 0 = selle seina parim foto */
+            rank: number;
+            /** @description Seina välisnormaali ja kaamera suuna vaheline nurk */
+            viewAngleDeg: number;
+            warnings: components["schemas"]["ObliqueWarning"][];
+        };
+        ObliquePhoto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Fotoladu foto id */
+            sourceId: string;
+            /** Format: date */
+            takenOn: string;
+            /** @description Viide pildi juurde, nt "Kaldaerofoto 2024-05-08, Maa- ja Ruumiamet" */
+            credit: string;
+            direction: components["schemas"]["ObliqueDirection"];
+            /** @description Kuhu kaamera vaatab (0 = põhi, päripäeva) */
+            viewAzimuthDeg: number;
+            flightAltitudeM: number;
+            /** @description Seinad, mida foto näitab */
+            walls: components["schemas"]["ObliquePhotoWall"][];
+            /** @description Maja väljalõige; `null`, kui seda fotot välja ei lõigatud */
+            crop?: components["schemas"]["ObliqueCrop"] | null;
+            pose?: components["schemas"]["ObliquePose"] | null;
+            /** @description LOD2 katus väljalõikel; `null` ilma asendita */
+            outline?: components["schemas"]["ObliqueOutline"] | null;
+        };
+        ObliqueWall: {
+            id: string;
+            /** @description Seina välisnormaal (0 = põhi, päripäeva) */
+            facingDeg: number;
+            line: components["schemas"]["GeoJsonLineString"];
+            /** @description `ObliquePhoto.id`, parim esimesena */
+            photoIds: string[];
+        };
+        ObliquePhotoList: {
+            /** @description Millal Fotoladult küsiti; `null`, kui pole veel küsitud */
+            fetchedAt: string | null;
+            /** @description Andmete omanik, "Maa- ja Ruumiamet" */
+            attribution: string;
+            /** Format: uri */
+            licenceUrl: string;
+            walls: components["schemas"]["ObliqueWall"][];
+            items: components["schemas"]["ObliquePhoto"][];
+        };
+        ObliquePoseCorrection: {
+            points: {
+                pointId: string;
+                x: number;
+                y: number;
+            }[];
+        };
     };
     responses: {
         /** @description Vigane päring */
@@ -999,6 +1175,7 @@ export interface components {
         BuildingId: string;
         RequestId: string;
         PhotoId: string;
+        ObliquePhotoId: string;
     };
     requestBodies: never;
     headers: never;
@@ -1722,6 +1899,126 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listObliquePhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kaldaerofotod ja seinad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObliquePhotoList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    refreshObliquePhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Otsing on järjekorras; tulemus tuleb `GET`-iga mõne minuti pärast */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `OBLIQUE_DISABLED` (kaldaerofotod on välja lülitatud), `NO_MEASUREMENT` (mõõtmist pole või see käib)
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getObliqueCrop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+                obliquePhotoId: components["parameters"]["ObliquePhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Väljalõige (JPEG) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    correctObliquePose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+                obliquePhotoId: components["parameters"]["ObliquePhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObliquePoseCorrection"];
+            };
+        };
+        responses: {
+            /** @description Foto parandatud asendi ja joonisega */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObliquePhoto"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `NO_CROP` (fotol pole väljalõiget ega asendit) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }

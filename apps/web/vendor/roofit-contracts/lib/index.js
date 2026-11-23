@@ -2,7 +2,7 @@ import {
   CONTRACT_VERSION,
   createApiClient,
   openapiDocument
-} from "./chunk-334NGAAQ.js";
+} from "./chunk-LWJHWP7H.js";
 export {
   CONTRACT_VERSION,
   createApiClient,

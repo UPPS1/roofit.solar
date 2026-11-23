@@ -1,6 +1,6 @@
 import {
   CONTRACT_VERSION
-} from "../chunk-334NGAAQ.js";
+} from "../chunk-LWJHWP7H.js";
 
 // src/mocks/handlers.ts
 import { delay, http, HttpResponse } from "msw";
@@ -27103,6 +27103,150 @@ function scenarioOf(request, cookies) {
   return SCENARIOS.includes(raw) ? raw : "happy";
 }
 
+// fixtures/oblique/pilliroo-11.json
+var pilliroo_11_default4 = {
+  fetchedAt: "2026-11-21T10:30:00.000Z",
+  attribution: "Maa- ja Ruumiamet",
+  licenceUrl: "https://geoportaal.maaruum.ee/avaandmete-litsents",
+  walls: [
+    {
+      id: "SE-1",
+      facingDeg: 131,
+      line: {
+        type: "LineString",
+        coordinates: [
+          [24.57216758894, 58.36534062441],
+          [24.57238348199, 58.36547209311]
+        ]
+      },
+      photoIds: ["0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a01"]
+    },
+    {
+      id: "SW-4",
+      facingDeg: 222,
+      line: {
+        type: "LineString",
+        coordinates: [
+          [24.5719880002, 58.36542457252],
+          [24.57216758894, 58.36534062441]
+        ]
+      },
+      photoIds: ["0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a02"]
+    }
+  ],
+  items: [
+    {
+      id: "0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a01",
+      sourceId: "8313227",
+      takenOn: "2024-05-03",
+      credit: "Kaldaerofoto 2024-05-03, Maa- ja Ruumiamet",
+      direction: "k1",
+      viewAzimuthDeg: 303,
+      flightAltitudeM: 1250,
+      walls: [{ wallId: "SE-1", rank: 0, viewAngleDeg: 8, warnings: [] }],
+      crop: { widthPx: 640, heightPx: 480 },
+      pose: { source: "corners", focalPx: 18900, edgeDistancePx: 4.6 },
+      outline: {
+        rings: [
+          [
+            [108, 248],
+            [568, 248],
+            [340, 108]
+          ],
+          [
+            [340, 108],
+            [568, 248],
+            [578, 238],
+            [350, 100]
+          ]
+        ],
+        points: [
+          { id: "v1", x: 108, y: 248 },
+          { id: "v2", x: 568, y: 248 },
+          { id: "v3", x: 340, y: 108 },
+          { id: "v4", x: 578, y: 238 },
+          { id: "v5", x: 350, y: 100 }
+        ]
+      }
+    },
+    {
+      id: "0b6f3e52-6a3c-4f0e-9a51-6c2d1e8f4a02",
+      sourceId: "8315294",
+      takenOn: "2024-05-03",
+      credit: "Kaldaerofoto 2024-05-03, Maa- ja Ruumiamet",
+      direction: "k1",
+      viewAzimuthDeg: 54,
+      flightAltitudeM: 1250,
+      walls: [{ wallId: "SW-4", rank: 0, viewAngleDeg: 12, warnings: [] }],
+      crop: null,
+      pose: null,
+      outline: null
+    }
+  ]
+};
+
+// src/mocks/oblique.ts
+var pilliroo = pilliroo_11_default4;
+var byRequest = /* @__PURE__ */ new Map();
+function resetOblique(pillirooRequestId) {
+  byRequest = /* @__PURE__ */ new Map([[pillirooRequestId, structuredClone(pilliroo)]]);
+}
+var EMPTY_OBLIQUE = {
+  fetchedAt: null,
+  attribution: pilliroo.attribution,
+  licenceUrl: pilliroo.licenceUrl,
+  walls: [],
+  items: []
+};
+function obliqueOf(requestId) {
+  return structuredClone(byRequest.get(requestId) ?? EMPTY_OBLIQUE);
+}
+function obliqueCropPhoto(requestId, photoId) {
+  const photo = byRequest.get(requestId)?.items.find((p) => p.id === photoId);
+  return photo?.crop ? photo : void 0;
+}
+function refreshOblique(requestId, now2) {
+  const list = byRequest.get(requestId) ?? structuredClone(EMPTY_OBLIQUE);
+  byRequest.set(requestId, { ...list, fetchedAt: now2.toISOString() });
+}
+function correctPose(requestId, photoId, body) {
+  const list = byRequest.get(requestId);
+  const photo = list?.items.find((p) => p.id === photoId);
+  if (!list || !photo) return { ok: false, status: 404 };
+  if (!photo.crop || !photo.outline || !photo.pose) return { ok: false, status: 409 };
+  const raw = body?.points;
+  const errors = [];
+  if (!Array.isArray(raw)) errors.push({ field: "points", message: "Vali v\xE4hemalt 4 katusenurka" });
+  const points = Array.isArray(raw) ? raw : [];
+  if (Array.isArray(raw) && (points.length < 4 || points.length > 12))
+    errors.push({ field: "points", message: "Vali 4\u201312 katusenurka" });
+  const known = new Map(photo.outline.points.map((p) => [p.id, p]));
+  points.forEach((p, i) => {
+    if (typeof p.pointId !== "string" || !known.has(p.pointId))
+      errors.push({ field: `points[${i}].pointId`, message: "Tundmatu katusenurk" });
+    if (typeof p.x !== "number" || typeof p.y !== "number" || !Number.isFinite(p.x) || !Number.isFinite(p.y))
+      errors.push({ field: `points[${i}]`, message: "x ja y peavad olema arvud" });
+  });
+  if (errors.length > 0) return { ok: false, status: 422, errors };
+  const pairs = points.map((p) => ({
+    from: known.get(p.pointId),
+    x: p.x,
+    y: p.y
+  }));
+  const dx = pairs.reduce((s, p) => s + (p.x - p.from.x), 0) / pairs.length;
+  const dy = pairs.reduce((s, p) => s + (p.y - p.from.y), 0) / pairs.length;
+  const rms = Math.sqrt(
+    pairs.reduce((s, p) => s + (p.from.x + dx - p.x) ** 2 + (p.from.y + dy - p.y) ** 2, 0) / pairs.length
+  );
+  const round2 = (v) => Math.round(v * 10) / 10;
+  photo.outline = {
+    rings: photo.outline.rings.map((ring) => ring.map(([x = 0, y = 0]) => [round2(x + dx), round2(y + dy)])),
+    points: photo.outline.points.map((p) => ({ ...p, x: round2(p.x + dx), y: round2(p.y + dy) }))
+  };
+  photo.pose = { source: "admin", focalPx: photo.pose.focalPx, rmsPx: round2(rms) };
+  return { ok: true, photo: structuredClone(photo) };
+}
+
 // src/mocks/sample-photo.ts
 var SAMPLE_PHOTO = { widthPx: 640, heightPx: 480, sizeBytes: 9776 };
 var SAMPLE_PHOTO_BASE64 = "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";
@@ -27187,10 +27331,11 @@ function seed() {
   refinementsByBuilding = /* @__PURE__ */ new Map();
   photosByRequest = /* @__PURE__ */ new Map();
   buildingCaptures = /* @__PURE__ */ new Map();
-  const pilliroo = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
-  if (pilliroo) {
-    const createdAt = new Date(Date.parse(pilliroo.createdAt) + 10 * 6e4);
-    const capture = seedCapture(pilliroo.measurement?.building.footprint.coordinates[0]);
+  resetOblique(PILLIROO_REQUEST_ID);
+  const pilliroo2 = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
+  if (pilliroo2) {
+    const createdAt = new Date(Date.parse(pilliroo2.createdAt) + 10 * 6e4);
+    const capture = seedCapture(pilliroo2.measurement?.building.footprint.coordinates[0]);
     photosByRequest.set(PILLIROO_REQUEST_ID, [
       {
         photo: {
@@ -27912,6 +28057,56 @@ var handlersByOperation = {
         status: 200,
         headers: { "Content-Type": content.type, "Cache-Control": "private, max-age=3600" }
       });
+    }
+  ),
+  // ---------- CC-11: oblique aerial photos (roadmap A) ----------
+  listObliquePhotos: http.get(
+    "*/v1/admin/roof-requests/:requestId/oblique-photos",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, "Pole sisse logitud", "UNAUTHORIZED");
+      const id = String(params.requestId);
+      if (!current(id)) return problem(404, "P\xE4ringut ei leitud", "NOT_FOUND");
+      return HttpResponse.json(obliqueOf(id));
+    }
+  ),
+  refreshObliquePhotos: http.post(
+    "*/v1/admin/roof-requests/:requestId/oblique-photos",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, "Pole sisse logitud", "UNAUTHORIZED");
+      const id = String(params.requestId);
+      const e = current(id);
+      if (!e) return problem(404, "P\xE4ringut ei leitud", "NOT_FOUND");
+      if (!e.detail.measurement || e.detail.measurementStatus !== "measured")
+        return problem(409, "M\xF5\xF5tmist pole v\xF5i see k\xE4ib", "NO_MEASUREMENT");
+      refreshOblique(id, new Date(now()));
+      return new HttpResponse(null, { status: 202 });
+    }
+  ),
+  getObliqueCrop: http.get(
+    "*/v1/admin/roof-requests/:requestId/oblique-photos/:obliquePhotoId/crop",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, "Pole sisse logitud", "UNAUTHORIZED");
+      if (!obliqueCropPhoto(String(params.requestId), String(params.obliquePhotoId)))
+        return problem(404, "V\xE4ljal\xF5iget ei leitud", "NOT_FOUND");
+      return new HttpResponse(samplePhotoBytes().slice().buffer, {
+        status: 200,
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" }
+      });
+    }
+  ),
+  correctObliquePose: http.post(
+    "*/v1/admin/roof-requests/:requestId/oblique-photos/:obliquePhotoId/pose",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, "Pole sisse logitud", "UNAUTHORIZED");
+      const body = await request.json().catch(() => null);
+      const result = correctPose(String(params.requestId), String(params.obliquePhotoId), body);
+      if (result.ok) return HttpResponse.json(result.photo);
+      if ("errors" in result) return validation(result.errors);
+      return result.status === 404 ? problem(404, "Fotot ei leitud", "NOT_FOUND") : problem(409, "Fotol pole v\xE4ljal\xF5iget", "NO_CROP");
     }
   )
 };
