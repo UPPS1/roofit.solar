@@ -1,7 +1,8 @@
 'use client';
 
 // Step 2: photos of the building (optional, CC-9). They go to the API right away and are linked to the
-// request when the customer asks for a quote. Without a building (not on the map) there is no 3D model:
+// request when the customer asks for a quote. FE-11: the photo guide shows where to stand and ties
+// each photo to a wall (CC-10). Without a building (not on the map) there is no 3D model:
 // Roofit measures by hand, so the next stop is the contact form.
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -13,7 +14,7 @@ import { useRequireAddress } from '../use-require-address';
 import { CONTACT_PATH } from './ContactStep';
 import { FLOW_PATHS, FlowSteps } from './FlowSteps';
 import { KnownPhotos } from './KnownPhotos';
-import { PhotoUpload } from './PhotoUpload';
+import { PhotoGuide } from './PhotoGuide';
 
 export function PhotosStep() {
   const t = useTranslations('customer.photosStep');
@@ -49,8 +50,8 @@ export function PhotosStep() {
       {!manual && <KnownPhotos buildingId={buildingId} />}
 
       {!manual && (
-        <PhotoUpload
-          target={{ kind: 'building', buildingId }}
+        <PhotoGuide
+          buildingId={buildingId}
           photoCount={ids.length}
           onUploaded={(newIds) => addPhotos(buildingId, newIds)}
         />

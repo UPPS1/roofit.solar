@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -268,6 +268,8 @@ paths:
             encoding:
               photos:
                 contentType: image/jpeg, image/png, image/webp, image/heic, image/heif
+              captures:
+                contentType: application/json
       responses:
         '201':
           description: Fotod salvestatud (`photoCount` = selle üleslaadimise fotod)
@@ -375,6 +377,8 @@ paths:
             encoding:
               photos:
                 contentType: image/jpeg, image/png, image/webp, image/heic, image/heif
+              captures:
+                contentType: application/json
       responses:
         '201':
           description: Fotod salvestatud
@@ -1812,6 +1816,18 @@ components:
           type: boolean
           enum: [true]
           description: Klient lubab fotosid töödelda (sh AI-agendil) pakkumise tegemiseks
+        captures:
+          type: array
+          maxItems: 10
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/RoofPhotoCapture'
+              - type: 'null'
+          description: |
+            CC-10, valikuline: iga foto pildistamisinfo (mis sein, kust, mis suunas). Üks JSON-osa
+            (`application/json`), massiiv samas järjekorras nagu `photos`; `null` fotol, mille kohta infot
+            pole. Kui massiiv on lühem kui `photos`, pole ülejäänud fotodel infot. Vigane kirje → 422
+            (`errors[].field` nt `captures[1].facingDeg`).
 
     PublicRoofPhoto:
       type: object
@@ -1863,6 +1879,96 @@ components:
         sizeBytes:
           type: integer
           minimum: 1
+        capture:
+          description: CC-10, valikuline. Pildistamisinfo, kui klient selle saatis
+          oneOf:
+            - $ref: '#/components/schemas/RoofPhotoCapture'
+            - type: 'null'
+
+    PhotoKind:
+      type: string
+      enum: [wall, corner, eave, roof, attic, other]
+      description: |
+        CC-10. Mida foto näitab:
+        - `wall`: üks sein otse eest;
+        - `corner`: maja nurk diagonaalis, kaks seina korraga;
+        - `eave`: räästas või vihmaveesüsteem lähedalt;
+        - `roof`: katus (nt korsten, katuseaken);
+        - `attic`: pööning seest (sarikad, soojustus);
+        - `other`: muu.
+
+    PhotoSideSource:
+      type: string
+      enum: [guide, device, customer]
+      description: |
+        CC-10. Kuidas pildistatud sein määrati:
+        - `guide`: klient pildistas juhendi soovitatud kohast, telefoni asukohta ega suunda ei kontrollitud;
+        - `device`: telefoni asukoht ja kompass näitasid seda seina;
+        - `customer`: klient valis seina plaanil ise (nt kui telefon näitas teist seina).
+
+    PhotoQualityWarning:
+      type: string
+      enum: [blurry, dark, overexposed, low_resolution]
+      description: CC-10. Brauseri kvaliteedikontrolli hoiatus, millest hoolimata klient foto saatis
+
+    PhotoCamera:
+      type: object
+      description: |
+        CC-10. Telefoni andmed pildistamise hetkel (brauseri Geolocation ja DeviceOrientation, mitte EXIF).
+        Asukoht on isikuandmed: see kustutatakse koos fotoga.
+      properties:
+        position:
+          $ref: '#/components/schemas/Position'
+        accuracyM:
+          type: number
+          minimum: 0
+          description: Asukoha täpsus meetrites (Geolocation `accuracy`)
+        headingDeg:
+          type: number
+          minimum: 0
+          exclusiveMaximum: 360
+          description: Kaamera vaatesuund, 0 = põhi, päripäeva
+        pitchDeg:
+          type: number
+          minimum: -90
+          maximum: 90
+          description: Kaamera kalle, 0 = horisontaalne, positiivne = üles
+
+    RoofPhotoCapture:
+      type: object
+      required: [kind]
+      description: |
+        CC-10. Ühe foto pildistamisinfo pildistamisjuhendist (roadmap D). Seob foto hoone küljega, et AI ja
+        töötaja teaksid, mida foto näitab. Seinad on põhjajoone servad WGS84-s, mitte id-d: id-d sõltuvad
+        algoritmist, joon mitte.
+      properties:
+        kind:
+          $ref: '#/components/schemas/PhotoKind'
+        spotId:
+          type: string
+          maxLength: 40
+          description: Pildistamiskoht juhendis (nt `W1`, `C2`). Ainult info, server seda ei kontrolli
+        walls:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/GeoJsonLineString'
+          description: Pildistatud sein(ad) plaanil. `wall` ja `eave` - üks, `corner` - kaks
+        facingDeg:
+          type: number
+          minimum: 0
+          exclusiveMaximum: 360
+          description: Pildistatud seina välisnormaal (nurga korral kahe seina poolitaja), 0 = põhi, päripäeva
+        sideSource:
+          $ref: '#/components/schemas/PhotoSideSource'
+        camera:
+          $ref: '#/components/schemas/PhotoCamera'
+        qualityWarnings:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/PhotoQualityWarning'
 
     RoofPhotoList:
       type: object

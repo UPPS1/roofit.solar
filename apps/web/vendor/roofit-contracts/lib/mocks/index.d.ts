@@ -1,10 +1,10 @@
 import { HttpHandler } from 'msw';
-import { o as operations } from '../schema.d-BhXxcxA8.js';
+import { o as operations } from '../schema.d-DrvcYz-G.js';
 
 type OperationId = keyof operations;
 declare const MOCK_LOGIN: {
     readonly email: "admin@roofit.test";
-    readonly password: "";
+    readonly password: "password123";
 };
 declare const handlersByOperation: Record<OperationId, HttpHandler>;
 declare const handlers: HttpHandler[];

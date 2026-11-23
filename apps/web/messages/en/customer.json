@@ -540,5 +540,97 @@
       "downpipes": "downpipes",
       "access": "Access"
     }
+  },
+  "photoGuide": {
+    "title": "Photograph your house with the guide",
+    "optional": "Optional",
+    "lead": "The plan shows numbered spots to take photos from. Each photo is tied to the right wall, so the 3D model and the quote are more accurate. You get a quote without photos too.",
+    "privacyNote": "Please do not photograph people or car number plates.",
+    "sensors": {
+      "enable": "Allow location and compass",
+      "why": "Then we show how far the spot is and where to point the phone, and check which wall you photographed.",
+      "asking": "Waiting for permission…",
+      "on": "Location and compass are on.",
+      "denied": "Location and compass could not be used. Just follow the plan.",
+      "unsupported": "This device gives no location or compass. Follow the plan."
+    },
+    "planLabel": "House plan: north is up, the numbers are photo spots",
+    "north": "N",
+    "you": "You",
+    "progress": "{done} / {total} spots photographed",
+    "wallName": {
+      "N": "North wall",
+      "NE": "North-east wall",
+      "E": "East wall",
+      "SE": "South-east wall",
+      "S": "South wall",
+      "SW": "South-west wall",
+      "W": "West wall",
+      "NW": "North-west wall"
+    },
+    "cornerName": {
+      "N": "North corner",
+      "NE": "North-east corner",
+      "E": "East corner",
+      "SE": "South-east corner",
+      "S": "South corner",
+      "SW": "South-west corner",
+      "W": "West corner",
+      "NW": "North-west corner"
+    },
+    "spotTitle": {
+      "wall": "{order}. {wall} straight on",
+      "corner": "{order}. {corner}",
+      "eave": "{order}. Eave and gutter ({wall})"
+    },
+    "howTo": {
+      "wall": "Stand about {distance} m from the middle of the wall, phone held sideways. The whole wall must fit in the frame, including the ground and the eave.",
+      "corner": "Stand about {distance} m from the corner so that both walls and the roof edge are in the frame.",
+      "eave": "Go about {distance} m from the wall and photograph the eave and the gutter, phone tilted slightly up."
+    },
+    "hint": {
+      "distance": "The spot is about {distance} m away.",
+      "here": "You are at the spot.",
+      "turnRight": "Turn about {deg}° right.",
+      "turnLeft": "Turn about {deg}° left.",
+      "aimed": "The direction is right."
+    },
+    "take": "Take photo",
+    "retake": "Retake",
+    "remove": "Remove photo",
+    "skip": "Skip",
+    "select": "Choose spot {order}",
+    "done": "Taken",
+    "sent": "Sent",
+    "extraTitle": "Other photos",
+    "extraLead": "For example a chimney, a roof window or the attic from inside (rafters, insulation).",
+    "addExtra": "Add another photo",
+    "extraName": "Other photo {n}",
+    "side": {
+      "device": "The phone confirmed: {walls}.",
+      "guide": "Tied by the plan: {walls}.",
+      "customer": "Your choice: {walls}.",
+      "mismatch": "The phone says you photographed: {walls}. Which wall is in the photo?",
+      "keep": "Still {walls}",
+      "useGuess": "{walls}",
+      "other": "Another wall",
+      "pickTitle": "Choose the wall in the photo",
+      "none": "The wall cannot be determined"
+    },
+    "quality": {
+      "blurry": "The photo looks blurry.",
+      "dark": "The photo is too dark.",
+      "overexposed": "The photo is too bright.",
+      "low_resolution": "The photo has a low resolution.",
+      "retakeHint": "Retake it if you can. You can also send it as it is."
+    },
+    "consent": "I agree that Roofit and its AI assistant (Anthropic) process these photos, where they were taken and the phone direction to assess my house and make a quote. Metadata is removed from the photos and everything is deleted with the request within {months} months at the latest. <link>Privacy policy</link>",
+    "consentRequired": "Your consent is needed to send photos.",
+    "chooseSide": "Before sending, choose which wall each marked photo shows.",
+    "send": "{count, plural, one {Send # photo} other {Send # photos}}",
+    "sending": "Sending photos…",
+    "stored": "{count, plural, one {Thank you! # photo sent.} other {Thank you! # photos sent.}}",
+    "limitReached": "You have added the largest allowed number of photos ({max}).",
+    "roofMissing": "The house plan could not be loaded, so you can add photos without the guide."
   }
 }
