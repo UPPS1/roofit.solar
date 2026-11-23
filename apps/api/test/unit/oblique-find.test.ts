@@ -16,12 +16,7 @@ import {
   type StoredCrop,
   type StoredWall,
 } from '../../src/oblique/find';
-import {
-  ObliqueError,
-  parseFotoladuList,
-  tilePlan,
-  type ObliqueClient,
-} from '../../src/providers/oblique';
+import { ObliqueError, parseFotoladuList, tilePlan, type ObliqueClient } from '../../src/providers/oblique';
 import { createMemoryPhotoStorage } from '../../src/storage/photo-storage';
 
 const require = createRequire(import.meta.url);
