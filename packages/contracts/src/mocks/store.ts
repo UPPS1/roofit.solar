@@ -1,5 +1,11 @@
 // In-memory mock backend state: requests, session and a controllable clock.
-import type { MeasurementStatus, RoofPhoto, RoofRefinement, RoofRequestDetail } from '../generated/aliases';
+import type {
+  MeasurementStatus,
+  RoofPhoto,
+  RoofPhotoCapture,
+  RoofRefinement,
+  RoofRequestDetail,
+} from '../generated/aliases';
 import { addressRoofs, layouts, measurements, refinements, requestTokens, seedRequests } from './data';
 import { SAMPLE_PHOTO, samplePhotoBytes } from './sample-photo';
 import type { Scenario } from './scenario';
@@ -28,6 +34,8 @@ let refinementsByRequest = new Map<string, { r: RoofRefinement; startedAt?: numb
 let refinementsByBuilding = new Map<string, { r: RoofRefinement; startedAt?: number }[]>();
 /** Customer photos (CC-7) by request id, oldest first, with the bytes the content endpoint returns. */
 let photosByRequest = new Map<string, { photo: RoofPhoto; bytes: Uint8Array; type: string }[]>();
+/** CC-10: capture info of building-step photos (CC-9), by photo id. The mock does not keep their bytes. */
+let buildingCaptures = new Map<string, RoofPhotoCapture | null>();
 
 /** CC-7 limits, the same as the API. */
 export const MAX_PHOTOS = 10;
@@ -55,6 +63,7 @@ function seed() {
   refinementsByRequest = new Map();
   refinementsByBuilding = new Map();
   photosByRequest = new Map();
+  buildingCaptures = new Map();
   const pilliroo = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
   if (pilliroo) {
     const createdAt = new Date(Date.parse(pilliroo.createdAt) + 10 * 60_000);
@@ -305,7 +314,13 @@ export function photoContent(id: string, photoId: string): { bytes: Uint8Array; 
 /** Stores uploaded photos as they are (the API strips metadata and downscales; the mock does not). */
 export function addPhotos(
   id: string,
-  files: { bytes: Uint8Array; type: string; widthPx: number; heightPx: number }[],
+  files: {
+    bytes: Uint8Array;
+    type: string;
+    widthPx: number;
+    heightPx: number;
+    capture?: RoofPhotoCapture | null;
+  }[],
 ): RoofPhoto[] {
   const list = photosByRequest.get(id) ?? [];
   const createdAt = new Date(now());
@@ -317,10 +332,20 @@ export function addPhotos(
       widthPx: f.widthPx,
       heightPx: f.heightPx,
       sizeBytes: Math.max(1, f.bytes.byteLength),
+      ...(f.capture ? { capture: structuredClone(f.capture) } : {}),
     },
     bytes: f.bytes,
     type: f.type,
   }));
   photosByRequest.set(id, [...list, ...added]);
   return added.map((a) => structuredClone(a.photo));
+}
+
+/** CC-10: remembers a building-step photo's capture info (tests and the admin view read it back). */
+export function keepBuildingCapture(photoId: string, capture: RoofPhotoCapture | null): void {
+  buildingCaptures.set(photoId, capture);
+}
+
+export function buildingCapture(photoId: string): RoofPhotoCapture | null | undefined {
+  return buildingCaptures.get(photoId);
 }

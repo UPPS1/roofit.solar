@@ -835,6 +835,12 @@ export interface components {
              * @enum {boolean}
              */
             consent: true;
+            /** @description CC-10, valikuline: iga foto pildistamisinfo (mis sein, kust, mis suunas). Üks JSON-osa
+             *     (`application/json`), massiiv samas järjekorras nagu `photos`; `null` fotol, mille kohta infot
+             *     pole. Kui massiiv on lühem kui `photos`, pole ülejäänud fotodel infot. Vigane kirje → 422
+             *     (`errors[].field` nt `captures[1].facingDeg`).
+             *      */
+            captures?: (components["schemas"]["RoofPhotoCapture"] | null)[];
         };
         PublicRoofPhoto: {
             /** Format: uuid */
@@ -862,6 +868,62 @@ export interface components {
             widthPx: number;
             heightPx: number;
             sizeBytes: number;
+            /** @description CC-10, valikuline. Pildistamisinfo, kui klient selle saatis */
+            capture?: components["schemas"]["RoofPhotoCapture"] | null;
+        };
+        /**
+         * @description CC-10. Mida foto näitab:
+         *     - `wall`: üks sein otse eest;
+         *     - `corner`: maja nurk diagonaalis, kaks seina korraga;
+         *     - `eave`: räästas või vihmaveesüsteem lähedalt;
+         *     - `roof`: katus (nt korsten, katuseaken);
+         *     - `attic`: pööning seest (sarikad, soojustus);
+         *     - `other`: muu.
+         *
+         * @enum {string}
+         */
+        PhotoKind: "wall" | "corner" | "eave" | "roof" | "attic" | "other";
+        /**
+         * @description CC-10. Kuidas pildistatud sein määrati:
+         *     - `guide`: klient pildistas juhendi soovitatud kohast, telefoni asukohta ega suunda ei kontrollitud;
+         *     - `device`: telefoni asukoht ja kompass näitasid seda seina;
+         *     - `customer`: klient valis seina plaanil ise (nt kui telefon näitas teist seina).
+         *
+         * @enum {string}
+         */
+        PhotoSideSource: "guide" | "device" | "customer";
+        /**
+         * @description CC-10. Brauseri kvaliteedikontrolli hoiatus, millest hoolimata klient foto saatis
+         * @enum {string}
+         */
+        PhotoQualityWarning: "blurry" | "dark" | "overexposed" | "low_resolution";
+        /** @description CC-10. Telefoni andmed pildistamise hetkel (brauseri Geolocation ja DeviceOrientation, mitte EXIF).
+         *     Asukoht on isikuandmed: see kustutatakse koos fotoga.
+         *      */
+        PhotoCamera: {
+            position?: components["schemas"]["Position"];
+            /** @description Asukoha täpsus meetrites (Geolocation `accuracy`) */
+            accuracyM?: number;
+            /** @description Kaamera vaatesuund, 0 = põhi, päripäeva */
+            headingDeg?: number;
+            /** @description Kaamera kalle, 0 = horisontaalne, positiivne = üles */
+            pitchDeg?: number;
+        };
+        /** @description CC-10. Ühe foto pildistamisinfo pildistamisjuhendist (roadmap D). Seob foto hoone küljega, et AI ja
+         *     töötaja teaksid, mida foto näitab. Seinad on põhjajoone servad WGS84-s, mitte id-d: id-d sõltuvad
+         *     algoritmist, joon mitte.
+         *      */
+        RoofPhotoCapture: {
+            kind: components["schemas"]["PhotoKind"];
+            /** @description Pildistamiskoht juhendis (nt `W1`, `C2`). Ainult info, server seda ei kontrolli */
+            spotId?: string;
+            /** @description Pildistatud sein(ad) plaanil. `wall` ja `eave` - üks, `corner` - kaks */
+            walls?: components["schemas"]["GeoJsonLineString"][];
+            /** @description Pildistatud seina välisnormaal (nurga korral kahe seina poolitaja), 0 = põhi, päripäeva */
+            facingDeg?: number;
+            sideSource?: components["schemas"]["PhotoSideSource"];
+            camera?: components["schemas"]["PhotoCamera"];
+            qualityWarnings?: components["schemas"]["PhotoQualityWarning"][];
         };
         RoofPhotoList: {
             items: components["schemas"]["RoofPhoto"][];

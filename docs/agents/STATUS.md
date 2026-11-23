@@ -125,7 +125,7 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 
 | ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
 |---|---|---|---|---|---|---|
-| CC-10 | Leping v0.9.0: foto pildistamisinfo (`RoofPhotoCapture`) | Lead | AI-2 | töös | Claude (Lead + FE, roadmap D) | contract/v0.9.0-photo-capture |
+| CC-10 | Leping v0.9.0: foto pildistamisinfo (`RoofPhotoCapture`) | Lead | AI-2 | valmis | Claude (Lead + FE, roadmap D) | contract/v0.9.0-photo-capture |
 | FE-11.1 | Pildistamise loogika: seinad, pildistamiskohad, seina tuvastus suunast, kvaliteedi kontroll (D1, D3, D4) | FE-klient | CC-10 | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.2 | Pildistamisjuhendi vaade telefonis: plaan, kohad, kompass, kinnitus (D2, D3) | FE-klient | ← | töös | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | vaba | | |
@@ -712,3 +712,9 @@ Kasutaja palve: Teksi tn 27 (Aespa, Kohila vald, `ehr-120667867`) peab totally.e
 Tehtud: `be/inads-lod2-local` merge main'i. Konfliktid #46 planeerijaga: BuildingStep ja RoofPreview jäävad kustutatuks; teadaoleva hoone fotod on nüüd `/paring/fotod` lehel (`KnownPhotos`), fassaadi joonistab planeerija `Roof3D` (`appearance` koos planeerija propidega; katuse värv tuleb valitud tootest). `.env.example` vaikeväärtused jäävad main'i omadeks (mock + fixture), inads + lod2 paar on kommentaaris ilma isikliku teeta. Haru punased kontrollid parandatud: inglise tekstid, veebitestide MSW 404 fassaadi teedele, lidar'i alamprotsess (`execFile`, @fastify/busboy tüübid), Windowsi tee testis, Prettier haru failidel. Uus test `KnownPhotos.test.tsx`.
 Kontroll: `pnpm lint`, `typecheck`, `format:check`, `fixtures:check` rohelised; testid: roof-geometry 185, contracts 40, api 279 (kohaliku Postgresiga), web 105. `@roofit/api` ja `@roofit/web` production build õnnestub, API kimbus sisaldab Teksi fassaadi; fotod tulevad konteineris `src/showcase/photos` kaustast. Brauser (mock): aadress → fotod → 3D-planeerija töötab, konsoolis ainult oodatud 404 `known-appearance` päringult.
 Jäi: Teksi mudelit päris LOD2 katusega pole brauseris nähtud, sest totally.ee oli kontrolli ajal maas (domeeni seos kadus juurutusel). Uus migratsioon `roofed_areas` (ainult uus tabel) jookseb stagingus esimesel juurutusel. Katuse lõpetamine (`ROOF_COMPLETION`) on stagingus väljas.
+
+2026-11-23 · CC-10 · Lead (FE-meeskond) · valmis
+Tehtud: leping **v0.9.0** ([contract-changes.md](contract-changes.md) CC-10): `RoofPhotoUpload.captures` (üks JSON-osa, massiiv fotode järjekorras), `RoofPhotoCapture` (liik, pildistamiskoht, seina joon(ed), seina suund, kuidas sein määrati, telefoni asukoht ja suund, kvaliteedihoiatused), `RoofPhoto.capture`. Mockid kontrollivad ja salvestavad.
+Kontroll: `contract:lint`, `contract:gen`, contracts testid (41) rohelised.
+**BE-API (BE-10.1):** `captures` vastuvõtt mõlemas üleslaadimises, salvestus `roof_photos` juurde, `RoofPhoto.capture` admin-vastuses, info fassaadilugejale ja AI täpsustajale. Operatsioonide arv ei muutunud (api lepingutest ei vaja muutust).
+Järgmisele: FE-11.1–11.2 (pildistamisjuhend) saadab `captures`.

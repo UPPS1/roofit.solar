@@ -10,6 +10,7 @@ import {
   QUEUED_MS,
   REFINING_MS,
 } from '../src/mocks';
+import * as mockStore from '../src/mocks/store';
 import { expectResponse, operationIds } from './contract';
 
 const server = setupServer(...handlers);
@@ -274,5 +275,63 @@ describe('MSW mocks', () => {
     });
     // newest first, at most four
     expect(started.body.photoIds).toEqual([photos[2].id, photos[1].id, photos[0].id]);
+  });
+
+  it('photo capture info (CC-10): stored per photo, null allowed, bad entries are 422', async () => {
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43';
+    const token = (await import('../fixtures/request-tokens.json')).default[id as never] as string;
+    const jpeg = () => new File([new Uint8Array(4).fill(0xff)], 'sein.jpg', { type: 'image/jpeg' });
+    const upload = async (count: number, captures: unknown) => {
+      const form = new FormData();
+      form.append('consent', 'true');
+      for (let i = 0; i < count; i++) form.append('photos', jpeg());
+      form.append('captures', new Blob([JSON.stringify(captures)], { type: 'application/json' }));
+      const res = await fetch(`${BASE}/v1/roof-requests/${id}/photos?token=${token}`, {
+        method: 'POST',
+        body: form,
+      });
+      const body = await res.json();
+      expectResponse('uploadRoofPhotos', res.status, body);
+      return { status: res.status, body };
+    };
+    const wall = {
+      type: 'LineString',
+      coordinates: [
+        [24.5721, 58.3654],
+        [24.5724, 58.3655],
+      ],
+    };
+    const front = {
+      kind: 'wall',
+      spotId: 'W1',
+      walls: [wall],
+      facingDeg: 152,
+      sideSource: 'device',
+      camera: { position: [24.5723, 58.3652], accuracyM: 6, headingDeg: 332, pitchDeg: 4 },
+      qualityWarnings: ['dark'],
+    };
+    expect((await upload(2, [front, null])).status).toBe(201);
+
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(MOCK_LOGIN) });
+    const items = (await call('listRoofPhotos', `/v1/admin/roof-requests/${id}/photos`)).body.items;
+    expect(items.at(-2).capture).toEqual(front);
+    expect(items.at(-1).capture).toBeUndefined();
+
+    const bad = await upload(1, [{ kind: 'wall', facingDeg: 360 }]);
+    expect(bad.status).toBe(422);
+    expect(bad.body.errors[0].field).toBe('captures[0].facingDeg');
+    expect((await upload(1, [{ kind: 'window' }])).body.errors[0].field).toBe('captures[0].kind');
+    expect((await upload(1, [front, front])).body.errors[0].field).toBe('captures');
+
+    // building step (CC-9): validated the same way, capture kept by photo id
+    const form = new FormData();
+    form.append('consent', 'true');
+    form.append('photos', jpeg());
+    form.append('captures', new Blob([JSON.stringify([front])], { type: 'application/json' }));
+    const res = await fetch(`${BASE}/v1/buildings/ehr-121388566/photos`, { method: 'POST', body: form });
+    const body = await res.json();
+    expectResponse('uploadBuildingPhotos', res.status, body);
+    expect(res.status).toBe(201);
+    expect(mockStore.buildingCapture(body.items[0].id)).toEqual(front);
   });
 });
