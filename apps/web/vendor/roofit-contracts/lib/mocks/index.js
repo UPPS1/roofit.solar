@@ -27380,7 +27380,11 @@ function keepBuildingCapture(photoId, capture) {
 
 // src/mocks/handlers.ts
 var MOCK_SESSION = "mock-session";
-var MOCK_LOGIN = { email: "admin@roofit.test", password: "password123" };
+var MOCK_LOGIN = { email: "admin@roofit.test", password: "" };
+function mockStaffPassword() {
+  const env = typeof process !== "undefined" ? process.env : void 0;
+  return env?.VITEST ? env.MOCK_STAFF_PASSWORD ?? "" : "";
+}
 var problemJson = (body, headers = {}) => new HttpResponse(JSON.stringify(body), {
   status: body.status,
   headers: { "Content-Type": "application/problem+json", ...headers }
@@ -27641,8 +27645,8 @@ var handlersByOperation = {
   login: http.post("*/v1/auth/login", async ({ request, cookies }) => {
     await wait(scenarioOf(request, cookies));
     const body = await request.json().catch(() => null);
-    const expectedPassword = typeof process !== "undefined" && process.env && process.env.VITEST ? process.env.MOCK_STAFF_PASSWORD ?? "" : "";
-    if (!expectedPassword || body?.email !== MOCK_LOGIN.email || body?.password !== expectedPassword)
+    const password = mockStaffPassword();
+    if (!password || body?.email !== MOCK_LOGIN.email || body?.password !== password)
       return problem(401, "Vale e-post v\xF5i parool", "INVALID_CREDENTIALS");
     session.loggedIn = true;
     return HttpResponse.json(staff[0], {
