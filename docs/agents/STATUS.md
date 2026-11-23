@@ -118,6 +118,7 @@
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
 | AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
 | AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
+| AI-1.2 | Agent näeb ka kaldaerofotosid: maja väljalõige täisresolutsioonis kuni 4 suunast (roadmap A) | BE-API | A1, AI-1 | töös | Claude (Lead + FE sessioon, kasutaja loal) | be/AI-1.2-oblique-refiner |
 
 ## Pildistamisjuhend (roadmap D)
 
