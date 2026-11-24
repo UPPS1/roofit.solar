@@ -62,12 +62,18 @@ Iga paketi juures: **eesmärk** (miks), **tee** (mida), **valmis kui** (kuidas t
 - Maa- ja Ruumiamet kogub kaldaerofotosid alates 2006. aastast. Need katavad peaaegu kogu Eesti (~5,5 miljonit fotot) ja süstemaatiliselt alates 2014. aastast.
 - **Kaldaerofotod on avaandmed.** Viide: „Foto: Maa- ja Ruumiamet“.
 - Ligipääs on veebivaatur [Fotoladu](https://fotoladu.maaruum.ee/) ja QGIS plugin „Estonian Oblique Aerial Photographs“. Plugin avab lehe `fotoladu.maaruum.ee/etak.php?B=<lat>&L=<lon>`, mis tagastab HTML-i fotode nimekirjaga (aasta, kuupäev, lennukõrgus 1–3,8 km, suund failinimes: `Forward`, `Backward`, `Left`, `Right` või `K1`/`K2`).
-- **Ametlikku API-t pole.** Kaamera orientatsiooni (asukoht, suund, nurk) ei avaldata. Täissuuruses pildi URL-i muster on kontrollimata.
+- **Ametlikku API-t pole.** Kaamera orientatsiooni (asukoht, suund, nurk) ei avaldata.
+
+**Täpsustatud 23.11.2026 (ADR 0004):**
+- Alates 2017. aastast on igal fotol nimekirjas **pildi neli nurka maapinnal** (lon/lat), pildi suurus pikslites ja lennukõrgus. Nendest saab kaamera esimese asendi arvutada ilma inimeseta; admini klõpsud jäävad ainult paranduseks.
+- HD-pilt on `data/<kaust>/hd/<fail>.jpg` (~1 MB), täisresolutsioon plaatidena `read_tiles.php`.
+- Litsents (01.01.2025) lubab ärilist kasutust viitega. Kas see katab kaldaerofotod, küsime kirjaga.
+- **Uus risk:** õiguskantsler (11/2025) ja ministeerium (4/2026) kaaluvad detailsete aerofotode näitamist ainult tuvastatud kasutajale. Seepärast on kaldaerofotod lüliti taga (`OBLIQUE_PHOTOS`), neid näeb ainult admin ja varuvariant on kliendi fotod (D).
 
 **Tee:**
-1. **A0 — otsus (ADR):** küsige Maa- ja Ruumiametilt ametlikku ligipääsu (API või failid) ja kaamera orientatsiooni andmeid. Kuni vastuseni prototüüp HTML-lehe põhjal, väikese koormusega ja vahemäluga. Dokumenteerige ADR-is, et see liides võib muutuda.
-2. **A1 — fotode leidmine:** hoone koordinaatide järgi leia kõik fotod, vali iga külje kohta uusim selge foto. Salvesta foto, kuupäev, kõrgus, suund.
-3. **A2 — kaamera asendi hindamine:** kuna orientatsiooni ei avaldata, sobita LOD2 mudel fotole (katuse nurgad ja seinte servad → kaamera asend). Alusta lihtsast: kasutaja (admin) klõpsab 4–6 nurka, süsteem arvutab asendi. Hiljem AI pakub nurgad ise.
+1. **A0 — otsus (ADR):** [ADR 0004](decisions/0004-oblique-aerial-photos.md) ja [kiri ametile](decisions/0004-oblique-aerial-photos-letter.md). Kuni vastuseni Fotoladu HTML-i põhjal: ainult serverist, ainult päringuga hoonetele, ≤ 1 päring/s, vahemälu, lüliti `OBLIQUE_PHOTOS`.
+2. **A1 — fotode leidmine:** hoone koordinaatide järgi leia kõik fotod (2017+, nurkadega), vali iga seina jaoks foto, mis vaatab seina poole ja kus sein on kaadris, eelistades uuemat ja madalamat. Salvesta foto, kuupäev, kõrgus, suund, nurgad (`oblique_photos`).
+3. **A2 — kaamera asendi hindamine:** pildi neli nurka maapinnal + lidari maapind → homograafia → kaamera asend; täpsusta LOD2 katuse servade järgi. Kui ei sobi, klõpsab admin 4–6 nurka (PnP).
 4. **A3 — seinad fotolt:** kui kaamera asend on teada, projitseeri iga LOD2 sein fotole, lõika ja sirgesta see (sama mis praegune `facade/rectify.ts`). Siis loe aknad, uksed, värvid, räästad olemasoleva fassaadilugejaga.
 5. **A4 — admin vaade:** fassaadi vahekaart, kus on iga sein, selle foto(d) ja leitud avad. Admin kinnitab või parandab.
 
@@ -219,7 +225,7 @@ Iga paketi juures: **eesmärk** (miks), **tee** (mida), **valmis kui** (kuidas t
 
 | Küsimus | Kes otsustab |
 |---|---|
-| Kas Maa- ja Ruumiamet annab kaldaerofotodele ametliku ligipääsu ja kaamera orientatsiooni? | Lead (kiri ametile) |
+| Kas Maa- ja Ruumiamet annab kaldaerofotodele ametliku ligipääsu ja kaamera orientatsiooni? Kas litsents katab kaldaerofotod? | Lead (kiri ametile: [mustand](decisions/0004-oblique-aerial-photos-letter.md)) |
 | Kas kliendi fotod võib saata AI-le ilma hägustamiseta (inimesed, naabrid)? | Lead + õigusnõustaja |
 | Kes on ehitaja süsteemis: Roofiti töötaja, partner või kliendi oma ehitaja? | toote omanik |
 | Kas variante (C) näeb ka klient või ainult admin? | toote omanik (praegu: ainult admin) |

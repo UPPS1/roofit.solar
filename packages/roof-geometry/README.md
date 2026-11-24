@@ -231,6 +231,23 @@ pnpm --filter @roofit/roof-geometry fixtures:check --report   # ainult aruanne
 
 Seis 2026-11-21: `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. `hip-12x8-25` ja `l-shape-valley` erinevad ainult toodangu tegurite poolest. `pilliroo-11` erineb räästa kõrguse määratluse, ühe lame serva, torude pikkuse ja ühe paneeli poolest. Täpsemalt vt CC-2.
 
+### Kaldaerofoto kaamera asend (roadmap A2)
+
+Maailma raam: EPSG:3301 meetrid miinus maja lähedane lähtepunkt, `z` = kõrgus maja maapinnast. Kaamera: nööpaugukaamera, peapunkt pildi keskel, ruudukujulised pikslid, ilma moonutuseta. Pildi `x` paremale, `y` alla.
+
+| Funktsioon | Mida teeb |
+|---|---|
+| `homography(src, dst)` | 4+ punktipaari homograafia (normaliseeritud, vähimruudud) |
+| `poseFromGroundCorners(corners, W, H, focalPx?)` | asend kaadri nelja nurga järgi maapinnal; `focalPx` kinnitab fookuse ja sobitab asendi nurkadele |
+| `poseAtHeight(corners, W, H, cameraHeightM)` | fookus valitakse nii, et kaamera on antud kõrgusel (Fotoladu lennukõrgus − maapinna kõrgus) |
+| `focalOf(frames)` | kaamera fookus mitme kaadri mediaanina |
+| `projectPoint(pose, p)`, `viewOf(pose)` | punkt pildile; vaatesuund ja kalle |
+| `refinePoseOnPoints(start, pairs)` | admini parandus (PnP, Levenberg–Marquardt): 4 paari → asend, 6+ → ka fookus |
+| `refinePoseOnEdges(start, segments, image, view)` | asend nihutatakse, kuni LOD2 katuse servad on foto servadel (Sobel, suunatundlik kauguskaart, ruudustikuotsing + Nelder–Mead) |
+| `visibleRoofSegments(facets, pose)` | kaamera poole vaatavate tahkude servad |
+
+Täpsus päris fotodel (5 maja, 20 kaadrit, 23.11.2026): nurkade asend on 3–8 m nihkes. Servade järgi täpsustamine leiab maja umbes pooltel kaadritel; ülejäänutel jääb kinni puude, varjude või naabermaja servadesse. Seepärast võtab API täpsustuse vastu ainult siis, kui servad tulevad ≥ 30% lähemale ja kaamera liigub ≤ 5 m; ≤ 0,5 m täpsuse annab admini parandus.
+
 ### Tulekul
 
 BE-5.8: fixture'ite kooskõla (pärast Leadi 0.4).

@@ -3,7 +3,8 @@ import sharp from 'sharp';
 import { AGENT_MODEL } from '../ai/refiner/agent-config';
 import { UpstreamError } from '../errors';
 import { applyGuess, type ApplyContext, type FacadeGuess } from './apply';
-import type { FacadeAppearance, FacadeWall } from './types';
+import type { WallQuad } from './rectify';
+import type { FacadeAppearance, FacadeImageKind, FacadeWall } from './types';
 import { facingLabel } from './walls';
 
 const SYSTEM = `You look at photos of one house and return JSON only.
@@ -53,6 +54,35 @@ export async function jpegSize(buf: Buffer): Promise<{ widthPx: number; heightPx
   return { widthPx: meta.width, heightPx: meta.height };
 }
 
+const pt = (p: { x: number; y: number }) => `[${Math.round(p.x)},${Math.round(p.y)}]`;
+
+/**
+ * A3: an oblique aerial crop's line in the prompt: what it is, and the wall corners the camera pose
+ * already gives, so the model only marks openings (or, when the pose is rough, checks the corners).
+ */
+export function obliqueNote(
+  input: {
+    imageNotes?: readonly (string | null | undefined)[];
+    knownQuads?: readonly (Readonly<Record<string, WallQuad>> | null | undefined)[];
+    trustKnown?: readonly (boolean | undefined)[];
+  },
+  i: number,
+): string {
+  const note = input.imageNotes?.[i];
+  const quads = Object.entries(input.knownQuads?.[i] ?? {});
+  if (!note && quads.length === 0) return '';
+  const corners = quads
+    .map(
+      ([id, q]) =>
+        `${id} groundLeft ${pt(q.groundLeft)} groundRight ${pt(q.groundRight)} eaveRight ${pt(q.eaveRight)} eaveLeft ${pt(q.eaveLeft)}`,
+    )
+    .join('; ');
+  const how = input.trustKnown?.[i]
+    ? "These corners are measured: use them as that wall's quad and mark its openings, eaveOuter and shelter in this photo's pixels."
+    : 'These corners come from a rough camera pose and can be a few metres off: mark the corners yourself when you see them; otherwise they are used as they are.';
+  return `${note ? ` — ${note}` : ''}${corners ? `. Wall corners on this photo: ${corners}. ${how}` : ''}`;
+}
+
 /** CC-10: what the photo guide says about photo `i`, as a suffix of its line in the prompt. */
 export function guideNote(
   input: { photoWalls?: readonly string[][]; photoNotes?: readonly (string | null)[] },
@@ -75,6 +105,14 @@ export async function readFacade(input: {
   photoWalls?: readonly string[][];
   /** CC-10: per photo, the guide's note (side, how far, how it was decided), or null. */
   photoNotes?: readonly (string | null)[];
+  /** A3: per image, `customer` (default) or `oblique` (Maa- ja Ruumiamet crop). */
+  imageKinds?: readonly (FacadeImageKind | undefined)[];
+  /** A3: per image, what an oblique crop is (date, camera direction). */
+  imageNotes?: readonly (string | null | undefined)[];
+  /** A3: per image, wall corners known from the camera pose, by wall id. */
+  knownQuads?: readonly (Readonly<Record<string, WallQuad>> | null | undefined)[];
+  /** A3: per image, whether those corners are measured (pose corrected or fitted on the roof edges). */
+  trustKnown?: readonly (boolean | undefined)[];
   orthophoto?: { jpeg: Buffer; widthPx: number; heightPx: number };
   context?: ApplyContext;
   model?: string;
@@ -83,7 +121,9 @@ export async function readFacade(input: {
   const sizes = await Promise.all(input.images.map((buf) => jpegSize(buf)));
   const sample = input.walls[0]?.id ?? 'S-1';
   const photoLines = sizes
-    .map((s, i) => `Photo ${i}: ${s.widthPx}×${s.heightPx} pixels${guideNote(input, i)}`)
+    .map(
+      (s, i) => `Photo ${i}: ${s.widthPx}×${s.heightPx} pixels${guideNote(input, i)}${obliqueNote(input, i)}`,
+    )
     .join('\n');
   const orthoLine = input.orthophoto
     ? `\nOrthophoto: ${input.orthophoto.widthPx}×${input.orthophoto.heightPx} pixels, north up. This is the last image.`
@@ -131,7 +171,13 @@ export async function readFacade(input: {
   }
 
   try {
-    const context: ApplyContext = { ...(input.context ?? {}), imageSizes: sizes };
+    const context: ApplyContext = {
+      ...(input.context ?? {}),
+      imageSizes: sizes,
+      ...(input.imageKinds ? { imageKinds: [...input.imageKinds] } : {}),
+      ...(input.knownQuads ? { knownQuads: [...input.knownQuads] } : {}),
+      ...(input.trustKnown ? { trustKnown: [...input.trustKnown] } : {}),
+    };
     return applyGuess(input.walls, extractJson(text), input.images.length, context);
   } catch (err) {
     throw new UpstreamError(safeMessage(err));

@@ -10,7 +10,14 @@ import {
   type WallQuad,
 } from './rectify';
 import { shelterFromOrthophoto, type ShelterMark } from './shelter';
-import type { FacadeAppearance, FacadeEave, FacadeOpening, FacadeShelter, FacadeWall } from './types';
+import type {
+  FacadeAppearance,
+  FacadeEave,
+  FacadeImageKind,
+  FacadeOpening,
+  FacadeShelter,
+  FacadeWall,
+} from './types';
 import { clampOpening, edgeKeyOf, eaveMetres, wallColor } from './walls';
 
 export type FacadeGuess = {
@@ -29,6 +36,14 @@ export type FacadeGuess = {
 export type ApplyContext = {
   imageSizes: ImageSize[];
   orthophoto?: { frame: PixelFrame; facetRings: Vec2[][] };
+  /** A3: per image, `customer` (default) or `oblique`. */
+  imageKinds?: (FacadeImageKind | undefined)[];
+  /**
+   * A3: per image, wall corners already known from the camera pose (oblique crops), by wall id. With
+   * `trustKnown` they replace what the model marked; otherwise they only stand in when it marked none.
+   */
+  knownQuads?: (Readonly<Record<string, WallQuad>> | null | undefined)[];
+  trustKnown?: (boolean | undefined)[];
 };
 
 /** A missing colour means that surface was not in the photos, so the 3D keeps its own. */
@@ -202,12 +217,14 @@ export function applyGuess(
       const wall = index.get(mark.id);
       if (!wall) continue;
       if (mark.open) wall.open = true;
-      if (!mark.quad) {
+      const known = ctx.knownQuads?.[photo.index]?.[mark.id] ?? null;
+      const quad = known && ctx.trustKnown?.[photo.index] ? known : (mark.quad ?? known);
+      if (!quad) {
         if (mark.fractions.length > 0 && wall.openings.length === 0) wall.openings = mark.fractions;
         continue;
       }
       const rectified = rectifyWall({
-        quad: mark.quad,
+        quad,
         lengthM: wall.lengthM,
         heightM: wall.heightM,
         openings: mark.openings,
@@ -229,6 +246,8 @@ export function applyGuess(
         list.push(rectified.openings);
         readings.set(wall.id, list);
       }
+      const kind = ctx.imageKinds?.[photo.index] ?? 'customer';
+      if (!(wall.sources ?? []).includes(kind)) wall.sources = [...(wall.sources ?? []), kind];
       if (rectified.overhangM !== null) {
         const key = edgeKeyOf(wall.start, wall.end);
         const values = overhangs.get(key) ?? [];

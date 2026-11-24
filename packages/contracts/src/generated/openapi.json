@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.9.0",
+    "version": "0.11.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -1182,6 +1182,368 @@
           }
         }
       }
+    },
+    "/v1/admin/roof-requests/{requestId}/oblique-photos": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listObliquePhotos",
+        "summary": "Kaldaerofotod seinte kaupa (CC-11, roadmap A)",
+        "description": "Maa- ja Ruumiameti kaldaerofotod (Fotoladu), mis näitavad päringu maja seinu (ADR 0004).\nLeitakse pärast mõõtmist (`OBLIQUE_PHOTOS=1`) ja salvestatakse koos päringuga. Kuni 4 fotol\n(üks iga suuna kohta) on maja väljalõige, kaamera asend ja LOD2 katuse joonis väljalõikel.\nFotosid näeb ainult Roofiti töötaja; iga pildi juures on viide `credit`.\nPole veel otsitud või midagi ei leitud → `items` ja `walls` on tühjad.\n",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kaldaerofotod ja seinad",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObliquePhotoList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "refreshObliquePhotos",
+        "summary": "Otsi kaldaerofotod uuesti (CC-11)",
+        "description": "Järjekorrastab töö `find-oblique` ka siis, kui salvestatud tulemus on alla 30 päeva vana.\nAdmini parandatud asendid lähevad kaotsi (fotod leitakse uuesti).\n",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Otsing on järjekorras; tulemus tuleb `GET`-iga mõne minuti pärast"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`OBLIQUE_DISABLED` (kaldaerofotod on välja lülitatud), `NO_MEASUREMENT` (mõõtmist pole või see käib)\n",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/crop": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "getObliqueCrop",
+        "summary": "Maja väljalõige kaldaerofotolt (JPEG, CC-11)",
+        "description": "Pikslid vastavad `ObliquePhoto.crop` mõõtudele ja `outline` koordinaatidele.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/ObliquePhotoId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Väljalõige (JPEG)",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/oblique-photos/{obliquePhotoId}/pose": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "correctObliquePose",
+        "summary": "Paranda kaamera asendit klõpsudega (CC-11)",
+        "description": "Admin valib joonisel katusenurga (`outline.points`) ja vajutab kohta, kus see nurk fotol\ntegelikult on. 4–5 punktiga arvutatakse asend, alates 6 punktist ka fookus. Vastus on uus joonis.\n",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/ObliquePhotoId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObliquePoseCorrection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Foto parandatud asendi ja joonisega",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObliquePhoto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`NO_CROP` (fotol pole väljalõiget ega asendit)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/roof-requests/{requestId}/facade": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "getFacadePublic",
+        "summary": "Fassaadi tulemus kliendile (CC-12)",
+        "description": "Viimane salvestatud fassaadi lugemine. 404 `NO_FACADE`, kui seda pole veel tehtud.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fassaadi tulemus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "readFacadePublic",
+        "summary": "Loe fassaad kliendi fotodelt (CC-12)",
+        "description": "AI loeb kliendi fotodelt (ja A3: kaldaerofotode väljalõigetelt) seinte ja katuse värvi, aknad, uksed,\nräästa ja varikatused ning salvestab tulemuse. LOD2 katus ja paigutus ei muutu.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uus fassaadi tulemus (salvestatud)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`NOT_MEASURED` (mõõtmist pole), `NO_WALLS` (hoonel pole välisseinu), `NO_PHOTOS` (pole kliendi fotosid\nega kaldaerofoto väljalõikeid), `AI_DISABLED` (fassaadi lugemine pole seadistatud)\n",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/facade": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "getFacade",
+        "summary": "Fassaadi tulemus (CC-12)",
+        "description": "Viimane salvestatud fassaadi lugemine. 404 `NO_FACADE`, kui seda pole veel tehtud.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fassaadi tulemus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "readFacade",
+        "summary": "Loe fassaad (CC-12, A3)",
+        "description": "Nagu `readFacadePublic`, kuid töötajale: piisab ka ainult kaldaerofotode väljalõigetest (kliendi fotodeta).\n",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uus fassaadi tulemus (salvestatud)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`NOT_MEASURED` (mõõtmist pole), `NO_WALLS` (hoonel pole välisseinu), `NO_PHOTOS` (pole kliendi fotosid\nega kaldaerofoto väljalõikeid), `AI_DISABLED` (fassaadi lugemine pole seadistatud)\n",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1214,6 +1576,15 @@
       },
       "PhotoId": {
         "name": "photoId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ObliquePhotoId": {
+        "name": "obliquePhotoId",
         "in": "path",
         "required": true,
         "schema": {
@@ -3224,6 +3595,597 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoofPhoto"
+            }
+          }
+        }
+      },
+      "ObliqueDirection": {
+        "type": "string",
+        "enum": [
+          "forward",
+          "backward",
+          "left",
+          "right",
+          "k1",
+          "k2",
+          "unknown"
+        ],
+        "description": "CC-11. Kaamera Fotoladu failinimest (mitme kaameraga lennul `forward` jne, muidu K1/K2)."
+      },
+      "ObliqueWarning": {
+        "type": "string",
+        "enum": [
+          "OLDER_THAN_MODEL"
+        ],
+        "description": "CC-11. `OLDER_THAN_MODEL`: foto on vanem kui LOD2 mudel, maja ei pruugi fotol olla."
+      },
+      "ObliquePoseSource": {
+        "type": "string",
+        "enum": [
+          "corners",
+          "edges",
+          "admin"
+        ],
+        "description": "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);\n- `edges`: täpsustatud LOD2 katuse servade järgi fotol;\n- `admin`: admin parandas klõpsudega.\n"
+      },
+      "ObliquePose": {
+        "type": "object",
+        "required": [
+          "source",
+          "focalPx"
+        ],
+        "description": "CC-11. Kaamera asendi kokkuvõte (asend ise jääb serverisse).",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/ObliquePoseSource"
+          },
+          "focalPx": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Fookus täiskaadri pikslites"
+          },
+          "rmsPx": {
+            "type": "number",
+            "minimum": 0,
+            "description": "`admin`: klõpsude keskmine viga väljalõike pikslites"
+          },
+          "edgeDistancePx": {
+            "type": "number",
+            "minimum": 0,
+            "description": "`corners`/`edges`: katuseservade keskmine kaugus fotoservadest väljalõike pikslites"
+          }
+        }
+      },
+      "ObliqueCrop": {
+        "type": "object",
+        "required": [
+          "widthPx",
+          "heightPx"
+        ],
+        "description": "CC-11. Maja väljalõike mõõdud (`GET …/crop`).",
+        "properties": {
+          "widthPx": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "heightPx": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ObliqueOutlinePoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Katusenurga tunnus, sama mis `ObliquePoseCorrection.points[].pointId`"
+          },
+          "x": {
+            "type": "number",
+            "description": "Väljalõike piksel vasakult"
+          },
+          "y": {
+            "type": "number",
+            "description": "Väljalõike piksel ülevalt"
+          }
+        }
+      },
+      "ObliqueOutline": {
+        "type": "object",
+        "required": [
+          "rings",
+          "points"
+        ],
+        "description": "CC-11. LOD2 katus väljalõikel praeguse asendiga: tahkude servad (`rings`, iga ring [[x, y], …])\nja katusenurgad (`points`), mida admin saab parandamiseks valida.\n",
+        "properties": {
+          "rings": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObliqueOutlinePoint"
+            }
+          }
+        }
+      },
+      "ObliquePhotoWall": {
+        "type": "object",
+        "required": [
+          "wallId",
+          "rank",
+          "viewAngleDeg",
+          "warnings"
+        ],
+        "properties": {
+          "wallId": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0 = selle seina parim foto"
+          },
+          "viewAngleDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 180,
+            "description": "Seina välisnormaali ja kaamera suuna vaheline nurk"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObliqueWarning"
+            }
+          }
+        }
+      },
+      "ObliquePhoto": {
+        "type": "object",
+        "required": [
+          "id",
+          "sourceId",
+          "takenOn",
+          "credit",
+          "direction",
+          "viewAzimuthDeg",
+          "flightAltitudeM",
+          "walls"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Fotoladu foto id"
+          },
+          "takenOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "credit": {
+            "type": "string",
+            "description": "Viide pildi juurde, nt \"Kaldaerofoto 2024-05-08, Maa- ja Ruumiamet\""
+          },
+          "direction": {
+            "$ref": "#/components/schemas/ObliqueDirection"
+          },
+          "viewAzimuthDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360,
+            "description": "Kuhu kaamera vaatab (0 = põhi, päripäeva)"
+          },
+          "flightAltitudeM": {
+            "type": "number",
+            "minimum": 0
+          },
+          "walls": {
+            "type": "array",
+            "description": "Seinad, mida foto näitab",
+            "items": {
+              "$ref": "#/components/schemas/ObliquePhotoWall"
+            }
+          },
+          "crop": {
+            "description": "Maja väljalõige; `null`, kui seda fotot välja ei lõigatud",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ObliqueCrop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pose": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ObliquePose"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outline": {
+            "description": "LOD2 katus väljalõikel; `null` ilma asendita",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ObliqueOutline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ObliqueWall": {
+        "type": "object",
+        "required": [
+          "id",
+          "facingDeg",
+          "line",
+          "photoIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facingDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360,
+            "description": "Seina välisnormaal (0 = põhi, päripäeva)"
+          },
+          "line": {
+            "$ref": "#/components/schemas/GeoJsonLineString"
+          },
+          "photoIds": {
+            "type": "array",
+            "description": "`ObliquePhoto.id`, parim esimesena",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ObliquePhotoList": {
+        "type": "object",
+        "required": [
+          "fetchedAt",
+          "attribution",
+          "licenceUrl",
+          "walls",
+          "items"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "description": "Millal Fotoladult küsiti; `null`, kui pole veel küsitud",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attribution": {
+            "type": "string",
+            "description": "Andmete omanik, \"Maa- ja Ruumiamet\""
+          },
+          "licenceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "walls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObliqueWall"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObliquePhoto"
+            }
+          }
+        }
+      },
+      "ObliquePoseCorrection": {
+        "type": "object",
+        "required": [
+          "points"
+        ],
+        "properties": {
+          "points": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "required": [
+                "pointId",
+                "x",
+                "y"
+              ],
+              "properties": {
+                "pointId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FacadeAccuracy": {
+        "type": "string",
+        "enum": [
+          "measured",
+          "approximate"
+        ],
+        "description": "`measured`: foto seina neli nurka sirgestati LOD2 seinale; `approximate`: hinnang."
+      },
+      "FacadeImageKind": {
+        "type": "string",
+        "enum": [
+          "customer",
+          "oblique"
+        ],
+        "description": "Kust seina info tuli: kliendi foto või Maa- ja Ruumiameti kaldaerofoto (A3)."
+      },
+      "FacadeOpening": {
+        "type": "object",
+        "required": [
+          "kind",
+          "centerAlong",
+          "width",
+          "sill",
+          "height"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "window",
+              "door"
+            ]
+          },
+          "centerAlong": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Keskpunkt 0–1 seina alguspunktist (`start`) lõpu (`end`) poole"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Osa seina pikkusest"
+          },
+          "sill": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Osa seina kõrgusest maapinnast; uksel 0"
+          },
+          "height": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Osa seina kõrgusest"
+          },
+          "gable": {
+            "type": "boolean",
+            "description": "Aken viilkolmnurgas, räästast kõrgemal"
+          }
+        }
+      },
+      "FacadeEave": {
+        "type": "object",
+        "required": [
+          "edgeKey",
+          "overhangM"
+        ],
+        "properties": {
+          "edgeKey": {
+            "type": "string",
+            "description": "Räästaserva võti 3D-vaates (sorteeritud tippude võtmed, `|` vahel)"
+          },
+          "overhangM": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "FacadeShelter": {
+        "type": "object",
+        "required": [
+          "wallId",
+          "edgeKey",
+          "centerAlong",
+          "width",
+          "depthM",
+          "heightM"
+        ],
+        "description": "Seina külge kinnitatud varikatus või veranda katus",
+        "properties": {
+          "wallId": {
+            "type": "string"
+          },
+          "edgeKey": {
+            "type": "string"
+          },
+          "centerAlong": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "depthM": {
+            "type": "number",
+            "minimum": 0
+          },
+          "heightM": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "FacadeWall": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "lengthM",
+          "heightM",
+          "facingDeg",
+          "openings"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "lengthM": {
+            "type": "number",
+            "minimum": 0
+          },
+          "heightM": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Kõrgus räästani"
+          },
+          "facingDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360,
+            "description": "Välisnormaal (0 = põhi, päripäeva)"
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacadeOpening"
+            }
+          },
+          "accuracy": {
+            "$ref": "#/components/schemas/FacadeAccuracy"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Räästa all on veranda (postid, mitte sein)"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacadeImageKind"
+            }
+          }
+        }
+      },
+      "FacadeAppearance": {
+        "type": "object",
+        "required": [
+          "summary",
+          "confidence",
+          "note",
+          "wallColor",
+          "roofColor",
+          "eaveOverhangM",
+          "photoCount",
+          "walls"
+        ],
+        "description": "CC-12. Fassaadi lugemise tulemus. LOD2 jääb mõõdetud katuseks; fotod annavad värvi, avad, räästa ja\nvarikatused.\n",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "Kokkuvõte eesti keeles (ilma aadressi ja inimesteta)"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "note": {
+            "type": "string"
+          },
+          "wallColor": {
+            "type": "string",
+            "description": "Seina värv, `#rrggbb`"
+          },
+          "roofColor": {
+            "type": "string",
+            "description": "Katuse värv, `#rrggbb`"
+          },
+          "eaveOverhangM": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Räästa üleulatus, kui servapõhist mõõtu pole"
+          },
+          "eaves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacadeEave"
+            }
+          },
+          "shelters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacadeShelter"
+            }
+          },
+          "photoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "walls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacadeWall"
             }
           }
         }

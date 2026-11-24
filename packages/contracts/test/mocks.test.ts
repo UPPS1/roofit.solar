@@ -232,6 +232,119 @@ describe('MSW mocks', () => {
     expect((await list('00000000-0000-4000-8000-000000000000')).status).toBe(404);
   });
 
+  it('oblique aerial photos (CC-11): list by wall, house crop, admin clicks move the roof outline', async () => {
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // Pilliroo tn 11
+    await call('logout', '/v1/auth/logout', { method: 'POST' }); // MSW keeps the previous test's cookie
+    expect((await call('listObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`)).status).toBe(
+      401,
+    );
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
+
+    const list = (await call('listObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`)).body;
+    expect(list.attribution).toBe('Maa- ja Ruumiamet');
+    expect(list.walls.map((w: { id: string }) => w.id)).toEqual(['SE-1', 'SW-4']);
+    const photo = list.items.find((p: { crop: unknown }) => p.crop !== null);
+    expect(photo.credit).toBe('Kaldaerofoto 2024-05-03, Maa- ja Ruumiamet');
+    expect(photo.pose.source).toBe('corners');
+    // a photo without a crop has no outline to correct
+    const plain = list.items.find((p: { crop: unknown }) => p.crop === null);
+    expect(plain.outline).toBeNull();
+
+    const crop = await fetch(`${BASE}/v1/admin/roof-requests/${id}/oblique-photos/${photo.id}/crop`);
+    expect(crop.status).toBe(200);
+    expect(crop.headers.get('content-type')).toBe('image/jpeg');
+    expect((await fetch(`${BASE}/v1/admin/roof-requests/${id}/oblique-photos/${plain.id}/crop`)).status).toBe(
+      404,
+    );
+
+    // the outline is 18 px right and 12 px up of the house: four clicks put it back
+    const pose = (body: unknown, photoId = photo.id) =>
+      call('correctObliquePose', `/v1/admin/roof-requests/${id}/oblique-photos/${photoId}/pose`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    const truth: Record<string, [number, number]> = {
+      v1: [90, 260],
+      v2: [550, 260],
+      v3: [322, 120],
+      v4: [560, 250],
+    };
+    const points = Object.entries(truth).map(([pointId, [x, y]]) => ({ pointId, x, y }));
+    const fixed = await pose({ points });
+    expect(fixed.status).toBe(200);
+    expect(fixed.body.pose).toEqual({ source: 'admin', focalPx: 18900, rmsPx: 0 });
+    expect(fixed.body.outline.points[0]).toEqual({ id: 'v1', x: 90, y: 260 });
+    const again = (await call('listObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`)).body;
+    expect(again.items.find((p: { id: string }) => p.id === photo.id).pose.source).toBe('admin');
+
+    const bad = await pose({ points: [...points.slice(0, 3), { pointId: 'nope', x: 1, y: 2 }] });
+    expect(bad.status).toBe(422);
+    expect(bad.body.errors.map((e: { field: string }) => e.field)).toEqual(['points[3].pointId']);
+    expect((await pose({ points: points.slice(0, 3) })).status).toBe(422);
+    expect((await pose({ points }, plain.id)).status).toBe(409);
+
+    // search again: measured → 202; a request still being measured → 409
+    expect(
+      (await call('refreshObliquePhotos', `/v1/admin/roof-requests/${id}/oblique-photos`, { method: 'POST' }))
+        .status,
+    ).toBe(202);
+    const other = (await call('listRoofRequests', '/v1/admin/roof-requests?status=queued')).body.items[0];
+    if (other) {
+      const r = await call('refreshObliquePhotos', `/v1/admin/roof-requests/${other.id}/oblique-photos`, {
+        method: 'POST',
+      });
+      expect(r.status).toBe(409);
+      // nothing found yet: empty lists
+      const empty = (await call('listObliquePhotos', `/v1/admin/roof-requests/${other.id}/oblique-photos`))
+        .body;
+      expect([empty.fetchedAt, empty.items, empty.walls]).toEqual([null, [], []]);
+    }
+  });
+
+  it('facade reading (CC-12): nothing before it is read, then the reading; photos or oblique crops needed', async () => {
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // Pilliroo tn 11: a customer photo and an oblique crop
+    const token = mockStore.current(id)!.token;
+    const pub = `/v1/roof-requests/${id}/facade?token=${token}`;
+    const none = await call('getFacadePublic', pub);
+    expect([none.status, none.body.code]).toEqual([404, 'NO_FACADE']);
+    expect(
+      (await call('getFacadePublic', `/v1/roof-requests/${id}/facade?token=wrong-token-0000000000`)).status,
+    ).toBe(404);
+
+    const read = await call('readFacadePublic', pub, { method: 'POST' });
+    expect(read.status).toBe(200);
+    expect(read.body.walls.map((w: { id: string }) => w.id)).toEqual(['SE-1', 'SW-4']);
+    expect(read.body.walls[0].sources).toEqual(['oblique']);
+    expect((await call('getFacadePublic', pub)).body).toEqual(read.body);
+
+    await call('logout', '/v1/auth/logout', { method: 'POST' });
+    expect((await call('getFacade', `/v1/admin/roof-requests/${id}/facade`)).status).toBe(401);
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
+    expect((await call('getFacade', `/v1/admin/roof-requests/${id}/facade`)).body.summary).toBe(
+      read.body.summary,
+    );
+    expect(
+      (await call('readFacade', `/v1/admin/roof-requests/${id}/facade`, { method: 'POST' })).status,
+    ).toBe(200);
+
+    // a measured request without photos or crops; a request still in the queue
+    const flat = (await call('listRoofRequests', '/v1/admin/roof-requests?pageSize=50')).body.items.find(
+      (r: { measurementStatus: string; id: string }) => r.measurementStatus === 'measured' && r.id !== id,
+    );
+    const noPhotos = await call('readFacade', `/v1/admin/roof-requests/${flat.id}/facade`, {
+      method: 'POST',
+    });
+    expect([noPhotos.status, noPhotos.body.code]).toEqual([409, 'NO_PHOTOS']);
+    const queued = await call(
+      'readFacade',
+      '/v1/admin/roof-requests/3f30e55c-9687-414a-8618-4349822445d7/facade',
+      {
+        method: 'POST',
+      },
+    );
+    expect([queued.status, queued.body.code]).toEqual([409, 'NOT_MEASURED']);
+  });
+
   it('customer photos (CC-7): upload with consent, limits, admin list and content, agent sees them', async () => {
     const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // measured Pilliroo, one seeded photo
     const token = (await import('../fixtures/request-tokens.json')).default[id as never] as string;

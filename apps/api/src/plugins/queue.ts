@@ -6,12 +6,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import fp from 'fastify-plugin';
 import type { FastifyInstance } from 'fastify';
 import { sdkSessions, type SessionsApi } from '../ai/refiner/session';
+import { FIND_OBLIQUE_JOB, createFindObliqueHandler } from '../jobs/find-oblique';
 import { MEASURE_ROOF_JOB, createMeasureRoofHandler } from '../jobs/measure-roof';
 import { createPgBossQueue } from '../jobs/pg-boss-queue';
 import { createInlineQueue, type Queue } from '../jobs/queue';
 import { REFINE_ROOF_JOB, createRefineRoofHandler } from '../jobs/refine-roof';
 import { autoRefine, autoRefineForPhotos } from '../modules/refinements/service';
 import { createMaaametOrthophoto, type OrthophotoProvider } from '../providers/imagery/orthophoto';
+import { createFotoladuClient } from '../providers/oblique';
 import { createRoofDataProvider } from '../providers/roof-data';
 
 export type QueuePluginOptions = {
@@ -35,15 +37,35 @@ export const queuePlugin = fp(async (app: FastifyInstance, opts: QueuePluginOpti
   // in-process execution needs the worker registered here; a separate worker registers its own
   if (queue.name !== 'pg-boss') {
     const { ai } = app.config;
+    // one Fotoladu client per process: its one-request-a-second limit covers both jobs
+    const fotoladu = app.config.oblique ? createFotoladuClient(app.config.oblique) : null;
+    const refineAfter = ai?.mode === 'auto' ? autoRefine(app.db, { queue, ai }, app.log) : undefined;
+    // A1.1: measure-roof → find-oblique → refine-roof (auto); without oblique photos straight to refine
+    const onMeasured = fotoladu
+      ? (requestId: string) => queue.publish(FIND_OBLIQUE_JOB, { requestId })
+      : refineAfter;
     queue.work(
       MEASURE_ROOF_JOB,
       createMeasureRoofHandler({
         db: app.db,
         roofData: createRoofDataProvider(app.config, app.db),
         log: app.log,
-        ...(ai?.mode === 'auto' ? { onMeasured: autoRefine(app.db, { queue, ai }, app.log) } : {}),
+        ...(onMeasured ? { onMeasured } : {}),
       }),
     );
+    if (fotoladu) {
+      queue.work(
+        FIND_OBLIQUE_JOB,
+        createFindObliqueHandler({
+          db: app.db,
+          client: fotoladu,
+          storage: app.photoStorage,
+          retentionMonths: app.config.retentionMonths,
+          log: app.log,
+          ...(refineAfter ? { onDone: refineAfter } : {}),
+        }),
+      );
+    }
     if (ai !== null) {
       queue.work(
         REFINE_ROOF_JOB,
@@ -55,6 +77,7 @@ export const queuePlugin = fp(async (app: FastifyInstance, opts: QueuePluginOpti
           roofData: createRoofDataProvider(app.config, app.db),
           log: app.log,
           photos: app.photoStorage,
+          ...(fotoladu ? { oblique: { client: fotoladu, retentionMonths: app.config.retentionMonths } } : {}),
           ...(ai.mode === 'auto'
             ? { onPhotosMissed: autoRefineForPhotos(app.db, { queue, ai }, app.log) }
             : {}),

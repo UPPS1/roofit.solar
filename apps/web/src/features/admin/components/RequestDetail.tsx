@@ -23,6 +23,7 @@ import { useRequestFacade, useRoofRequest } from '../api/request-detail';
 import { SETBACK_KEYS } from '../layout-form';
 import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { AiRefinementTab } from './AiRefinementTab';
+import { ObliqueTab } from './ObliqueTab';
 import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-geometry';
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
@@ -60,7 +61,7 @@ const SALES_TONE: Record<SalesStatus, BadgeTone> = {
 };
 const QUALITY_TONE = { high: 'success', medium: 'warning', low: 'danger' } as const;
 
-type Tab = 'map' | 'view3d' | 'measurements' | 'layout' | 'ai' | 'report';
+type Tab = 'map' | 'view3d' | 'measurements' | 'layout' | 'ai' | 'oblique' | 'report';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -576,6 +577,10 @@ export function RoofExplorer({
           { value: 'measurements', label: t('tabs.measurements'), disabled: !source },
           { value: 'layout', label: t('tabs.layout'), disabled: !source },
           ...(aiTarget ? [{ value: 'ai' as const, label: t('tabs.ai'), disabled: !source }] : []),
+          // A4: oblique aerial photos are kept with a request (staff only), not on the building step
+          ...(aiTarget?.kind === 'request'
+            ? [{ value: 'oblique' as const, label: t('tabs.oblique'), disabled: !source }]
+            : []),
           ...(showReport
             ? [{ value: 'report' as const, label: later(t('tabs.report')), disabled: true }]
             : []),
@@ -606,6 +611,8 @@ export function RoofExplorer({
           </>
         ) : tab === 'ai' && aiTarget ? (
           <AiRefinementTab target={aiTarget} source={source ?? view} selected={selected} onSelect={select} />
+        ) : tab === 'oblique' && aiTarget?.kind === 'request' ? (
+          <ObliqueTab requestId={aiTarget.id} />
         ) : (
           <MeasurementTables
             measurement={view.measurement}

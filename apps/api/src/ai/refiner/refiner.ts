@@ -55,11 +55,14 @@ const text = (t: string) => ({ type: 'text', text: t }) as const;
  * Customer photos (CC-7) follow the model text; they carry no address or other details, only the
  * pixels (metadata was stripped on upload). With the photo guide (CC-10) each photo also has a note:
  * which side of the house it shows and how that was decided (never coordinates).
+ * AI-1.2: sharp crops of Maa- ja Ruumiamet oblique aerial photos come last, one note each (date,
+ * which way the camera looks, scale).
  */
 export function kickoffContent(
   ctx: RefinementContext,
   customerPhotos: readonly Buffer[] = [],
   customerPhotoNotes: readonly (string | null)[] = [],
+  oblique: ObliqueImages = NO_OBLIQUE,
 ): KickoffContent {
   const { clean, annotated, heights } = ctx.images;
   const n = customerPhotos.length;
@@ -86,6 +89,30 @@ export function kickoffContent(
           ...photoNotes(customerPhotoNotes.slice(0, n)),
           ...customerPhotos.map((p) => image(p)),
         ]),
+    ...obliqueContent(oblique, first + n),
+  ];
+}
+
+export type ObliqueImages = { images: readonly Buffer[]; notes: readonly string[] };
+const NO_OBLIQUE: ObliqueImages = { images: [], notes: [] };
+
+/** AI-1.2: the oblique crops, numbered from `first`. */
+function obliqueContent(oblique: ObliqueImages, first: number) {
+  const m = oblique.images.length;
+  if (m === 0) return [];
+  const range = m === 1 ? `Image ${first} is` : `Images ${first}–${first + m - 1} are`;
+  const names = m === 1 ? '"kaldaerofoto 1"' : `"kaldaerofoto 1" … "kaldaerofoto ${m}"`;
+  return [
+    text(
+      `${range} oblique aerial photos of the same house by Maa- ja Ruumiamet: sharp crops around the house, seen from the side at an angle (not to scale, not north-up). Refer to them as ${names}. ` +
+        'They show the roof from the side, where chimneys, roof windows, dormers, vents, antennas and existing solar panels are much easier to see than from above. Use them to find and confirm such obstacles and to judge the roof covering and the eaves. ' +
+        'The house is near the middle of each crop, neighbouring buildings may be in it too: match the house by its roof shape. A photo can be older than the model. Everything you report is still placed on image 1.\n' +
+        oblique.notes
+          .slice(0, m)
+          .map((note, i) => `- kaldaerofoto ${i + 1}: ${note}`)
+          .join('\n'),
+    ),
+    ...oblique.images.map((p) => image(p)),
   ];
 }
 
@@ -197,12 +224,13 @@ export async function refineRoof(
   opts: RunOptions,
   customerPhotos: readonly Buffer[] = [],
   customerPhotoNotes: readonly (string | null)[] = [],
+  oblique: ObliqueImages = NO_OBLIQUE,
 ): Promise<RefinementResult> {
   const state: { zooms: number; submission: RefinementResult['submission'] } = { zooms: 0, submission: null };
   const run = await runAgentSession(
     api,
     opts,
-    kickoffContent(ctx, customerPhotos, customerPhotoNotes),
+    kickoffContent(ctx, customerPhotos, customerPhotoNotes, oblique),
     refinerTools(ctx, imagery, state),
   );
   return {

@@ -30,7 +30,8 @@
       "measurements": "Mõõdud",
       "layout": "Paigutus",
       "ai": "AI",
-      "report": "Aruanne"
+      "report": "Aruanne",
+      "oblique": "Kaldaerofotod"
     },
     "comingLater": "tulekul",
     "measuringTitle": "Mõõtmine käib",
@@ -300,6 +301,80 @@
         "dark": "tume",
         "overexposed": "ülevalgustatud",
         "low_resolution": "väike resolutsioon"
+      }
+    }
+  },
+  "oblique": {
+    "title": "Kaldaerofotod (Maa- ja Ruumiamet)",
+    "fetched": "Otsitud {date}.",
+    "staffOnly": "Fotosid näeb ainult Roofiti töötaja.",
+    "licence": "Avaandmete litsents",
+    "refresh": "Otsi uuesti",
+    "refreshQueued": "Otsing on järjekorras. Uued fotod tulevad mõne minuti pärast.",
+    "refreshFailed": "Otsingut ei õnnestunud alustada.",
+    "loadError": "Kaldaerofotosid ei õnnestunud laadida.",
+    "emptyTitle": "Kaldaerofotosid pole",
+    "emptyText": "Fotod otsitakse Fotoladust pärast mõõtmist, kui kaldaerofotod on sisse lülitatud.",
+    "wallFilter": "Fotod seina järgi",
+    "allWalls": "Kõik ({count})",
+    "wallChip": "{id} · {side} {deg}° ({count})",
+    "noCrops": "Selle seina kohta pole maja väljalõiget.",
+    "cropAlt": "Maja kaldaerofotol {date}",
+    "photoArea": "Foto: vajuta kohale, kus valitud katusenurk tegelikult on",
+    "corner": "Katusenurk {id}",
+    "looks": "Kaamera vaatab {toward} ({deg}°)",
+    "toward": {
+      "N": "põhja",
+      "NE": "kirdesse",
+      "E": "itta",
+      "SE": "kagusse",
+      "S": "lõunasse",
+      "SW": "edelasse",
+      "W": "läände",
+      "NW": "loodesse"
+    },
+    "walls": "seinad {walls}",
+    "pose": {
+      "corners": "asend Fotoladu nurkade järgi ({px} px)",
+      "edges": "asend katuse servade järgi ({px} px)",
+      "admin": "asend parandatud (viga {rms} px)"
+    },
+    "correct": "Paranda asendit",
+    "stepPick": "1. Vali joonisel katusenurk (valge ring).",
+    "stepClick": "2. Vajuta fotol kohale, kus nurk {id} tegelikult on.",
+    "clickCount": "Klõpse {count}, vaja vähemalt {min}.",
+    "save": "Salvesta asend",
+    "undo": "Eemalda viimane",
+    "cancel": "Tühista",
+    "saved": "Asend parandatud, keskmine viga {rms} px.",
+    "saveFailed": "Asendit ei õnnestunud salvestada.",
+    "othersTitle": "Teised fotod ({count})",
+    "bestFor": "{wall} parim",
+    "olderThanModel": "vanem kui mudel",
+    "facade": {
+      "title": "Fassaad",
+      "none": "Fassaadi pole veel loetud.",
+      "read": "Loe fassaad",
+      "readAgain": "Loe uuesti",
+      "readDone": "Fassaad loetud.",
+      "hint": "AI loeb kliendi fotod ja kaldaerofotode väljalõiked (kulub mõni minut ja maksab).",
+      "confidence": "Kindlus {pct}%",
+      "photos": "Fotosid {count}",
+      "wallColor": "seina värv",
+      "roofColor": "katuse värv",
+      "openings": "{windows, plural, =0 {akent pole} one {# aken} other {# akent}}, {doors, plural, =0 {ust pole} one {# uks} other {# ust}}",
+      "measured": "mõõdetud",
+      "approximate": "hinnang",
+      "source": {
+        "customer": "kliendi foto",
+        "oblique": "kaldaerofoto"
+      },
+      "error": {
+        "NO_PHOTOS": "Pole kliendi fotosid ega kaldaerofotode väljalõikeid.",
+        "AI_DISABLED": "Fassaadi lugemine pole seadistatud.",
+        "NOT_MEASURED": "Katus pole veel mõõdetud.",
+        "NO_WALLS": "Hoonel pole välisseinu.",
+        "other": "Fassaadi lugemine ebaõnnestus."
       }
     }
   }

@@ -118,6 +118,7 @@
 | AI-1 | AI-agent täpsustab katusemudelit ortofoto järgi (varjurežiim: ettepanekud adminile) | Lead + BE-API + FE-admin | BE-6.1, BE-6.3, BE-7.3 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1-roof-refiner |
 | AI-1.1 | Agent näeb ka kõrgusmudelit (nDSM): katus vs maapind | Lead + BE-API | AI-1 | ülevaatusel | Claude (FE-meeskonna sessioon, Alex33196) | be/AI-1.1-ndsm-heights |
 | AI-2 | Kliendi fotod agendile (vabatahtlik üleslaadimine) | FE-klient + BE-API | AI-1 | ülevaatusel | Claude (AI-2 sessioon, Alex33196) | be/AI-2-customer-photos |
+| AI-1.2 | Agent näeb ka kaldaerofotosid: maja väljalõige täisresolutsioonis kuni 4 suunast (roadmap A) | BE-API | A1, AI-1 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/AI-1.2-oblique-refiner |
 
 ## Pildistamisjuhend (roadmap D)
 
@@ -132,6 +133,24 @@ Eesmärk: majaomanik teab, kust maja pildistada, ja iga foto on seotud seina ja 
 | FE-11.4 | Pildistamisjuhend ka staatuse lehel (mõõdetud päring, `roofView.footprint`) | FE-klient | FE-11.2 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11-photo-guide |
 | FE-11.3 | Admin: fotod seinte kaupa plaanil | FE-admin | CC-10, BE-10.1 | ülevaatusel | Claude (Lead + FE, roadmap D) | fe/FE-11.3-admin-photo-walls |
 | BE-10.1 | `captures` vastuvõtt, salvestus (`roof_photos`), `RoofPhoto.capture` vastuses, info AI-le (fassaadilugeja, täpsustaja) (D5) | BE-API | CC-10 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/BE-10.1-photo-captures |
+
+## Kaldaerofotod fassaadi jaoks (roadmap A)
+
+Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fotodeta. Vt [roadmap.md](../roadmap.md) punkt A ja [ADR 0004](../decisions/0004-oblique-aerial-photos.md).
+
+| ID | Vaheetapp | Roll | Sõltub | Olek | Omanik | Haru |
+|---|---|---|---|---|---|---|
+| A0 | Otsus: ADR 0004 (kaldaerofotode kasutus), kiri Maa- ja Ruumiametile | Lead + BE-uurija | — | ülevaatusel | Claude (Lead + FE sessioon) | docs/A0-oblique-photos-adr |
+| A1 | Fotode leidmine seinte kaupa: Fotoladu nimekiri, parser, valik, vahemälu (`providers/oblique`) | BE-API | A0 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1-oblique-photos |
+| A1.1 | Kaldaerofotode otsing kohe pärast mõõtmist (töö `find-oblique`), AI-täpsustus pärast seda | BE-API | A1, AI-1.2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A1.1-oblique-after-measure |
+| A2 | Kaamera asend fotol: maapinna nurkadest, täpsustus LOD2 järgi, admini parandus | BE-geomeetria | A1 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | geo/A2-oblique-pose |
+| CC-11 | Leping v0.10.0: kaldaerofotod seinte kaupa, maja väljalõige, kaamera asendi parandus (fassaadi tulemus eraldi, CC-12) | Lead | A1, A2 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.10.0-oblique-photos |
+| A4.1 | API: kaldaerofotode endpointid (CC-11): nimekiri seinte kaupa, väljalõige, joonis, asendi parandus klõpsudega | BE-API | CC-11, A2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A4.1-oblique-endpoints |
+| A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A3-oblique-facade |
+| CC-12 | Leping v0.11.0: fassaadi tulemus (`apps/api/src/facade`) lepingusse, avalik ja admini lugemine | Lead | A3 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.11.0-facade |
+| A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | ülevaatusel | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
+| A4.2 | Fassaad lepingu järgi: API teed `app.operation`, veebi tüübid lepingust, admini fassaadi paneel („Loe fassaad“) | BE-API + FE-admin + FE-klient | CC-12 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | fe/A4.2-facade-admin |
+| A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
 
 ## Integratsioon
 
@@ -759,3 +778,111 @@ Tehtud: admin näeb kliendi fotosid seinte kaupa, haru `fe/FE-11.3-admin-photo-w
 Kontroll: web `lint`, `typecheck`, `test` (135) rohelised; contracts testid (41) rohelised; `contracts:vendor:check` ajakohane. Brauseris mockidega 1280 px: plaan, sein, kaamera, märgid ja seinale vajutamine töötavad.
 Teadmiseks: brauseri mock-režiimis admin sisse ei logi (mock-kontol pole parooli, CC-10.1, nii ka `main`-is). Kontrolliks panin ajutise parooli ainult paigaldatud koopiasse `node_modules`-is ja võtsin selle tagasi; gitis seda pole.
 Järgmisele: roadmap D „Valmis kui“ (alla 10 min, ≥ 95% õige sein) vajab proovi päris telefoniga päris majadel.
+
+2026-11-23 · A0 · Lead (Lead + FE sessioon) · ülevaatusel
+Tehtud: [ADR 0004](../decisions/0004-oblique-aerial-photos.md) (proposed) ja [kirja mustand Maa- ja Ruumiametile](../decisions/0004-oblique-aerial-photos-letter.md); STATUS-es roadmap A read A0–A5 ja CC-11; roadmap A täpsustatud.
+- Fotoladu `etak.php` annab 2017+ fotodel pildi neli nurka maapinnal → kaamera esimene asend ilma inimeseta (A2). HD-pilt `data/<kaust>/hd/<fail>.jpg`.
+- Otsus: Fotoladu ainult serverist (`providers/oblique`), ainult päringuga hoonetele, ≤ 1 päring/s, ≤ 8 pilti hoone kohta, vahemälu, lüliti `OBLIQUE_PHOTOS` (vaikimisi `off`). Fotosid näeb ainult admin, klient ainult tuletatud tulemust. Viide „Kaldaerofoto <kuupäev>, Maa- ja Ruumiamet“.
+- Risk: õiguskantsler (11/2025) ja ministeerium (4/2026) kaaluvad detailsete aerofotode piiramist tuvastatud kasutajatele. Varuvariant on kliendi fotod (roadmap D).
+Jäi: kiri on saatmata (saadab inimene, täida nurksulgudes kohad); ADR vajab inimese kinnitust. A0 on `valmis`, kui ADR on `main`-is ja kiri saadetud.
+Järgmisele: A1 (BE-API) võib alata ADR punkti 1–2 järgi; parseri testid salvestatud HTML-iga `apps/api/test-data/oblique/`. Kaamera asendi matemaatika (A2) läheb `packages/roof-geometry`-sse.
+
+2026-11-23 · A1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: kaldaerofotod seinte kaupa, haru `be/A1-oblique-photos` (põhineb `docs/A0-oblique-photos-adr`-il, ADR 0004).
+- `apps/api/src/providers/oblique`: Fotoladu nimekirja parser (`OBLIQUE_FORMAT_CHANGED`, kui lehe kuju muutub), maapinnalt pildile homograafia nelja nurga järgi, vaatesuund, seinale fotode valik (vaatab seina poole ≤ 60°, sein kaadris, uuem, suurem), klient (1 päring/s, `User-Agent`, ainult Eesti koordinaadid ja Fotoladu failinimed).
+- Nurkade järjekord: x1..y4 = all paremal, üleval paremal, üleval vasakul, all vasakul (lehe oma vaatur; kontrollitud Pilliroo kahel fotol).
+- `apps/api/src/oblique/find.ts` + tabel `oblique_photos` (migratsioon `20261123150000_oblique_photos`): salvestab ainult fotod, mis näitavad mõnda seina, ja kuni 8 eelvaadet; tulemus kehtib 30 päeva; kustub koos päringu säilitusajaga (`server.ts`).
+- CLI `pnpm --filter @roofit/api oblique:find <requestId> | --measurement <json|gml>`; konfiguratsioon `OBLIQUE_PHOTOS` (vaikimisi 0), `OBLIQUE_USER_AGENT` (`.env.example`).
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita (159, sh uued 22) rohelised; andmebaasiga testid jooksevad CI-s (kohapeal Postgresit pole). Kuivkäik päris Fotoladu vastu 7 majal (Pilliroo 11, Teksi 27, Kakumäe tee 50 ja 37, Sihi 127, Võru 70 Tartu, Peetri Urvaste): **igal seinal ≥ 5 kandidaati**.
+Teadmiseks:
+- Pilliroo 11: uusimad fotod on 2024-05, kus krunt on veel tühi (maja ehitati hiljem). `OLDER_THAN_MODEL` hoiatab ainult siis, kui LOD2 laserskaneerimise aasta on foto aastast suurem; ehitusaasta (EHR) võrdlus on veel tegemata.
+- Seina jalam pildil on maapinna homograafiast: Sihi 127 langes fassaadile, Kakumäe tee 50 oli mõni meeter katuse peal. Valiku jaoks piisab, täpne asend on A2 töö.
+- Eelvaade on ~1917×1280 (täiskaader 7952×5304). Seina lugemiseks (A3) on vaja täisresolutsiooni plaate: `read_tiles.php?<fail>/<z>/<veerg>_<rida>.jpg`, 256 px, ülekate 4 px, z 13 = täissuurus.
+Järgmisele: A2 (BE-geomeetria) saab `oblique_photos.groundCorners`, `widthPx`/`heightPx`, `flightAltitudeM` ja seinte `foot` algväärtuseks. Automaatset käivitust pärast mõõtmist veel pole (ainult CLI); see tuleb koos A3 tööga.
+
+2026-11-23 · AI-1.2 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: AI täpsustaja näeb ka kaldaerofotosid, haru `be/AI-1.2-oblique-refiner` (põhineb `be/A1-oblique-photos`-il).
+- `providers/oblique/crop.ts`: maja kast pildil (seinte jalamid + 6 m külgedele + maja kõrgus ülespoole), väljalõige täisresolutsiooni plaatidest (256 px, ülekate 4 px), kuni 1200 px ja 16 plaati, suurem kast jämedamalt tasemelt.
+- `oblique/find.ts`: kuni 4 väljalõiget, üks iga suuna kohta, kuhu kaamera vaatab (N/E/S/W veerand). Veerg `oblique_photos.crop` (migratsioon `20261123180000_oblique_photo_crop`), failid kustuvad koos eelvaadetega.
+- `oblique/agent.ts` + `refine-roof`: kui `OBLIQUE_PHOTOS=1`, otsib töö päringu fotod (või kasutab salvestatuid) ja saadab väljalõiked agendile pärast kliendi fotosid („kaldaerofoto n“: kuupäev, kuhu kaamera vaatab, mõõtkava, vanema foto hoiatus). Fotoladu viga → agent jätkab ilma. Kasutatud fotode ID-d: `roof_refinements.usage.obliquePhotos`.
+- ADR 0004 ja kiri: Tallinna 2024. a fotodel on vesimärk „Tallinna Strateegiakeskus“ (võib olla linna lend, teine litsents) — küsimus kirjas; koormuse arvud täpsustatud.
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 162 rohelised (uued: väljalõiked, suunad, märkused, algussõnumi järjekord). Päris proov Kakumäe tee 37: 4 väljalõiget (E, W, N, S), igaüks ~16 s, ~4 cm/px, maja on keskel, näha päikesepaneelid kahel katusepoolel, katuseaknad, korsten.
+Jäi: päris agendiga (Anthropic) pole proovitud: kohapeal pole andmebaasi ega agendi seadistust. Agendi süsteemiviipa ei muudetud (juhis on algussõnumis), `ai:setup` pole vaja uuesti teha.
+Järgmisele: admin-vaade ei näita veel, et agent nägi kaldaerofotosid (andmed on `usage.obliquePhotos`-is); see sobib A4 või lepingu CC-11 juurde.
+
+2026-11-23 · A1.1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: kaldaerofotod otsitakse kohe pärast mõõtmist, haru `be/A1.1-oblique-after-measure` (põhineb `be/AI-1.2-oblique-refiner`-il).
+- Uus töö `find-oblique` (`jobs/find-oblique.ts`): `measure-roof` → `find-oblique` → (`AI_REFINEMENT=auto`) `refine-roof`. Kui `OBLIQUE_PHOTOS=0`, on kõik nagu enne (mõõtmine → täpsustus otse).
+- Fotoladu ei vasta → pg-boss proovib uuesti (kuni 3 korda, 60 s vahega); pärast viimast katset või kui pole midagi leida (mõõtmata, lehe kuju muutunud) läheb täpsustus järjekorda ilma fotodeta.
+- Üks Fotoladu klient protsessi kohta: 1 päring/s kehtib mõlemale tööle koos.
+- `findObliquePhotos`: sama päringu teine samaaegne kutse samas protsessis ootab esimese tulemust; kui andmebaasi kirjutamine ebaõnnestub (teine protsess jõudis ette), kustutatakse selle käivituse failid.
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 166 rohelised (uued: töö, kordus, samaaegsus, koristus). Ühendus API (inline) ja workeri vahel on tüübikontrolliga kaetud, päris pg-boss'iga pole kohapeal proovitud (Postgresit pole).
+Järgmisele: admin-vaade võiks näidata, et kaldaerofotod on leitud (A4 / CC-11).
+
+2026-11-23 · A2 · BE-geomeetria + BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel (osaliselt: „Valmis kui“ ≤ 0,5 m pole automaatselt täidetud)
+Tehtud: kaldaerofoto kaamera asend, haru `geo/A2-oblique-pose` (põhineb `be/A1.1-oblique-after-measure`-il).
+- `packages/roof-geometry/src/oblique-pose.ts`: homograafia, asend nelja maapinna nurga järgi (fookus, pööre, asukoht), kinnitatud fookusega asend, `poseAtHeight` (fookus lennukõrgusest), `focalOf` (mediaan), PnP Levenberg–Marquardtiga (admini 4–6 klõpsu).
+- `packages/roof-geometry/src/oblique-refine.ts`: suunatundlik servade kauguskaart (8 suunda), katuseservade sobitamine (ruudustikuotsing + Nelder–Mead, jäme → peen), nähtavad tahud.
+- `apps/api/src/oblique/pose.ts` + `find.ts`: iga maja väljalõike juurde asend (`oblique_photos.pose`, migratsioon `20261123200000_oblique_photo_pose`): fookus lennukõrgusest (lennukõrgus − LOD2 maapinna kõrgus) või kaamera mediaanist, täpsustus servade järgi vastu võetud ainult ≥ 30% paranemise ja ≤ 5 m nihke korral (`source: edges`), muidu `corners`.
+- CLI `oblique:find --measurement … --overlay <kaust>`: kontrollpildid (kollane = nurgad, punane = salvestatud, sinine = tagasi lükatud täpsustus); väljalõiked salvestatakse kausta ja korduskäivitus ei küsi Fotoladult uuesti.
+Leitud:
+- Fotoladu nurgad on maapinnal (mitte merepinnal): 5 majal 7–54 m üle merepinna sobis parim maapind 0 ± 18 m.
+- Ühe kaadri nurgad annavad fookuse 9 000 – 326 000 px; lennukõrgusega on see ühtlane (cm2 37–39k, a7r3 ~19k, a7r4 ~9,8k). a7r3 kaadritel kaamera kõrgus + maapinna kõrgus = lennukõrgus 2% piires.
+- Nurkade asend on 3–8 m nihkes. Servade järgi täpsustamine leiab maja ~pooltel kaadritel (Kakumäe 37: 3/4 head; Sihi 127, Peetri, Võru: osa), ülejäänutel jääb kinni puude, varjude, tee või naabermaja servadesse; servade kaugus ei erista õiget valest usaldusväärselt. Kakumäe 50 (keeruline katus, puud) ei õnnestu.
+Kontroll: roof-geometry `lint`, `typecheck`, `test` (193) rohelised; api `lint`, `typecheck`, ühiktestid ilma andmebaasita (170) rohelised; päris kontroll 5 majal 20 kaadriga (pildid ei ole gitis).
+Jäi: „Valmis kui“ (LOD2 kontuur ≤ 0,5 m 5 majal) vajab admini parandust: PnP on olemas ja testitud, aga klõpsamiseks on vaja leping (CC-11: kaldaerofotod, asend, `POST …/pose`) ja admin-vaade (A4).
+Järgmisele: CC-11 (Lead) — admin näeb väljalõiget koos LOD2 joonisega ja klõpsab 4–6 nurka; API kutsub `refinePoseOnPoints` ja salvestab `source: admin`.
+
+2026-11-23 · CC-11 · Lead (Lead + FE sessioon) · ülevaatusel
+Tehtud: leping v0.10.0, haru `contract/v0.10.0-oblique-photos` (põhineb `geo/A2-oblique-pose`-il). Ettepanek ja versioon: [contract-changes.md](contract-changes.md) CC-11.
+- Uued admin-endpointid (kõik lisavad): `GET`/`POST /v1/admin/roof-requests/{requestId}/oblique-photos` (seinad + fotod / otsi uuesti, 202), `GET …/{obliquePhotoId}/crop` (JPEG), `POST …/{obliquePhotoId}/pose` (4–12 klõpsu → uus asend ja joonis).
+- Skeemid: `ObliquePhotoList`, `ObliqueWall`, `ObliquePhoto` (viide `credit`, suund, väljalõike mõõdud, asendi kokkuvõte, `outline` = LOD2 katus väljalõike pikslites + klõpsatavad nurgad), `ObliquePoseCorrection`, enumid `ObliqueDirection`, `ObliqueWarning`, `ObliquePoseSource`.
+- FE ei arvuta projektsiooni: joonis tuleb API-st, klõpsud lähevad API-sse.
+- Fixture `fixtures/oblique/pilliroo-11.json`; mockid (`src/mocks/oblique.ts`): Pilliroo päringul üks väljalõige (joonistatud näidisfoto) ja üks ilma, joonis algul ~20 px nihkes, klõpsud nihutavad selle paika; vead 404/409/422.
+- `contract:gen`, `contracts:vendor` tehtud; API test `operations.size` 24 → 28.
+- Fassaadi tulemus lepingusse eraldi: uus rida CC-12 (koos A3-ga).
+Kontroll: `contract:lint` ok; contracts `lint`, `typecheck`, `test` (43) rohelised; `fixtures:check` ok; `contracts:vendor:check` ajakohane; web `lint`, `typecheck`, `test` (135) rohelised; api `typecheck` roheline.
+Järgmisele: API endpointid (A4 backend, BE-API) `oblique_photos` peale: joonis = `projectPoint` salvestatud asendiga, punktid = katuse tipud (`v1…`, sama järjestus iga kord), parandus = `refinePoseOnPoints` → `pose.source = admin`; admin-vaade (A4, FE-admin) mockide peal.
+
+2026-11-24 · A4.1 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: CC-11 endpointid API-s, haru `be/A4.1-oblique-endpoints` (põhineb `contract/v0.10.0-oblique-photos`-il).
+- `apps/api/src/modules/oblique/routes.ts`: `listObliquePhotos`, `refreshObliquePhotos` (töö `find-oblique` `force: true`; 409 `OBLIQUE_DISABLED`, `NO_MEASUREMENT`), `getObliqueCrop`, `correctObliquePose` (409 `NO_CROP`, 422 tundmatu või korduv nurk).
+- `mapper.ts`: read → leping. Joonis = LOD2 katus salvestatud asendiga väljalõike pikslites; nurkade id-d `v1…` tulevad katuse tippude järjekorrast (ei sõltu asendist). Parandus `correctedPose` = `refinePoseOnPoints` (6+ klõpsuga ka fookus), `pose.source = admin`, `rmsPx` väljalõike pikslites. Sein, mida uusim mõõtmine enam ei tunne, jäetakse nimekirjast välja (fotod jäävad).
+- `StoredPose.source` sai väärtuse `admin`; `FindObliqueJob.force`.
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 174 rohelised (uus `oblique-mapper.test.ts`: leping, nurkade id-d, 6 klõpsu 14/9 px nihkega → kõik nurgad < 2 px, ka klõpsamata nurk liigub kaasa). Lepingutest `test/contract/oblique-photos.test.ts` (andmebaasiga) jookseb CI-s — kohapeal Postgresit pole.
+Järgmisele: A4 admin-vaade (FE-admin) saab nüüd mockide ja päris API vastu: väljalõige, joonis, nurga valik ja klõps, `POST …/pose`, viide `credit`.
+
+2026-11-24 · A4 · FE-admin (Lead + FE sessioon) · ülevaatusel
+Tehtud: admini vahekaart „Kaldaerofotod“, haru `fe/A4-oblique-tab` (põhineb `be/A4.1-oblique-endpoints`-il).
+- `features/admin/components/ObliqueTab.tsx` + `api/oblique.ts`: seinte filter (sein, külg, suund, fotode arv), maja väljalõige koos LOD2 katuse joonisega (punane; pärast parandust roheline), viide `credit`, kaamera suund, asendi märk (nurkade / servade järgi / parandatud koos veaga), „Otsi uuesti“, teised fotod ilma väljalõiketa (parim sein, hoiatus „vanem kui mudel“), litsentsi link, tühi olek.
+- Asendi parandus: „Paranda asendit“ → vali nurk (valge ring) → vajuta fotol tegelikule kohale (sinine joon näitab nihet) → ≥ 4 klõpsu → „Salvesta asend“; „Eemalda viimane“, „Tühista“. Klõpsud teisendatakse väljalõike pikslitesse sõltumata pildi suurusest ekraanil.
+- Vahekaart on ainult päringu admin-vaates (mitte hoone sammus).
+- Tekstid `messages/{et,en}/admin.json` (`oblique.*`, `detail.tabs.oblique`).
+Kontroll: web `lint`, `typecheck`, `test` (139, uued 4: kuvamine, parandus 4 klõpsuga, filter ja tühistamine, tühi olek + uus otsing) rohelised. Brauseris mockidega (1024 px ja 375 px): vahekaart, väljalõige ja joonis, 4 klõpsu said väljalõike pikslites ≤ 1 px täpsusega, salvestus → joonis roheline ja majal, teade „Asend parandatud, keskmine viga 0,8 px“.
+Teadmiseks: brauseri mockis admini sisselogimiseks oli kontrolli ajal ajutine paik paigaldatud koopias (`node_modules`, mis tahes parool); see on tagasi võetud (muidu kukub `LoginForm` test), gitis seda polnud.
+Järgmisele: A3 (seinad fotolt, fassaadilugeja) + CC-12 (fassaadi tulemus lepingusse); A5 kontroll 5 võrdlusmajal, kui admin on asendid parandanud.
+
+2026-11-24 · A3 · BE-API (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: seinad kaldaerofotodelt fassaadilugejasse, haru `be/A3-oblique-facade` (põhineb `fe/A4-oblique-tab`-il).
+- `apps/api/src/oblique/facade.ts`: `wallQuadsOnCrop` — iga LOD2 seina nurgad väljalõikel kaamera asendist (`groundLeft` = seina algus, nagu `rectifyWall` eeldab); `obliqueFacadeImages` — väljalõiked, kus on nähtavaid seinu, koos märkuse ja nurkadega; usaldatud, kui asend on `admin` või `edges`.
+- `facade/read.ts` + `apply.ts`: lugeja saab iga pildi liigi, märkuse ja teadaolevad nurgad. Usaldatud nurgad asendavad mudeli märgitud nurgad, ebakindlad on varuvariant, kui mudel nurki ei märgi. Sein saab `sources` (`customer`/`oblique`).
+- `facade/routes.ts`: lugemine on ühises funktsioonis; avalik POST lisab väljalõiked; uus admini `POST /v1/admin/roof-requests/{id}/facade` (väljaspool lepingut nagu teised fassaadi teed); `NO_PHOTOS` ainult siis, kui pole ei kliendi fotosid ega väljalõikeid.
+Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 179 rohelised (uus `oblique-facade.test.ts`: nurgad, usaldatud / ebakindlad nurgad `applyGuess`-is, viiba märkus, piltide valik). Päris maja Kakumäe tee 37: 4 väljalõikel langevad seinte nelinurgad õigele fassaadile (jalamist räästani). Päris AI-lugemist ei käivitatud (maksab).
+Jäi: „Valmis kui“ (aknad ≥ 90%, seina pindala ±5%) vajab päris lugemist 5 majal pärast admini asendi parandust — A5. Admin-vaade ei näita veel fassaadi tulemust ega nuppu „Loe fassaad“: see tuleb koos CC-12-ga (fassaadi tulemus lepingusse).
+
+2026-11-24 · CC-12 · Lead (Lead + FE sessioon) · ülevaatusel
+Tehtud: leping v0.11.0, haru `contract/v0.11.0-facade` (põhineb `be/A3-oblique-facade`-il). Ettepanek: [contract-changes.md](contract-changes.md) CC-12.
+- Skeemid `FacadeAppearance`, `FacadeWall` (+ `sources`), `FacadeOpening`, `FacadeEave`, `FacadeShelter`, `FacadeAccuracy`, `FacadeImageKind` — sama kuju mis `apps/api/src/facade/types.ts`.
+- Operatsioonid (teed on API-s juba olemas, kuju ei muutu): `getFacadePublic`, `readFacadePublic` (`/v1/roof-requests/{id}/facade?token=`), `getFacade`, `readFacade` (`/v1/admin/roof-requests/{id}/facade`).
+- Fixture `fixtures/facades/pilliroo-11.json` (generaatorist), mockid `src/mocks/facade.ts`: enne lugemist 404 `NO_FACADE`; lugemine vajab mõõtmist ja fotosid või väljalõikeid (409 `NOT_MEASURED` / `NO_PHOTOS`); Pilliroo → fixture.
+- `contract:gen`, `contracts:vendor`; API testid: operatsioone 28 → 32, kaitstud + `getFacade`, `readFacade`, Swaggeri teid 24 → 26.
+Kontroll: `contract:lint` ok; contracts `lint`, `typecheck`, `test` (45) rohelised; `fixtures:build` muutusteta, `fixtures:check` ok; `contracts:vendor:check` ajakohane; web `lint`, `typecheck`, `test` (139) rohelised; api `typecheck` roheline.
+Järgmisele: API fassaadi teed `app.operation`-iga (vastuse kontroll), veebi kopeeritud tüüp (`features/customer/facade.ts`) lepingu tüüpidega, admin-vaates fassaadi tulemus ja nupp „Loe fassaad“.
+
+2026-11-24 · A4.2 · BE-API + FE-admin + FE-klient (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: fassaad lepingu järgi, haru `fe/A4.2-facade-admin` (põhineb `contract/v0.11.0-facade`-il).
+- API: `facade/routes.ts` teed on lepingu operatsioonid (`getFacade`, `readFacade`, `getFacadePublic`, `readFacadePublic`) → vastuseid kontrollitakse lepingu järgi; kuju ei muutunud. Uus lepingutest `test/contract/facade.test.ts` (andmebaasiga, CI-s).
+- Veeb: `features/customer/facade.ts` tüübid tulevad lepingust (kopeeritud tüüp kadus, funktsioonid jäid); admini fassaadi päring API kliendiga, uus `useReadFacade`.
+- Admin: vahekaardi „Kaldaerofotod“ ülaosas paneel „Fassaad“: kokkuvõte, kindlus, fotode arv, seina ja katuse värv, iga sein akende ja uste arvuga, „mõõdetud“/„hinnang“, allikas („kliendi foto“/„kaldaerofoto“), nupp „Loe fassaad“ / „Loe uuesti“ ja vead tavakeeles. Pärast lugemist uueneb ka 3D-vaade.
+Kontroll: web `lint`, `typecheck`, `test` (141, uued 2) rohelised; api `lint`, `typecheck` rohelised, ühiktestid ilma andmebaasita 179 rohelised.
+Järgmisele: A5 — 5 võrdlusmajal admin parandab asendid, loeb fassaadi ja võrdleb aknaid ja seina pindala joonisega.
