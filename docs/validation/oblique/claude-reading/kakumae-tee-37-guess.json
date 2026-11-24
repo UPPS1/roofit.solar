@@ -10,22 +10,10 @@
       "walls": [
         {
           "id": "SW-2",
-          "groundLeft": [
-            270,
-            675
-          ],
-          "groundRight": [
-            662,
-            588
-          ],
-          "eaveRight": [
-            668,
-            512
-          ],
-          "eaveLeft": [
-            262,
-            636
-          ],
+          "groundLeft": [270, 675],
+          "groundRight": [662, 588],
+          "eaveRight": [668, 512],
+          "eaveLeft": [262, 636],
           "openings": [
             {
               "kind": "door",
@@ -119,22 +107,10 @@
       "walls": [
         {
           "id": "NW-4",
-          "groundLeft": [
-            312,
-            662
-          ],
-          "groundRight": [
-            556,
-            636
-          ],
-          "eaveRight": [
-            556,
-            572
-          ],
-          "eaveLeft": [
-            305,
-            594
-          ],
+          "groundLeft": [312, 662],
+          "groundRight": [556, 636],
+          "eaveRight": [556, 572],
+          "eaveLeft": [305, 594],
           "openings": [
             {
               "kind": "door",

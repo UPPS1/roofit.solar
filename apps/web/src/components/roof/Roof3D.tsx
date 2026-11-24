@@ -632,8 +632,16 @@ function buildRoof(
         addWall([wallA.x, -wallA.z], [wallB.x, -wallB.z], 0, 0, first.ha, first.hb);
         if (spec) addOpenings(walls, wallA, wallB, first.ha, first.hb, spec.openings, center, dressing);
       } else {
-        const entrance = shelters.some((shelter) => shelter.width < 0.7);
-        const clipped = clipOpenEnd(footA, footB, first.ha, first.hb, entrance ? 0.9 : Infinity);
+        // An open veranda end stops at an entrance canopy on the same wall: the wall under it stays.
+        const span = Math.hypot(footB.x - footA.x, footB.z - footA.z);
+        const maxCut = shelters
+          .filter((shelter) => shelter.width < 0.7)
+          .reduce((cut, shelter) => {
+            const start = Math.max(0, shelter.centerAlong - shelter.width / 2);
+            const end = Math.min(1, shelter.centerAlong + shelter.width / 2);
+            return Math.min(cut, Math.max(0.9, span * Math.min(start, 1 - end)));
+          }, Infinity);
+        const clipped = clipOpenEnd(footA, footB, first.ha, first.hb, maxCut);
         addWall([clipped.a.x, -clipped.a.z], [clipped.b.x, -clipped.b.z], 0, 0, clipped.ha, clipped.hb);
         const openings = spec?.openings ?? [];
         const plain = openings.filter((opening) => !opening.gable);

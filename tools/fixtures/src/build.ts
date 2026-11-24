@@ -1,11 +1,12 @@
 // fixtures:build — writes packages/contracts/fixtures/** using @roofit/roof-geometry (CC-2), so the mocks
 // return exactly what the API will. Output is committed; CI checks it is up to date.
 //   pnpm fixtures:build      (root)   ·   check: pnpm --filter @roofit/roof-geometry fixtures:check
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
   AddressSuggestion,
+  FacadeAppearance,
   BuildingCandidate,
   LayoutParams,
   MeasurementStatus,
@@ -28,7 +29,7 @@ import {
   type Vec2,
 } from '@roofit/roof-geometry';
 import { fixtureUuid } from './ids';
-import { allRoofs, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT } from './roofs';
+import { allRoofs, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT, teksi27 } from './roofs';
 
 const toolRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(toolRoot, '../..');
@@ -510,6 +511,40 @@ write('facades/pilliroo-11.json', {
     },
   ],
 });
+
+// ---------- Showcase: Teksi tn 27 (ehr-120667867), roof from LOD2 walls and the customer photos ----------
+// Not one of the request roofs: the web's /demo/teksi-27 page shows it in 3D without the API. The facade
+// is the API's showcase file; wall ends snap to the measured corners so the 3D view finds every wall.
+{
+  const teksi = teksi27(repoRoot);
+  const m: RoofMeasurement = {
+    id: fixtureUuid('measurement-teksi-27'),
+    measuredAt: '2026-11-24T10:00:00.000Z',
+    ...measureRoof(teksi.model),
+  };
+  write('measurements/teksi-27.json', m);
+  write('layouts/teksi-27.json', layoutFor(teksi.id, teksi.model));
+  const corners = m.facets.flatMap((f) => f.polygon.coordinates[0]!);
+  const snap = (p: number[]): [number, number] => {
+    const best = corners.reduce((a, b) =>
+      Math.hypot(b[0]! - p[0]!, b[1]! - p[1]!) < Math.hypot(a[0]! - p[0]!, a[1]! - p[1]!) ? b : a,
+    );
+    return [best[0]!, best[1]!];
+  };
+  const key = (p: number[]) => `${p[0]!.toFixed(8)},${p[1]!.toFixed(8)}`;
+  const facade = JSON.parse(
+    readFileSync(resolve(repoRoot, 'apps/api/src/showcase/ehr-120667867.json'), 'utf8'),
+  ) as FacadeAppearance;
+  const walls = facade.walls.map((w) => ({ ...w, start: snap(w.start), end: snap(w.end) }));
+  write('facades/teksi-27.json', {
+    ...facade,
+    walls,
+    shelters: (facade.shelters ?? []).map((s) => {
+      const w = walls.find((x) => x.id === s.wallId)!;
+      return { ...s, edgeKey: [key(w.start), key(w.end)].sort().join('|') };
+    }),
+  });
+}
 
 // ---------- CC-11: oblique aerial photos of Pilliroo 11 (roadmap A) ----------
 // Hand-made for the admin view's mocks: two Fotoladu photos, the first with a house crop (the drawn

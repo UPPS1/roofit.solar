@@ -903,3 +903,9 @@ Tehtud (kasutaja soov: test ilma API võtmeta): sessiooni Claude luges Kakumäe 
 - Leitud viga: `boxFractions` lükkas viltuse seina (kaldaerofoto) peal kastid tagasi, sest pildiga joondatud kasti nurgad ulatusid seinast välja (enne 4/9 akent). Nüüd keskpunkt + keskjooned; test `facade-rectify.test.ts`.
 - See testib ahelat, mitte AI täpsust (sama lugeja loendas ja märkis).
 Blokeeritud endiselt: päris Claude'i lugemine vajab kehtivat `ANTHROPIC_API_KEY`-t.
+
+2026-11-24 · Teksi tn 27 3D mudel fotodelt · Lead + FE (kasutaja palvel) · ülevaatusel
+Tehtud: näidismaja (`ehr-120667867`) seitse kliendi fotot loeti üle (sessiooni Claude, ilma API võtmeta) ja fassaad kirjutati uuesti (`apps/api/src/showcase/ehr-120667867.json`): veranda kogu loodekülje pikkuses (2,5 m), kirdeotsas viilkatusega sissepääs ukse kohal, rombaken mõlemas viilus, 4 akent ja 2 ust, seina värv fotolt. Kaldaerofotod on Kohilas alla 150 px ja kinnitavad ainult värve.
+- Katus: reposse LOD2 faili pole, nii et `tools/fixtures` (`teksi27`) ehitab viilkatuse fassaadi seintest: otsaseinte murdepunktid = hari, räästad = pikkade seinte kõrgused, hari 2·h − räästas (5,86 m, kalle ~30°), korsten fotode järgi. Uued fixture'id `measurements|layouts|facades/teksi-27.json` (99 m², 17 paneeli).
+- Veeb: `/demo/teksi-27` näitab maja 3D-s ilma API-ta (`ShowcaseHouse3D`, Roof3D). Roof3D: veranda avatud ots ei lõika otsaseina sissepääsu varikatuse alt ära (enne fikseeritud 0,9 m).
+Jäi: loodekülje verandaaluse seina ukse ja akna kohad on ligikaudsed (fotod erinevad). Majutatud planeerija kasutab sama fassaadi faili, aga katus tuleb seal LOD2-st.

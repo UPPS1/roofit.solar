@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import {
   ensureCounterClockwise,
   signedArea2,
+  toLocal,
   type RoofModel,
   type Vec2,
   type Vec3,
@@ -267,6 +268,87 @@ function pilliroo(repoRoot: string): RoofFixture {
       source: { provider: 'lod2-ee', quality: 'high', capturedAt: null },
       heightsKnown: true,
       obstaclesKnown: false,
+    },
+  };
+}
+
+type ShowcaseWall = { id: string; start: [number, number]; end: [number, number]; heightM: number };
+
+/**
+ * Teksi tn 27, Aespa (EHR 120667867): the showcase house with seven customer photos. There is no LOD2
+ * file for it in the repo, so the roof is rebuilt from the showcase facade (apps/api/src/showcase), whose
+ * walls carry the LOD2 corners and heights, and from the photos:
+ * - the gable walls are split where the ridge meets them (SW-4|SW-5 and NE-6|NE-3), so the ridge runs
+ *   between those two points — off centre, the north-west slope also covers the veranda;
+ * - the eaves are the long walls' heights (NW-1, SE-2); a gable half is a trapezoid from eave to ridge,
+ *   so its mean height gives the ridge (2·h − eave, averaged over the four halves: ~5.86 m, ~30°);
+ * - the chimney stands on the south-east slope about 3 m from the north-east gable (photos).
+ */
+export function teksi27(repoRoot: string): RoofFixture {
+  const facade = JSON.parse(
+    readFileSync(resolve(repoRoot, 'apps/api/src/showcase/ehr-120667867.json'), 'utf8'),
+  ) as { walls: ShowcaseWall[] };
+  const wall = (id: string) => {
+    const w = facade.walls.find((x) => x.id === id);
+    if (!w) throw new Error(`Teksi tn 27: wall ${id} missing in the showcase facade`);
+    return w;
+  };
+  const p = (lonLat: [number, number]) => toLocal(lonLat);
+  const north = p(wall('NW-1').start);
+  const west = p(wall('NW-1').end);
+  const ridgeSw = p(wall('SW-4').end);
+  const south = p(wall('SW-5').end);
+  const east = p(wall('SE-2').end);
+  const ridgeNe = p(wall('NE-6').end);
+  const eaveNw = wall('NW-1').heightM;
+  const eaveSe = wall('SE-2').heightM;
+  const halves: [string, number][] = [
+    ['SW-4', eaveNw],
+    ['NE-3', eaveNw],
+    ['SW-5', eaveSe],
+    ['NE-6', eaveSe],
+  ];
+  const ridge = halves.reduce((s, [id, eave]) => s + 2 * wall(id).heightM - eave, 0) / halves.length;
+  const at = (v: Vec2, z: number): Vec3 => ({ x: v.x, y: v.y, z });
+
+  // Chimney: 3 m from the north-east gable along the ridge, 0.15–0.75 m down the south-east slope.
+  const len = Math.hypot(ridgeSw.x - ridgeNe.x, ridgeSw.y - ridgeNe.y);
+  const u = { x: (ridgeSw.x - ridgeNe.x) / len, y: (ridgeSw.y - ridgeNe.y) / len };
+  const toSe = (east.x - ridgeNe.x) * -u.y + (east.y - ridgeNe.y) * u.x > 0 ? 1 : -1;
+  const n = { x: -u.y * toSe, y: u.x * toSe };
+  const chimney = (along: number, across: number): Vec3 => ({
+    x: ridgeNe.x + u.x * along + n.x * across,
+    y: ridgeNe.y + u.y * along + n.y * across,
+    z: 0,
+  });
+
+  return {
+    id: 'teksi-27',
+    label: 'Teksi tn 27, Aespa (seinad LOD2, katus fotodelt)',
+    model: {
+      facets: [
+        {
+          id: 'F1',
+          vertices: ccw([at(north, eaveNw), at(west, eaveNw), at(ridgeSw, ridge), at(ridgeNe, ridge)]),
+        },
+        {
+          id: 'F2',
+          vertices: ccw([at(ridgeSw, ridge), at(south, eaveSe), at(east, eaveSe), at(ridgeNe, ridge)]),
+        },
+      ],
+      obstacles: [
+        {
+          id: 'O1',
+          type: 'chimney',
+          footprint: ccw([chimney(2.7, 0.15), chimney(3.3, 0.15), chimney(3.3, 0.75), chimney(2.7, 0.75)]),
+          heightM: 0.9,
+        },
+      ],
+      footprint: ccw([north, west, ridgeSw, south, east, ridgeNe].map((v) => at(v, 0))),
+      groundZ: 0,
+      source: { provider: 'photos', quality: 'medium', capturedAt: null },
+      heightsKnown: true,
+      obstaclesKnown: true,
     },
   };
 }
