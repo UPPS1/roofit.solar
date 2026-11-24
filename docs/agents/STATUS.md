@@ -932,3 +932,12 @@ Jäi: katuseterrassi piire, krundi kalle ja keldrikorrus, sokli hall riba ning p
 2026-11-24 · Loode tn 3 Karksi-Nuia admin-vaade · Lead + FE (kasutaja palvel) · ülevaatusel
 Tehtud: kohalikus andmebaasis on testpäring `2f39eb13-958b-468f-93b9-c5fe342ab1db` (kliendi avalik API, hoone `ehr-117007137`, 9 kliendi fotot koos pildistamiskohtadega). Kaldaerofotod on otsitud uue maja otsinguga (`oblique:find --force`: 4 väljalõiget, kaks asendiga `edges` ja üks `search`). Fassaadi lugemine on salvestatud `data/photos/facade/` alla. Admin-vaate 3D (`LayoutOverlay3D`) tunneb nüüd seina oma värvi (CC-13): idaviil on tume.
 Kontroll: worktree API pordil 4001 ja veeb pordil 3007 jagavad andmebaasi ja fotokausta põhikausta API-ga. Sisselogimiseks loodi kohalik testtöötaja `claude-test@roofit.test` (parool genereeritud, gitis ei ole).
+
+2026-11-24 · Loode tn 3 joonistelt + täpsuse süsteemid · Lead + BE + FE (kasutaja palvel) · ülevaatusel
+Tehtud:
+- Loode tn 3 fassaad on joonistelt (`tools/fixtures/data/loode-3-karksi-drawings.json`): 25 ava täpsete kohtade ja kõrgustega, maapind seinte kaupa, korsten 0,65 × 2,05 m harjast, luuk, suitsutoru lamekatuse kirdenurgas. Fotolugemine jääb võrdluse lähtepunktiks.
+- Leping v0.14.0, CC-15: `FacadeWall.groundM`. Roof3D joonistab maapinna seinte kõrguste järgi kaldu.
+- Maapind laserandmetest: `lidar_roof.py --ground` (ALS klass 2), `lidar/ground-points.ts`, `facade/ground.ts` (`withGround`, `liftWall`).
+- Fassaadi korrastamine: `facade/regularize.ts`. `POST …/facade` teeb nüüd järjest: lugemine → korrastamine → maapind → salvestamine.
+- Võrdlusalus: `facade/score.ts`, `pnpm --filter @roofit/api facade:score`, `docs/validation/facade-benchmark.md`. Loode tn 3: kohad 0,39 m, laiused 0,21 m; kõrguse viga 1,6 m → 0,6 m, kui maapind on seinte kaupa teada.
+Jäi: Karksi laserkaart pole alla laaditud, seega on maapind joonistelt, mitte laserandmetest. `withGround` on testitud sünteetiliste punktidega, päris kaardiga mitte. LayoutOverlay3D (kliendi olekuvaade) kaldu maapinda veel ei joonista.

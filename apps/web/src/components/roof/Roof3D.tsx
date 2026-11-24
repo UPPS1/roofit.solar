@@ -160,6 +160,78 @@ function hexColor(value: string | undefined, fallback: number): number {
   return match ? Number.parseInt(match[1]!, 16) : fallback;
 }
 
+type GroundSample = { x: number; z: number; h: number };
+
+/** CC-15: the ground's height along the walls that give one (both ends and the middle of each). */
+export function terrainSamples(
+  appearance: FacadeAppearance | null | undefined,
+  toWorldLL: (c: readonly number[], h: number) => THREE.Vector3,
+): GroundSample[] {
+  const walls = (appearance?.walls ?? []).filter((w) => typeof w.groundM === 'number');
+  if (!walls.some((w) => Math.abs(w.groundM!) > 0.05)) return [];
+  return walls.flatMap((w) => {
+    const mid = [(w.start[0]! + w.end[0]!) / 2, (w.start[1]! + w.end[1]!) / 2];
+    return [w.start, w.end, mid].map((c) => {
+      const p = toWorldLL(c, 0);
+      return { x: p.x, z: p.z, h: w.groundM! };
+    });
+  });
+}
+
+/**
+ * A round ground whose height near the house follows the samples (inverse-distance weighting) and
+ * levels out to their mean further away, so the plot does not end in a cliff.
+ */
+export function terrainGeometry(
+  center: THREE.Vector3,
+  radius: number,
+  samples: readonly GroundSample[],
+): THREE.BufferGeometry {
+  const mean = samples.reduce((s, p) => s + p.h, 0) / samples.length;
+  const reach = Math.max(8, ...samples.map((p) => Math.hypot(p.x - center.x, p.z - center.z) * 1.6));
+  const heightAt = (x: number, z: number) => {
+    let num = 0;
+    let den = 0;
+    for (const p of samples) {
+      const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+      if (d2 < 1e-4) return p.h;
+      const w = 1 / d2;
+      num += w * p.h;
+      den += w;
+    }
+    const near = num / den;
+    const t = Math.min(1, Math.hypot(x - center.x, z - center.z) / reach);
+    return near + (mean - near) * t * t;
+  };
+  const rings = 40;
+  const segments = 72;
+  const positions: number[] = [center.x, heightAt(center.x, center.z) - 0.01, center.z];
+  for (let r = 1; r <= rings; r++) {
+    const rr = radius * (r / rings) ** 1.6; // denser near the house
+    for (let s = 0; s < segments; s++) {
+      const a = (s / segments) * Math.PI * 2;
+      const x = center.x + rr * Math.cos(a);
+      const z = center.z + rr * Math.sin(a);
+      positions.push(x, heightAt(x, z) - 0.01, z);
+    }
+  }
+  const index: number[] = [];
+  for (let s = 0; s < segments; s++) index.push(0, 1 + ((s + 1) % segments), 1 + s);
+  for (let r = 1; r < rings; r++) {
+    const a0 = 1 + (r - 1) * segments;
+    const b0 = 1 + r * segments;
+    for (let s = 0; s < segments; s++) {
+      const s1 = (s + 1) % segments;
+      index.push(a0 + s, a0 + s1, b0 + s, a0 + s1, b0 + s1, b0 + s);
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(index);
+  geom.computeVertexNormals();
+  return geom;
+}
+
 /** Windows and doors on a vertical wall, just outside the face. */
 function addOpenings(
   group: THREE.Group,
@@ -993,14 +1065,21 @@ export default function Roof3D({
     sun.target.position.copy(center);
     scene.add(sun, sun.target);
 
+    // CC-15: on a sloping plot the walls give the ground's height; the ground follows it near the
+    // house and the part of a wall below it stays inside.
+    const groundSamples = terrainSamples(appearance, built.toWorldLL);
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(span * 2.2, 64),
+      groundSamples.length > 0
+        ? terrainGeometry(center, span * 2.2, groundSamples)
+        : new THREE.CircleGeometry(span * 2.2, 64),
       bare
         ? new THREE.ShadowMaterial({ opacity: 0.16 })
-        : new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }),
+        : new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1, side: THREE.DoubleSide }),
     );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(center.x, -0.01, center.z);
+    if (groundSamples.length === 0) {
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(center.x, -0.01, center.z);
+    }
     ground.receiveShadow = true;
     scene.add(ground);
 

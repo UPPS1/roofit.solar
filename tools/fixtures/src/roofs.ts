@@ -356,9 +356,10 @@ export function teksi27(repoRoot: string): RoofFixture {
 
 /**
  * Loode tn 3, Karksi-Nuia (EHR 117007137): the Maa- ja Ruumiamet LOD2 building (from the airborne
- * laser scan) as imported, plus what LOD2 leaves out and the customer photos show: the brick chimney
- * and the roof hatch on the south slope just below the ridge, and a metal flue on the flat roof by
- * the east gable.
+ * laser scan) as imported, plus what LOD2 leaves out, placed by the elevation drawings: the brick
+ * chimney (0.65 × 2.05 m, from the ridge down the south slope, 0.9 m above the ridge), the roof hatch
+ * west of it, and a metal flue at the north-east corner of the flat roof.
+ * Along the ridge the LOD2 roof starts 0.615 m before the real west wall (the gable overhang).
  */
 export function loode3Karksi(repoRoot: string): RoofFixture {
   const model = lod2ToRoofModel(
@@ -387,23 +388,25 @@ export function loode3Karksi(repoRoot: string): RoofFixture {
       at(along - width / 2, to),
     ]);
   };
-  // the flue stands on the flat roof just east of the gable, near its north end
-  const flue = (x: number, y: number): Vec3[] =>
-    ccw([
-      { x: east.x + x, y: east.y + y, z: 0 },
-      { x: east.x + x + 0.3, y: east.y + y, z: 0 },
-      { x: east.x + x + 0.3, y: east.y + y + 0.3, z: 0 },
-      { x: east.x + x, y: east.y + y + 0.3, z: 0 },
-    ]);
+  // the flue: 0.7 m in from the east and 1.0 m in from the north edge of the flat roof
+  const flat = model.facets.find((f) => Math.max(...f.vertices.map((v) => v.z)) < top - 2)!;
+  const ne = flat.vertices.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a));
+  const flue: Vec3[] = ccw([
+    { x: ne.x - 0.85, y: ne.y - 1.15, z: 0 },
+    { x: ne.x - 0.55, y: ne.y - 1.15, z: 0 },
+    { x: ne.x - 0.55, y: ne.y - 0.85, z: 0 },
+    { x: ne.x - 0.85, y: ne.y - 0.85, z: 0 },
+  ]);
+  const wallStart = 0.615;
   return {
     id: 'loode-3-karksi',
-    label: 'Loode tn 3, Karksi-Nuia (EHR LOD2 + kliendi fotod)',
+    label: 'Loode tn 3, Karksi-Nuia (EHR LOD2 + joonised + kliendi fotod)',
     model: {
       ...model,
       obstacles: [
-        { id: 'O1', type: 'chimney', footprint: box(0.64 * len, 0.75, 0.3, 1.2), heightM: 2.2 },
-        { id: 'O2', type: 'skylight', footprint: box(0.55 * len, 0.6, 0.6, 1.3), heightM: 0.15 },
-        { id: 'O3', type: 'vent', footprint: flue(0.6, 3.2), heightM: 1.3 },
+        { id: 'O1', type: 'chimney', footprint: box(wallStart + 6.93, 0.65, 0.05, 2.05), heightM: 1.9 },
+        { id: 'O2', type: 'skylight', footprint: box(wallStart + 5.87, 0.84, 0.15, 0.8), heightM: 0.15 },
+        { id: 'O3', type: 'vent', footprint: flue, heightM: 1.1 },
       ],
       obstaclesKnown: true,
     },

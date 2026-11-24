@@ -1,0 +1,51 @@
+# Fassaadi võrdlusalus: kui täpne on 3D mudel fotodelt
+
+> Seis 24.11.2026. Käsk: `pnpm --filter @roofit/api facade:score <tõde.json> <lugemine.json> [--regularize] [--ground-from <fassaad.json>]`.
+
+Klient ei saa lehel jooniseid lisada. Seepärast tehakse mudel fotodest, LOD2-st, laserandmetest ja kaldaerofotodest. Sellel lehel on majad, mille kohta on olemas fassaadijoonised: need on **tõde**, millega fotolugemist võrreldakse. Iga lugeja muudatus (AI viip, sirgestus, reeglid) mõõdetakse nende vastu.
+
+## Majad
+
+| Maja | Tõde | Lugemine | Allikas |
+|---|---|---|---|
+| Loode tn 3, Karksi-Nuia (`ehr-117007137`) | `tools/fixtures/data/loode-3-karksi-drawings.json` | `tools/fixtures/data/loode-3-karksi-photos.json` | 4 fassaadijoonist (±0,000 = 95,750); 9 kliendi fotot pildistamisjuhendi järgi, kaldaerofotod |
+
+Seinad on mõlemas failis samad LOD2 seinad (id-d `exteriorWalls`-ist), avad seina murdosadena; mõõdik arvutab need meetriteks.
+
+## Mõõdik
+
+- **recall:** mitu joonise ava leiti, **precision:** mitu loetud ava on päris.
+- **Vead meetrites** sobitatud avade kohta: keskpunkt seina pikkuses, laius, alaserv ja ülaserv mudeli nullist.
+- Avad sobitatakse seinal keskpunkti järgi (kuni 1,5 m). Vale liik (aken ↔ uks) läheb arvesse, aga lugeja eksib.
+
+## Tulemus: Loode tn 3
+
+| Lugemine | recall | precision | keskpunkt | laius | alaserv | ülaserv |
+|---|---|---|---|---|---|---|
+| fotod, nagu loetud | 0,84 | 0,96 | 0,39 m | 0,21 m | 1,60 m | 1,58 m |
+| + korrastamine (`--regularize`) | 0,84 | 0,96 | 0,39 m | 0,21 m | 1,59 m | 1,61 m |
+| + maapind seinte kaupa (`--ground-from`) | 0,84 | 0,96 | 0,39 m | 0,21 m | 0,65 m | 0,92 m |
+| + maapind + korrastamine | 0,84 | 0,96 | 0,39 m | 0,21 m | **0,57 m** | **0,96 m** |
+
+Mida see näitab:
+
+- **Kohad ja laiused on fotodelt head** (alla 0,4 m). Puudu jäid avad, mida fotol polnud või mis olid väikesed: idaviilu katuseterrassi uks ja pööninguaken, sisenurga aken ja üks põhjakülje uks.
+- **Kõrguse viga on süsteemne, mitte juhuslik.** Fotol mõõdetakse seina nähtavast maapinnast, mudel aga hoone madalaimast punktist (siin keldrigaraaž, 2,4 m allpool põhjakülje maapinda). Kaldus krundil tuleb seega teada maapinda iga seina juures. Kui see on teada, väheneb alaserva viga 1,6 m-lt 0,6 m-le.
+- Korrastamine (ühe korruse ülaservad ühel joonel) muudab üksikute avade kõrgust vähe, aga teeb fassaadi korrapäraseks, nagu see päriselt on.
+- See on üks maja. Lävendid (`LINE_TOLERANCE_M` 0,35 m, maapinna riba 0,6–4,5 m) on valitud üldiste ehitusreeglite järgi, mitte selle maja peale sobitatud.
+
+## Süsteemid, mis mudeli täpsemaks teevad (ilma jooniseteta)
+
+1. **Maapind laserandmetest (CC-15).** `spikes/roof-data/lidar_roof.py --ground` võtab hoone ümbert maapinna punktid (ALS klass 2). `apps/api/src/facade/ground.ts` arvutab iga seina välisküljelt 0,6–4,5 m kauguselt nende mediaani, see annab `groundM` väärtuse. Seejärel surutakse fotolt loetud avad seina nähtavale osale (`liftWall`). 3D-vaade joonistab maapinna nende kõrguste järgi kaldu. Töötab, kui hoone laserkaart on kettal (`pnpm --filter @roofit/api data:fetch-laz <buildingId>`).
+2. **Fassaadi korrastamine.** `apps/api/src/facade/regularize.ts` paneb kogu maja avade ülaservad ja akende alaservad joontele (sama korrus = sama kõrgus). Joonistel on Loode tn 3 kõik esimese korruse ülaservad +2,100 ja pööningu omad +4,900.
+3. **Seina oma värv (CC-13)** ja **mitu katusealust seinal** joonistavad välja ka mitmest mahust majad.
+4. **Kaldaerofoto maja otsing (CC-14).** Kui Fotoladu nurgad on kaugel, otsitakse maja sama foto laiemalt väljalõikelt üles.
+5. **See võrdlusalus.** Uus maja, mille kohta on joonised (nt arendaja või ehitaja käest), lisatakse siia ühe tõe-failiga. Iga lugeja muudatuse järel käivita `facade:score`.
+
+Fassaadi lugemine API-s (`POST …/facade`) teeb nüüd järjest: AI lugemine → korrastamine → maapind laserandmetest (kui kaart on olemas) → salvestamine.
+
+## Uue maja lisamine
+
+1. Joonistelt tõe-fail: igal LOD2 seinal (`exteriorWalls`) avad koos koha, laiuse, alaserva ja ülaservaga. Kõrgus mudeli nullist = joonise kõrgus + (põranda kõrgus LOD2 maapinna kohal). LOD2 seinad on katuse välisservas, päris seinad on räästa võrra sees (Loode tn 3: viilul 0,615 m).
+2. Fotolugemine samade seinte kohta (AI: `POST /v1/admin/roof-requests/{id}/facade`).
+3. `pnpm --filter @roofit/api facade:score tõde.json lugemine.json --regularize --ground-from tõde.json` ja tulemus siia tabelisse.

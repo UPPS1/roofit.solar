@@ -1,7 +1,7 @@
 import * as openapi_fetch from 'openapi-fetch';
 import { ClientOptions } from 'openapi-fetch';
-import { c as components, p as paths } from './schema.d-2nUplFjT.js';
-export { o as operations } from './schema.d-2nUplFjT.js';
+import { c as components, p as paths } from './schema.d-C1jVqA3h.js';
+export { o as operations } from './schema.d-C1jVqA3h.js';
 
 type AddressSuggestion = components['schemas']['AddressSuggestion'];
 type BuildingCandidate = components['schemas']['BuildingCandidate'];

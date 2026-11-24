@@ -54,6 +54,10 @@ export type FacadeWall = {
    * Maa- ja Ruumiamet oblique aerial photo (`oblique`). Missing = none (fractions or a guess).
    */
   sources?: FacadeImageKind[];
+  /** CC-13: this wall's own colour, `#rrggbb`, when it differs from `wallColor`. */
+  color?: string;
+  /** CC-15: the ground's height at this wall above the model's zero (the LOD2 ground), metres. */
+  groundM?: number;
 };
 
 export type FacadeImageKind = 'customer' | 'oblique';

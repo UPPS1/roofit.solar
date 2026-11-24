@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.13.0
+  version: 0.14.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -2553,6 +2553,12 @@ components:
         color:
           type: string
           description: CC-13. Selle seina värv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissepääsumaht)
+        groundM:
+          type: number
+          description: |
+            CC-15. Maapinna kõrgus selle seina juures mudeli nullist (LOD2 maapind = hoone madalaim punkt), meetrites.
+            Kaldus krundil on see seinati erinev; puudub = 0. Avade `sill` ja `height` jäävad seina kõrguse murdosaks
+            mudeli nullist, nii et maapinna all olev seinaosa jääb 3D-vaates maapinna sisse.
         sources:
           type: array
           items:

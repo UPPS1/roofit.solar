@@ -7,7 +7,10 @@ import { describeCapture, matchWalls } from '../modules/photos/capture';
 import { createPhotoService } from '../modules/photos/service';
 import { createRoofRequestRepo } from '../modules/roof-requests/repo';
 import { obliqueFacadeImages } from '../oblique/facade';
+import { loadGroundPoints } from '../lidar/ground-points';
+import { withGround } from './ground';
 import { readFacade } from './read';
+import { regularizeFacade } from './regularize';
 import { loadShelterPhoto } from './shelter';
 import { facadeStore } from './store';
 import type { FacadeAppearance } from './types';
@@ -117,8 +120,32 @@ export async function facadeRoutes(app: FastifyInstance) {
           }
         : {}),
     });
-    await store.save(requestId, appearance);
-    return appearance;
+    // Facade priors: one line for each storey's heads and sills, across the whole house
+    let result = regularizeFacade(appearance);
+    // CC-15: the ground at each wall from the laser scan, when the building's tile is on disk
+    result = await groundFromLaserScan(row.buildingId ?? null, result).catch((err: unknown) => {
+      log.warn({ requestId, err: String(err) }, 'facade: no ground heights');
+      return result;
+    });
+    await store.save(requestId, result);
+    return result;
+  }
+
+  async function groundFromLaserScan(buildingId: string | null, appearance: FacadeAppearance) {
+    if (buildingId === null) return appearance;
+    const lod2 = await app.db.lod2Building.findUnique({
+      where: { id: buildingId },
+      select: { cityGml: true, centerX: true, centerY: true, alsYear: true },
+    });
+    if (!lod2?.cityGml) return appearance;
+    const points = await loadGroundPoints({
+      buildingId,
+      cityGml: lod2.cityGml,
+      eastM: lod2.centerX,
+      northM: lod2.centerY,
+      alsYear: lod2.alsYear,
+    });
+    return points ? withGround(appearance, points) : appearance;
   }
 
   app.operation('readFacadePublic', async (req): Promise<FacadeAppearance> => {

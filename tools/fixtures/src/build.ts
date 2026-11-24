@@ -565,7 +565,8 @@ write(
   };
   write('measurements/loode-3-karksi.json', m);
   write('layouts/loode-3-karksi.json', layoutFor(loode.id, loode.model));
-  write('facades/loode-3-karksi.json', photoFacade(m, 'tools/fixtures/data/loode-3-karksi-photos.json'));
+  // the facade from the elevation drawings; the photo-only reading stays as the benchmark's baseline
+  write('facades/loode-3-karksi.json', photoFacade(m, 'tools/fixtures/data/loode-3-karksi-drawings.json'));
 }
 
 // ---------- CC-11: oblique aerial photos of Pilliroo 11 (roadmap A) ----------

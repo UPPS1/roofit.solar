@@ -1212,6 +1212,11 @@ interface components {
             open?: boolean;
             /** @description CC-13. Selle seina värv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissepääsumaht) */
             color?: string;
+            /** @description CC-15. Maapinna kõrgus selle seina juures mudeli nullist (LOD2 maapind = hoone madalaim punkt), meetrites.
+             *     Kaldus krundil on see seinati erinev; puudub = 0. Avade `sill` ja `height` jäävad seina kõrguse murdosaks
+             *     mudeli nullist, nii et maapinna all olev seinaosa jääb 3D-vaates maapinna sisse.
+             *      */
+            groundM?: number;
             sources?: components["schemas"]["FacadeImageKind"][];
         };
         /** @description CC-12. Fassaadi lugemise tulemus. LOD2 jääb mõõdetud katuseks; fotod annavad värvi, avad, räästa ja

@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.13.0",
+    version: "0.14.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -4127,6 +4127,10 @@ var openapi_default = {
           color: {
             type: "string",
             description: "CC-13. Selle seina v\xE4rv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissep\xE4\xE4sumaht)"
+          },
+          groundM: {
+            type: "number",
+            description: "CC-15. Maapinna k\xF5rgus selle seina juures mudeli nullist (LOD2 maapind = hoone madalaim punkt), meetrites.\nKaldus krundil on see seinati erinev; puudub = 0. Avade `sill` ja `height` j\xE4\xE4vad seina k\xF5rguse murdosaks\nmudeli nullist, nii et maapinna all olev seinaosa j\xE4\xE4b 3D-vaates maapinna sisse.\n"
           },
           sources: {
             type: "array",
