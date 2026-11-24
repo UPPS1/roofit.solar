@@ -202,13 +202,17 @@ describe('secured operations (requireStaff)', () => {
     const secured = [...operations.values()].filter((op) => op.requiresStaff).map((op) => op.operationId);
     expect(secured.sort()).toEqual(
       [
+        'correctObliquePose',
         'getMe',
+        'getObliqueCrop',
         'getRoofPhotoContent',
         'getRoofRequest',
+        'listObliquePhotos',
         'listRoofPhotos',
         'listRoofRequests',
         'listRoofRefinements',
         'recomputeLayout',
+        'refreshObliquePhotos',
         'remeasureRoofRequest',
         'startRoofRefinement',
         'updateRoofRequest',
