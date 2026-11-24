@@ -29,7 +29,7 @@ import {
   type Vec2,
 } from '@roofit/roof-geometry';
 import { fixtureUuid } from './ids';
-import { allRoofs, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT, teksi27 } from './roofs';
+import { allRoofs, loode3Karksi, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT, teksi27 } from './roofs';
 
 const toolRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(toolRoot, '../..');
@@ -553,6 +553,20 @@ write(
   'facades/pilliroo-11-photos.json',
   photoFacade(measurements.get('pilliroo-11')!, 'tools/fixtures/data/pilliroo-11-photos.json'),
 );
+
+// Loode tn 3, Karksi-Nuia: LOD2 roof with the chimney, hatch and flue from the photos (roofs.ts) and the
+// reading of nine customer photos and the oblique crops.
+{
+  const loode = loode3Karksi(repoRoot);
+  const m: RoofMeasurement = {
+    id: fixtureUuid('measurement-loode-3-karksi'),
+    measuredAt: '2026-11-24T10:00:00.000Z',
+    ...measureRoof(loode.model),
+  };
+  write('measurements/loode-3-karksi.json', m);
+  write('layouts/loode-3-karksi.json', layoutFor(loode.id, loode.model));
+  write('facades/loode-3-karksi.json', photoFacade(m, 'tools/fixtures/data/loode-3-karksi-photos.json'));
+}
 
 // ---------- CC-11: oblique aerial photos of Pilliroo 11 (roadmap A) ----------
 // Hand-made for the admin view's mocks: two Fotoladu photos, the first with a house crop (the drawn

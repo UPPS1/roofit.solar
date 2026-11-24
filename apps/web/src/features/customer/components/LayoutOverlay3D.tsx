@@ -99,7 +99,7 @@ function addOpenings(
     if (opening.gable) continue;
     const w = Math.min(opening.width, 0.95) * len;
     const h = Math.min(opening.height, 0.95) * avgH;
-    const sill = opening.kind === 'door' ? 0 : opening.sill * avgH;
+    const sill = opening.sill * avgH; // a door at the top of steps keeps its sill
     const pos = a.clone().lerp(b, opening.centerAlong);
     pos.y = sill + h / 2;
     pos.addScaledVector(out, 0.03);

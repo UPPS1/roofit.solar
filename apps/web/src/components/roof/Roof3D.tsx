@@ -199,7 +199,8 @@ function addOpenings(
     }
     const w = Math.min(opening.width, 0.95) * len;
     const h = Math.min(opening.height, 0.95) * avgH;
-    const sill = opening.kind === 'door' ? 0 : opening.sill * avgH;
+    // a door at the top of steps (a raised ground floor) keeps its sill; most doors have none
+    const sill = opening.sill * avgH;
     const pos = a.clone().lerp(b, opening.centerAlong);
     pos.y = sill + h / 2;
     pos.addScaledVector(out, 0.06);

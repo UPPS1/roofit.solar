@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   ensureCounterClockwise,
+  lod2ToRoofModel,
   signedArea2,
   toLocal,
   type RoofModel,
@@ -348,6 +349,62 @@ export function teksi27(repoRoot: string): RoofFixture {
       groundZ: 0,
       source: { provider: 'photos', quality: 'medium', capturedAt: null },
       heightsKnown: true,
+      obstaclesKnown: true,
+    },
+  };
+}
+
+/**
+ * Loode tn 3, Karksi-Nuia (EHR 117007137): the Maa- ja Ruumiamet LOD2 building (from the airborne
+ * laser scan) as imported, plus what LOD2 leaves out and the customer photos show: the brick chimney
+ * and the roof hatch on the south slope just below the ridge, and a metal flue on the flat roof by
+ * the east gable.
+ */
+export function loode3Karksi(repoRoot: string): RoofFixture {
+  const model = lod2ToRoofModel(
+    readFileSync(resolve(repoRoot, 'tools/fixtures/data/loode-3-karksi.gml'), 'utf8'),
+    { asOf: '2026-11-24' },
+  );
+  const all = model.facets.flatMap((f) => f.vertices);
+  const top = Math.max(...all.map((v) => v.z));
+  const ridge = all.filter((v) => v.z > top - 0.05).sort((a, b) => a.x - b.x);
+  const west = ridge[0]!;
+  const east = ridge[ridge.length - 1]!;
+  const len = Math.hypot(east.x - west.x, east.y - west.y);
+  const u = { x: (east.x - west.x) / len, y: (east.y - west.y) / len };
+  const south = { x: u.y, y: -u.x }; // ridge runs west → east, so right of it is south
+  // a box `along` m from the west end of the ridge, `from`–`to` m down the south slope (plan)
+  const box = (along: number, width: number, from: number, to: number): Vec3[] => {
+    const at = (a: number, d: number): Vec3 => ({
+      x: west.x + u.x * a + south.x * d,
+      y: west.y + u.y * a + south.y * d,
+      z: 0,
+    });
+    return ccw([
+      at(along - width / 2, from),
+      at(along + width / 2, from),
+      at(along + width / 2, to),
+      at(along - width / 2, to),
+    ]);
+  };
+  // the flue stands on the flat roof just east of the gable, near its north end
+  const flue = (x: number, y: number): Vec3[] =>
+    ccw([
+      { x: east.x + x, y: east.y + y, z: 0 },
+      { x: east.x + x + 0.3, y: east.y + y, z: 0 },
+      { x: east.x + x + 0.3, y: east.y + y + 0.3, z: 0 },
+      { x: east.x + x, y: east.y + y + 0.3, z: 0 },
+    ]);
+  return {
+    id: 'loode-3-karksi',
+    label: 'Loode tn 3, Karksi-Nuia (EHR LOD2 + kliendi fotod)',
+    model: {
+      ...model,
+      obstacles: [
+        { id: 'O1', type: 'chimney', footprint: box(0.64 * len, 0.75, 0.3, 1.2), heightM: 2.2 },
+        { id: 'O2', type: 'skylight', footprint: box(0.55 * len, 0.6, 0.6, 1.3), heightM: 0.15 },
+        { id: 'O3', type: 'vent', footprint: flue(0.6, 3.2), heightM: 1.3 },
+      ],
       obstaclesKnown: true,
     },
   };
