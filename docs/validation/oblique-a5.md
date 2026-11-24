@@ -35,6 +35,23 @@ Pilliroo tn 11 ei sobi: uusimad Fotoladu fotod (2024-05) on tehtud enne maja ehi
 - Väikesed seinad (alla ~2 m) ja 2 500 m kõrguselt tehtud fotod (Peetri, ~8 cm/px) jäävad sageli alla 1 500 px² ega tule lugemisse.
 - Seepärast tuleb **enne fassaadi lugemist asend admini vaates parandada** (vahekaart „Kaldaerofotod“ → „Paranda asendit“, 4–6 nurka). Siis on asend `admin` ja nurgad usaldatavad.
 
+## AI loendus kui võrdlus (24.11.2026)
+
+Kasutaja soov: käsitsi loenduse asemel loendab AI ise aknad ja uksed kliendi fotode ja kaldaerofotode pealt.
+
+- `--count` teeb maja kohta eraldi Claude'i kutse (`apps/api/src/facade/count.ts`): seinte nimekiri ja kõik fotod, ilma geomeetriata — „mitu akent ja ust sa sellel seinal näed“. Seda võrreldakse fassaadilugeja tulemusega (`--read`), mis paigutab avad sirgestatud seinale.
+- Kliendi fotod: `--photos <maja>=<kaust>`. Teksi tn 27 (näidismaja `ehr-120667867`) on ainus maja, millel on nii kliendi fotod (7) kui ka kaldaerofotod; seinad tulevad näidismaja failist (`src/showcase/ehr-120667867.json`), katuse tahke pole, nii et asend jääb Fotoladu nurkade järgi.
+- See on **AI kontrollib AI-d**, mitte sõltumatu mõõtmine: sama mudel, samad fotod, teine ülesanne. Käsitsi loendus (`--truth`) jääb lõplikuks mõõdupuuks.
+- **Esimene katse ebaõnnestus:** `.env`-i `ANTHROPIC_API_KEY` on Anthropicu järgi kehtetu (`401 invalid x-api-key`) — vorm on õige, võti ise on tühistatud või aegunud. Fotode katvus mõõdeti ära (Teksi tn 27: 6/6 seina), AI osa jäi tegemata.
+
+Käsk uue võtmega:
+
+```bash
+OBLIQUE_PHOTOS=1 pnpm --filter @roofit/api oblique:validate --out ./a5 --read --count   --photos ehr-120667867=src/showcase/photos src/showcase/ehr-120667867.json   test-data/raw/maaamet-lod2/kakumae-tee-37.gml test-data/raw/maaamet-lod2/kakumae-tee-50.gml   test-data/raw/maaamet-lod2/sihi-127.gml test-data/raw/maaamet-lod2/voru-70-tartu.gml   test-data/raw/maaamet-lod2/peetri-urvaste.gml
+```
+
+Kuni 12 Claude'i kutset (kaks maja kohta, kuni 4 väljalõiget + kliendi fotod).
+
 ## Mis on veel mõõtmata
 
 | „Valmis kui“ | Seis | Vaja |

@@ -171,10 +171,12 @@ export async function poseForCrop(args: {
    * height above sea level. When known it sets the focal length (`poseAtHeight`).
    */
   cameraHeightM?: number | undefined;
+  /** The world frame's origin (EPSG:3301); default the facets' centre (a house given by walls only). */
+  origin?: Vec2 | undefined;
   /** CLI check: also return the edge-refined pose when it was not kept (not stored). */
   keepCandidate?: boolean;
 }): Promise<(StoredPose & { candidate?: CameraPose }) | null> {
-  const origin = originOf(args.facets);
+  const origin = args.origin ?? originOf(args.facets);
   const start = cornerPose(args.corners, args.widthPx, args.heightPx, origin, {
     focalPx: args.focalPx,
     cameraHeightM: args.cameraHeightM,

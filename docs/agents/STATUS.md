@@ -893,3 +893,7 @@ Tehtud: kontrolli tööriist ja esimene mõõtmine, haru `int/A5-oblique-validat
 - Kaldaerofotodel väiksem seina pindala piir (1 500 px², `MIN_OBLIQUE_QUAD_AREA_PX`): nurgad väljalõikel 13 → 25 seinal 36-st.
 - 5 maja (Kakumäe tee 37 ja 50, Sihi 127, Võru 70 Tartu, Peetri Urvaste; Pilliroo ei sobi — maja on fotodest uuem): **igal seinal ≥ 1 kaldaerofoto (36/36)**; nurgad väljalõikel 25/36, täpse asendiga (`edges`) 2/36. `corners` asendiga langevad nurgad sageli kõrvale (Võru hoov, Kakumäe 50 puud).
 Blokeeritud: aknad ≥ 90 % ja seina pind ±5 % vajavad (1) admini asendi parandust päris päringutel, (2) AI fassaadi lugemist (`--read`, maksab) ja (3) käsitsi loendust/jooniseid — mall `docs/validation/oblique/ground-truth.example.json`.
+
+2026-11-24 · A5 · Integraator (Lead + FE sessioon, kasutaja loal) · blokeeritud
+Tehtud (kasutaja soov: AI loendab ise): `oblique:validate --count` — AI loendab aknad ja uksed seinte kaupa kliendi fotodelt ja kaldaerofotodelt (`facade/count.ts`, ilma geomeetriata) ning võrdleb fassaadilugejaga; `--photos <maja>=<kaust>`; maja võib olla ka seintega JSON (Teksi tn 27 näidismaja koos 7 kliendi fotoga). Märgitud: AI kontrollib AI-d, mitte sõltumatu mõõtmine.
+Blokeeritud: `.env`-i `ANTHROPIC_API_KEY` on kehtetu (`401 invalid x-api-key`; vorm õige) — vaja uut võtit. Katvus mõõdetud: 42/42 seina (koos Teksi tn 27).

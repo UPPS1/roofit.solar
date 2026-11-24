@@ -1,21 +1,27 @@
 // Roadmap A5: check the oblique photo chain on reference houses (ADR 0004, roadmap A "Valmis kui").
 //
-//   pnpm --filter @roofit/api oblique:validate --out <dir> [--truth <ground-truth.json>] [--read] <house.gml>…
+//   pnpm --filter @roofit/api oblique:validate --out <dir> [--truth <ground-truth.json>] [--read] [--count]
+//       [--photos <house>=<dir>]… <house.gml | walls.json>…
 //
 // Per house (a LOD2 CityGML building, e.g. test-data/raw/maaamet-lod2/*.gml):
 //   1. photos per wall (A1): every wall needs at least one;
 //   2. house crops and camera poses (A2), and the walls whose corners land on a crop (A3);
 //   3. with --read (needs ANTHROPIC_API_KEY, one Claude call per house): the facade read from the crops,
 //      windows and doors per wall;
-//   4. with --truth: windows per wall and wall area (minus openings) against hand counts / drawings.
+//   4. with --truth: windows per wall and wall area (minus openings) against hand counts / drawings;
+//   5. with --count: the AI also counts windows and doors per wall without geometry, on the crops and the
+//      customer photos (--photos), as a reference when there is no hand count (an AI checking an AI).
+// A house is a LOD2 CityGML building, or a facade JSON with `walls` (e.g. src/showcase/ehr-120667867.json:
+// no roof facets, so the pose stays on Fotoladu's corners).
 // Writes <dir>/report.md, <dir>/report.json and an overlay per crop (roof: red, walls: blue). Crops
 // already in <dir> are used again, so a second run asks Fotoladu only for the lists.
 // Needs OBLIQUE_PHOTOS=1. Fotoladu is asked at most once a second.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
-import { lod2ToRoofModel, measureRoof } from '@roofit/roof-geometry';
+import { lod2ToRoofModel, measureRoof, toLocal } from '@roofit/roof-geometry';
 import sharp from 'sharp';
 import { ConfigError, loadConfig } from '../config';
+import { countOpenings } from '../facade/count';
 import { readFacade } from '../facade/read';
 import type { FacadeWall } from '../facade/types';
 import { exteriorWalls, type EdgeLike, type FacetLike } from '../facade/walls';
@@ -39,7 +45,7 @@ try {
 }
 
 const USAGE =
-  'usage: pnpm --filter @roofit/api oblique:validate --out <dir> [--truth <ground-truth.json>] [--read] <house.gml>…';
+  'usage: pnpm --filter @roofit/api oblique:validate --out <dir> [--truth <json>] [--read] [--count] [--photos <house>=<dir>]… <house.gml | walls.json>…';
 const args = process.argv.slice(2);
 const option = (name: string) => {
   const i = args.indexOf(name);
@@ -48,8 +54,16 @@ const option = (name: string) => {
 const outDir = option('--out');
 const truthFile = option('--truth');
 const read = args.includes('--read');
-const houses = args.filter(
-  (a, i) => a.toLowerCase().endsWith('.gml') && !['--out', '--truth'].includes(args[i - 1] ?? ''),
+const count = args.includes('--count');
+const VALUE_FLAGS = ['--out', '--truth', '--photos'];
+const houses = args.filter((a, i) => /\.(gml|json)$/i.test(a) && !VALUE_FLAGS.includes(args[i - 1] ?? ''));
+/** Customer photos per house: `--photos <house>=<dir>` (house = file name without extension). */
+const customerDirs = new Map(
+  args.flatMap((a, i) => {
+    if (args[i - 1] !== '--photos') return [];
+    const at = a.indexOf('=');
+    return at > 0 ? [[a.slice(0, at), a.slice(at + 1)] as const] : [];
+  }),
 );
 if (!outDir || houses.length === 0) {
   console.error(USAGE);
@@ -72,8 +86,8 @@ if (config.oblique === null) {
   process.exit(1);
 }
 const apiKey = process.env.ANTHROPIC_API_KEY;
-if (read && !apiKey) {
-  console.error('--read needs ANTHROPIC_API_KEY');
+if ((read || count) && !apiKey) {
+  console.error('--read and --count need ANTHROPIC_API_KEY');
   process.exit(1);
 }
 const client = createFotoladuClient(config.oblique);
@@ -93,6 +107,7 @@ type WallResult = {
   trusted: boolean;
   read?: { windows: number; doors: number; accuracy: string; netAreaM2: number };
   truth?: { windows?: number; doors?: number; areaM2?: number };
+  count?: { seen: boolean; windows: number; doors: number; confidence: number };
 };
 
 type CropResult = {
@@ -108,7 +123,9 @@ type HouseResult = {
   listed: number;
   walls: WallResult[];
   crops: CropResult[];
+  customerPhotos: number;
   readError?: string;
+  countError?: string;
 };
 
 const netArea = (w: FacadeWall) =>
@@ -118,11 +135,28 @@ const netArea = (w: FacadeWall) =>
 
 async function house(file: string): Promise<HouseResult> {
   const name = parse(file).name;
-  const model = lod2ToRoofModel(readFileSync(file, 'utf8'), { asOf: new Date().toISOString().slice(0, 10) });
-  const m = measureRoof(model);
-  const facets = m.facets as unknown as FacetLike[];
-  const walls = exteriorWalls(facets, m.edges as unknown as EdgeLike[]);
+  const text = readFileSync(file, 'utf8');
+  const model = file.toLowerCase().endsWith('.gml')
+    ? lod2ToRoofModel(text, { asOf: new Date().toISOString().slice(0, 10) })
+    : null;
+  const m = model ? measureRoof(model) : null;
+  const facets = (m?.facets ?? []) as unknown as FacetLike[];
+  const walls: FacadeWall[] = m
+    ? exteriorWalls(facets, m.edges as unknown as EdgeLike[])
+    : ((JSON.parse(text) as { walls: FacadeWall[] }).walls ?? []).map((w) => ({ ...w, openings: [] }));
   const points = walls.flatMap((w) => [w.start, w.end]);
+  // the pose's world frame starts at the house: from the facets, or the walls when there are none
+  const local = points.map((p) => toLocal(p));
+  const origin = {
+    x: local.reduce((s, p) => s + p.x, 0) / local.length,
+    y: local.reduce((s, p) => s + p.y, 0) / local.length,
+  };
+  const customer = customerDirs.get(name)
+    ? readdirSync(customerDirs.get(name)!)
+        .filter((f) => /\.jpe?g$/i.test(f))
+        .sort()
+        .map((f) => readFileSync(join(customerDirs.get(name)!, f)))
+    : [];
   const lon = points.reduce((s, p) => s + p[0], 0) / points.length;
   const lat = points.reduce((s, p) => s + p[1], 0) / points.length;
   const photos = await client.list(lon, lat);
@@ -134,7 +168,9 @@ async function house(file: string): Promise<HouseResult> {
     return photoGeometry({ ...p, groundCorners: p.groundCorners! })!;
   };
   const focals = focalsByCamera(photos);
-  const ridge = (m.building as { ridgeHeightM?: number }).ridgeHeightM ?? 10;
+  const ridge =
+    (m?.building as { ridgeHeightM?: number } | undefined)?.ridgeHeightM ??
+    Math.max(...walls.map((w) => w.heightM)) + 3;
 
   const crops: CropResult[] = [];
   const images: {
@@ -160,9 +196,9 @@ async function house(file: string): Promise<HouseResult> {
     const size = { widthPx: photo.widthPx, heightPx: photo.heightPx };
     const opts = {
       focalPx: focals.get(cameraKey(photo)),
-      cameraHeightM: photo.flightAltitudeM - model.groundZ,
+      cameraHeightM: model ? photo.flightAltitudeM - model.groundZ : undefined,
     };
-    const pose = await poseForCrop({ corners: photo.groundCorners!, ...size, facets, crop, ...opts });
+    const pose = await poseForCrop({ corners: photo.groundCorners!, ...size, facets, crop, origin, ...opts });
     const overlay = join(outDir!, `${name}-${id}.png`);
     if (pose) {
       const stored = { ...crop.box, scale: crop.scale, storageKey: 'x' };
@@ -216,6 +252,7 @@ async function house(file: string): Promise<HouseResult> {
     house: name,
     listed: photos.length,
     crops,
+    customerPhotos: customer.length,
     walls: walls.map((w) => ({
       id: w.id,
       facingDeg: w.facingDeg,
@@ -230,14 +267,15 @@ async function house(file: string): Promise<HouseResult> {
 
   if (read && images.length > 0) {
     try {
+      const none = customer.map(() => undefined);
       const facade = await readFacade({
         apiKey: apiKey!,
-        images: images.map((i) => i.jpeg),
+        images: [...customer, ...images.map((i) => i.jpeg)],
         walls,
-        imageKinds: images.map(() => 'oblique' as const),
-        imageNotes: images.map((i) => i.note),
-        knownQuads: images.map((i) => i.quads),
-        trustKnown: images.map((i) => i.trust),
+        imageKinds: [...customer.map(() => 'customer' as const), ...images.map(() => 'oblique' as const)],
+        imageNotes: [...none, ...images.map((i) => i.note)],
+        knownQuads: [...none, ...images.map((i) => i.quads)],
+        trustKnown: [...none, ...images.map((i) => i.trust)],
       });
       writeFileSync(join(outDir!, `${name}-facade.json`), JSON.stringify(facade, null, 2));
       for (const fw of facade.walls) {
@@ -252,6 +290,25 @@ async function house(file: string): Promise<HouseResult> {
       }
     } catch (err) {
       result.readError = String(err);
+    }
+  }
+  if (count && (images.length > 0 || customer.length > 0)) {
+    try {
+      const counts = await countOpenings({
+        apiKey: apiKey!,
+        walls,
+        images: [
+          ...customer.map((jpeg) => ({ jpeg, note: "the customer's photo, taken from the ground" })),
+          ...images.map((i) => ({ jpeg: i.jpeg, note: i.note })),
+        ],
+      });
+      writeFileSync(join(outDir!, `${name}-count.json`), JSON.stringify(counts, null, 2));
+      for (const c of counts) {
+        const w = result.walls.find((x) => x.id === c.id);
+        if (w) w.count = { seen: c.seen, windows: c.windows, doors: c.doors, confidence: c.confidence };
+      }
+    } catch (err) {
+      result.countError = String(err);
     }
   }
   return result;
@@ -277,6 +334,9 @@ let wallsOnCrop = 0;
 let truthWindows = 0;
 let foundWindows = 0;
 let areaChecked = 0;
+let countWindows = 0;
+let readVsCount = 0;
+let readExtra = 0;
 let areaWithin = 0;
 for (const r of results) {
   const covered = r.walls.filter((w) => w.photos > 0).length;
@@ -294,12 +354,17 @@ for (const r of results) {
     lines.push(`| ${c.sourceId} | ${c.takenOn} | ${c.viewAzimuthDeg}° | ${c.pose ?? '—'} |`);
   lines.push(
     '',
-    '| Sein | Suund | Pikkus × kõrgus | Fotosid | Nurgad väljalõikel | AI: aknad / uksed | Käsitsi: aknad / uksed | Pind (AI / joonis) |',
-    '|---|---|---|---|---|---|---|---|',
+    '| Sein | Suund | Pikkus × kõrgus | Fotosid | Nurgad väljalõikel | AI lugemine: aknad / uksed | AI loendus: aknad / uksed | Käsitsi: aknad / uksed | Pind (AI / joonis) |',
+    '|---|---|---|---|---|---|---|---|---|',
   );
   for (const w of r.walls) {
     const readTxt = w.read ? `${w.read.windows} / ${w.read.doors} (${w.read.accuracy})` : '—';
     const truthTxt = w.truth?.windows !== undefined ? `${w.truth.windows} / ${w.truth.doors ?? '?'}` : '—';
+    const countTxt = w.count
+      ? w.count.seen
+        ? `${w.count.windows} / ${w.count.doors} (${Math.round(w.count.confidence * 100)} %)`
+        : 'ei näe'
+      : '—';
     const area =
       w.read && w.truth?.areaM2 !== undefined
         ? `${w.read.netAreaM2} / ${w.truth.areaM2} m²`
@@ -307,11 +372,17 @@ for (const r of results) {
           ? `${w.read.netAreaM2} m² / —`
           : '—';
     lines.push(
-      `| ${w.id} | ${w.facingDeg}° | ${w.lengthM} × ${w.heightM} m | ${w.photos} | ${w.crops.length ? `${w.crops.length}${w.trusted ? ' (täpne asend)' : ''}` : '—'} | ${readTxt} | ${truthTxt} | ${area} |`,
+      `| ${w.id} | ${w.facingDeg}° | ${w.lengthM} × ${w.heightM} m | ${w.photos} | ${w.crops.length ? `${w.crops.length}${w.trusted ? ' (täpne asend)' : ''}` : '—'} | ${readTxt} | ${countTxt} | ${truthTxt} | ${area} |`,
     );
     if (w.truth?.windows !== undefined && w.read) {
       truthWindows += w.truth.windows;
       foundWindows += Math.min(w.read.windows, w.truth.windows);
+    }
+    // the AI's own count as the reference where there is no hand count (and it saw the wall)
+    if (w.truth?.windows === undefined && w.count?.seen && w.read) {
+      countWindows += w.count.windows;
+      readVsCount += Math.min(w.read.windows, w.count.windows);
+      readExtra += Math.max(0, w.read.windows - w.count.windows);
     }
     if (w.truth?.areaM2 !== undefined && w.read) {
       areaChecked += 1;
@@ -319,6 +390,8 @@ for (const r of results) {
     }
   }
   if (r.readError) lines.push('', `AI-lugemine ebaõnnestus: ${r.readError}`);
+  if (r.countError) lines.push('', `AI loendus ebaõnnestus: ${r.countError}`);
+  if (r.customerPhotos) lines.push('', `Kliendi fotosid: ${r.customerPhotos}.`);
   lines.push('');
 }
 lines.push(
@@ -327,6 +400,7 @@ lines.push(
   `- Igal seinal vähemalt üks kaldaerofoto: ${wallsWithPhoto}/${wallsAll} seina (${pct(wallsWithPhoto, wallsAll)}).`,
   `- Seina nurgad mõnel väljalõikel: ${wallsOnCrop}/${wallsAll} seina (${pct(wallsOnCrop, wallsAll)}).`,
   `- Aknad klapivad käsitsi loendusega ≥ 90 %: ${truthWindows ? `${foundWindows}/${truthWindows} (${pct(foundWindows, truthWindows)})` : 'pole veel mõõdetud (vaja --read ja --truth)'}.`,
+  `- Aknad klapivad AI loendusega (ilma käsitsi loenduseta seintel; AI kontrollib AI-d): ${countWindows ? `${readVsCount}/${countWindows} (${pct(readVsCount, countWindows)}), lisaks ${readExtra} akent, mida loendus ei näinud` : 'pole (vaja --read ja --count)'}.`,
   `- Seina pind (miinus avad) ±5 % joonisest: ${areaChecked ? `${areaWithin}/${areaChecked} seina` : 'pole veel mõõdetud (vaja --read ja joonise pindu --truth failis)'}.`,
   '',
 );
