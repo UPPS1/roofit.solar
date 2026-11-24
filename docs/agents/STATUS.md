@@ -148,7 +148,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | A4.1 | API: kaldaerofotode endpointid (CC-11): nimekiri seinte kaupa, väljalõige, joonis, asendi parandus klõpsudega | BE-API | CC-11, A2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A4.1-oblique-endpoints |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
 | CC-12 | Leping: fassaadi tulemus (`apps/api/src/facade`) lepingusse | Lead | A3 | vaba | | |
-| A4 | Admin: fassaadi vahekaart (foto seina kohta, LOD2 joonis, avad, kinnita/paranda) | FE-admin | CC-11 | vaba | | |
+| A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | töös | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
 | A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
 
 ## Integratsioon
