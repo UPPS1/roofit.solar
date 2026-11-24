@@ -21,8 +21,9 @@ import { join, parse } from 'node:path';
 import { lod2ToRoofModel, measureRoof, toLocal } from '@roofit/roof-geometry';
 import sharp from 'sharp';
 import { ConfigError, loadConfig } from '../config';
-import { countOpenings } from '../facade/count';
-import { readFacade } from '../facade/read';
+import { applyGuess, type FacadeGuess } from '../facade/apply';
+import { countOpenings, parseCounts } from '../facade/count';
+import { jpegSize, readFacade } from '../facade/read';
 import type { FacadeWall } from '../facade/types';
 import { exteriorWalls, type EdgeLike, type FacetLike } from '../facade/walls';
 import { obliqueNote } from '../oblique/agent';
@@ -55,7 +56,13 @@ const outDir = option('--out');
 const truthFile = option('--truth');
 const read = args.includes('--read');
 const count = args.includes('--count');
-const VALUE_FLAGS = ['--out', '--truth', '--photos'];
+const VALUE_FLAGS = ['--out', '--truth', '--photos', '--offline'];
+/**
+ * `--offline <dir>`: instead of calling Claude, use `<dir>/<house>-guess.json` (the reader's answer, same
+ * JSON shape as the model's) and `<dir>/<house>-count.json` (a count). The rest of the chain — known
+ * wall corners, rectification, merging — runs as usual. For testing without an API key.
+ */
+const offlineDir = option('--offline');
 const houses = args.filter((a, i) => /\.(gml|json)$/i.test(a) && !VALUE_FLAGS.includes(args[i - 1] ?? ''));
 /** Customer photos per house: `--photos <house>=<dir>` (house = file name without extension). */
 const customerDirs = new Map(
@@ -86,7 +93,7 @@ if (config.oblique === null) {
   process.exit(1);
 }
 const apiKey = process.env.ANTHROPIC_API_KEY;
-if ((read || count) && !apiKey) {
+if ((read || count) && !apiKey && !offlineDir) {
   console.error('--read and --count need ANTHROPIC_API_KEY');
   process.exit(1);
 }
@@ -265,18 +272,31 @@ async function house(file: string): Promise<HouseResult> {
     })),
   };
 
-  if (read && images.length > 0) {
+  const offline = (kind: 'guess' | 'count') => {
+    const f = offlineDir ? join(offlineDir, `${name}-${kind}.json`) : null;
+    return f && existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as unknown) : null;
+  };
+  if (read && images.length + customer.length > 0) {
     try {
       const none = customer.map(() => undefined);
-      const facade = await readFacade({
-        apiKey: apiKey!,
-        images: [...customer, ...images.map((i) => i.jpeg)],
-        walls,
-        imageKinds: [...customer.map(() => 'customer' as const), ...images.map(() => 'oblique' as const)],
-        imageNotes: [...none, ...images.map((i) => i.note)],
-        knownQuads: [...none, ...images.map((i) => i.quads)],
-        trustKnown: [...none, ...images.map((i) => i.trust)],
-      });
+      const guess = offline('guess');
+      const allImages = [...customer, ...images.map((i) => i.jpeg)];
+      const facade = guess
+        ? applyGuess(walls, guess as FacadeGuess, allImages.length, {
+            imageSizes: await Promise.all(allImages.map((b) => jpegSize(b))),
+            imageKinds: [...customer.map(() => 'customer' as const), ...images.map(() => 'oblique' as const)],
+            knownQuads: [...none, ...images.map((i) => i.quads)],
+            trustKnown: [...none, ...images.map((i) => i.trust)],
+          })
+        : await readFacade({
+            apiKey: apiKey!,
+            images: [...customer, ...images.map((i) => i.jpeg)],
+            walls,
+            imageKinds: [...customer.map(() => 'customer' as const), ...images.map(() => 'oblique' as const)],
+            imageNotes: [...none, ...images.map((i) => i.note)],
+            knownQuads: [...none, ...images.map((i) => i.quads)],
+            trustKnown: [...none, ...images.map((i) => i.trust)],
+          });
       writeFileSync(join(outDir!, `${name}-facade.json`), JSON.stringify(facade, null, 2));
       for (const fw of facade.walls) {
         const w = result.walls.find((x) => x.id === fw.id);
@@ -294,14 +314,17 @@ async function house(file: string): Promise<HouseResult> {
   }
   if (count && (images.length > 0 || customer.length > 0)) {
     try {
-      const counts = await countOpenings({
-        apiKey: apiKey!,
-        walls,
-        images: [
-          ...customer.map((jpeg) => ({ jpeg, note: "the customer's photo, taken from the ground" })),
-          ...images.map((i) => ({ jpeg: i.jpeg, note: i.note })),
-        ],
-      });
+      const saved = offline('count');
+      const counts = saved
+        ? parseCounts(JSON.stringify({ walls: saved }), walls)
+        : await countOpenings({
+            apiKey: apiKey!,
+            walls,
+            images: [
+              ...customer.map((jpeg) => ({ jpeg, note: "the customer's photo, taken from the ground" })),
+              ...images.map((i) => ({ jpeg: i.jpeg, note: i.note })),
+            ],
+          });
       writeFileSync(join(outDir!, `${name}-count.json`), JSON.stringify(counts, null, 2));
       for (const c of counts) {
         const w = result.walls.find((x) => x.id === c.id);

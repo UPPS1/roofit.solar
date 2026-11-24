@@ -129,33 +129,32 @@ function overhangMetres(quad: WallQuad, outer: [Px, Px], heightM: number): numbe
   return eaveMetres((dist / wallPx) * heightM);
 }
 
+/**
+ * Where a pixel box sits on the wall. The box's centre gives the place; its width and height come from
+ * the mid-lines (left–right through the centre, top–bottom through the centre). An image-aligned box on
+ * a wall seen at an angle (an oblique aerial crop, A5) is a parallelogram on the wall: its corners
+ * reach far past the opening, its mid-lines do not. Rejected only when the centre is off the wall; the
+ * size is then kept on the wall by `clampOpening`.
+ */
 function boxFractions(
   map: MapPoint,
   box: PixelBox,
   image: ImageSize,
 ): { centerAlong: number; width: number; sill: number; height: number } | null {
   if (!(box.w > 1) || !(box.h > 1)) return null;
-  const corners = [
-    { x: box.x / image.widthPx, y: box.y / image.heightPx },
-    { x: (box.x + box.w) / image.widthPx, y: box.y / image.heightPx },
-    { x: (box.x + box.w) / image.widthPx, y: (box.y + box.h) / image.heightPx },
-    { x: box.x / image.widthPx, y: (box.y + box.h) / image.heightPx },
-  ];
-  const mapped = corners.map((p) => map(p.x, p.y));
-  if (mapped.some((p) => p === null)) return null;
-  const pts = mapped as Px[];
-  const us = pts.map((p) => p.x);
-  const vs = pts.map((p) => p.y);
-  const minU = Math.min(...us);
-  const maxU = Math.max(...us);
-  const minV = Math.min(...vs);
-  const maxV = Math.max(...vs);
-  const centerAlong = (minU + maxU) / 2;
-  const width = maxU - minU;
-  const sill = minV;
-  const height = maxV - minV;
-  if (centerAlong < -0.05 || centerAlong > 1.05 || sill < -0.05 || sill + height > 1.05) return null;
-  return { centerAlong, width, sill, height };
+  const at = (x: number, y: number) => map(x / image.widthPx, y / image.heightPx);
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const c = at(cx, cy);
+  const left = at(box.x, cy);
+  const right = at(box.x + box.w, cy);
+  const top = at(cx, box.y);
+  const bottom = at(cx, box.y + box.h);
+  if (!c || !left || !right || !top || !bottom) return null;
+  const width = Math.abs(right.x - left.x);
+  const height = Math.abs(top.y - bottom.y);
+  if (c.x < -0.05 || c.x > 1.05 || c.y < -0.05 || c.y > 1.05) return null;
+  return { centerAlong: c.x, width, sill: c.y - height / 2, height };
 }
 
 export type RectifiedWall = {

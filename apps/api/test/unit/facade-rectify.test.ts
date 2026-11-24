@@ -137,3 +137,30 @@ describe('applyGuess pixels', () => {
     expect(rough.note).toContain('esialgne hinnang');
   });
 });
+
+describe('a wall seen at an angle (oblique crops, A5)', () => {
+  it('an image-aligned window box on a slanted wall stays on the wall', () => {
+    // a 12 m × 3 m wall running diagonally up to the right in the image, as on an oblique aerial crop
+    const slanted = {
+      groundLeft: { x: 270, y: 675 },
+      groundRight: { x: 662, y: 588 },
+      eaveRight: { x: 668, y: 512 },
+      eaveLeft: { x: 262, y: 636 },
+    };
+    // a door at the left end: its box's corners reach past the wall's foot and top, its centre does not
+    const out = rectifyWall({
+      quad: slanted,
+      lengthM: 12,
+      heightM: 3,
+      openings: [{ kind: 'door', x: 315, y: 607, w: 57, h: 43 }],
+      image: { widthPx: 803, heightPx: 773 },
+      minAreaPx: 1_500,
+    });
+    expect(out?.openings).toHaveLength(1);
+    const door = out!.openings[0]!;
+    expect(door.kind).toBe('door');
+    expect(door.centerAlong).toBeGreaterThan(0.2);
+    expect(door.centerAlong).toBeLessThan(0.4);
+    expect(door.sill).toBe(0);
+  });
+});

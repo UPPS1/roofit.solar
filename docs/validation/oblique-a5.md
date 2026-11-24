@@ -52,6 +52,21 @@ OBLIQUE_PHOTOS=1 pnpm --filter @roofit/api oblique:validate --out ./a5 --read --
 
 Kuni 12 Claude'i kutset (kaks maja kohta, kuni 4 väljalõiget + kliendi fotod).
 
+## Claude'i lugemine ilma API võtmeta (24.11.2026)
+
+Test kogu A3 ahelale, kus Claude'i API asemel luges pilte selle sessiooni Claude: Kakumäe tee 37 neli väljalõiget täisresolutsioonis, aknad ja uksed märgiti pikslikastidena samas JSON-kujus, mida fassaadilugeja tagastab (`oblique/claude-reading/kakumae-tee-37-guess.json`), ja loendati seinte kaupa (`…-count.json`). Ülejäänu tegi meie kood (`oblique:validate --read --count --offline docs/validation/oblique/claude-reading`).
+
+| Sein | Asend | Loendus: aknad / uksed | Ahel paigutas: aknad / uksed |
+|---|---|---|---|
+| NE-1 (esifassaad) | edges | 3 / 1 | 3 / 1 |
+| SW-2 | corners (nurgad märgiti ise) | 1 / 1 | 1 / 1 |
+| SE-3 (otsasein) | edges | 3 / 0 | 3 / 0 |
+| NW-4 (otsasein) | corners (nurgad märgiti ise) | 2 / 1 | 2 / 1 (üks viiluaknana) |
+
+**Leitud ja parandatud viga:** enne parandust paigutas ahel 9 aknast ainult 4 ja 3 uksest 1. Pildiga joondatud kast viltuse seina peal on seinal rööpkülik, mille nurgad ulatuvad seinast välja, ja `boxFractions` lükkas sellised kastid tagasi. Nüüd võetakse koht kasti keskpunktist ja mõõt keskjoontest (`apps/api/src/facade/rectify.ts`); otsevaate puhul on tulemus sama, testid rohelised.
+
+**Mida see ei näita:** AI täpsust. Loenduse ja kastid tegi sama lugeja, nii et 9/9 tähendab ainult, et ahel ei kaota midagi. NE-1 paremas otsas võib puu taga olla veel aken; SE-3 alumine korrus on materjalivirna ja aia taga — kumbagi ei loendatud.
+
 ## Mis on veel mõõtmata
 
 | „Valmis kui“ | Seis | Vaja |

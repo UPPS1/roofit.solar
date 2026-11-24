@@ -897,3 +897,9 @@ Blokeeritud: aknad ≥ 90 % ja seina pind ±5 % vajavad (1) admini asendi parand
 2026-11-24 · A5 · Integraator (Lead + FE sessioon, kasutaja loal) · blokeeritud
 Tehtud (kasutaja soov: AI loendab ise): `oblique:validate --count` — AI loendab aknad ja uksed seinte kaupa kliendi fotodelt ja kaldaerofotodelt (`facade/count.ts`, ilma geomeetriata) ning võrdleb fassaadilugejaga; `--photos <maja>=<kaust>`; maja võib olla ka seintega JSON (Teksi tn 27 näidismaja koos 7 kliendi fotoga). Märgitud: AI kontrollib AI-d, mitte sõltumatu mõõtmine.
 Blokeeritud: `.env`-i `ANTHROPIC_API_KEY` on kehtetu (`401 invalid x-api-key`; vorm õige) — vaja uut võtit. Katvus mõõdetud: 42/42 seina (koos Teksi tn 27).
+
+2026-11-24 · A5 · Integraator (Lead + FE sessioon, kasutaja loal) · blokeeritud (API võti)
+Tehtud (kasutaja soov: test ilma API võtmeta): sessiooni Claude luges Kakumäe tee 37 väljalõiked ise — kastid ja loendus `docs/validation/oblique/claude-reading/`; `oblique:validate --offline <kaust>` kasutab neid Claude'i kutse asemel. Ahel paigutas 9/9 akent ja 3/3 ust.
+- Leitud viga: `boxFractions` lükkas viltuse seina (kaldaerofoto) peal kastid tagasi, sest pildiga joondatud kasti nurgad ulatusid seinast välja (enne 4/9 akent). Nüüd keskpunkt + keskjooned; test `facade-rectify.test.ts`.
+- See testib ahelat, mitte AI täpsust (sama lugeja loendas ja märkis).
+Blokeeritud endiselt: päris Claude'i lugemine vajab kehtivat `ANTHROPIC_API_KEY`-t.
