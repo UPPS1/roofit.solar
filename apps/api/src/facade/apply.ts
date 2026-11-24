@@ -1,6 +1,7 @@
 import type { Vec2 } from '@roofit/roof-geometry';
 import type { PixelFrame } from '../providers/imagery/orthophoto';
 import {
+  MIN_OBLIQUE_QUAD_AREA_PX,
   mergeOverhangs,
   mergeReadings,
   rectifyWall,
@@ -225,6 +226,7 @@ export function applyGuess(
       }
       const rectified = rectifyWall({
         quad,
+        ...(ctx.imageKinds?.[photo.index] === 'oblique' ? { minAreaPx: MIN_OBLIQUE_QUAD_AREA_PX } : {}),
         lengthM: wall.lengthM,
         heightM: wall.heightM,
         openings: mark.openings,

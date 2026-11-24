@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { Db } from '../../src/db';
 import { applyGuess } from '../../src/facade/apply';
 import { obliqueNote } from '../../src/facade/read';
-import type { WallQuad } from '../../src/facade/rectify';
+import { isUsableQuad, MIN_OBLIQUE_QUAD_AREA_PX, type WallQuad } from '../../src/facade/rectify';
 import { exteriorWalls, type EdgeLike, type FacetLike } from '../../src/facade/walls';
 import { obliqueFacadeImages, wallQuadsOnCrop } from '../../src/oblique/facade';
 import type { StoredCrop } from '../../src/oblique/find';
@@ -29,13 +29,19 @@ const photos = usablePhotos(
 const origin = originOf(measurement.facets);
 const points = measurement.facets.flatMap((f) => (f.polygon?.coordinates?.[0] ?? []) as [number, number][]);
 
-/** A frame that sees the most walls, its corner pose and a crop around the house (scale 1). */
+const areaOf = (q: WallQuad) => {
+  const p = [q.groundLeft, q.groundRight, q.eaveRight, q.eaveLeft];
+  return Math.abs(p.reduce((s, a, i) => s + a.x * p[(i + 1) % 4]!.y - p[(i + 1) % 4]!.x * a.y, 0)) / 2;
+};
+
+/** The frame that sees one wall the most squarely (its biggest wall), its corner pose and a crop (scale 1). */
 const setup = (() => {
   let best: {
     photo: (typeof photos)[number]['photo'];
     pose: StoredPose;
     crop: StoredCrop;
     quads: Record<string, WallQuad>;
+    biggest: number;
   } | null = null;
   for (const { photo, geometry } of photos) {
     const pose: StoredPose = {
@@ -47,8 +53,8 @@ const setup = (() => {
     if (!box) continue;
     const crop: StoredCrop = { ...box, scale: 1, storageKey: 'x' };
     const quads = wallQuadsOnCrop(pose, crop, walls);
-    if (!best || Object.keys(quads).length > Object.keys(best.quads).length)
-      best = { photo, pose, crop, quads };
+    const biggest = Math.max(0, ...Object.values(quads).map(areaOf));
+    if (!best || biggest > best.biggest) best = { photo, pose, crop, quads, biggest };
   }
   return best!;
 })();
@@ -73,8 +79,26 @@ describe('wall corners on an oblique crop (A3)', () => {
   });
 });
 
+describe('smallest usable wall (A5)', () => {
+  it('a small quad is too small in a phone photo but usable on an oblique crop', () => {
+    const quad = {
+      groundLeft: { x: 0, y: 60 },
+      groundRight: { x: 120, y: 60 },
+      eaveRight: { x: 120, y: 30 },
+      eaveLeft: { x: 0, y: 30 },
+    };
+    expect(isUsableQuad(quad)).toBe(false);
+    expect(isUsableQuad(quad, MIN_OBLIQUE_QUAD_AREA_PX)).toBe(true);
+  });
+});
+
 describe('the facade reader with known corners (A3)', () => {
-  const wallId = Object.keys(setup.quads)[0]!;
+  // the biggest wall on the crop, so a window in it is many pixels
+  const quadArea = (q: WallQuad) => {
+    const p = [q.groundLeft, q.groundRight, q.eaveRight, q.eaveLeft];
+    return Math.abs(p.reduce((s, a, i) => s + a.x * p[(i + 1) % 4]!.y - p[(i + 1) % 4]!.x * a.y, 0)) / 2;
+  };
+  const wallId = Object.entries(setup.quads).sort((a, b) => quadArea(b[1]) - quadArea(a[1]))[0]![0];
   const known = setup.quads[wallId]!;
   const image = { widthPx: Math.round(setup.crop.width), heightPx: Math.round(setup.crop.height) };
   // a window in the middle of the known quad, a third of its width and height

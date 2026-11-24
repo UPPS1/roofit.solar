@@ -1,0 +1,62 @@
+# A5 — kaldaerofotode kontroll võrdlusmajadel (roadmap A)
+
+> Seis 24.11.2026, haru `int/A5-oblique-validation`. Käsk: `pnpm --filter @roofit/api oblique:validate` (vt allpool).
+> Ahel: A1 fotod seinte kaupa → A2 kaamera asend → A3 seinte nurgad väljalõikel ja fassaadilugeja → A4 admini parandus.
+
+## Majad
+
+Pilliroo tn 11 ei sobi: uusimad Fotoladu fotod (2024-05) on tehtud enne maja ehitamist, krundil on ehitusplats. Teksi tn 27 jaoks pole repos LOD2 faili. Seepärast kasutati testaadresside komplekti (BE-0.1) viit hoonet, millel on LOD2 CityGML (`apps/api/test-data/raw/maaamet-lod2/`):
+
+| Maja | Miks |
+|---|---|
+| Kakumäe tee 37, Tallinn | lihtne viilkatus, avatud fassaadid, päikesepaneelid |
+| Kakumäe tee 50, Tallinn | keeruline mitmeosaline katus, palju puid |
+| Sihi 127, Tallinn | kelpkatus, männid ümber |
+| Võru 70, Tartu | linnamaja, kelpkatus |
+| Peetri, Urvaste | taluhoone, L-kujuline |
+
+## Tulemus ilma AI-ta
+
+| Maja | Fotosid Fotoladus | Seinu fotoga | Seina nurgad väljalõikel | Neist täpse asendiga | Väljalõiked (kaamera vaatab: asend) |
+|---|---|---|---|---|---|
+| kakumae-tee-37 | 160 | 4/4 | 4/4 | 2/4 | 90°: corners, 270°: edges, 360°: edges, 180°: corners |
+| kakumae-tee-50 | 161 | 11/11 | 9/11 | 0/11 | 71°: corners, 140°: corners, 270°: corners, 360°: corners |
+| sihi-127 | 248 | 4/4 | 4/4 | 0/4 | 180°: corners, 360°: corners, 270°: corners, 90°: corners |
+| voru-70-tartu | 217 | 6/6 | 6/6 | 0/6 | 261°: corners, 181°: corners, 87°: corners, 341°: corners |
+| peetri-urvaste | 150 | 11/11 | 2/11 | 0/11 | 271°: corners, 90°: edges, 182°: corners, 356°: corners |
+| **Kokku** | | **36/36** | **25/36** | **2/36** | |
+
+`corners` = asend Fotoladu nurkade järgi (3–8 m nihkes), `edges` = täpsustatud katuse servade järgi, `admin` = parandatud klõpsudega.
+
+### Mida see näitab
+
+- **Igal seinal on vähemalt üks kaldaerofoto (36/36).** See „Valmis kui“ punkt on täidetud.
+- **Nurgad väljalõikel ei tähenda õigeid nurki.** Kontrollpiltidel langeb `corners` asendiga katus (ja seega seinad) sageli kõrvale: Võrus 3 väljalõikel 4-st tühjale hoovile, Kakumäe tee 50 puhul puude peale. Täpne on ainult `edges` (Kakumäe tee 37 kaks vaadet).
+- Väikesed seinad (alla ~2 m) ja 2 500 m kõrguselt tehtud fotod (Peetri, ~8 cm/px) jäävad sageli alla 1 500 px² ega tule lugemisse.
+- Seepärast tuleb **enne fassaadi lugemist asend admini vaates parandada** (vahekaart „Kaldaerofotod“ → „Paranda asendit“, 4–6 nurka). Siis on asend `admin` ja nurgad usaldatavad.
+
+## Mis on veel mõõtmata
+
+| „Valmis kui“ | Seis | Vaja |
+|---|---|---|
+| Igal seinal ≥ 1 kaldaerofoto | **täidetud** (36/36) | — |
+| Aknad klapivad käsitsi loendusega ≥ 90 % | mõõtmata | asendi parandus (A4), fassaadi lugemine (`--read`, AI), käsitsi loendus |
+| Seina pind (miinus avad) ±5 % joonisest | mõõtmata | sama + joonised või mõõdetud seinapinnad |
+
+## Kuidas lõpetada
+
+1. Iga maja päring päris andmetega (LOD2 import, `OBLIQUE_PHOTOS=1`), admin parandab iga väljalõike asendi.
+2. Käsitsi loendus: täida [`oblique/ground-truth.example.json`](oblique/ground-truth.example.json) koopia — iga seina aknad, uksed ja (kui joonis on) seina pind miinus avad m². Seinte id-d on samad, mida käsk ja admin-vaade näitavad.
+3. Käivita:
+
+   ```bash
+   OBLIQUE_PHOTOS=1 pnpm --filter @roofit/api oblique:validate --out ./a5 --truth ground-truth.json --read \
+     test-data/raw/maaamet-lod2/kakumae-tee-37.gml test-data/raw/maaamet-lod2/kakumae-tee-50.gml \
+     test-data/raw/maaamet-lod2/sihi-127.gml test-data/raw/maaamet-lod2/voru-70-tartu.gml \
+     test-data/raw/maaamet-lod2/peetri-urvaste.gml
+   ```
+
+   `--read` teeb maja kohta ühe Claude'i kutse (kuni 4 väljalõiget) ja vajab `ANTHROPIC_API_KEY`-t. Ilma `--read`-ita mõõdab käsk ainult fotode katvust, asendit ja nurki. Väljalõiked jäävad `--out` kausta ja korduskäivitus kasutab neid uuesti.
+4. `report.md` lõpus on „Valmis kui“ kokkuvõte. Kanna tulemus siia faili.
+
+Märkus: käsk kasutab praegu kaldaerofoto asendit nii, nagu automaatika selle leidis (`corners`/`edges`). Admini parandatud asendid on andmebaasis (`oblique_photos.pose`); nende kasutamiseks tuleb lugeda fassaad admin-vaatest („Loe fassaad“) ja võrrelda tulemust käsitsi loendusega.

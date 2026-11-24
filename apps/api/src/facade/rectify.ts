@@ -80,8 +80,16 @@ function cross(o: Px, a: Px, b: Px): number {
   return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 }
 
+/** Smallest wall in a customer's photo, px². */
+export const MIN_QUAD_AREA_PX = 8_000;
+/**
+ * A3: smallest wall on an oblique house crop, px². The crops are 3–8 cm per pixel, so a 14 m wall is
+ * only some 2 500 px²; a window is still 10–20 px wide.
+ */
+export const MIN_OBLIQUE_QUAD_AREA_PX = 1_500;
+
 /** A folded or hairline quad cannot be a wall seen in perspective. */
-export function isUsableQuad(quad: WallQuad): boolean {
+export function isUsableQuad(quad: WallQuad, minAreaPx = MIN_QUAD_AREA_PX): boolean {
   const pts = [quad.groundLeft, quad.groundRight, quad.eaveRight, quad.eaveLeft];
   if (pts.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
   let sign = 0;
@@ -94,7 +102,7 @@ export function isUsableQuad(quad: WallQuad): boolean {
     if (sign === 0) sign = s;
     else if (s !== sign) return false;
   }
-  return Math.abs(area) / 2 > 8_000;
+  return Math.abs(area) / 2 > minAreaPx;
 }
 
 function insideImage(p: Px, image: ImageSize): boolean {
@@ -169,10 +177,12 @@ export function rectifyWall(input: {
   image: ImageSize;
   eaveOuter?: [Px, Px] | null;
   shelter?: PixelBox | null;
+  /** Smallest usable wall in this image, px² (A3: smaller on oblique crops). */
+  minAreaPx?: number;
 }): RectifiedWall | null {
   const { quad, image } = input;
   if (!(input.lengthM > 0) || !(input.heightM > 0)) return null;
-  if (!isUsableQuad(quad)) return null;
+  if (!isUsableQuad(quad, input.minAreaPx)) return null;
   const corners = [quad.groundLeft, quad.groundRight, quad.eaveRight, quad.eaveLeft];
   if (corners.some((p) => !insideImage(p, image))) return null;
 

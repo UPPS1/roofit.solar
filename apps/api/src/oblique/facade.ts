@@ -6,7 +6,7 @@
 // trusted; a pose from Fotoladu's corners alone (3–8 m off) is only a fallback for the model's own.
 import { projectPoint, toLocal, type Vec3 } from '@roofit/roof-geometry';
 import type { Db, DbConnection } from '../db';
-import { isUsableQuad, type WallQuad } from '../facade/rectify';
+import { isUsableQuad, MIN_OBLIQUE_QUAD_AREA_PX, type WallQuad } from '../facade/rectify';
 import type { FacadeWall } from '../facade/types';
 import { toCrop } from '../modules/oblique/mapper';
 import type { GroundCorners } from '../providers/oblique';
@@ -66,7 +66,7 @@ export function wallQuadsOnCrop(
       eaveRight: eaveRight!,
       eaveLeft: eaveLeft!,
     };
-    if (!isUsableQuad(quad) || !Object.values(quad).every(inside)) continue;
+    if (!isUsableQuad(quad, MIN_OBLIQUE_QUAD_AREA_PX) || !Object.values(quad).every(inside)) continue;
     out[wall.id] = quad;
   }
   return out;

@@ -150,7 +150,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | CC-12 | Leping v0.11.0: fassaadi tulemus (`apps/api/src/facade`) lepingusse, avalik ja admini lugemine | Lead | A3 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.11.0-facade |
 | A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | ülevaatusel | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
 | A4.2 | Fassaad lepingu järgi: API teed `app.operation`, veebi tüübid lepingust, admini fassaadi paneel („Loe fassaad“) | BE-API + FE-admin + FE-klient | CC-12 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | fe/A4.2-facade-admin |
-| A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | töös | Claude (Lead + FE sessioon, kasutaja loal) | int/A5-oblique-validation |
+| A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | blokeeritud | Claude (Lead + FE sessioon, kasutaja loal) | int/A5-oblique-validation |
 
 ## Integratsioon
 
@@ -886,3 +886,10 @@ Tehtud: fassaad lepingu järgi, haru `fe/A4.2-facade-admin` (põhineb `contract/
 - Admin: vahekaardi „Kaldaerofotod“ ülaosas paneel „Fassaad“: kokkuvõte, kindlus, fotode arv, seina ja katuse värv, iga sein akende ja uste arvuga, „mõõdetud“/„hinnang“, allikas („kliendi foto“/„kaldaerofoto“), nupp „Loe fassaad“ / „Loe uuesti“ ja vead tavakeeles. Pärast lugemist uueneb ka 3D-vaade.
 Kontroll: web `lint`, `typecheck`, `test` (141, uued 2) rohelised; api `lint`, `typecheck` rohelised, ühiktestid ilma andmebaasita 179 rohelised.
 Järgmisele: A5 — 5 võrdlusmajal admin parandab asendid, loeb fassaadi ja võrdleb aknaid ja seina pindala joonisega.
+
+2026-11-24 · A5 · Integraator (Lead + FE sessioon, kasutaja loal) · blokeeritud (osaliselt tehtud)
+Tehtud: kontrolli tööriist ja esimene mõõtmine, haru `int/A5-oblique-validation`. Tulemus: [docs/validation/oblique-a5.md](../validation/oblique-a5.md).
+- `pnpm --filter @roofit/api oblique:validate --out <kaust> [--truth <json>] [--read] <maja.gml>…`: fotod seinte kaupa, väljalõiked ja asend, seinte nurgad väljalõikel, soovi korral AI fassaadi lugemine ja võrdlus käsitsi loendusega; `report.md`, `report.json`, kontrollpildid.
+- Kaldaerofotodel väiksem seina pindala piir (1 500 px², `MIN_OBLIQUE_QUAD_AREA_PX`): nurgad väljalõikel 13 → 25 seinal 36-st.
+- 5 maja (Kakumäe tee 37 ja 50, Sihi 127, Võru 70 Tartu, Peetri Urvaste; Pilliroo ei sobi — maja on fotodest uuem): **igal seinal ≥ 1 kaldaerofoto (36/36)**; nurgad väljalõikel 25/36, täpse asendiga (`edges`) 2/36. `corners` asendiga langevad nurgad sageli kõrvale (Võru hoov, Kakumäe 50 puud).
+Blokeeritud: aknad ≥ 90 % ja seina pind ±5 % vajavad (1) admini asendi parandust päris päringutel, (2) AI fassaadi lugemist (`--read`, maksab) ja (3) käsitsi loendust/jooniseid — mall `docs/validation/oblique/ground-truth.example.json`.
