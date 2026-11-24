@@ -1,6 +1,12 @@
 // ROOF_COMPLETION=1: add eaves and canopies that LOD2 cut off at the ETAK wall.
 // Off by default. A missing LAZ tile leaves the LOD2 model unchanged (no download here).
-import { completeRoof, geoJsonToRing, type RoofModel } from '@roofit/roof-geometry';
+import {
+  completeRoof,
+  equalizeGables,
+  geoJsonToRing,
+  measureRoof,
+  type RoofModel,
+} from '@roofit/roof-geometry';
 import type { Db } from '../db';
 import { loadOutsidePoints } from '../lidar/outside-points';
 import { createLod2Repo } from '../lod2/repo';
@@ -39,12 +45,25 @@ function asRing(value: unknown): { x: number; y: number }[] | null {
   return ring.length >= 3 ? ring : null;
 }
 
-/** The LOD2 model, plus accepted outside pieces when the switch is on. */
+/**
+ * The LOD2 model, plus accepted outside pieces when the switch is on, then equal gable slopes
+ * (roof-measurements.md §3.6). Pass the model parsed with `equalGables: false`: the completion compares
+ * the roof with the laser points, and a slope already cut back would leave a strip it fills in.
+ */
 export async function withRoofCompletion(
   db: Db,
   model: RoofModel,
   source: CompletionSource,
 ): Promise<RoofModel> {
+  return withEqualGables(await completed(db, model, source));
+}
+
+function withEqualGables(model: RoofModel): RoofModel {
+  const equal = equalizeGables(model);
+  return equal.changes.length > 0 ? { ...equal.model, repaired: true } : model;
+}
+
+async function completed(db: Db, model: RoofModel, source: CompletionSource): Promise<RoofModel> {
   if (!roofCompletionEnabled()) return model;
   try {
     const { x, y } = centre(model);
@@ -67,6 +86,9 @@ export async function withRoofCompletion(
         return ring ? [{ id: area.id, ring }] : [];
       }),
     });
+    // A piece that makes the roof unmeasurable (e.g. a facet touching itself) drops the completion,
+    // not the measurement: the LOD2 roof alone is what was measured before the laser tile was there.
+    measureRoof(completed);
     return completed;
   } catch {
     return model;

@@ -40,12 +40,12 @@
             58.09439038292
           ],
           [
-            25.54636320408,
-            58.09428675165
+            25.54636367811,
+            58.09429006319
           ],
           [
-            25.54657719293,
-            58.09427776238
+            25.5465777156,
+            58.09428141356
           ],
           [
             25.54658146775,
@@ -58,7 +58,7 @@
         ]
       ]
     },
-    "eaveHeightM": 4.75,
+    "eaveHeightM": 5.18,
     "ridgeHeightM": 11.08,
     "eaveHeightEstimated": false
   },
@@ -116,12 +116,12 @@
               58.09434009115
             ],
             [
-              25.54636320408,
-              58.09428675165
+              25.54636367811,
+              58.09429006319
             ],
             [
-              25.54657719293,
-              58.09427776238
+              25.5465777156,
+              58.09428141356
             ],
             [
               25.54658547142,
@@ -137,12 +137,12 @@
       "pitchDeg": 46.516,
       "azimuthDeg": 183.014,
       "orientation": "S",
-      "areaPlanM2": 75.817,
-      "areaSlopedM2": 110.174,
+      "areaPlanM2": 70.89,
+      "areaSlopedM2": 103.015,
       "vertexHeightsM": [
         11.08,
-        4.79,
-        4.75,
+        5.18,
+        5.18,
         11.08,
         11.08
       ]
@@ -302,12 +302,12 @@
             58.09434009115
           ],
           [
-            25.54636320408,
-            58.09428675165
+            25.54636367811,
+            58.09429006319
           ]
         ]
       },
-      "lengthM": 8.665,
+      "lengthM": 8.127,
       "facetIds": [
         "F2"
       ]
@@ -319,12 +319,12 @@
         "type": "LineString",
         "coordinates": [
           [
-            25.54636320408,
-            58.09428675165
+            25.54636367811,
+            58.09429006319
           ],
           [
-            25.54657719293,
-            58.09427776238
+            25.5465777156,
+            58.09428141356
           ]
         ]
       },
@@ -340,8 +340,8 @@
         "type": "LineString",
         "coordinates": [
           [
-            25.54657719293,
-            58.09427776238
+            25.5465777156,
+            58.09428141356
           ],
           [
             25.54658547142,
@@ -349,7 +349,7 @@
           ]
         ]
       },
-      "lengthM": 8.729,
+      "lengthM": 8.136,
       "facetIds": [
         "F2"
       ]
@@ -605,14 +605,14 @@
   ],
   "totals": {
     "facetCount": 3,
-    "areaPlanM2": 205.884,
-    "areaSlopedM2": 272.194,
+    "areaPlanM2": 200.957,
+    "areaSlopedM2": 265.034,
     "edgeLengthsM": {
       "ridge": 12.677,
       "hip": 0,
       "valley": 0,
       "eave": 51.571,
-      "rake": 33.624,
+      "rake": 32.494,
       "wall": 7.391
     }
   },
@@ -656,7 +656,7 @@
     "endCaps": 6,
     "outlets": 7,
     "downpipes": 7,
-    "downpipeLengthM": 35.73,
+    "downpipeLengthM": 36.59,
     "rules": {
       "maxGutterPerDownpipeM": 10,
       "defaultEaveHeightM": 3
@@ -667,6 +667,10 @@
       "code": "FLAT_ROOF",
       "message": "Tahk on lame (kalle alla 5°). Äravool võib olla sisemine.",
       "facetId": "F3"
+    },
+    {
+      "code": "GEOMETRY_REPAIRED",
+      "message": "Sisendgeomeetriat parandati (dubleeritud tipud või teravikud)."
     }
   ]
 }

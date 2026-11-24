@@ -945,3 +945,9 @@ Jäi: LayoutOverlay3D (kliendi olekuvaade) kaldu maapinda veel ei joonista; maap
 
 2026-11-24 · Fassaadi mõõtmine punktist punkti · FE (kasutaja palvel) · ülevaatusel
 Tehtud: admini 3D mõõtepaneelil on valik „Katus | Fassaad“. Fassaadil langevad punktid ainult seintele ja haakuvad akende ja uste nurkadesse ning seina nurkadesse räästa all ja maapinnal (CC-15 `groundM`). Seinad lülituvad nähtavaks. Roof3D: `measureSurface`, `facadeSnapPoints`. Kontroll Loode tn 3 läänefassaadil: akna nurgast nurka 1,8 × 1,2 m (joonisel 1,83 × 1,2 m). Test `MeasurePanel.test.tsx`.
+
+2026-11-24 · Võrdsed haarad viilkatusel · Lead + BE (kasutaja palvel) · ülevaatusel
+Tehtud: domeenireegel §3.6 (`roof-measurements.md`): viilu kaks kallet on vaikimisi sama pikad. Kui haarad erinevad 3–15%, lõigatakse pikem lühema räästa kõrguseni (kalle ja hari jäävad samaks); üle 15% või erinev kalle = päris asümmeetria. `roof-geometry` `equalizeGables`, `lod2ToRoofModel` `equalGables` (vaikimisi true), hoiatus `GEOMETRY_REPAIRED`. API-s tehakse võrdsustamine pärast katuse täiendamist (`withRoofCompletion`), muidu täidaks täiendus lõigatud riba.
+- Loode tn 3: lõunahaar 8,7 → 8,1 m (nagu põhi; joonistel võrdsed). Testmajadest muutusid veel Kreutzwaldi 31 Võru, Palmse mõis ja Raekoja plats 1 (üks viilupaar igaühel).
+- Leitud ja parandatud: katuse täiendamise tükk võis muuta katuse mõõdetamatuks (Loode tn 3 pärast laserkaardi allalaadimist: „facet C1 touches itself“), mis saatis mõõtmise käsitsi ülevaatusele. Nüüd jäetakse sel juhul täiendus ära ja mõõdetakse LOD2 katus.
+Jäi: admini „Mõõda uuesti“ (`remeasureRoofRequest`) on lepingus, aga API-s teostamata (404); testpäring mõõdeti uuesti skriptiga.

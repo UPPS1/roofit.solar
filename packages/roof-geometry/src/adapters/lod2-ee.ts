@@ -1,6 +1,7 @@
 // Adapter `lod2-ee`: Estonian Land and Spatial Development Board LOD2 building model → RoofModel.
 // Decision and requirements: docs/decisions/0001-roof-data-source.md ("Tagajärjed").
 // Pure: takes the CityGML text of one `bldg:Building` (or the parsed form), no I/O.
+import { equalizeGables } from '../gable-symmetry';
 import { GeometryError } from '../facet';
 import { signedArea2 } from '../geojson';
 import type { RoofFacetInput, RoofModel, SourceQuality, Vec3 } from '../types';
@@ -29,6 +30,11 @@ export type Lod2Options = {
   asOf: string;
   /** Data older than this many years is `medium` quality (§4). Default 5. */
   maxAgeYearsForHigh?: number;
+  /**
+   * Equal gable slopes (§3.6): a gable pair whose slopes differ a little is cut to the shorter one.
+   * Default true; pass false when a photo or the laser scan shows one slope really is longer.
+   */
+  equalGables?: boolean;
   /** Surfaces steeper than this are walls. Default 80°. */
   wallPitchDeg?: number;
   /** Adjacent roof polygons whose planes differ by less than this are merged into one facet. Default 3°. */
@@ -352,7 +358,7 @@ export function lod2ToRoofModel(input: Lod2Building | string, options: Lod2Optio
       ).vertices;
 
   const year = b.alsYear ? Number(/\d{4}/.exec(b.alsYear)?.[0]) || null : null;
-  return {
+  const model: RoofModel = {
     facets,
     obstacles: [],
     footprint: footprintSrc.map((v) => ({ x: v.x, y: v.y, z: 0 })),
@@ -366,4 +372,7 @@ export function lod2ToRoofModel(input: Lod2Building | string, options: Lod2Optio
     obstaclesKnown: false,
     repaired,
   };
+  if (options.equalGables === false) return model;
+  const equal = equalizeGables(model);
+  return equal.changes.length > 0 ? { ...equal.model, repaired: true } : model;
 }

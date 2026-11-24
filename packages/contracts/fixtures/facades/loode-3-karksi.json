@@ -75,58 +75,58 @@
     {
       "id": "S-2",
       "start": [
-        25.54636320408,
-        58.09428675165
+        25.54636367811,
+        58.09429006319
       ],
       "end": [
-        25.54657719293,
-        58.09427776238
+        25.5465777156,
+        58.09428141356
       ],
       "lengthM": 12.63,
-      "heightM": 4.77,
-      "facingDeg": 185,
+      "heightM": 5.18,
+      "facingDeg": 184,
       "openings": [
         {
           "kind": "window",
           "centerAlong": 0.139,
           "width": 0.069,
-          "height": 0.105,
-          "sill": 0.294
+          "height": 0.097,
+          "sill": 0.27
         },
         {
           "kind": "window",
           "centerAlong": 0.557,
           "width": 0.067,
-          "height": 0.105,
-          "sill": 0.294
+          "height": 0.097,
+          "sill": 0.27
         },
         {
           "kind": "window",
           "centerAlong": 0.819,
           "width": 0.153,
-          "height": 0.105,
-          "sill": 0.294
+          "height": 0.097,
+          "sill": 0.27
         },
         {
           "kind": "door",
           "centerAlong": 0.435,
           "width": 0.078,
-          "height": 0.44,
-          "sill": 0.503
+          "height": 0.405,
+          "sill": 0.463
         },
         {
           "kind": "window",
           "centerAlong": 0.547,
           "width": 0.069,
-          "height": 0.126,
-          "sill": 0.818
+          "height": 0.116,
+          "sill": 0.753
         },
         {
           "kind": "window",
           "centerAlong": 0.777,
           "width": 0.164,
-          "height": 0.252,
-          "sill": 0.692
+          "height": 0.232,
+          "sill": 0.637
         }
       ],
       "accuracy": "measured",
@@ -173,73 +173,7 @@
       "groundM": 2
     },
     {
-      "id": "E-4",
-      "start": [
-        25.54657719293,
-        58.09427776238
-      ],
-      "end": [
-        25.54658547142,
-        58.09433154653
-      ],
-      "lengthM": 6.01,
-      "heightM": 7.92,
-      "facingDeg": 95,
-      "openings": [
-        {
-          "kind": "window",
-          "centerAlong": 0.629,
-          "width": 0.293,
-          "height": 0.152,
-          "sill": 0.77
-        }
-      ],
-      "accuracy": "measured",
-      "sources": [
-        "customer",
-        "oblique"
-      ],
-      "color": "#2a2624",
-      "groundM": 2.4
-    },
-    {
-      "id": "W-5",
-      "start": [
-        25.54637112368,
-        58.09434009115
-      ],
-      "end": [
-        25.54636320408,
-        58.09428675165
-      ],
-      "lengthM": 5.96,
-      "heightM": 7.94,
-      "facingDeg": 274,
-      "openings": [
-        {
-          "kind": "window",
-          "centerAlong": 0,
-          "width": 0.394,
-          "height": 0.151,
-          "sill": 0.416
-        },
-        {
-          "kind": "window",
-          "centerAlong": 0.269,
-          "width": 0.295,
-          "height": 0.151,
-          "sill": 0.768
-        }
-      ],
-      "accuracy": "measured",
-      "sources": [
-        "customer",
-        "oblique"
-      ],
-      "groundM": 1.5
-    },
-    {
-      "id": "N-6",
+      "id": "N-4",
       "start": [
         25.5466872966,
         58.09436802276
@@ -275,7 +209,7 @@
       "groundM": 2.4
     },
     {
-      "id": "W-7",
+      "id": "W-5",
       "start": [
         25.54637857139,
         58.09439038292
@@ -309,6 +243,72 @@
         "oblique"
       ],
       "groundM": 2.1
+    },
+    {
+      "id": "E-6",
+      "start": [
+        25.5465777156,
+        58.09428141356
+      ],
+      "end": [
+        25.54658547142,
+        58.09433154653
+      ],
+      "lengthM": 5.6,
+      "heightM": 8.13,
+      "facingDeg": 95,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.602,
+          "width": 0.314,
+          "height": 0.148,
+          "sill": 0.75
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "color": "#2a2624",
+      "groundM": 2.4
+    },
+    {
+      "id": "W-7",
+      "start": [
+        25.54637112368,
+        58.09434009115
+      ],
+      "end": [
+        25.54636367811,
+        58.09429006319
+      ],
+      "lengthM": 5.59,
+      "heightM": 8.13,
+      "facingDeg": 274,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0,
+          "width": 0.42,
+          "height": 0.148,
+          "sill": 0.406
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.286,
+          "width": 0.315,
+          "height": 0.148,
+          "sill": 0.75
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 1.5
     },
     {
       "id": "E-8",

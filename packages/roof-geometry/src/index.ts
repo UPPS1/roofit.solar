@@ -130,3 +130,5 @@ export {
   type HouseSearch,
   type RgbImage,
 } from './oblique-search';
+// Domain rule §3.6: equal gable slopes unless a signal says otherwise
+export { equalizeGables, GABLE_SYMMETRY, type GableChange } from './gable-symmetry';
