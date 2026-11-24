@@ -26,8 +26,13 @@ import type { GroundCorners, ObliquePhoto, PixelBox } from '../providers/oblique
 export type StoredPose = CameraPose & {
   /** EPSG:3301 point the world frame starts from */
   origin: Vec2;
-  /** `corners` = Fotoladu's ground corners only; `edges` = refined on the roof edges of the crop */
-  source: 'corners' | 'edges';
+  /**
+   * `corners` = Fotoladu's ground corners only; `edges` = refined on the roof edges of the crop;
+   * `admin` = fitted to the staff's clicks (CC-11)
+   */
+  source: 'corners' | 'edges' | 'admin';
+  /** `admin`: the fit's RMS error in crop pixels */
+  rmsPx?: number;
   /** mean distance (crop pixels, truncated at 8) from the projected roof edges to photo edges */
   edgeCostBefore?: number;
   edgeCostAfter?: number;

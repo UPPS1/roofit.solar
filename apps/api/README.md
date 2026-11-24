@@ -112,3 +112,5 @@ pnpm --filter @roofit/api oblique:find --measurement test-data/raw/maaamet-lod2/
 ```
 
 Pildil: kollane = asend nurkade järgi, punane = salvestatud asend.
+
+CC-11 (A4.1), admin-endpointid: `GET /v1/admin/roof-requests/{id}/oblique-photos` (seinad ja fotod, LOD2 katus väljalõike pikslites), `POST …/oblique-photos` (otsi uuesti, `find-oblique` jõuga, 202), `GET …/{obliquePhotoId}/crop` (JPEG), `POST …/{obliquePhotoId}/pose` (4–12 klõpsatud katusenurka → uus asend, `pose.source = admin`). Salvestatud fotosid näidatakse ka siis, kui `OBLIQUE_PHOTOS=0`; uut otsingut siis ei tehta (409 `OBLIQUE_DISABLED`).

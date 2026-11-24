@@ -22,6 +22,7 @@ import { refinementRoutes } from './modules/refinements/routes';
 import { facadeRoutes } from './facade/routes';
 import { knownBuildingRoutes } from './showcase/routes';
 import { photoRoutes } from './modules/photos/routes';
+import { obliqueRoutes } from './modules/oblique/routes';
 import { autoRefineForPhotos } from './modules/refinements/service';
 import { createLod2Repo } from './lod2/repo';
 import { LOD2_EMPTY_WARNING } from './lod2/paths';
@@ -119,6 +120,8 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
           ? { onUploaded: autoRefineForPhotos(app.db, { queue: app.queue, ai }, app.log) }
           : {}),
       });
+      // CC-11: oblique aerial photos for staff (stored photos are listed even when OBLIQUE_PHOTOS is off)
+      await app.register(obliqueRoutes, { storage: app.photoStorage });
       await app.register(facadeRoutes);
       await app.register(knownBuildingRoutes);
     }

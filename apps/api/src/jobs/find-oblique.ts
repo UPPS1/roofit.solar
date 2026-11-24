@@ -12,7 +12,8 @@ import type { PhotoStorage } from '../storage/photo-storage';
 import { SINGLE_ATTEMPT, type JobContext } from './queue';
 
 export const FIND_OBLIQUE_JOB = 'find-oblique';
-export type FindObliqueJob = { requestId: string };
+/** `force`: ask Fotoladu again even when the stored result is younger than 30 days (staff, CC-11). */
+export type FindObliqueJob = { requestId: string; force?: boolean };
 
 export type FindObliqueDeps = {
   db: Db;
@@ -27,7 +28,7 @@ export type FindObliqueDeps = {
 
 export function createFindObliqueHandler(deps: FindObliqueDeps) {
   return async function findObliqueJob(
-    { requestId }: FindObliqueJob,
+    { requestId, force }: FindObliqueJob,
     ctx: JobContext = SINGLE_ATTEMPT,
   ): Promise<void> {
     try {
@@ -41,6 +42,7 @@ export function createFindObliqueHandler(deps: FindObliqueDeps) {
           log: deps.log,
         },
         requestId,
+        { force: force === true },
       );
       deps.log?.info(
         {
