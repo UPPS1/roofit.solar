@@ -1,0 +1,202 @@
+{
+  "kakumae-tee-37": {
+    "walls": {
+      "NE-1": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SW-2": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SE-3": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "NW-4": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      }
+    }
+  },
+  "kakumae-tee-50": {
+    "walls": {
+      "NW-1": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SE-2": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SW-3": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "NE-4": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "NE-5": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SW-6": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "NW-7": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "S-8": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SW-9": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "SE-10": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "NW-11": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      }
+    }
+  },
+  "sihi-127": {
+    "walls": {
+      "N-1": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "S-2": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-3": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "W-4": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      }
+    }
+  },
+  "voru-70-tartu": {
+    "walls": {
+      "W-1": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "N-2": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "S-3": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-4": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-5": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-6": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      }
+    }
+  },
+  "peetri-urvaste": {
+    "walls": {
+      "S-1": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "N-2": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "W-3": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-4": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-5": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "W-6": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "W-7": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "E-8": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "N-9": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "S-10": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      },
+      "N-11": {
+        "windows": null,
+        "doors": null,
+        "areaM2": null
+      }
+    }
+  }
+}

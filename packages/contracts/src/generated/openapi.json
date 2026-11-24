@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.11.0",
+    "version": "0.14.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -3624,9 +3624,10 @@
         "enum": [
           "corners",
           "edges",
+          "search",
           "admin"
         ],
-        "description": "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);\n- `edges`: täpsustatud LOD2 katuse servade järgi fotol;\n- `admin`: admin parandas klõpsudega.\n"
+        "description": "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);\n- `edges`: täpsustatud LOD2 katuse servade järgi fotol;\n- `search` (CC-14): nurgad olid kaugel nihkes, maja otsiti sama foto laiemalt väljalõikelt üles\n  (katuse kontuur servadel, sees mitte rohelus) ja väljalõige tehti selle ümber;\n- `admin`: admin parandas klõpsudega.\n"
       },
       "ObliquePose": {
         "type": "object",
@@ -4042,7 +4043,7 @@
           "depthM",
           "heightM"
         ],
-        "description": "Seina külge kinnitatud varikatus või veranda katus",
+        "description": "Seina külge kinnitatud varikatus või veranda katus. Kui `heightM` on sama kui katuse serv selle seina\nkohal (±0,3 m) või `width` ≥ 0,7, on see katusealune: sein taandub `depthM` võrra ja serva alla jäävad\npostid. Ühel seinal võib olla mitu katusealust (CC-13).\n",
         "properties": {
           "wallId": {
             "type": "string"
@@ -4118,6 +4119,14 @@
           "open": {
             "type": "boolean",
             "description": "Räästa all on veranda (postid, mitte sein)"
+          },
+          "color": {
+            "type": "string",
+            "description": "CC-13. Selle seina värv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissepääsumaht)"
+          },
+          "groundM": {
+            "type": "number",
+            "description": "CC-15. Maapinna kõrgus selle seina juures mudeli nullist (LOD2 maapind = hoone madalaim punkt), meetrites.\nKaldus krundil on see seinati erinev; puudub = 0. Avade `sill` ja `height` jäävad seina kõrguse murdosaks\nmudeli nullist, nii et maapinna all olev seinaosa jääb 3D-vaates maapinna sisse.\n"
           },
           "sources": {
             "type": "array",

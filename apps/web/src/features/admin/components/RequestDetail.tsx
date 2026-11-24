@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Spinner } from '@/components/ui/Spinner';
@@ -19,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { formatAngle, formatArea, formatCount, formatKwh, formatKwp, formatLength } from '@/lib/format';
 import { useRecomputeLayout } from '../api/layout';
 import { useRefinements, type RefinementTarget } from '../api/refinements';
-import { useRequestFacade, useRoofRequest } from '../api/request-detail';
+import { useRemeasure, useRequestFacade, useRoofRequest } from '../api/request-detail';
 import { SETBACK_KEYS } from '../layout-form';
 import type { LayoutRecompute, RoofSource } from '../roof-source';
 import { AiRefinementTab } from './AiRefinementTab';
@@ -28,7 +29,7 @@ import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
-import { MeasurePanel } from './MeasurePanel';
+import { MeasurePanel, type MeasureSurface } from './MeasurePanel';
 import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
 import type { FacadeAppearance } from '@/features/customer/facade';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
@@ -112,7 +113,11 @@ function Header({ r }: { r: RoofRequestDetail }) {
           <h1 className="font-display text-5xl italic leading-none sm:text-6xl">{street}</h1>
           {place && <p className="text-lg text-ink-muted">{place}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <RemeasureButton
+            requestId={r.id}
+            running={r.measurementStatus === 'queued' || r.measurementStatus === 'measuring'}
+          />
           <Badge tone={MEASUREMENT_TONE[r.measurementStatus]}>
             {t('measurementStatus')}: {tc(`measurementStatus.${r.measurementStatus}`)}
           </Badge>
@@ -269,6 +274,12 @@ function View3DTab({
   const [layers, setLayers] = useState<Roof3DLayers>({ walls: true, panels: true, edges: true });
   const toggle = (k: keyof Roof3DLayers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
   const [measuring, setMeasuring] = useState(false);
+  const [surface, setSurface] = useState<MeasureSurface>('roof');
+  const chooseSurface = (s: MeasureSurface) => {
+    setSurface(s);
+    // a facade is measured on the walls
+    if (s === 'facade') setLayers((l) => ({ ...l, walls: true }));
+  };
   const addMeasure = useCallback(
     (a: Vec3, b: Vec3) => setMeasures((ms) => [...ms, { id: `${Date.now()}-${ms.length}`, a, b }]),
     [setMeasures],
@@ -296,6 +307,7 @@ function View3DTab({
           onSelectFacet={onSelect}
           layers={layers}
           measureMode={measuring}
+          measureSurface={surface}
           measurements={measures}
           onMeasure={addMeasure}
           facetTints={facetTints}
@@ -318,6 +330,8 @@ function View3DTab({
           <MeasurePanel
             active={measuring}
             onToggle={() => setMeasuring((v) => !v)}
+            surface={surface}
+            onSurface={chooseSurface}
             measures={measures}
             onRemove={(id) => setMeasures((ms) => ms.filter((x) => x.id !== id))}
             onClear={() => setMeasures(() => [])}
@@ -673,3 +687,25 @@ const NOTE_TINT: Record<string, number> = {
   existing_panels: 0x2b3038,
   other: 0x9a8a4f,
 };
+
+/** Measure the roof again (new roof data or rules); the old measurements stay. */
+function RemeasureButton({ requestId, running }: { requestId: string; running: boolean }) {
+  const t = useTranslations('admin.detail');
+  const toast = useToast();
+  const remeasure = useRemeasure(requestId);
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      disabled={running || remeasure.isPending}
+      onClick={() =>
+        remeasure.mutate(undefined, {
+          onSuccess: () => toast(t('remeasureQueued'), 'success'),
+          onError: () => toast(t('remeasureFailed'), 'error'),
+        })
+      }
+    >
+      {t('remeasure')}
+    </Button>
+  );
+}

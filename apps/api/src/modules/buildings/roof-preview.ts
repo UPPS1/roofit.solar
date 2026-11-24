@@ -43,7 +43,7 @@ export async function roofModelOf(db: Db, data: RoofData, asOf: string): Promise
   if (!isLod2Raw(data.raw)) {
     return roofModelFromMeasurement({ ...data.measurement, measuredAt: data.measurement.measuredAt ?? asOf });
   }
-  const model = lod2ToRoofModel(data.raw.cityGml, { asOf });
+  const model = lod2ToRoofModel(data.raw.cityGml, { asOf, equalGables: false });
   if (!data.raw.buildingId) return model;
   return withRoofCompletion(db, model, {
     buildingId: data.raw.buildingId,

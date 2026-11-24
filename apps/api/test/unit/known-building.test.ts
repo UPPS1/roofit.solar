@@ -6,10 +6,10 @@ describe('known building appearance', () => {
     expect(knownAppearance('ehr-000000000')).toBeNull();
     expect(knownAppearance(null)).toBeNull();
     const saved = knownAppearance('ehr-120667867');
-    expect(saved?.wallColor).toBe('#7a9670');
+    expect(saved?.wallColor).toBe('#8a9d78');
     expect(saved?.roofColor).toBe('#c9573a');
     expect(saved?.shelters.some((shelter) => shelter.wallId === 'NE-3')).toBe(true);
-    expect(saved?.walls.find((wall) => wall.id === 'NE-6')?.openings).toHaveLength(1);
+    expect(saved?.walls.find((wall) => wall.id === 'NE-6')?.openings).toHaveLength(2);
     expect(knownPhotos('ehr-120667867')).toHaveLength(7);
     expect(knownPhotos('ehr-000000000')).toHaveLength(0);
   });

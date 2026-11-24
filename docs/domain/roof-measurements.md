@@ -97,6 +97,17 @@ Iga tahu serva kohta:
 - Varuvariant `simple`: `annualKwh = kwp × specificYield(azimuth, pitch)`, kus `specificYield = 950 × suunategur × kaldetegur` **[vaikimisi, ligikaudne]**. Tabelid on ühes kohas: `@roofit/roof-geometry` `simpleSpecificYield` (suunategur lõunast kõrvalekalde järgi: 0° 1,00 · 45° 0,95 · 90° 0,80 · 135° 0,62 · 180° 0,55; kaldetegur: 0° 0,87 · 15° 0,95 · 30–40° 1,00 · 50° 0,97 · 60° 0,91 · 90° 0,70; vahepealsed väärtused lineaarselt; lamedal tahul (< 5°) suunda ei arvestata). Fixture'id kasutavad sama funktsiooni (CC-2). Kinnitada PVGIS-iga.
 - Kasutatud meetod ja eeldused tagastatakse väljal `production`.
 
+### 3.6 Võrdsed haarad viilkatusel (eeldus)
+
+Viilkatuse kaks kallet ehitatakse tavaliselt sama pikaks. Kui LOD2 annab ühele kaldele madalama räästa (tasapind ulatub üle renni, laiema räästa või kõrval oleva madalama osa), tuleb üks haar pikem. Seepärast **eeldatakse võrdseid haaru, kui pole selget märki vastupidisest**.
+
+- Viilupaar on kaks kaldtahku (kalle ≥ 10°), millel on ühine hari, kalle vastassuunas ja kaldenurk sama (vahe ≤ 3°).
+- Kui haarade pikkus erineb 3–15%, lõigatakse pikem haar lühema räästa kõrguseni. Kalle ja hari jäävad samaks, räästajoon ja selle all olev põhiplaani serv liiguvad mööda kallet üles. Lühem haar on alus, sest mõõdetud tasapind venib räästast sagedamini välja kui jääb lühemaks.
+- Erinevus üle 15% (soolakarbi katus, pika kalde all veranda) või erinev kaldenurk on päris asümmeetria ja jääb alles. Kelpkatust ning räästanurki, mida kasutab ka mõni teine tahk, ei muudeta.
+- Kui katust muudeti, kirjutatakse hoiatus `GEOMETRY_REPAIRED`.
+- Märk, et üks haar ongi pikem (foto, laserandmetes mõõdetud erinev räästa kõrgus), lülitab reegli välja: `lod2ToRoofModel(…, { equalGables: false })`.
+- Kood: `packages/roof-geometry/src/gable-symmetry.ts`. Näide: Loode tn 3 Karksi-Nuia, kus LOD2 annab haarad 8,1 ja 8,7 m, joonistel on need võrdsed ja reegel annab 8,1 m.
+
 ## 4. Andmekvaliteet (`source.quality`)
 
 | Väärtus | Tähendus |

@@ -98,6 +98,30 @@ describe('photo guide (FE-11, CC-10)', () => {
     expect(within(section).getByRole('button', { name: 'Luba asukoht ja kompass' })).toBeVisible();
   });
 
+  it('lists every spot step by step with where to point the phone, and copies the guide', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const { user, section } = await openGuide();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const guide = within(section).getByTestId('guide-steps');
+    await user.click(within(guide).getByText(/^Kogu juhend punkt-punktilt \(\d+ kohta\)/));
+    const steps = within(guide)
+      .getAllByRole('listitem')
+      .filter((li) => li.closest('ol'));
+    const spots = within(section).getAllByRole('button', { name: /^Vali koht \d+$/ });
+    expect(steps).toHaveLength(spots.length);
+    expect(steps[0]).toHaveTextContent(
+      /^1\. \S+sein \(W1\) otse eestTelefon suunatud \S+\. Seisa umbes \d+ m/,
+    );
+
+    await user.click(within(guide).getByRole('button', { name: 'Kopeeri juhend' }));
+    expect(writeText).toHaveBeenCalledOnce();
+    const text = writeText.mock.calls[0]![0] as string;
+    expect(text).toMatch(/^Maja pildistamise juhend\n/);
+    expect(text).toContain('• Ära pildista inimesi ega autode numbrimärke.');
+    expect(text).toContain(`Pildistamiskohad (${spots.length})`);
+    expect(within(guide).getByRole('status')).toHaveTextContent('Juhend on kopeeritud');
+  });
+
   it('without sensors a photo is tied by the spot and sent with its capture info', async () => {
     const sent = captureUploads();
     const { user, section, onUploaded } = await openGuide();

@@ -28,9 +28,12 @@ export type StoredPose = CameraPose & {
   origin: Vec2;
   /**
    * `corners` = Fotoladu's ground corners only; `edges` = refined on the roof edges of the crop;
-   * `admin` = fitted to the staff's clicks (CC-11)
+   * `search` = the corners were far off, the house was found on a wide crop (CC-14) and the edge
+   * refinement did not improve on that; `admin` = fitted to the staff's clicks (CC-11)
    */
-  source: 'corners' | 'edges' | 'admin';
+  source: 'corners' | 'edges' | 'search' | 'admin';
+  /** CC-14: how far the house was from where the corners put it (full-frame pixels), when searched */
+  searchShiftPx?: number;
   /** `admin`: the fit's RMS error in crop pixels */
   rmsPx?: number;
   /** mean distance (crop pixels, truncated at 8) from the projected roof edges to photo edges */
@@ -171,18 +174,26 @@ export async function poseForCrop(args: {
    * height above sea level. When known it sets the focal length (`poseAtHeight`).
    */
   cameraHeightM?: number | undefined;
+  /** The world frame's origin (EPSG:3301); default the facets' centre (a house given by walls only). */
+  origin?: Vec2 | undefined;
   /** CLI check: also return the edge-refined pose when it was not kept (not stored). */
   keepCandidate?: boolean;
+  /** CC-14: start from this pose (the corner pose moved onto the house found by the search). */
+  start?: { pose: CameraPose; shiftPx: number };
 }): Promise<(StoredPose & { candidate?: CameraPose }) | null> {
-  const origin = originOf(args.facets);
-  const start = cornerPose(args.corners, args.widthPx, args.heightPx, origin, {
-    focalPx: args.focalPx,
-    cameraHeightM: args.cameraHeightM,
-  });
+  const origin = args.origin ?? originOf(args.facets);
+  const start =
+    args.start?.pose ??
+    cornerPose(args.corners, args.widthPx, args.heightPx, origin, {
+      focalPx: args.focalPx,
+      cameraHeightM: args.cameraHeightM,
+    });
   if (!start) return null;
+  const searched = args.start ? { searchShiftPx: Math.round(args.start.shiftPx) } : {};
+  const fallback = args.start ? ('search' as const) : ('corners' as const);
   const rings = roofRings(args.facets, origin);
   const segments = visibleRoofSegments(rings, start);
-  if (segments.length === 0) return { ...start, origin, source: 'corners' };
+  if (segments.length === 0) return { ...start, origin, source: fallback, ...searched };
   const image = await grayOf(args.crop.jpeg);
   const view = { originX: args.crop.box.x, originY: args.crop.box.y, scale: args.crop.scale };
   const r = refinePoseOnEdges(start, segments, image, view);
@@ -190,7 +201,8 @@ export async function poseForCrop(args: {
   return {
     ...(better ? r.pose : start),
     origin,
-    source: better ? 'edges' : 'corners',
+    source: better ? 'edges' : fallback,
+    ...searched,
     edgeCostBefore: Math.round(r.costBefore * 100) / 100,
     edgeCostAfter: Math.round(r.costAfter * 100) / 100,
     shiftM: Math.round(r.shiftM * 100) / 100,

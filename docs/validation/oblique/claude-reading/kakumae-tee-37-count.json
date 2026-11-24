@@ -1,0 +1,6 @@
+[
+  { "id": "NE-1", "seen": true, "windows": 3, "doors": 1, "confidence": 0.7, "photo": 1 },
+  { "id": "SW-2", "seen": true, "windows": 1, "doors": 1, "confidence": 0.6, "photo": 0 },
+  { "id": "SE-3", "seen": true, "windows": 3, "doors": 0, "confidence": 0.5, "photo": 2 },
+  { "id": "NW-4", "seen": true, "windows": 2, "doors": 1, "confidence": 0.7, "photo": 3 }
+]

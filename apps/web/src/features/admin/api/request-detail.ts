@@ -21,6 +21,19 @@ export function useRoofRequest(requestId: string) {
   });
 }
 
+/**
+ * POST /v1/admin/roof-requests/{id}/remeasure: measure again with the current roof data and rules.
+ * The request goes back to `queued`; the detail polls until the new measurement is in.
+ */
+export function useRemeasure(requestId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST('/v1/admin/roof-requests/{requestId}/remeasure', { params: { path: { requestId } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'roof-request', requestId] }),
+  });
+}
+
 /** GET /v1/admin/roof-requests/{id}/facade (CC-12): the saved reading; null before the first one (404). */
 export function useRequestFacade(requestId: string | null) {
   return useQuery({

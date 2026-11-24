@@ -152,6 +152,32 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
   - Mockid: Pilliroo päringul fassaadi pole enne lugemist (404 `NO_FACADE`), lugemine annab fixture'i `fixtures/facades/pilliroo-11.json`.
 - Olek: rakendatud v0.11.0
 
+### CC-13: seina oma värv ja mitu katusealust ühel seinal (näidismajad fotodelt)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: Pilliroo tn 11 3D mudel fotodelt
+- Tüüp: lisav (uus valikuline väljundväli, kirjelduse täpsustus)
+- Muudatus:
+  - `FacadeWall.color` (valikuline, `#rrggbb`): seina värv, kui see erineb `wallColor`-ist (Pilliroo tn 11 must sissepääsumaht heledate seinte vahel).
+  - `FacadeShelter` kirjeldus: katusealune on ka siis, kui `heightM` on sama kui katuse serv seina kohal; ühel seinal võib neid olla mitu (Pilliroo tänavakülje kaks katusealust ja nende vahel maht).
+- Põhjus: kasutaja palvel Pilliroo tn 11 mudel kliendi fotodelt; ilma nendeta oleks tänavakülg üks hele kinnine kast.
+- Mõju: FE — Roof3D joonistab seina oma värviga ja mitu katusealust ühe serva peal. BE — fassaadi lugeja ei pea välja täitma (valikuline). Mockid ei muutu.
+- Olek: rakendatud v0.12.0
+
+### CC-14: kaamera asend „search“ (maja otsitakse laiemalt väljalõikelt)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: A2, kasutaja palve (Loode tn 3, Karksi-Nuia)
+- Tüüp: lisav (uus enum-väärtus ainult väljundis)
+- Muudatus: `ObliquePoseSource` += `search`.
+- Põhjus: mõne lennu Fotoladu nurgad on 10–20 m nihkes (Karksi-Nuia, 2024-05-18) ja väljalõige jääb majast mööda. Kasutaja soov: uusimat fotot ei vahetata, vaid maja otsitakse sama foto laiemalt väljalõikelt üles.
+- Mõju: BE — `oblique/locate.ts` (katus rohelusel → lai väljalõige → `searchHouse` roof-geometry's → uus väljalõige). FE — admini kaldaerofotode vahekaart näitab uut asendi silti. Mockid ei muutu.
+- Olek: rakendatud v0.13.0
+
+### CC-15: maapinna kõrgus seina juures (kaldus krunt)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: Loode tn 3 Karksi-Nuia (joonised: garaaž −2,4, lõuna −1,0, põhi ±0,0)
+- Tüüp: lisav (uus valikuline väljundväli)
+- Muudatus: `FacadeWall.groundM` — maapinna kõrgus seina juures mudeli nullist (LOD2 maapind on hoone madalaim punkt).
+- Põhjus: LOD2 seinad algavad kõik ühelt kõrguselt; kaldus krundil jääb siis kõrgemal küljel uks õhku ja keldrikorrus ei paista. Allikas: laserskaneeringu maapinna punktid (klass 2) seinte ümber, joonised või fotod.
+- Mõju: FE — Roof3D joonistab maapinna seinte kõrguste järgi (kaldu), seina maa-alune osa jääb maa sisse. BE — fassaadi lugeja ei pea välja täitma. Mockid ei muutu.
+- Olek: rakendatud v0.14.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -167,3 +193,6 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.9.0 | 2026-11-23 | CC-10: `RoofPhotoUpload.captures`, `RoofPhoto.capture`, `RoofPhotoCapture` (pildistamisjuhend, roadmap D) |
 | 0.10.0 | 2026-11-23 | CC-11: `GET`/`POST /v1/admin/roof-requests/{requestId}/oblique-photos`, `…/{obliquePhotoId}/crop`, `…/{obliquePhotoId}/pose` (kaldaerofotod seinte kaupa, roadmap A) |
 | 0.11.0 | 2026-11-24 | CC-12: `GET`/`POST /v1/roof-requests/{requestId}/facade`, `GET`/`POST /v1/admin/roof-requests/{requestId}/facade`, `FacadeAppearance` (fassaadi tulemus lepingusse) |
+| 0.12.0 | 2026-11-24 | CC-13: `FacadeWall.color` (valikuline), mitu katusealust ühel seinal (`FacadeShelter` kirjeldus) |
+| 0.13.0 | 2026-11-24 | CC-14: `ObliquePoseSource` += `search` (maja otsitakse laiemalt väljalõikelt) |
+| 0.14.0 | 2026-11-24 | CC-15: `FacadeWall.groundM` (valikuline): maapinna kõrgus seina juures, kaldus krunt |

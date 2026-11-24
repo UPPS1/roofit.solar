@@ -23,7 +23,12 @@ const MAX_CLICKS = 12;
 
 type Click = { pointId: string; x: number; y: number };
 
-const POSE_TONE: Record<string, BadgeTone> = { corners: 'warning', edges: 'info', admin: 'success' };
+const POSE_TONE: Record<string, BadgeTone> = {
+  corners: 'warning',
+  search: 'warning',
+  edges: 'info',
+  admin: 'success',
+};
 
 const dateEt = (iso: string) =>
   new Intl.DateTimeFormat('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(

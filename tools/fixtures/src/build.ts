@@ -1,11 +1,12 @@
 // fixtures:build — writes packages/contracts/fixtures/** using @roofit/roof-geometry (CC-2), so the mocks
 // return exactly what the API will. Output is committed; CI checks it is up to date.
 //   pnpm fixtures:build      (root)   ·   check: pnpm --filter @roofit/roof-geometry fixtures:check
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
   AddressSuggestion,
+  FacadeAppearance,
   BuildingCandidate,
   LayoutParams,
   MeasurementStatus,
@@ -28,7 +29,7 @@ import {
   type Vec2,
 } from '@roofit/roof-geometry';
 import { fixtureUuid } from './ids';
-import { allRoofs, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT } from './roofs';
+import { allRoofs, loode3Karksi, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT, teksi27 } from './roofs';
 
 const toolRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(toolRoot, '../..');
@@ -510,6 +511,63 @@ write('facades/pilliroo-11.json', {
     },
   ],
 });
+
+// ---------- Showcase houses: 3D models from the customer photos (web /demo/<id>, no API) ----------
+// Not request roofs. A facade reading is a hand-checked JSON; wall ends snap to the measured corners and
+// shelters get the edge key of their wall, so the 3D view finds every wall and canopy.
+const photoFacade = (m: RoofMeasurement, file: string) => {
+  const corners = m.facets.flatMap((f) => f.polygon.coordinates[0]!);
+  const snap = (p: number[]): [number, number] => {
+    const best = corners.reduce((a, b) =>
+      Math.hypot(b[0]! - p[0]!, b[1]! - p[1]!) < Math.hypot(a[0]! - p[0]!, a[1]! - p[1]!) ? b : a,
+    );
+    return [best[0]!, best[1]!];
+  };
+  const key = (p: number[]) => `${p[0]!.toFixed(8)},${p[1]!.toFixed(8)}`;
+  const facade = JSON.parse(readFileSync(resolve(repoRoot, file), 'utf8')) as FacadeAppearance;
+  const walls = facade.walls.map((w) => ({ ...w, start: snap(w.start), end: snap(w.end) }));
+  return {
+    ...facade,
+    walls,
+    shelters: (facade.shelters ?? []).map((s) => {
+      const w = walls.find((x) => x.id === s.wallId)!;
+      return { ...s, edgeKey: [key(w.start), key(w.end)].sort().join('|') };
+    }),
+  };
+};
+// Teksi tn 27 (ehr-120667867): roof rebuilt from the LOD2 walls (roofs.ts), facade = the API's showcase.
+{
+  const teksi = teksi27(repoRoot);
+  const m: RoofMeasurement = {
+    id: fixtureUuid('measurement-teksi-27'),
+    measuredAt: '2026-11-24T10:00:00.000Z',
+    ...measureRoof(teksi.model),
+  };
+  write('measurements/teksi-27.json', m);
+  write('layouts/teksi-27.json', layoutFor(teksi.id, teksi.model));
+  write('facades/teksi-27.json', photoFacade(m, 'apps/api/src/showcase/ehr-120667867.json'));
+}
+// Pilliroo tn 11: the LOD2 roof above (measurements/pilliroo-11.json) with the reading of seven customer
+// photos. Separate from facades/pilliroo-11.json, which is the admin mocks' smaller CC-12 sample.
+write(
+  'facades/pilliroo-11-photos.json',
+  photoFacade(measurements.get('pilliroo-11')!, 'tools/fixtures/data/pilliroo-11-photos.json'),
+);
+
+// Loode tn 3, Karksi-Nuia: LOD2 roof with the chimney, hatch and flue from the photos (roofs.ts) and the
+// reading of nine customer photos and the oblique crops.
+{
+  const loode = loode3Karksi(repoRoot);
+  const m: RoofMeasurement = {
+    id: fixtureUuid('measurement-loode-3-karksi'),
+    measuredAt: '2026-11-24T10:00:00.000Z',
+    ...measureRoof(loode.model),
+  };
+  write('measurements/loode-3-karksi.json', m);
+  write('layouts/loode-3-karksi.json', layoutFor(loode.id, loode.model));
+  // the facade from the elevation drawings; the photo-only reading stays as the benchmark's baseline
+  write('facades/loode-3-karksi.json', photoFacade(m, 'tools/fixtures/data/loode-3-karksi-drawings.json'));
+}
 
 // ---------- CC-11: oblique aerial photos of Pilliroo 11 (roadmap A) ----------
 // Hand-made for the admin view's mocks: two Fotoladu photos, the first with a house crop (the drawn

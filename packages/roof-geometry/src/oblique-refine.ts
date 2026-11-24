@@ -105,7 +105,7 @@ export type DistanceMap = { width: number; height: number; maps: Float32Array[] 
 
 export const ORIENTATION_BINS = 8;
 
-const binOf = (angle: number) => {
+export const binOf = (angle: number) => {
   const a = ((angle % Math.PI) + Math.PI) % Math.PI;
   return Math.floor((a / Math.PI) * ORIENTATION_BINS) % ORIENTATION_BINS;
 };

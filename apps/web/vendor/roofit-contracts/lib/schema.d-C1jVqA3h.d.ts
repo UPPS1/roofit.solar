@@ -1065,11 +1065,13 @@ interface components {
          * @description CC-11. Kust kaamera asend tuli:
          *     - `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);
          *     - `edges`: täpsustatud LOD2 katuse servade järgi fotol;
+         *     - `search` (CC-14): nurgad olid kaugel nihkes, maja otsiti sama foto laiemalt väljalõikelt üles
+         *       (katuse kontuur servadel, sees mitte rohelus) ja väljalõige tehti selle ümber;
          *     - `admin`: admin parandas klõpsudega.
          *
          * @enum {string}
          */
-        ObliquePoseSource: "corners" | "edges" | "admin";
+        ObliquePoseSource: "corners" | "edges" | "search" | "admin";
         /** @description CC-11. Kaamera asendi kokkuvõte (asend ise jääb serverisse). */
         ObliquePose: {
             source: components["schemas"]["ObliquePoseSource"];
@@ -1183,7 +1185,10 @@ interface components {
             edgeKey: string;
             overhangM: number;
         };
-        /** @description Seina külge kinnitatud varikatus või veranda katus */
+        /** @description Seina külge kinnitatud varikatus või veranda katus. Kui `heightM` on sama kui katuse serv selle seina
+         *     kohal (±0,3 m) või `width` ≥ 0,7, on see katusealune: sein taandub `depthM` võrra ja serva alla jäävad
+         *     postid. Ühel seinal võib olla mitu katusealust (CC-13).
+         *      */
         FacadeShelter: {
             wallId: string;
             edgeKey: string;
@@ -1205,6 +1210,13 @@ interface components {
             accuracy?: components["schemas"]["FacadeAccuracy"];
             /** @description Räästa all on veranda (postid, mitte sein) */
             open?: boolean;
+            /** @description CC-13. Selle seina värv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissepääsumaht) */
+            color?: string;
+            /** @description CC-15. Maapinna kõrgus selle seina juures mudeli nullist (LOD2 maapind = hoone madalaim punkt), meetrites.
+             *     Kaldus krundil on see seinati erinev; puudub = 0. Avade `sill` ja `height` jäävad seina kõrguse murdosaks
+             *     mudeli nullist, nii et maapinna all olev seinaosa jääb 3D-vaates maapinna sisse.
+             *      */
+            groundM?: number;
             sources?: components["schemas"]["FacadeImageKind"][];
         };
         /** @description CC-12. Fassaadi lugemise tulemus. LOD2 jääb mõõdetud katuseks; fotod annavad värvi, avad, räästa ja

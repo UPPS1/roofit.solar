@@ -56,7 +56,10 @@
     "aiLayoutOutdated": "The panels shown use the current settings. The AI layout uses earlier settings.",
     "buildingLayoutPreview": "Here you can try different layouts. When the request is sent, the layout is calculated with the default settings.",
     "aiNotes": "AI notes on the 3D model",
-    "aiNotesLegend": "Shaded faces are blue, faces that do not match the photo are orange-red, obstacles the AI found are green."
+    "aiNotesLegend": "Shaded faces are blue, faces that do not match the photo are orange-red, obstacles the AI found are green.",
+    "remeasure": "Measure again",
+    "remeasureQueued": "The measurement is queued.",
+    "remeasureFailed": "The measurement could not be started."
   },
   "map": {
     "label": "Roof plan",
@@ -128,7 +131,11 @@
     "horizontal": "horizontal {length}",
     "vertical": "height difference {length}",
     "remove": "Delete measurement {n}",
-    "clear": "Clear"
+    "clear": "Clear",
+    "measureSurface": "What to measure",
+    "surfaceRoof": "Roof",
+    "surfaceFacade": "Facade",
+    "measureHintFacade": "Click two points on a wall. The cursor snaps to the corners of windows and doors and to wall corners under the eave and at the ground. Corner to corner across a window, the horizontal part is its width and the vertical part its height. Esc cancels."
   },
   "layout": {
     "params": "Layout parameters",
@@ -337,7 +344,8 @@
     "pose": {
       "corners": "pose from Fotoladu's corners ({px} px)",
       "edges": "pose from the roof edges ({px} px)",
-      "admin": "pose corrected (error {rms} px)"
+      "admin": "pose corrected (error {rms} px)",
+      "search": "house found on a wider crop ({px} px)"
     },
     "correct": "Correct the pose",
     "stepPick": "1. Pick a roof corner on the drawing (white circle).",

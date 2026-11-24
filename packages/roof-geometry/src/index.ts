@@ -120,3 +120,15 @@ export {
   type ImageView,
   type Segment3,
 } from './oblique-refine';
+export {
+  FOUND_GREEN_SHARE,
+  MISSING_GREEN_SHARE,
+  roofSamples,
+  searchHouse,
+  shiftPose,
+  vegetationShare,
+  type HouseSearch,
+  type RgbImage,
+} from './oblique-search';
+// Domain rule §3.6: equal gable slopes unless a signal says otherwise
+export { equalizeGables, GABLE_SYMMETRY, type GableChange } from './gable-symmetry';
