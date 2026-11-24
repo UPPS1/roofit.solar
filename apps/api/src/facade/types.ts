@@ -49,7 +49,14 @@ export type FacadeWall = {
   accuracy: FacadeAccuracy;
   /** The eave opens onto a porch: posts, not a solid wall. */
   open?: boolean;
+  /**
+   * Roadmap A3: which kinds of photo rectified onto this wall — the customer's (`customer`) or a
+   * Maa- ja Ruumiamet oblique aerial photo (`oblique`). Missing = none (fractions or a guess).
+   */
+  sources?: FacadeImageKind[];
 };
+
+export type FacadeImageKind = 'customer' | 'oblique';
 
 export type FacadeAppearance = {
   summary: string;

@@ -1,11 +1,12 @@
 // Trial: POST reads the request's own photos and returns colours, an eave and wall openings.
 // The route is outside OpenAPI on purpose so the public roof view stays unchanged.
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { ConflictError, NotFoundError, TooManyRequestsError } from '../errors';
 import { createRateLimiter } from '../lib/rate-limit';
 import { describeCapture, matchWalls } from '../modules/photos/capture';
 import { createPhotoService } from '../modules/photos/service';
 import { createRoofRequestRepo } from '../modules/roof-requests/repo';
+import { obliqueFacadeImages } from '../oblique/facade';
 import { readFacade } from './read';
 import { loadShelterPhoto } from './shelter';
 import { facadeStore } from './store';
@@ -48,13 +49,15 @@ export async function facadeRoutes(app: FastifyInstance) {
     return saved;
   });
 
-  app.post('/v1/roof-requests/:requestId/facade', async (req): Promise<FacadeAppearance> => {
-    const { requestId } = req.params as { requestId: string };
-    const { token } = req.query as { token?: string };
-    const hit = limiter.check(req.ip);
-    if (!hit.allowed) throw new TooManyRequestsError(hit.retryAfterSeconds, 'Too many facade reads');
-
-    const row = await loadRequest(requestId, typeof token === 'string' ? token : '');
+  /**
+   * Reads the facade of a request from the customer's photos and (A3) the oblique house crops, and
+   * stores it. Either is enough; with neither there is nothing to read.
+   */
+  async function readAndSave(
+    requestId: string,
+    row: Awaited<ReturnType<typeof requests.findById>> & object,
+    log: FastifyBaseLogger,
+  ): Promise<FacadeAppearance> {
     const measurement = row.measurements?.[0];
     const facets = measurement?.facets;
     const measuredEdges = measurement?.edges;
@@ -67,23 +70,38 @@ export async function facadeRoutes(app: FastifyInstance) {
       throw new ConflictError('This building has no exterior walls to decorate', 'NO_WALLS');
 
     const { images, captures } = await photos.forAgent(requestId, 8);
-    if (images.length === 0) throw new ConflictError('Upload facade photos first', 'NO_PHOTOS');
+    // A3: the oblique house crops after the customer's photos, with the wall corners from the pose
+    const oblique = await obliqueFacadeImages(app.db, app.photoStorage, requestId, walls);
+    if (images.length === 0 && oblique.length === 0) {
+      throw new ConflictError('Upload facade photos first', 'NO_PHOTOS');
+    }
 
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new ConflictError('Facade reading is not configured', 'AI_DISABLED');
 
     const shelterPhoto = await loadShelterPhoto(measurement as Parameters<typeof loadShelterPhoto>[0]);
-    req.log.info(
-      { requestId, photos: images.length, walls: walls.length, orthophoto: shelterPhoto !== null },
+    log.info(
+      {
+        requestId,
+        photos: images.length,
+        oblique: oblique.map((o) => o.sourceId),
+        walls: walls.length,
+        orthophoto: shelterPhoto !== null,
+      },
       'facade read',
     );
+    const none = images.map(() => undefined);
     const appearance = await readFacade({
       apiKey,
-      images,
+      images: [...images, ...oblique.map((o) => o.jpeg)],
       walls,
       // CC-10: which walls each photo shows, from the customer's photo guide
-      photoWalls: captures.map((c) => matchWalls(c, walls)),
-      photoNotes: captures.map(describeCapture),
+      photoWalls: [...captures.map((c) => matchWalls(c, walls)), ...oblique.map(() => [])],
+      photoNotes: [...captures.map(describeCapture), ...oblique.map(() => null)],
+      imageKinds: [...images.map(() => 'customer' as const), ...oblique.map(() => 'oblique' as const)],
+      imageNotes: [...none, ...oblique.map((o) => o.note)],
+      knownQuads: [...none, ...oblique.map((o) => o.knownQuads)],
+      trustKnown: [...none, ...oblique.map((o) => o.trust)],
       ...(shelterPhoto
         ? {
             orthophoto: {
@@ -100,5 +118,27 @@ export async function facadeRoutes(app: FastifyInstance) {
     });
     await store.save(requestId, appearance);
     return appearance;
+  }
+
+  app.post('/v1/roof-requests/:requestId/facade', async (req): Promise<FacadeAppearance> => {
+    const { requestId } = req.params as { requestId: string };
+    const { token } = req.query as { token?: string };
+    const hit = limiter.check(req.ip);
+    if (!hit.allowed) throw new TooManyRequestsError(hit.retryAfterSeconds, 'Too many facade reads');
+    const row = await loadRequest(requestId, typeof token === 'string' ? token : '');
+    return readAndSave(requestId, row, req.log);
   });
+
+  // A3: staff can read the facade from the oblique photos without the customer's photos
+  app.post(
+    '/v1/admin/roof-requests/:requestId/facade',
+    { onRequest: app.requireStaff },
+    async (req): Promise<FacadeAppearance> => {
+      const { requestId } = req.params as { requestId: string };
+      if (!REQUEST_ID.test(requestId)) throw new NotFoundError('No such request');
+      const row = await requests.findById(requestId);
+      if (row === null) throw new NotFoundError('No such request');
+      return readAndSave(requestId, row, req.log);
+    },
+  );
 }
