@@ -858,5 +858,5 @@ Tehtud: admini vahekaart „Kaldaerofotod“, haru `fe/A4-oblique-tab` (põhineb
 - Vahekaart on ainult päringu admin-vaates (mitte hoone sammus).
 - Tekstid `messages/{et,en}/admin.json` (`oblique.*`, `detail.tabs.oblique`).
 Kontroll: web `lint`, `typecheck`, `test` (139, uued 4: kuvamine, parandus 4 klõpsuga, filter ja tühistamine, tühi olek + uus otsing) rohelised. Brauseris mockidega (1024 px ja 375 px): vahekaart, väljalõige ja joonis, 4 klõpsu said väljalõike pikslites ≤ 1 px täpsusega, salvestus → joonis roheline ja majal, teade „Asend parandatud, keskmine viga 0,8 px“.
-Teadmiseks: brauseri mockis admini sisselogimiseks panin jälle ajutise paiga paigaldatud koopiasse (`node_modules`, mis tahes parool), gitis seda pole; `pnpm install` võtab selle ära.
+Teadmiseks: brauseri mockis admini sisselogimiseks oli kontrolli ajal ajutine paik paigaldatud koopias (`node_modules`, mis tahes parool); see on tagasi võetud (muidu kukub `LoginForm` test), gitis seda polnud.
 Järgmisele: A3 (seinad fotolt, fassaadilugeja) + CC-12 (fassaadi tulemus lepingusse); A5 kontroll 5 võrdlusmajal, kui admin on asendid parandanud.
