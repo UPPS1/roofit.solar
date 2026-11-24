@@ -903,3 +903,55 @@ Tehtud (kasutaja soov: test ilma API võtmeta): sessiooni Claude luges Kakumäe 
 - Leitud viga: `boxFractions` lükkas viltuse seina (kaldaerofoto) peal kastid tagasi, sest pildiga joondatud kasti nurgad ulatusid seinast välja (enne 4/9 akent). Nüüd keskpunkt + keskjooned; test `facade-rectify.test.ts`.
 - See testib ahelat, mitte AI täpsust (sama lugeja loendas ja märkis).
 Blokeeritud endiselt: päris Claude'i lugemine vajab kehtivat `ANTHROPIC_API_KEY`-t.
+
+2026-11-24 · Teksi tn 27 3D mudel fotodelt · Lead + FE (kasutaja palvel) · ülevaatusel
+Tehtud: näidismaja (`ehr-120667867`) seitse kliendi fotot loeti üle (sessiooni Claude, ilma API võtmeta) ja fassaad kirjutati uuesti (`apps/api/src/showcase/ehr-120667867.json`): veranda kogu loodekülje pikkuses (2,5 m), kirdeotsas viilkatusega sissepääs ukse kohal, rombaken mõlemas viilus, 4 akent ja 2 ust, seina värv fotolt. Kaldaerofotod on Kohilas alla 150 px ja kinnitavad ainult värve.
+- Katus: reposse LOD2 faili pole, nii et `tools/fixtures` (`teksi27`) ehitab viilkatuse fassaadi seintest: otsaseinte murdepunktid = hari, räästad = pikkade seinte kõrgused, hari 2·h − räästas (5,86 m, kalle ~30°), korsten fotode järgi. Uued fixture'id `measurements|layouts|facades/teksi-27.json` (99 m², 17 paneeli).
+- Veeb: `/demo/teksi-27` näitab maja 3D-s ilma API-ta (`ShowcaseHouse3D`, Roof3D). Roof3D: veranda avatud ots ei lõika otsaseina sissepääsu varikatuse alt ära (enne fikseeritud 0,9 m).
+Jäi: loodekülje verandaaluse seina ukse ja akna kohad on ligikaudsed (fotod erinevad). Majutatud planeerija kasutab sama fassaadi faili, aga katus tuleb seal LOD2-st.
+
+2026-11-24 · Pilliroo tn 11 3D mudel fotodelt · Lead + FE (kasutaja palvel) · ülevaatusel
+Tehtud: kasutaja seitse fotot loeti üle (sessiooni Claude), fassaad `tools/fixtures/data/pilliroo-11-photos.json` → fixture `facades/pilliroo-11-photos.json` (katus = LOD2 `pilliroo-11`). Aiapool (SE): 3 ülakorruse akent, lai aken, lükanduks, väike aken, tiival uks ja aken; edelaotsas kahekorruseline klaasosa ja aken harja all; tänavapool (NW): must sissepääsumaht suure aknaga ja kummalgi pool lame katusealune. `/demo/pilliroo-11`, ühine `ShowcaseHousePage` (ka Teksi).
+- Leping v0.12.0, CC-13 (lisav): `FacadeWall.color`; `FacadeShelter` kirjeldus — katusealune ka siis, kui `heightM` = katuse serv, ühel seinal võib neid olla mitu.
+- Roof3D: mitu katusealust ühe serva peal (sein taandub nende all, vahel jääb serva peale, otstes külgsein), seina oma värv, lühike otsasein avaneb täielikult.
+Jäi: lõunanurga sisseaste, terrass ja kirdepoolne paadi katusealune puuduvad (LOD2-s pole, Roof3D ei oska); katusealuste all on sein musta mahu värvi (päriselt oranž puit); katusealused on LOD2 järgi 1,8 m sügavad.
+
+2026-11-24 · Pildistamisjuhend punkt-punktilt · FE (kasutaja palvel) · ülevaatusel
+Tehtud: fotode sammus plaani all avatav „Kogu juhend punkt-punktilt“ (`GuideSteps`): ettevalmistus (valgus, telefon rõhtsalt, järjekord, kaader, takistused, privaatsus, failinimed) ja iga koht numbri järgi koos suunaga, kuhu telefon keerata (`photoGuide.toward`). Nupp „Kopeeri juhend“ annab sama teksti sõnumi jaoks, et juhendi saaks saata pildistajale. Test `PhotoGuide.test.tsx`.
+Jäi: plaani pilti kopeeritud tekstis pole, see tuleb saata eraldi (ekraanipilt).
+
+2026-11-24 · A2/CC-14 maja otsing laiemalt väljalõikelt · Lead + BE (kasutaja palvel) · ülevaatusel
+Tehtud: kui katus langeb väljalõikel taimestikule (Fotoladu nurgad 20+ m nihkes), tehakse sama (uusima) foto pealt 45 m varuga lai väljalõige ja maja otsitakse sealt üles: katuse servad peavad klappima ja sees ei tohi olla rohelust. Seejärel tehakse uus väljalõige ja asend täpsustatakse. Kood: `roof-geometry` `searchHouse` (+ testid), `apps/api/src/oblique/locate.ts` (`find.ts` ja CLI kasutavad seda). Leping v0.13.0: `ObliquePoseSource` += `search`; admin-vaates on uus silt.
+- Loode tn 3 Karksi-Nuia: 3/3 möödalõiget leiti õigele majale (kaks täpse `edges` asendiga). Kakumäe tee 37 jäi samaks, Sihi 127 juures valeleide pole. Tabel: `docs/validation/oblique-a5.md`.
+Jäi: lävendid on kahe maja peal paika pandud; roheline katus ja sillutatud hoov on teadaolevad piirangud; `locateHouseCrop`-il pole API ühiktesti (kontrollitud päris Fotoladu vastu).
+
+2026-11-24 · Loode tn 3 Karksi-Nuia 3D mudel · Lead + FE (kasutaja palvel) · ülevaatusel
+Tehtud: `/demo/loode-3-karksi`. Katus on Maa- ja Ruumiameti LOD2 (lennulaserskaneeringust; kohalikust andmebaasist `tools/fixtures/data/loode-3-karksi.gml`, mitte `test-data` kausta, sest demo-import ja test eeldavad 15 hoonet). LOD2-le on lisatud fotodelt korsten, katuseluuk ja suitsutoru (`roofs.ts` `loode3Karksi`). Fassaad on loetud 9 kliendi fotolt pildistamisjuhendi kohtadest 1, 3–10 ning kaldaerofotodelt (`tools/fixtures/data/loode-3-karksi-photos.json`): 22 ava, trepiga peauks, garaaž, kahe tiivaga uks, idaviilu tume laudis (`FacadeWall.color`). Roof3D ja LayoutOverlay3D: ukse lävi (`sill`) kehtib nüüd ka ukse puhul (trepi otsas peauks), tavaline uks on endiselt maapinnal.
+Jäi: katuseterrassi piire, krundi kalle ja keldrikorrus, sokli hall riba ning pruunid aknaraamid jäid mudelist välja. Paigutus (109 paneeli) arvestab ka põhjakallet ja lamekatust.
+
+2026-11-24 · Loode tn 3 Karksi-Nuia admin-vaade · Lead + FE (kasutaja palvel) · ülevaatusel
+Tehtud: kohalikus andmebaasis on testpäring `2f39eb13-958b-468f-93b9-c5fe342ab1db` (kliendi avalik API, hoone `ehr-117007137`, 9 kliendi fotot koos pildistamiskohtadega). Kaldaerofotod on otsitud uue maja otsinguga (`oblique:find --force`: 4 väljalõiget, kaks asendiga `edges` ja üks `search`). Fassaadi lugemine on salvestatud `data/photos/facade/` alla. Admin-vaate 3D (`LayoutOverlay3D`) tunneb nüüd seina oma värvi (CC-13): idaviil on tume.
+Kontroll: worktree API pordil 4001 ja veeb pordil 3007 jagavad andmebaasi ja fotokausta põhikausta API-ga. Sisselogimiseks loodi kohalik testtöötaja `claude-test@roofit.test` (parool genereeritud, gitis ei ole).
+
+2026-11-24 · Loode tn 3 joonistelt + täpsuse süsteemid · Lead + BE + FE (kasutaja palvel) · ülevaatusel
+Tehtud:
+- Loode tn 3 fassaad on joonistelt (`tools/fixtures/data/loode-3-karksi-drawings.json`): 25 ava täpsete kohtade ja kõrgustega, maapind seinte kaupa, korsten 0,65 × 2,05 m harjast, luuk, suitsutoru lamekatuse kirdenurgas. Fotolugemine jääb võrdluse lähtepunktiks.
+- Leping v0.14.0, CC-15: `FacadeWall.groundM`. Roof3D joonistab maapinna seinte kõrguste järgi kaldu.
+- Maapind laserandmetest: `lidar_roof.py --ground` (ALS klass 2), `lidar/ground-points.ts`, `facade/ground.ts` (`withGround`, `liftWall`).
+- Fassaadi korrastamine: `facade/regularize.ts`. `POST …/facade` teeb nüüd järjest: lugemine → korrastamine → maapind → salvestamine.
+- Võrdlusalus: `facade/score.ts`, `pnpm --filter @roofit/api facade:score`, `docs/validation/facade-benchmark.md`. Loode tn 3: kohad 0,39 m, laiused 0,21 m; kõrguse viga 1,6 m → 0,6 m, kui maapind on seinte kaupa teada.
+Laseri maapind päris kaardiga (kasutaja loal laaditud `440591_2020_madal.laz`, 267 MB): 7948 maapinna punkti, välisseintel joonistest keskmiselt ~0,3 m erinev; täisautomaatne fotolugemine + laseri maapind + korrastamine: kõrguse viga 1,6 m → 0,65 m (alaserv) / 1,02 m (ülaserv).
+Jäi: LayoutOverlay3D (kliendi olekuvaade) kaldu maapinda veel ei joonista; maapinna punktid tulevad Pythoni skriptist (vajab `laspy`), kaart peab olema kettal (`data:fetch-laz`).
+
+2026-11-24 · Fassaadi mõõtmine punktist punkti · FE (kasutaja palvel) · ülevaatusel
+Tehtud: admini 3D mõõtepaneelil on valik „Katus | Fassaad“. Fassaadil langevad punktid ainult seintele ja haakuvad akende ja uste nurkadesse ning seina nurkadesse räästa all ja maapinnal (CC-15 `groundM`). Seinad lülituvad nähtavaks. Roof3D: `measureSurface`, `facadeSnapPoints`. Kontroll Loode tn 3 läänefassaadil: akna nurgast nurka 1,8 × 1,2 m (joonisel 1,83 × 1,2 m). Test `MeasurePanel.test.tsx`.
+
+2026-11-24 · Võrdsed haarad viilkatusel · Lead + BE (kasutaja palvel) · ülevaatusel
+Tehtud: domeenireegel §3.6 (`roof-measurements.md`): viilu kaks kallet on vaikimisi sama pikad. Kui haarad erinevad 3–15%, lõigatakse pikem lühema räästa kõrguseni (kalle ja hari jäävad samaks); üle 15% või erinev kalle = päris asümmeetria. `roof-geometry` `equalizeGables`, `lod2ToRoofModel` `equalGables` (vaikimisi true), hoiatus `GEOMETRY_REPAIRED`. API-s tehakse võrdsustamine pärast katuse täiendamist (`withRoofCompletion`), muidu täidaks täiendus lõigatud riba.
+- Loode tn 3: lõunahaar 8,7 → 8,1 m (nagu põhi; joonistel võrdsed). Testmajadest muutusid veel Kreutzwaldi 31 Võru, Palmse mõis ja Raekoja plats 1 (üks viilupaar igaühel).
+- Leitud ja parandatud: katuse täiendamise tükk võis muuta katuse mõõdetamatuks (Loode tn 3 pärast laserkaardi allalaadimist: „facet C1 touches itself“), mis saatis mõõtmise käsitsi ülevaatusele. Nüüd jäetakse sel juhul täiendus ära ja mõõdetakse LOD2 katus.
+Jäi: admini „Mõõda uuesti“ oli API-s teostamata (404) — tehtud allpool; testpäring mõõdeti siis uuesti skriptiga.
+
+2026-11-24 · Admini „Mõõda uuesti“ · BE + FE (kasutaja palvel) · ülevaatusel
+Tehtud: API `POST /v1/admin/roof-requests/{id}/remeasure` (`remeasureRoofRequest`): päring läheb tagasi `queued` olekusse ja mõõtmistöö lisatakse järjekorda; vastus on 202. 409 `MEASUREMENT_IN_PROGRESS`, kui mõõtmine juba käib; 409 `QUEUE_UNAVAILABLE`, kui järjekord puudub või lisamine ebaõnnestub (siis olek `failed`). Varasemad mõõtmised jäävad alles. Admini päringu päises on nupp „Mõõda uuesti“ (mõõtmise ajal keelatud) ja toast. Testid: API kontraktitestid (202/409/404/401), veebis `RequestDetail.test.tsx`. Kontroll Loode tn 3 testpäringul pordil 3007/4001: mõõdeti uuesti, mõõdud jäid samaks, fassaad (13 seina, 25 ava) jäi alles.
+Jäi: kui uus mõõtmine muudab katuse geomeetriat, tuleb fassaad (seinte koordinaatide järgi) ja ülevaatus uuesti salvestada.

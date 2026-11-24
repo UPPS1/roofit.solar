@@ -92,3 +92,29 @@ Test kogu A3 ahelale, kus Claude'i API asemel luges pilte selle sessiooni Claude
 4. `report.md` lõpus on „Valmis kui“ kokkuvõte. Kanna tulemus siia faili.
 
 Märkus: käsk kasutab praegu kaldaerofoto asendit nii, nagu automaatika selle leidis (`corners`/`edges`). Admini parandatud asendid on andmebaasis (`oblique_photos.pose`); nende kasutamiseks tuleb lugeda fassaad admin-vaatest („Loe fassaad“) ja võrrelda tulemust käsitsi loendusega.
+
+## Maja otsing laiemalt väljalõikelt (CC-14, 24.11.2026)
+
+Probleem: Loode tn 3 (Karksi-Nuia) puhul olid 2024-05-18 lennu Fotoladu nurgad 20 m ja rohkem nihkes. Kolm väljalõiget neljast näitasid muru, põõsaid või naabri kuuri. Kasutaja soov: uusimat fotot ei vahetata, vaid maja otsitakse sama foto pealt üles.
+
+Kuidas (`apps/api/src/oblique/locate.ts`, `packages/roof-geometry/src/oblique-search.ts`):
+1. Tavaline väljalõige (6 m varu) ja katus nurkade asendiga. Kui üle 55% katusest langeb taimestikule (2G − R − B > 15; tunneb ära ka kuiva rohu ja varjus põõsad), siis maja sellel väljalõikel pole.
+2. Samalt fotolt tehakse lai väljalõige (45 m varu). Katust libistatakse üle selle: jämedal kaardil hinnatakse iga nihet, 12 parimat kohta hinnatakse uuesti peenel kaardil. Katuse kontuur, hari ja servad peavad klappima foto sama suunaga servadega ning katuse sees ei tohi olla rohelust.
+3. Koht võetakse vastu ainult siis, kui servad klapivad hästi (≤ 2,6 px), rohelust on alla 12% ja koht on järgmisest parimast vähemalt 0,3 px parem. Tee ega naabri katus ei tohi viiki jääda. Siis tehakse leitud koha ümber uus väljalõige ja asend täpsustatakse servadel nagu tavaliselt (`edges`, muidu `search`).
+4. Kui maja ei leita, jääb esimene väljalõige nurkade asendiga alles, nagu varem.
+
+| Maja | Väljalõige | Enne | Pärast |
+|---|---|---|---|
+| Loode tn 3, Karksi-Nuia | 7499015 (2023) | muru | leitud 123 px eemalt |
+| | 8553021 (2024-05-18) | heinamaa | leitud 442 px eemalt, asend `edges` |
+| | 8552969 (2024-05-18) | põõsad | leitud 430 px eemalt, asend `edges` |
+| | 8553069 (2024-05-18) | maja | sama (otsingut ei olnud vaja) |
+| Kakumäe tee 37 | 4 väljalõiget | maja | sama (otsingut ei olnud vaja) |
+| Sihi 127 (männid) | 3 väljalõiget | puud ja tee | „ei leitud“, valeleidu pole |
+| Kakumäe tee 50 | 1 väljalõige | puud | „ei leitud“ |
+| Võru 70 | 4 väljalõiget | — | otsingut ei käivitunud: hoov pole roheline |
+
+Lävendid põhinevad kahel majal (3 õiget ja 3 valet kohta). Teadaolevad piirangud:
+- roheline katus näeks välja nagu taimestik;
+- kui hoov on sillutatud või lage, otsing ei käivitu (Võru);
+- leitud asendit (`search`) ei loeta fassaadi lugemisel usaldatavaks, vaid sama tasemeliseks nagu `corners`.

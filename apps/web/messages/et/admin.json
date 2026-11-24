@@ -56,7 +56,10 @@
     "aiLayoutOutdated": "Kuvatud paneelid on arvutatud praeguste seadete järgi. AI paigutus kasutab varasemaid seadeid.",
     "buildingLayoutPreview": "Siin saad proovida eri paigutusi. Päringu saatmisel arvutatakse paigutus vaikeseadetega.",
     "aiNotes": "AI märkused 3D-mudelil",
-    "aiNotesLegend": "Varjus tahud on sinised, fotoga mittesobivad oranžikaspunased, AI leitud takistused rohelised."
+    "aiNotesLegend": "Varjus tahud on sinised, fotoga mittesobivad oranžikaspunased, AI leitud takistused rohelised.",
+    "remeasure": "Mõõda uuesti",
+    "remeasureQueued": "Mõõtmine on järjekorras.",
+    "remeasureFailed": "Mõõtmist ei õnnestunud alustada."
   },
   "map": {
     "label": "Katuse plaan",
@@ -128,7 +131,11 @@
     "horizontal": "horisontaalselt {length}",
     "vertical": "kõrgusvahe {length}",
     "remove": "Kustuta mõõtmine {n}",
-    "clear": "Tühjenda"
+    "clear": "Tühjenda",
+    "measureSurface": "Mida mõõta",
+    "surfaceRoof": "Katus",
+    "surfaceFacade": "Fassaad",
+    "measureHintFacade": "Klõpsa seinal kahele punktile. Kursor haakub akende ja uste nurkadesse ning seina nurkadesse räästa all ja maapinnal. Akna nurgast nurka mõõtes on horisontaalne osa akna laius ja vertikaalne kõrgus. Esc katkestab."
   },
   "layout": {
     "params": "Paigutuse parameetrid",
@@ -337,7 +344,8 @@
     "pose": {
       "corners": "asend Fotoladu nurkade järgi ({px} px)",
       "edges": "asend katuse servade järgi ({px} px)",
-      "admin": "asend parandatud (viga {rms} px)"
+      "admin": "asend parandatud (viga {rms} px)",
+      "search": "maja otsiti laiemalt väljalõikelt ({px} px)"
     },
     "correct": "Paranda asendit",
     "stepPick": "1. Vali joonisel katusenurk (valge ring).",

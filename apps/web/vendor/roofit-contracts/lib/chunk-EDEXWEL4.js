@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.11.0",
+    version: "0.14.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -3628,9 +3628,10 @@ var openapi_default = {
         enum: [
           "corners",
           "edges",
+          "search",
           "admin"
         ],
-        description: "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3\u20138 m nihkes);\n- `edges`: t\xE4psustatud LOD2 katuse servade j\xE4rgi fotol;\n- `admin`: admin parandas kl\xF5psudega.\n"
+        description: "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3\u20138 m nihkes);\n- `edges`: t\xE4psustatud LOD2 katuse servade j\xE4rgi fotol;\n- `search` (CC-14): nurgad olid kaugel nihkes, maja otsiti sama foto laiemalt v\xE4ljal\xF5ikelt \xFCles\n  (katuse kontuur servadel, sees mitte rohelus) ja v\xE4ljal\xF5ige tehti selle \xFCmber;\n- `admin`: admin parandas kl\xF5psudega.\n"
       },
       ObliquePose: {
         type: "object",
@@ -4046,7 +4047,7 @@ var openapi_default = {
           "depthM",
           "heightM"
         ],
-        description: "Seina k\xFClge kinnitatud varikatus v\xF5i veranda katus",
+        description: "Seina k\xFClge kinnitatud varikatus v\xF5i veranda katus. Kui `heightM` on sama kui katuse serv selle seina\nkohal (\xB10,3 m) v\xF5i `width` \u2265 0,7, on see katusealune: sein taandub `depthM` v\xF5rra ja serva alla j\xE4\xE4vad\npostid. \xDChel seinal v\xF5ib olla mitu katusealust (CC-13).\n",
         properties: {
           wallId: {
             type: "string"
@@ -4122,6 +4123,14 @@ var openapi_default = {
           open: {
             type: "boolean",
             description: "R\xE4\xE4sta all on veranda (postid, mitte sein)"
+          },
+          color: {
+            type: "string",
+            description: "CC-13. Selle seina v\xE4rv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissep\xE4\xE4sumaht)"
+          },
+          groundM: {
+            type: "number",
+            description: "CC-15. Maapinna k\xF5rgus selle seina juures mudeli nullist (LOD2 maapind = hoone madalaim punkt), meetrites.\nKaldus krundil on see seinati erinev; puudub = 0. Avade `sill` ja `height` j\xE4\xE4vad seina k\xF5rguse murdosaks\nmudeli nullist, nii et maapinna all olev seinaosa j\xE4\xE4b 3D-vaates maapinna sisse.\n"
           },
           sources: {
             type: "array",

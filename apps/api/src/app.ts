@@ -111,7 +111,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
       await app.register(authRoutes);
       await app.register(productRoutes);
       await app.register(layoutRoutes, { production: createProductionEstimator(config) });
-      await app.register(adminRoofRequestRoutes);
+      await app.register(adminRoofRequestRoutes, { queue: app.queue });
       await app.register(refinementRoutes);
       const { ai } = config;
       await app.register(photoRoutes, {

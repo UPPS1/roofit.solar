@@ -99,7 +99,7 @@ function addOpenings(
     if (opening.gable) continue;
     const w = Math.min(opening.width, 0.95) * len;
     const h = Math.min(opening.height, 0.95) * avgH;
-    const sill = opening.kind === 'door' ? 0 : opening.sill * avgH;
+    const sill = opening.sill * avgH; // a door at the top of steps keeps its sill
     const pos = a.clone().lerp(b, opening.centerAlong);
     pos.y = sill + h / 2;
     pos.addScaledVector(out, 0.03);
@@ -227,6 +227,14 @@ function addShelterSlab(
   group.add(rail);
 }
 
+/** CC-13: a wall with its own colour gets its own material; otherwise the shared one. */
+function wallMaterialOf(base: THREE.Material, color: string | undefined): THREE.Material {
+  if (!color || !/^#[0-9a-f]{6}$/i.test(color) || !(base instanceof THREE.MeshStandardMaterial)) return base;
+  const mat = base.clone();
+  mat.color.set(color);
+  return mat;
+}
+
 function addGable(
   group: THREE.Group,
   gable: ShellGable,
@@ -286,16 +294,17 @@ function addGable(
     }
   }
   const apex = gable.apex;
+  const spec = byEdge.get([rawA.key, rawB.key].sort().join('|'));
+  const material = wallMaterialOf(wallMat, spec?.color);
   const triangle = new THREE.BufferGeometry().setFromPoints([
     toWorld([footA.x, footA.y], footA.z),
     toWorld([footB.x, footB.y], footB.z),
     toWorld([apex.x, apex.y], apex.z),
   ]);
   triangle.computeVertexNormals();
-  const face = new THREE.Mesh(triangle, wallMat);
+  const face = new THREE.Mesh(triangle, material);
   face.castShadow = face.receiveShadow = true;
   group.add(face);
-  const spec = byEdge.get([rawA.key, rawB.key].sort().join('|'));
   const a = worldA;
   const b = worldB;
   const quadA = toWorld([footA.x, footA.y], 0);
@@ -309,7 +318,7 @@ function addGable(
     toWorld([footA.x, footA.y], footA.z),
   ]);
   quad.computeVertexNormals();
-  const wall = new THREE.Mesh(quad, wallMat);
+  const wall = new THREE.Mesh(quad, material);
   wall.castShadow = wall.receiveShadow = true;
   group.add(wall);
   addOpenings(group, a, b, rawA.z, rawB.z, spec?.openings ?? [], center, materials, 1);
@@ -570,7 +579,9 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
     open: boolean,
     outerA: XY,
     outerB: XY,
+    color?: string,
   ) => {
+    const material = wallMaterialOf(wallMat, color);
     const porch = shelters.find((shelter) => shelter.width >= 0.7);
     const eaveA = toWorld(outerA, 0);
     const eaveB = toWorld(outerB, 0);
@@ -621,7 +632,7 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
     if (open && !porch) {
       addPorch(walls, wallA, wallB, ha, hb, dressing.frame);
     } else {
-      const wall = new THREE.Mesh(g, wallMat);
+      const wall = new THREE.Mesh(g, material);
       wall.castShadow = wall.receiveShadow = true;
       walls.add(wall);
     }
@@ -660,6 +671,7 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
         spec?.open === true,
         pa,
         pb,
+        spec?.color,
       );
     }
   }

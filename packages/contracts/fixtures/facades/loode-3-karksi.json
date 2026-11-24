@@ -1,0 +1,472 @@
+{
+  "summary": "Pooleteisekorruseline valge krohvitud maja järsu (46°) tumepruuni valtsplekk-katusega, telliskorsten ja katuseluuk lõunakaldel. Idas on lamekatusega osa, mille katusel on puitpiirdega terrass ja lõunaküljel keldrikorrusel garaaž; idaviil on tumeda laudisega. Krunt on kaldu: lõunas paistab sokkel keldriakendega, peauks on trepi otsas.",
+  "confidence": 0.9,
+  "note": "Avad, kõrgused ja maapind on võetud neljalt fassaadijooniselt (±0,000 = 95,750), katus on Maa- ja Ruumiameti LOD2. Seinad on LOD2 katuse välisservas; päris seinad on räästa võrra sees (viilul 0,6 m). Mudelis puuduvad katuseterrassi piire, trepid ja aknaraamide pruun värv.",
+  "wallColor": "#ebebe8",
+  "roofColor": "#3d3431",
+  "eaveOverhangM": 0.6,
+  "shelters": [],
+  "photoCount": 9,
+  "walls": [
+    {
+      "id": "N-1",
+      "start": [
+        25.54659256085,
+        58.09438139362
+      ],
+      "end": [
+        25.54637857139,
+        58.09439038292
+      ],
+      "lengthM": 12.63,
+      "heightM": 5.2,
+      "facingDeg": 5,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.128,
+          "width": 0.071,
+          "height": 0.115,
+          "sill": 0.75
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.326,
+          "width": 0.141,
+          "height": 0.231,
+          "sill": 0.635
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.474,
+          "width": 0.071,
+          "height": 0.115,
+          "sill": 0.75
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.568,
+          "width": 0.07,
+          "height": 0.115,
+          "sill": 0.75
+        },
+        {
+          "kind": "door",
+          "centerAlong": 0.671,
+          "width": 0.07,
+          "height": 0.404,
+          "sill": 0.462
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.829,
+          "width": 0.213,
+          "height": 0.231,
+          "sill": 0.635
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 2.2
+    },
+    {
+      "id": "S-2",
+      "start": [
+        25.54636367811,
+        58.09429006319
+      ],
+      "end": [
+        25.5465777156,
+        58.09428141356
+      ],
+      "lengthM": 12.63,
+      "heightM": 5.18,
+      "facingDeg": 184,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.139,
+          "width": 0.069,
+          "height": 0.097,
+          "sill": 0.27
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.557,
+          "width": 0.067,
+          "height": 0.097,
+          "sill": 0.27
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.819,
+          "width": 0.153,
+          "height": 0.097,
+          "sill": 0.27
+        },
+        {
+          "kind": "door",
+          "centerAlong": 0.435,
+          "width": 0.078,
+          "height": 0.405,
+          "sill": 0.463
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.547,
+          "width": 0.069,
+          "height": 0.116,
+          "sill": 0.753
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.777,
+          "width": 0.164,
+          "height": 0.232,
+          "sill": 0.637
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 1.4
+    },
+    {
+      "id": "E-3",
+      "start": [
+        25.54667243554,
+        58.09426824711
+      ],
+      "end": [
+        25.5466872966,
+        58.09436802276
+      ],
+      "lengthM": 11.14,
+      "heightM": 5.32,
+      "facingDeg": 95,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.262,
+          "width": 0.177,
+          "height": 0.226,
+          "sill": 0.62
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.733,
+          "width": 0.177,
+          "height": 0.226,
+          "sill": 0.62
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 2
+    },
+    {
+      "id": "N-4",
+      "start": [
+        25.5466872966,
+        58.09436802276
+      ],
+      "end": [
+        25.54659130282,
+        58.09437197906
+      ],
+      "lengthM": 5.66,
+      "heightM": 5.34,
+      "facingDeg": 4,
+      "openings": [
+        {
+          "kind": "door",
+          "centerAlong": 0.313,
+          "width": 0.436,
+          "height": 0.412,
+          "sill": 0.449
+        },
+        {
+          "kind": "door",
+          "centerAlong": 0.769,
+          "width": 0.175,
+          "height": 0.393,
+          "sill": 0.449
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 2.4
+    },
+    {
+      "id": "W-5",
+      "start": [
+        25.54637857139,
+        58.09439038292
+      ],
+      "end": [
+        25.54637112368,
+        58.09434009115
+      ],
+      "lengthM": 5.62,
+      "heightM": 8.13,
+      "facingDeg": 274,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.429,
+          "width": 0.326,
+          "height": 0.148,
+          "sill": 0.406
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.717,
+          "width": 0.311,
+          "height": 0.148,
+          "sill": 0.75
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 2.1
+    },
+    {
+      "id": "E-6",
+      "start": [
+        25.5465777156,
+        58.09428141356
+      ],
+      "end": [
+        25.54658547142,
+        58.09433154653
+      ],
+      "lengthM": 5.6,
+      "heightM": 8.13,
+      "facingDeg": 95,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.602,
+          "width": 0.314,
+          "height": 0.148,
+          "sill": 0.75
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "color": "#2a2624",
+      "groundM": 2.4
+    },
+    {
+      "id": "W-7",
+      "start": [
+        25.54637112368,
+        58.09434009115
+      ],
+      "end": [
+        25.54636367811,
+        58.09429006319
+      ],
+      "lengthM": 5.59,
+      "heightM": 8.13,
+      "facingDeg": 274,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0,
+          "width": 0.42,
+          "height": 0.148,
+          "sill": 0.406
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.286,
+          "width": 0.315,
+          "height": 0.148,
+          "sill": 0.75
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 1.5
+    },
+    {
+      "id": "E-8",
+      "start": [
+        25.54658547142,
+        58.09433154653
+      ],
+      "end": [
+        25.54659256085,
+        58.09438139362
+      ],
+      "lengthM": 5.56,
+      "heightM": 8.15,
+      "facingDeg": 94,
+      "openings": [
+        {
+          "kind": "door",
+          "centerAlong": 0.178,
+          "width": 0.313,
+          "height": 0.258,
+          "sill": 0.638
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "color": "#2a2624",
+      "groundM": 2.4
+    },
+    {
+      "id": "S-9",
+      "start": [
+        25.54659456052,
+        58.09427153311
+      ],
+      "end": [
+        25.54667243554,
+        58.09426824711
+      ],
+      "lengthM": 4.6,
+      "heightM": 5.29,
+      "facingDeg": 185,
+      "openings": [
+        {
+          "kind": "door",
+          "centerAlong": 0.609,
+          "width": 0.539,
+          "height": 0.408,
+          "sill": 0
+        },
+        {
+          "kind": "window",
+          "centerAlong": 0.609,
+          "width": 0.43,
+          "height": 0.227,
+          "sill": 0.624
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 0
+    },
+    {
+      "id": "E-10",
+      "start": [
+        25.54659130282,
+        58.09437197906
+      ],
+      "end": [
+        25.54658547142,
+        58.09433154653
+      ],
+      "lengthM": 4.51,
+      "heightM": 5.33,
+      "facingDeg": 94,
+      "openings": [],
+      "accuracy": "approximate",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 2.4
+    },
+    {
+      "id": "E-11",
+      "start": [
+        25.54659958236,
+        58.09430506026
+      ],
+      "end": [
+        25.54659456052,
+        58.09427153311
+      ],
+      "lengthM": 3.74,
+      "heightM": 5.3,
+      "facingDeg": 95,
+      "openings": [],
+      "accuracy": "approximate",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 1.4
+    },
+    {
+      "id": "E-12",
+      "start": [
+        25.54658547142,
+        58.09433154653
+      ],
+      "end": [
+        25.54658146775,
+        58.09430582031
+      ],
+      "lengthM": 2.87,
+      "heightM": 5.32,
+      "facingDeg": 95,
+      "openings": [],
+      "accuracy": "approximate",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 2.4
+    },
+    {
+      "id": "S-13",
+      "start": [
+        25.54658146775,
+        58.09430582031
+      ],
+      "end": [
+        25.54659958236,
+        58.09430506026
+      ],
+      "lengthM": 1.07,
+      "heightM": 5.31,
+      "facingDeg": 185,
+      "openings": [
+        {
+          "kind": "window",
+          "centerAlong": 0.5,
+          "width": 0.794,
+          "height": 0.112,
+          "sill": 0.735
+        }
+      ],
+      "accuracy": "measured",
+      "sources": [
+        "customer",
+        "oblique"
+      ],
+      "groundM": 1.4
+    }
+  ]
+}

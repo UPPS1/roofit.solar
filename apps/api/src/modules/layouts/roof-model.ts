@@ -67,7 +67,10 @@ export function roofModelFromMeasurement(m: Omit<RoofMeasurementDto, 'id'>): Roo
 /** The model a stored measurement was made from. Re-applies roof completion when the switch is on. */
 export async function roofModelFor(row: RoofMeasurement, db: Db): Promise<RoofModel> {
   if (isLod2Raw(row.raw)) {
-    const model = lod2ToRoofModel(row.raw.cityGml, { asOf: row.measuredAt.toISOString().slice(0, 10) });
+    const model = lod2ToRoofModel(row.raw.cityGml, {
+      asOf: row.measuredAt.toISOString().slice(0, 10),
+      equalGables: false,
+    });
     if (!row.raw.buildingId) return model;
     return withRoofCompletion(db, model, {
       buildingId: row.raw.buildingId,

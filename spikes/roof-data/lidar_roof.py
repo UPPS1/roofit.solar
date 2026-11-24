@@ -5,8 +5,10 @@ ALS point cloud (LAZ) and compare them with the LOD2 building model. Not product
 Usage:
   python3 spikes/roof-data/lidar_roof.py ADDRESS_ID LOD2_GML LAZ [--save-crop OUT.laz] [--buffer M]
   python3 spikes/roof-data/lidar_roof.py --outside LOD2_GML LAZ OUT.json [--buffer M]
+  python3 spikes/roof-data/lidar_roof.py --ground LOD2_GML LAZ OUT.json [--buffer M]
 
 --outside writes points that sit outside the building outline (class 1 and 6 only).
+--ground writes the ground points (class 2) around the outline: the plot's slope at each wall (CC-15).
 z in the file is height above the LOD2 ground, metres. Default buffer is 6 m.
 
 ADDRESS_ID  id from apps/api/test-data/addresses.json (only used in the report)
@@ -143,8 +145,8 @@ def footprint_and_ground(gml_path):
     return rings, ground_z
 
 
-def write_outside(gml, laz, out_path, buffer):
-    """Points in `buffer` metres of the outline that are not inside it."""
+def write_outside(gml, laz, out_path, buffer, classes=(1, 6)):
+    """Points of `classes` in `buffer` metres of the outline that are not inside it."""
     rings, ground_z = footprint_and_ground(gml)
     if not rings:
         Path(out_path).write_text(json.dumps({"groundZ": ground_z, "points": []}), encoding="utf-8")
@@ -156,7 +158,7 @@ def write_outside(gml, laz, out_path, buffer):
     x, y, z = np.asarray(las.x), np.asarray(las.y), np.asarray(las.z)
     cls = np.asarray(las.classification)
     sel = (x >= bbox[0]) & (x <= bbox[2]) & (y >= bbox[1]) & (y <= bbox[3])
-    sel &= np.isin(cls, [1, 6])
+    sel &= np.isin(cls, list(classes))
     cx, cy, cz, cc = x[sel], y[sel], z[sel], cls[sel]
     inside_any = np.zeros(len(cx), dtype=bool)
     for ring in rings:
@@ -183,16 +185,17 @@ def main():
     args = sys.argv[1:]
     save_crop = None
     buffer = 6.0
-    if "--outside" in args:
-        i = args.index("--outside")
-        del args[i]
-        if "--buffer" in args:
-            b = args.index("--buffer")
-            buffer = float(args[b + 1])
-            del args[b : b + 2]
-        gml, laz, out_path = args
-        write_outside(gml, laz, out_path, buffer)
-        return
+    for mode, classes in (("--outside", (1, 6)), ("--ground", (2,))):
+        if mode in args:
+            i = args.index(mode)
+            del args[i]
+            if "--buffer" in args:
+                b = args.index("--buffer")
+                buffer = float(args[b + 1])
+                del args[b : b + 2]
+            gml, laz, out_path = args
+            write_outside(gml, laz, out_path, buffer, classes)
+            return
     if "--save-crop" in args:
         i = args.index("--save-crop")
         save_crop = Path(args[i + 1])

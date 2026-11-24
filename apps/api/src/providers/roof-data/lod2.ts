@@ -31,7 +31,10 @@ export function createLod2RoofDataProvider(db: Db, opts: Lod2RoofDataOptions = {
       const row = await lod2.findById(buildingId);
       if (row === null) return null;
 
-      const parsed = lod2ToRoofModel(row.cityGml, { asOf: now().toISOString().slice(0, 10) });
+      const parsed = lod2ToRoofModel(row.cityGml, {
+        asOf: now().toISOString().slice(0, 10),
+        equalGables: false,
+      });
       const model = await withRoofCompletion(db, parsed, {
         buildingId: row.id,
         cityGml: row.cityGml,
