@@ -137,6 +137,21 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
   - Mockid: Pilliroo päringul üks kaldaerofoto (joonistatud näidisfoto väljalõikena), klõpsud nihutavad joonise.
 - Olek: rakendatud v0.10.0
 
+### CC-12: fassaadi tulemus lepingusse (roadmap A, A3)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud vaheetapp: CC-12, A3, A4
+- Tüüp: lisav (uued skeemid ja operatsioonid teedele, mis API-s on juba olemas väljaspool lepingut)
+- Muudatus:
+  - Skeemid: `FacadeAppearance`, `FacadeWall` (koos `sources`, A3), `FacadeOpening`, `FacadeEave`, `FacadeShelter`, enumid `FacadeAccuracy`, `FacadeImageKind`.
+  - `GET`/`POST /v1/roof-requests/{requestId}/facade?token=` (`getFacadePublic`, `readFacadePublic`): kliendi fassaadi tulemus ja lugemine (oli katsetusena väljaspool lepingut).
+  - `GET`/`POST /v1/admin/roof-requests/{requestId}/facade` (`getFacade`, `readFacade`): töötaja vaade ja lugemine kaldaerofotodelt ka ilma kliendi fotodeta (A3).
+  - Vead: 404 `NO_FACADE`; 409 `NOT_MEASURED`, `NO_WALLS`, `NO_PHOTOS`, `AI_DISABLED`; 429 (avalik); 502 `UPSTREAM_ERROR`, `UPSTREAM_TIMEOUT`.
+- Põhjus: ADR 0004 §4 ja roadmap A „Sõltub“: fassaadi tulemus peab olema lepingus, et admin-vaade (A4) saaks seda näidata ja API vastuseid kontrollitaks. Veebis on praegu käsitsi kopeeritud tüüp (`apps/web/src/features/customer/facade.ts`).
+- Mõju:
+  - FE: kopeeritud tüübi asemel lepingu tüübid (FE-klient); admin-vaade näitab fassaadi tulemust ja nuppu „Loe fassaad“ (FE-admin). Kuju ei muutu, kopeeritud tüüp jääb kuni asenduseni tööle.
+  - BE: fassaadi teed registreeritakse `app.operation`-iga (vastuse kontroll), kuju jääb samaks.
+  - Mockid: Pilliroo päringul fassaadi pole enne lugemist (404 `NO_FACADE`), lugemine annab fixture'i `fixtures/facades/pilliroo-11.json`.
+- Olek: rakendatud v0.11.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -151,3 +166,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.8.0 | 2026-11-21 | CC-9: `RoofRefinement.refinedLayout`, `POST /v1/buildings/{buildingId}/photos`, `StartBuildingRefinement.photoIds`, `CreateRoofRequest.photoIds` (AI-parandused 3D-s, fotod hoone sammus) |
 | 0.9.0 | 2026-11-23 | CC-10: `RoofPhotoUpload.captures`, `RoofPhoto.capture`, `RoofPhotoCapture` (pildistamisjuhend, roadmap D) |
 | 0.10.0 | 2026-11-23 | CC-11: `GET`/`POST /v1/admin/roof-requests/{requestId}/oblique-photos`, `…/{obliquePhotoId}/crop`, `…/{obliquePhotoId}/pose` (kaldaerofotod seinte kaupa, roadmap A) |
+| 0.11.0 | 2026-11-24 | CC-12: `GET`/`POST /v1/roof-requests/{requestId}/facade`, `GET`/`POST /v1/admin/roof-requests/{requestId}/facade`, `FacadeAppearance` (fassaadi tulemus lepingusse) |

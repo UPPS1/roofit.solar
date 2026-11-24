@@ -1,6 +1,6 @@
 import {
   CONTRACT_VERSION
-} from "../chunk-LWJHWP7H.js";
+} from "../chunk-RIGWIIYX.js";
 
 // src/mocks/handlers.ts
 import { delay, http, HttpResponse } from "msw";
@@ -27103,8 +27103,128 @@ function scenarioOf(request, cookies) {
   return SCENARIOS.includes(raw) ? raw : "happy";
 }
 
-// fixtures/oblique/pilliroo-11.json
+// fixtures/facades/pilliroo-11.json
 var pilliroo_11_default4 = {
+  summary: "Hele krohvitud maja tumehalli katusega; kagu- ja edelaseinal on n\xE4ha aknad ja uks.",
+  confidence: 0.62,
+  note: "Kaks seina neljast on m\xF5\xF5detud fotode nurkade j\xE4rgi, \xFClej\xE4\xE4nud on hinnang.",
+  wallColor: "#e6e1d6",
+  roofColor: "#4a4d52",
+  eaveOverhangM: 0.35,
+  eaves: [],
+  shelters: [],
+  photoCount: 2,
+  walls: [
+    {
+      id: "SE-1",
+      start: [
+        24.57216758894,
+        58.36534062441
+      ],
+      end: [
+        24.57238348199,
+        58.36547209311
+      ],
+      lengthM: 19.3,
+      heightM: 3.76,
+      facingDeg: 131,
+      openings: [
+        {
+          kind: "window",
+          centerAlong: 0.2,
+          width: 0.08,
+          sill: 0.25,
+          height: 0.35
+        },
+        {
+          kind: "door",
+          centerAlong: 0.45,
+          width: 0.06,
+          sill: 0,
+          height: 0.6
+        },
+        {
+          kind: "window",
+          centerAlong: 0.75,
+          width: 0.1,
+          sill: 0.25,
+          height: 0.35
+        }
+      ],
+      accuracy: "measured",
+      sources: [
+        "oblique"
+      ]
+    },
+    {
+      id: "SW-4",
+      start: [
+        24.5719880002,
+        58.36542457252
+      ],
+      end: [
+        24.57216758894,
+        58.36534062441
+      ],
+      lengthM: 14.1,
+      heightM: 3.76,
+      facingDeg: 222,
+      openings: [
+        {
+          kind: "window",
+          centerAlong: 0.3,
+          width: 0.12,
+          sill: 0.25,
+          height: 0.35
+        },
+        {
+          kind: "window",
+          centerAlong: 0.7,
+          width: 0.12,
+          sill: 0.25,
+          height: 0.35
+        }
+      ],
+      accuracy: "measured",
+      sources: [
+        "customer",
+        "oblique"
+      ]
+    }
+  ]
+};
+
+// src/mocks/facade.ts
+var pilliroo = pilliroo_11_default4;
+var byRequest = /* @__PURE__ */ new Map();
+var pillirooRequestId = "";
+function resetFacades(pillirooId) {
+  byRequest = /* @__PURE__ */ new Map();
+  pillirooRequestId = pillirooId;
+}
+function facadeOf(requestId) {
+  const saved = byRequest.get(requestId);
+  return saved ? structuredClone(saved) : void 0;
+}
+function readFacade(requestId, photoCount) {
+  const reading = requestId === pillirooRequestId ? structuredClone(pilliroo) : {
+    summary: "Fassaadi esialgne hinnang fotode j\xE4rgi.",
+    confidence: 0.3,
+    note: "Seinte nurki fotodel ei leitud, avad on hinnangulised.",
+    wallColor: "#dedbd2",
+    roofColor: "#6a6e72",
+    eaveOverhangM: 0,
+    eaves: [],
+    shelters: [],
+    photoCount,
+    walls: []
+  };
+  byRequest.set(requestId, reading);
+  return structuredClone(reading);
+}
+
+// fixtures/oblique/pilliroo-11.json
+var pilliroo_11_default5 = {
   fetchedAt: "2026-11-21T10:30:00.000Z",
   attribution: "Maa- ja Ruumiamet",
   licenceUrl: "https://geoportaal.maaruum.ee/avaandmete-litsents",
@@ -27264,31 +27384,31 @@ var pilliroo_11_default4 = {
 };
 
 // src/mocks/oblique.ts
-var pilliroo = pilliroo_11_default4;
-var byRequest = /* @__PURE__ */ new Map();
-function resetOblique(pillirooRequestId) {
-  byRequest = /* @__PURE__ */ new Map([[pillirooRequestId, structuredClone(pilliroo)]]);
+var pilliroo2 = pilliroo_11_default5;
+var byRequest2 = /* @__PURE__ */ new Map();
+function resetOblique(pillirooRequestId2) {
+  byRequest2 = /* @__PURE__ */ new Map([[pillirooRequestId2, structuredClone(pilliroo2)]]);
 }
 var EMPTY_OBLIQUE = {
   fetchedAt: null,
-  attribution: pilliroo.attribution,
-  licenceUrl: pilliroo.licenceUrl,
+  attribution: pilliroo2.attribution,
+  licenceUrl: pilliroo2.licenceUrl,
   walls: [],
   items: []
 };
 function obliqueOf(requestId) {
-  return structuredClone(byRequest.get(requestId) ?? EMPTY_OBLIQUE);
+  return structuredClone(byRequest2.get(requestId) ?? EMPTY_OBLIQUE);
 }
 function obliqueCropPhoto(requestId, photoId) {
-  const photo = byRequest.get(requestId)?.items.find((p) => p.id === photoId);
+  const photo = byRequest2.get(requestId)?.items.find((p) => p.id === photoId);
   return photo?.crop ? photo : void 0;
 }
 function refreshOblique(requestId, now2) {
-  const list = byRequest.get(requestId) ?? structuredClone(EMPTY_OBLIQUE);
-  byRequest.set(requestId, { ...list, fetchedAt: now2.toISOString() });
+  const list = byRequest2.get(requestId) ?? structuredClone(EMPTY_OBLIQUE);
+  byRequest2.set(requestId, { ...list, fetchedAt: now2.toISOString() });
 }
 function correctPose(requestId, photoId, body) {
-  const list = byRequest.get(requestId);
+  const list = byRequest2.get(requestId);
   const photo = list?.items.find((p) => p.id === photoId);
   if (!list || !photo) return { ok: false, status: 404 };
   if (!photo.crop || !photo.outline || !photo.pose) return { ok: false, status: 409 };
@@ -27410,10 +27530,11 @@ function seed() {
   photosByRequest = /* @__PURE__ */ new Map();
   buildingCaptures = /* @__PURE__ */ new Map();
   resetOblique(PILLIROO_REQUEST_ID);
-  const pilliroo2 = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
-  if (pilliroo2) {
-    const createdAt = new Date(Date.parse(pilliroo2.createdAt) + 10 * 6e4);
-    const capture = seedCapture(pilliroo2.measurement?.building.footprint.coordinates[0]);
+  resetFacades(PILLIROO_REQUEST_ID);
+  const pilliroo3 = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
+  if (pilliroo3) {
+    const createdAt = new Date(Date.parse(pilliroo3.createdAt) + 10 * 6e4);
+    const capture = seedCapture(pilliroo3.measurement?.building.footprint.coordinates[0]);
     photosByRequest.set(PILLIROO_REQUEST_ID, [
       {
         photo: {
@@ -28186,8 +28307,53 @@ var handlersByOperation = {
       if ("errors" in result) return validation(result.errors);
       return result.status === 404 ? problem(404, "Fotot ei leitud", "NOT_FOUND") : problem(409, "Fotol pole v\xE4ljal\xF5iget", "NO_CROP");
     }
+  ),
+  // ---------- CC-12: facade reading ----------
+  getFacadePublic: http.get("*/v1/roof-requests/:requestId/facade", async ({ request, params, cookies }) => {
+    await wait(scenarioOf(request, cookies));
+    const token = new URL(request.url).searchParams.get("token");
+    const e = current(String(params.requestId));
+    if (!e || !token || e.token !== token) return problem(404, "P\xE4ringut ei leitud", "NOT_FOUND");
+    const saved = facadeOf(e.detail.id);
+    return saved ? HttpResponse.json(saved) : problem(404, "Fassaadi pole veel loetud", "NO_FACADE");
+  }),
+  readFacadePublic: http.post(
+    "*/v1/roof-requests/:requestId/facade",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const token = new URL(request.url).searchParams.get("token");
+      const e = current(String(params.requestId));
+      if (!e || !token || e.token !== token) return problem(404, "P\xE4ringut ei leitud", "NOT_FOUND");
+      return readFacadeOf(e.detail);
+    }
+  ),
+  getFacade: http.get("*/v1/admin/roof-requests/:requestId/facade", async ({ request, params, cookies }) => {
+    await wait(scenarioOf(request, cookies));
+    if (!authed(cookies)) return problem(401, "Pole sisse logitud", "UNAUTHORIZED");
+    const e = current(String(params.requestId));
+    if (!e) return problem(404, "P\xE4ringut ei leitud", "NOT_FOUND");
+    const saved = facadeOf(e.detail.id);
+    return saved ? HttpResponse.json(saved) : problem(404, "Fassaadi pole veel loetud", "NO_FACADE");
+  }),
+  readFacade: http.post(
+    "*/v1/admin/roof-requests/:requestId/facade",
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, "Pole sisse logitud", "UNAUTHORIZED");
+      const e = current(String(params.requestId));
+      if (!e) return problem(404, "P\xE4ringut ei leitud", "NOT_FOUND");
+      return readFacadeOf(e.detail);
+    }
   )
 };
+function readFacadeOf(d) {
+  if (!d.measurement || d.measurementStatus !== "measured")
+    return problem(409, "Katus pole veel m\xF5\xF5detud", "NOT_MEASURED");
+  const photos = photosOf(d.id).length;
+  const crops = obliqueOf(d.id).items.filter((p) => p.crop).length;
+  if (photos + crops === 0) return problem(409, "Lisa enne fassaadi fotod", "NO_PHOTOS");
+  return HttpResponse.json(readFacade(d.id, photos + crops));
+}
 var handlers = Object.values(handlersByOperation);
 export {
   MEASURING_MS,

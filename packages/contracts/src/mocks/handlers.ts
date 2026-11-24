@@ -17,6 +17,7 @@ import { DEFAULT_SETBACKS, layoutPanels } from '../fixture-engine/layout';
 import { readCaptures } from './captures';
 import { addresses, buildings, layouts, measurements, products, staff } from './data';
 import { scenarioOf, type Scenario } from './scenario';
+import * as facade from './facade';
 import * as oblique from './oblique';
 import { samplePhotoBytes } from './sample-photo';
 import * as store from './store';
@@ -645,6 +646,57 @@ export const handlersByOperation: Record<OperationId, HttpHandler> = {
         : problem(409, 'Fotol pole väljalõiget', 'NO_CROP');
     },
   ),
+
+  // ---------- CC-12: facade reading ----------
+  getFacadePublic: http.get('*/v1/roof-requests/:requestId/facade', async ({ request, params, cookies }) => {
+    await wait(scenarioOf(request, cookies));
+    const token = new URL(request.url).searchParams.get('token');
+    const e = store.current(String(params.requestId));
+    if (!e || !token || e.token !== token) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+    const saved = facade.facadeOf(e.detail.id);
+    return saved ? HttpResponse.json(saved) : problem(404, 'Fassaadi pole veel loetud', 'NO_FACADE');
+  }),
+
+  readFacadePublic: http.post(
+    '*/v1/roof-requests/:requestId/facade',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      const token = new URL(request.url).searchParams.get('token');
+      const e = store.current(String(params.requestId));
+      if (!e || !token || e.token !== token) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      return readFacadeOf(e.detail);
+    },
+  ),
+
+  getFacade: http.get('*/v1/admin/roof-requests/:requestId/facade', async ({ request, params, cookies }) => {
+    await wait(scenarioOf(request, cookies));
+    if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+    const e = store.current(String(params.requestId));
+    if (!e) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+    const saved = facade.facadeOf(e.detail.id);
+    return saved ? HttpResponse.json(saved) : problem(404, 'Fassaadi pole veel loetud', 'NO_FACADE');
+  }),
+
+  readFacade: http.post(
+    '*/v1/admin/roof-requests/:requestId/facade',
+    async ({ request, params, cookies }) => {
+      await wait(scenarioOf(request, cookies));
+      if (!authed(cookies)) return problem(401, 'Pole sisse logitud', 'UNAUTHORIZED');
+      const e = store.current(String(params.requestId));
+      if (!e) return problem(404, 'Päringut ei leitud', 'NOT_FOUND');
+      return readFacadeOf(e.detail);
+    },
+  ),
 };
+
+/** CC-12 / A3: a facade needs a measurement and photos — the customer's or the oblique house crops. */
+function readFacadeOf(d: RoofRequestDetail) {
+  if (!d.measurement || d.measurementStatus !== 'measured')
+    return problem(409, 'Katus pole veel mõõdetud', 'NOT_MEASURED');
+  const photos = store.photosOf(d.id).length;
+  const crops = oblique.obliqueOf(d.id).items.filter((p) => p.crop).length;
+  if (photos + crops === 0) return problem(409, 'Lisa enne fassaadi fotod', 'NO_PHOTOS');
+  return HttpResponse.json(facade.readFacade(d.id, photos + crops));
+}
 
 export const handlers: HttpHandler[] = Object.values(handlersByOperation);

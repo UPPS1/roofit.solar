@@ -17,7 +17,7 @@ const suggestion = { id: 'ADS-1', label: 'Võru tn 70, Tartu', lat: 58.370206, l
 
 describe('operations from the contract (BE-1.3)', () => {
   it('knows every operationId in openapi.yaml with Fastify paths', () => {
-    expect(operations.size).toBe(28); // + CC-5, CC-6, CC-7 photos, CC-8 building AI, CC-9 building photos, CC-11 oblique
+    expect(operations.size).toBe(32); // + CC-5, CC-6, CC-7 photos, CC-8 building AI, CC-9 building photos, CC-11 oblique, CC-12 facade
     expect(operations.get('getRoofRequest')).toEqual(
       expect.objectContaining({
         method: 'GET',

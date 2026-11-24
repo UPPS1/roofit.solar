@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.10.0",
+    version: "0.11.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -1366,6 +1366,185 @@ var openapi_default = {
           },
           "422": {
             $ref: "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/roof-requests/{requestId}/facade": {
+      get: {
+        tags: [
+          "public"
+        ],
+        operationId: "getFacadePublic",
+        summary: "Fassaadi tulemus kliendile (CC-12)",
+        description: "Viimane salvestatud fassaadi lugemine. 404 `NO_FACADE`, kui seda pole veel tehtud.",
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          },
+          {
+            name: "token",
+            in: "query",
+            required: true,
+            schema: {
+              type: "string",
+              minLength: 20
+            }
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Fassaadi tulemus",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          }
+        }
+      },
+      post: {
+        tags: [
+          "public"
+        ],
+        operationId: "readFacadePublic",
+        summary: "Loe fassaad kliendi fotodelt (CC-12)",
+        description: "AI loeb kliendi fotodelt (ja A3: kaldaerofotode v\xE4ljal\xF5igetelt) seinte ja katuse v\xE4rvi, aknad, uksed,\nr\xE4\xE4sta ja varikatused ning salvestab tulemuse. LOD2 katus ja paigutus ei muutu.\n",
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          },
+          {
+            name: "token",
+            in: "query",
+            required: true,
+            schema: {
+              type: "string",
+              minLength: 20
+            }
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Uus fassaadi tulemus (salvestatud)",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          },
+          "409": {
+            description: "`NOT_MEASURED` (m\xF5\xF5tmist pole), `NO_WALLS` (hoonel pole v\xE4lisseinu), `NO_PHOTOS` (pole kliendi fotosid\nega kaldaerofoto v\xE4ljal\xF5ikeid), `AI_DISABLED` (fassaadi lugemine pole seadistatud)\n",
+            content: {
+              "application/problem+json": {
+                schema: {
+                  $ref: "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            $ref: "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            $ref: "#/components/responses/UpstreamError"
+          }
+        }
+      }
+    },
+    "/v1/admin/roof-requests/{requestId}/facade": {
+      get: {
+        tags: [
+          "admin"
+        ],
+        operationId: "getFacade",
+        summary: "Fassaadi tulemus (CC-12)",
+        description: "Viimane salvestatud fassaadi lugemine. 404 `NO_FACADE`, kui seda pole veel tehtud.",
+        security: [
+          {
+            cookieAuth: []
+          }
+        ],
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Fassaadi tulemus",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "401": {
+            $ref: "#/components/responses/Unauthorized"
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          }
+        }
+      },
+      post: {
+        tags: [
+          "admin"
+        ],
+        operationId: "readFacade",
+        summary: "Loe fassaad (CC-12, A3)",
+        description: "Nagu `readFacadePublic`, kuid t\xF6\xF6tajale: piisab ka ainult kaldaerofotode v\xE4ljal\xF5igetest (kliendi fotodeta).\n",
+        security: [
+          {
+            cookieAuth: []
+          }
+        ],
+        parameters: [
+          {
+            $ref: "#/components/parameters/RequestId"
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Uus fassaadi tulemus (salvestatud)",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/FacadeAppearance"
+                }
+              }
+            }
+          },
+          "401": {
+            $ref: "#/components/responses/Unauthorized"
+          },
+          "404": {
+            $ref: "#/components/responses/NotFound"
+          },
+          "409": {
+            description: "`NOT_MEASURED` (m\xF5\xF5tmist pole), `NO_WALLS` (hoonel pole v\xE4lisseinu), `NO_PHOTOS` (pole kliendi fotosid\nega kaldaerofoto v\xE4ljal\xF5ikeid), `AI_DISABLED` (fassaadi lugemine pole seadistatud)\n",
+            content: {
+              "application/problem+json": {
+                schema: {
+                  $ref: "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            $ref: "#/components/responses/UpstreamError"
           }
         }
       }
@@ -3773,6 +3952,244 @@ var openapi_default = {
                   type: "number"
                 }
               }
+            }
+          }
+        }
+      },
+      FacadeAccuracy: {
+        type: "string",
+        enum: [
+          "measured",
+          "approximate"
+        ],
+        description: "`measured`: foto seina neli nurka sirgestati LOD2 seinale; `approximate`: hinnang."
+      },
+      FacadeImageKind: {
+        type: "string",
+        enum: [
+          "customer",
+          "oblique"
+        ],
+        description: "Kust seina info tuli: kliendi foto v\xF5i Maa- ja Ruumiameti kaldaerofoto (A3)."
+      },
+      FacadeOpening: {
+        type: "object",
+        required: [
+          "kind",
+          "centerAlong",
+          "width",
+          "sill",
+          "height"
+        ],
+        properties: {
+          kind: {
+            type: "string",
+            enum: [
+              "window",
+              "door"
+            ]
+          },
+          centerAlong: {
+            type: "number",
+            minimum: 0,
+            maximum: 1,
+            description: "Keskpunkt 0\u20131 seina alguspunktist (`start`) l\xF5pu (`end`) poole"
+          },
+          width: {
+            type: "number",
+            minimum: 0,
+            maximum: 1,
+            description: "Osa seina pikkusest"
+          },
+          sill: {
+            type: "number",
+            minimum: 0,
+            maximum: 1,
+            description: "Osa seina k\xF5rgusest maapinnast; uksel 0"
+          },
+          height: {
+            type: "number",
+            minimum: 0,
+            maximum: 1,
+            description: "Osa seina k\xF5rgusest"
+          },
+          gable: {
+            type: "boolean",
+            description: "Aken viilkolmnurgas, r\xE4\xE4stast k\xF5rgemal"
+          }
+        }
+      },
+      FacadeEave: {
+        type: "object",
+        required: [
+          "edgeKey",
+          "overhangM"
+        ],
+        properties: {
+          edgeKey: {
+            type: "string",
+            description: "R\xE4\xE4staserva v\xF5ti 3D-vaates (sorteeritud tippude v\xF5tmed, `|` vahel)"
+          },
+          overhangM: {
+            type: "number",
+            minimum: 0
+          }
+        }
+      },
+      FacadeShelter: {
+        type: "object",
+        required: [
+          "wallId",
+          "edgeKey",
+          "centerAlong",
+          "width",
+          "depthM",
+          "heightM"
+        ],
+        description: "Seina k\xFClge kinnitatud varikatus v\xF5i veranda katus",
+        properties: {
+          wallId: {
+            type: "string"
+          },
+          edgeKey: {
+            type: "string"
+          },
+          centerAlong: {
+            type: "number",
+            minimum: 0,
+            maximum: 1
+          },
+          width: {
+            type: "number",
+            minimum: 0,
+            maximum: 1
+          },
+          depthM: {
+            type: "number",
+            minimum: 0
+          },
+          heightM: {
+            type: "number",
+            minimum: 0
+          }
+        }
+      },
+      FacadeWall: {
+        type: "object",
+        required: [
+          "id",
+          "start",
+          "end",
+          "lengthM",
+          "heightM",
+          "facingDeg",
+          "openings"
+        ],
+        properties: {
+          id: {
+            type: "string"
+          },
+          start: {
+            $ref: "#/components/schemas/Position"
+          },
+          end: {
+            $ref: "#/components/schemas/Position"
+          },
+          lengthM: {
+            type: "number",
+            minimum: 0
+          },
+          heightM: {
+            type: "number",
+            minimum: 0,
+            description: "K\xF5rgus r\xE4\xE4stani"
+          },
+          facingDeg: {
+            type: "number",
+            minimum: 0,
+            maximum: 360,
+            description: "V\xE4lisnormaal (0 = p\xF5hi, p\xE4rip\xE4eva)"
+          },
+          openings: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/FacadeOpening"
+            }
+          },
+          accuracy: {
+            $ref: "#/components/schemas/FacadeAccuracy"
+          },
+          open: {
+            type: "boolean",
+            description: "R\xE4\xE4sta all on veranda (postid, mitte sein)"
+          },
+          sources: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/FacadeImageKind"
+            }
+          }
+        }
+      },
+      FacadeAppearance: {
+        type: "object",
+        required: [
+          "summary",
+          "confidence",
+          "note",
+          "wallColor",
+          "roofColor",
+          "eaveOverhangM",
+          "photoCount",
+          "walls"
+        ],
+        description: "CC-12. Fassaadi lugemise tulemus. LOD2 j\xE4\xE4b m\xF5\xF5detud katuseks; fotod annavad v\xE4rvi, avad, r\xE4\xE4sta ja\nvarikatused.\n",
+        properties: {
+          summary: {
+            type: "string",
+            description: "Kokkuv\xF5te eesti keeles (ilma aadressi ja inimesteta)"
+          },
+          confidence: {
+            type: "number",
+            minimum: 0,
+            maximum: 1
+          },
+          note: {
+            type: "string"
+          },
+          wallColor: {
+            type: "string",
+            description: "Seina v\xE4rv, `#rrggbb`"
+          },
+          roofColor: {
+            type: "string",
+            description: "Katuse v\xE4rv, `#rrggbb`"
+          },
+          eaveOverhangM: {
+            type: "number",
+            minimum: 0,
+            description: "R\xE4\xE4sta \xFCleulatus, kui servap\xF5hist m\xF5\xF5tu pole"
+          },
+          eaves: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/FacadeEave"
+            }
+          },
+          shelters: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/FacadeShelter"
+            }
+          },
+          photoCount: {
+            type: "integer",
+            minimum: 0
+          },
+          walls: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/FacadeWall"
             }
           }
         }

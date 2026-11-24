@@ -436,6 +436,81 @@ write('request-tokens.json', tokens);
   write('refinements/pilliroo-11.json', [refinement]);
 }
 
+// ---------- CC-12: the facade reading of Pilliroo 11 (mocks' POST …/facade) ----------
+// Hand-made: two of the walls in the oblique fixture, read from an oblique crop and the customer photo.
+write('facades/pilliroo-11.json', {
+  summary: 'Hele krohvitud maja tumehalli katusega; kagu- ja edelaseinal on näha aknad ja uks.',
+  confidence: 0.62,
+  note: 'Kaks seina neljast on mõõdetud fotode nurkade järgi, ülejäänud on hinnang.',
+  wallColor: '#e6e1d6',
+  roofColor: '#4a4d52',
+  eaveOverhangM: 0.35,
+  eaves: [],
+  shelters: [],
+  photoCount: 2,
+  walls: [
+    {
+      id: 'SE-1',
+      start: [24.57216758894, 58.36534062441],
+      end: [24.57238348199, 58.36547209311],
+      lengthM: 19.3,
+      heightM: 3.76,
+      facingDeg: 131,
+      openings: [
+        {
+          kind: 'window',
+          centerAlong: 0.2,
+          width: 0.08,
+          sill: 0.25,
+          height: 0.35,
+        },
+        {
+          kind: 'door',
+          centerAlong: 0.45,
+          width: 0.06,
+          sill: 0,
+          height: 0.6,
+        },
+        {
+          kind: 'window',
+          centerAlong: 0.75,
+          width: 0.1,
+          sill: 0.25,
+          height: 0.35,
+        },
+      ],
+      accuracy: 'measured',
+      sources: ['oblique'],
+    },
+    {
+      id: 'SW-4',
+      start: [24.5719880002, 58.36542457252],
+      end: [24.57216758894, 58.36534062441],
+      lengthM: 14.1,
+      heightM: 3.76,
+      facingDeg: 222,
+      openings: [
+        {
+          kind: 'window',
+          centerAlong: 0.3,
+          width: 0.12,
+          sill: 0.25,
+          height: 0.35,
+        },
+        {
+          kind: 'window',
+          centerAlong: 0.7,
+          width: 0.12,
+          sill: 0.25,
+          height: 0.35,
+        },
+      ],
+      accuracy: 'measured',
+      sources: ['customer', 'oblique'],
+    },
+  ],
+});
+
 // ---------- CC-11: oblique aerial photos of Pilliroo 11 (roadmap A) ----------
 // Hand-made for the admin view's mocks: two Fotoladu photos, the first with a house crop (the drawn
 // sample photo, 640 × 480) whose roof outline starts 18 px right and 12 px up of the house, so the

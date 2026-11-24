@@ -462,6 +462,57 @@ interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/roof-requests/{requestId}/facade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fassaadi tulemus kliendile (CC-12)
+         * @description Viimane salvestatud fassaadi lugemine. 404 `NO_FACADE`, kui seda pole veel tehtud.
+         */
+        get: operations["getFacadePublic"];
+        put?: never;
+        /**
+         * Loe fassaad kliendi fotodelt (CC-12)
+         * @description AI loeb kliendi fotodelt (ja A3: kaldaerofotode väljalõigetelt) seinte ja katuse värvi, aknad, uksed,
+         *     räästa ja varikatused ning salvestab tulemuse. LOD2 katus ja paigutus ei muutu.
+         *
+         */
+        post: operations["readFacadePublic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roof-requests/{requestId}/facade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fassaadi tulemus (CC-12)
+         * @description Viimane salvestatud fassaadi lugemine. 404 `NO_FACADE`, kui seda pole veel tehtud.
+         */
+        get: operations["getFacade"];
+        put?: never;
+        /**
+         * Loe fassaad (CC-12, A3)
+         * @description Nagu `readFacadePublic`, kuid töötajale: piisab ka ainult kaldaerofotode väljalõigetest (kliendi fotodeta).
+         *
+         */
+        post: operations["readFacade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 interface components {
     schemas: {
@@ -1102,6 +1153,78 @@ interface components {
                 x: number;
                 y: number;
             }[];
+        };
+        /**
+         * @description `measured`: foto seina neli nurka sirgestati LOD2 seinale; `approximate`: hinnang.
+         * @enum {string}
+         */
+        FacadeAccuracy: "measured" | "approximate";
+        /**
+         * @description Kust seina info tuli: kliendi foto või Maa- ja Ruumiameti kaldaerofoto (A3).
+         * @enum {string}
+         */
+        FacadeImageKind: "customer" | "oblique";
+        FacadeOpening: {
+            /** @enum {string} */
+            kind: "window" | "door";
+            /** @description Keskpunkt 0–1 seina alguspunktist (`start`) lõpu (`end`) poole */
+            centerAlong: number;
+            /** @description Osa seina pikkusest */
+            width: number;
+            /** @description Osa seina kõrgusest maapinnast; uksel 0 */
+            sill: number;
+            /** @description Osa seina kõrgusest */
+            height: number;
+            /** @description Aken viilkolmnurgas, räästast kõrgemal */
+            gable?: boolean;
+        };
+        FacadeEave: {
+            /** @description Räästaserva võti 3D-vaates (sorteeritud tippude võtmed, `|` vahel) */
+            edgeKey: string;
+            overhangM: number;
+        };
+        /** @description Seina külge kinnitatud varikatus või veranda katus */
+        FacadeShelter: {
+            wallId: string;
+            edgeKey: string;
+            centerAlong: number;
+            width: number;
+            depthM: number;
+            heightM: number;
+        };
+        FacadeWall: {
+            id: string;
+            start: components["schemas"]["Position"];
+            end: components["schemas"]["Position"];
+            lengthM: number;
+            /** @description Kõrgus räästani */
+            heightM: number;
+            /** @description Välisnormaal (0 = põhi, päripäeva) */
+            facingDeg: number;
+            openings: components["schemas"]["FacadeOpening"][];
+            accuracy?: components["schemas"]["FacadeAccuracy"];
+            /** @description Räästa all on veranda (postid, mitte sein) */
+            open?: boolean;
+            sources?: components["schemas"]["FacadeImageKind"][];
+        };
+        /** @description CC-12. Fassaadi lugemise tulemus. LOD2 jääb mõõdetud katuseks; fotod annavad värvi, avad, räästa ja
+         *     varikatused.
+         *      */
+        FacadeAppearance: {
+            /** @description Kokkuvõte eesti keeles (ilma aadressi ja inimesteta) */
+            summary: string;
+            confidence: number;
+            note: string;
+            /** @description Seina värv, `#rrggbb` */
+            wallColor: string;
+            /** @description Katuse värv, `#rrggbb` */
+            roofColor: string;
+            /** @description Räästa üleulatus, kui servapõhist mõõtu pole */
+            eaveOverhangM: number;
+            eaves?: components["schemas"]["FacadeEave"][];
+            shelters?: components["schemas"]["FacadeShelter"][];
+            photoCount: number;
+            walls: components["schemas"]["FacadeWall"][];
         };
     };
     responses: {
@@ -2017,6 +2140,129 @@ interface operations {
                 };
             };
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getFacadePublic: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fassaadi tulemus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacadeAppearance"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    readFacadePublic: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uus fassaadi tulemus (salvestatud) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacadeAppearance"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `NOT_MEASURED` (mõõtmist pole), `NO_WALLS` (hoonel pole välisseinu), `NO_PHOTOS` (pole kliendi fotosid
+             *     ega kaldaerofoto väljalõikeid), `AI_DISABLED` (fassaadi lugemine pole seadistatud)
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            502: components["responses"]["UpstreamError"];
+        };
+    };
+    getFacade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fassaadi tulemus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacadeAppearance"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    readFacade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uus fassaadi tulemus (salvestatud) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacadeAppearance"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `NOT_MEASURED` (mõõtmist pole), `NO_WALLS` (hoonel pole välisseinu), `NO_PHOTOS` (pole kliendi fotosid
+             *     ega kaldaerofoto väljalõikeid), `AI_DISABLED` (fassaadi lugemine pole seadistatud)
+             *      */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            502: components["responses"]["UpstreamError"];
         };
     };
 }

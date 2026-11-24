@@ -147,7 +147,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | CC-11 | Leping v0.10.0: kaldaerofotod seinte kaupa, maja väljalõige, kaamera asendi parandus (fassaadi tulemus eraldi, CC-12) | Lead | A1, A2 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.10.0-oblique-photos |
 | A4.1 | API: kaldaerofotode endpointid (CC-11): nimekiri seinte kaupa, väljalõige, joonis, asendi parandus klõpsudega | BE-API | CC-11, A2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A4.1-oblique-endpoints |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A3-oblique-facade |
-| CC-12 | Leping v0.11.0: fassaadi tulemus (`apps/api/src/facade`) lepingusse, avalik ja admini lugemine | Lead | A3 | töös | Claude (Lead + FE sessioon) | contract/v0.11.0-facade |
+| CC-12 | Leping v0.11.0: fassaadi tulemus (`apps/api/src/facade`) lepingusse, avalik ja admini lugemine | Lead | A3 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.11.0-facade |
 | A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | ülevaatusel | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
 | A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
 
@@ -868,3 +868,12 @@ Tehtud: seinad kaldaerofotodelt fassaadilugejasse, haru `be/A3-oblique-facade` (
 - `facade/routes.ts`: lugemine on ühises funktsioonis; avalik POST lisab väljalõiked; uus admini `POST /v1/admin/roof-requests/{id}/facade` (väljaspool lepingut nagu teised fassaadi teed); `NO_PHOTOS` ainult siis, kui pole ei kliendi fotosid ega väljalõikeid.
 Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 179 rohelised (uus `oblique-facade.test.ts`: nurgad, usaldatud / ebakindlad nurgad `applyGuess`-is, viiba märkus, piltide valik). Päris maja Kakumäe tee 37: 4 väljalõikel langevad seinte nelinurgad õigele fassaadile (jalamist räästani). Päris AI-lugemist ei käivitatud (maksab).
 Jäi: „Valmis kui“ (aknad ≥ 90%, seina pindala ±5%) vajab päris lugemist 5 majal pärast admini asendi parandust — A5. Admin-vaade ei näita veel fassaadi tulemust ega nuppu „Loe fassaad“: see tuleb koos CC-12-ga (fassaadi tulemus lepingusse).
+
+2026-11-24 · CC-12 · Lead (Lead + FE sessioon) · ülevaatusel
+Tehtud: leping v0.11.0, haru `contract/v0.11.0-facade` (põhineb `be/A3-oblique-facade`-il). Ettepanek: [contract-changes.md](contract-changes.md) CC-12.
+- Skeemid `FacadeAppearance`, `FacadeWall` (+ `sources`), `FacadeOpening`, `FacadeEave`, `FacadeShelter`, `FacadeAccuracy`, `FacadeImageKind` — sama kuju mis `apps/api/src/facade/types.ts`.
+- Operatsioonid (teed on API-s juba olemas, kuju ei muutu): `getFacadePublic`, `readFacadePublic` (`/v1/roof-requests/{id}/facade?token=`), `getFacade`, `readFacade` (`/v1/admin/roof-requests/{id}/facade`).
+- Fixture `fixtures/facades/pilliroo-11.json` (generaatorist), mockid `src/mocks/facade.ts`: enne lugemist 404 `NO_FACADE`; lugemine vajab mõõtmist ja fotosid või väljalõikeid (409 `NOT_MEASURED` / `NO_PHOTOS`); Pilliroo → fixture.
+- `contract:gen`, `contracts:vendor`; API testid: operatsioone 28 → 32, kaitstud + `getFacade`, `readFacade`, Swaggeri teid 24 → 26.
+Kontroll: `contract:lint` ok; contracts `lint`, `typecheck`, `test` (45) rohelised; `fixtures:build` muutusteta, `fixtures:check` ok; `contracts:vendor:check` ajakohane; web `lint`, `typecheck`, `test` (139) rohelised; api `typecheck` roheline.
+Järgmisele: API fassaadi teed `app.operation`-iga (vastuse kontroll), veebi kopeeritud tüüp (`features/customer/facade.ts`) lepingu tüüpidega, admin-vaates fassaadi tulemus ja nupp „Loe fassaad“.

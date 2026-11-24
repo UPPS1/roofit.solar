@@ -7,6 +7,7 @@ import type {
   RoofRequestDetail,
 } from '../generated/aliases';
 import { addressRoofs, layouts, measurements, refinements, requestTokens, seedRequests } from './data';
+import { resetFacades } from './facade';
 import { resetOblique } from './oblique';
 import { SAMPLE_PHOTO, samplePhotoBytes } from './sample-photo';
 import type { Scenario } from './scenario';
@@ -116,6 +117,8 @@ function seed() {
   buildingCaptures = new Map();
   // CC-11: oblique aerial photos of the Pilliroo request
   resetOblique(PILLIROO_REQUEST_ID);
+  // CC-12: no facade reading until one is made
+  resetFacades(PILLIROO_REQUEST_ID);
   const pilliroo = seedRequests.find((d) => d.id === PILLIROO_REQUEST_ID);
   if (pilliroo) {
     const createdAt = new Date(Date.parse(pilliroo.createdAt) + 10 * 60_000);

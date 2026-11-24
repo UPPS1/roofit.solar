@@ -301,6 +301,50 @@ describe('MSW mocks', () => {
     }
   });
 
+  it('facade reading (CC-12): nothing before it is read, then the reading; photos or oblique crops needed', async () => {
+    const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // Pilliroo tn 11: a customer photo and an oblique crop
+    const token = mockStore.current(id)!.token;
+    const pub = `/v1/roof-requests/${id}/facade?token=${token}`;
+    const none = await call('getFacadePublic', pub);
+    expect([none.status, none.body.code]).toEqual([404, 'NO_FACADE']);
+    expect(
+      (await call('getFacadePublic', `/v1/roof-requests/${id}/facade?token=wrong-token-0000000000`)).status,
+    ).toBe(404);
+
+    const read = await call('readFacadePublic', pub, { method: 'POST' });
+    expect(read.status).toBe(200);
+    expect(read.body.walls.map((w: { id: string }) => w.id)).toEqual(['SE-1', 'SW-4']);
+    expect(read.body.walls[0].sources).toEqual(['oblique']);
+    expect((await call('getFacadePublic', pub)).body).toEqual(read.body);
+
+    await call('logout', '/v1/auth/logout', { method: 'POST' });
+    expect((await call('getFacade', `/v1/admin/roof-requests/${id}/facade`)).status).toBe(401);
+    await call('login', '/v1/auth/login', { method: 'POST', body: JSON.stringify(STAFF) });
+    expect((await call('getFacade', `/v1/admin/roof-requests/${id}/facade`)).body.summary).toBe(
+      read.body.summary,
+    );
+    expect(
+      (await call('readFacade', `/v1/admin/roof-requests/${id}/facade`, { method: 'POST' })).status,
+    ).toBe(200);
+
+    // a measured request without photos or crops; a request still in the queue
+    const flat = (await call('listRoofRequests', '/v1/admin/roof-requests?pageSize=50')).body.items.find(
+      (r: { measurementStatus: string; id: string }) => r.measurementStatus === 'measured' && r.id !== id,
+    );
+    const noPhotos = await call('readFacade', `/v1/admin/roof-requests/${flat.id}/facade`, {
+      method: 'POST',
+    });
+    expect([noPhotos.status, noPhotos.body.code]).toEqual([409, 'NO_PHOTOS']);
+    const queued = await call(
+      'readFacade',
+      '/v1/admin/roof-requests/3f30e55c-9687-414a-8618-4349822445d7/facade',
+      {
+        method: 'POST',
+      },
+    );
+    expect([queued.status, queued.body.code]).toEqual([409, 'NOT_MEASURED']);
+  });
+
   it('customer photos (CC-7): upload with consent, limits, admin list and content, agent sees them', async () => {
     const id = '435acb8b-8214-424d-a053-dd3ddaf5fb43'; // measured Pilliroo, one seeded photo
     const token = (await import('../fixtures/request-tokens.json')).default[id as never] as string;

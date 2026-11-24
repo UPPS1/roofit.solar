@@ -28,6 +28,9 @@ describe('fixtures match the contract', () => {
   it.each(files('refinements'))('refinements/%s (CC-6)', (f) =>
     read<unknown[]>(`refinements/${f}`).forEach((r) => expectSchema('RoofRefinement', r, f)),
   );
+  it.each(files('facades'))('facades/%s is a FacadeAppearance (CC-12)', (f) =>
+    expectSchema('FacadeAppearance', read(`facades/${f}`), f),
+  );
   it.each(files('oblique'))('oblique/%s is an ObliquePhotoList (CC-11)', (f) =>
     expectSchema('ObliquePhotoList', read(`oblique/${f}`), f),
   );

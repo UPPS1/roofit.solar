@@ -1,7 +1,7 @@
 import * as openapi_fetch from 'openapi-fetch';
 import { ClientOptions } from 'openapi-fetch';
-import { c as components, p as paths } from './schema.d-dnR45YgN.js';
-export { o as operations } from './schema.d-dnR45YgN.js';
+import { c as components, p as paths } from './schema.d-lr-Wjeme.js';
+export { o as operations } from './schema.d-lr-Wjeme.js';
 
 type AddressSuggestion = components['schemas']['AddressSuggestion'];
 type BuildingCandidate = components['schemas']['BuildingCandidate'];
@@ -16,6 +16,13 @@ type Drainage = components['schemas']['Drainage'];
 type Edge = components['schemas']['Edge'];
 type EdgeLengths = components['schemas']['EdgeLengths'];
 type EdgeType = components['schemas']['EdgeType'];
+type FacadeAccuracy = components['schemas']['FacadeAccuracy'];
+type FacadeAppearance = components['schemas']['FacadeAppearance'];
+type FacadeEave = components['schemas']['FacadeEave'];
+type FacadeImageKind = components['schemas']['FacadeImageKind'];
+type FacadeOpening = components['schemas']['FacadeOpening'];
+type FacadeShelter = components['schemas']['FacadeShelter'];
+type FacadeWall = components['schemas']['FacadeWall'];
 type Facet = components['schemas']['Facet'];
 type FacetFinding = components['schemas']['FacetFinding'];
 type FacetFindingKind = components['schemas']['FacetFindingKind'];
@@ -90,4 +97,4 @@ declare const CONTRACT_VERSION: string;
 declare function createApiClient(baseUrl: string, options?: Omit<ClientOptions, 'baseUrl'>): openapi_fetch.Client<paths, `${string}/${string}`>;
 type ApiClient = ReturnType<typeof createApiClient>;
 
-export { type AddressSuggestion, type ApiClient, type BuildingCandidate, type BuildingInfo, type BuildingRoof, CONTRACT_VERSION, type Consent, type Contact, type CreateRoofRequest, type CreateRoofRequestResponse, type DataSource, type Drainage, type Edge, type EdgeLengths, type EdgeType, type Facet, type FacetFinding, type FacetFindingKind, type FacetLayout, type GeoJsonLineString, type GeoJsonPolygon, type GutterRun, type LayoutParams, type LoginRequest, type MeasurementError, type MeasurementStatus, type ObliqueCrop, type ObliqueDirection, type ObliqueOutline, type ObliqueOutlinePoint, type ObliquePhoto, type ObliquePhotoList, type ObliquePhotoWall, type ObliquePose, type ObliquePoseCorrection, type ObliquePoseSource, type ObliqueWall, type ObliqueWarning, type Obstacle, type ObstacleType, type Orientation, type PanelLayout, type PhotoCamera, type PhotoKind, type PhotoQualityWarning, type PhotoSideSource, type PlacedPanel, type Position, type Problem, type Product, type PublicRoofPhoto, type PublicRoofRequest, type PublicRoofView, type RefinementLayoutImpact, type RefinementObstacle, type RefinementStatus, type RoofMeasurement, type RoofPhoto, type RoofPhotoCapture, type RoofPhotoList, type RoofPhotoUpload, type RoofPhotoUploadResult, type RoofRefinement, type RoofRefinementList, type RoofRequestDetail, type RoofRequestList, type RoofRequestListItem, type RoofSummary, type RoofTotals, type SalesStatus, type Setbacks, type StaffUser, type StartBuildingRefinement, type UpdateRoofRequest, type ValidationProblem, type Warning, type WarningCode, components, createApiClient, openapiDocument, paths };
+export { type AddressSuggestion, type ApiClient, type BuildingCandidate, type BuildingInfo, type BuildingRoof, CONTRACT_VERSION, type Consent, type Contact, type CreateRoofRequest, type CreateRoofRequestResponse, type DataSource, type Drainage, type Edge, type EdgeLengths, type EdgeType, type FacadeAccuracy, type FacadeAppearance, type FacadeEave, type FacadeImageKind, type FacadeOpening, type FacadeShelter, type FacadeWall, type Facet, type FacetFinding, type FacetFindingKind, type FacetLayout, type GeoJsonLineString, type GeoJsonPolygon, type GutterRun, type LayoutParams, type LoginRequest, type MeasurementError, type MeasurementStatus, type ObliqueCrop, type ObliqueDirection, type ObliqueOutline, type ObliqueOutlinePoint, type ObliquePhoto, type ObliquePhotoList, type ObliquePhotoWall, type ObliquePose, type ObliquePoseCorrection, type ObliquePoseSource, type ObliqueWall, type ObliqueWarning, type Obstacle, type ObstacleType, type Orientation, type PanelLayout, type PhotoCamera, type PhotoKind, type PhotoQualityWarning, type PhotoSideSource, type PlacedPanel, type Position, type Problem, type Product, type PublicRoofPhoto, type PublicRoofRequest, type PublicRoofView, type RefinementLayoutImpact, type RefinementObstacle, type RefinementStatus, type RoofMeasurement, type RoofPhoto, type RoofPhotoCapture, type RoofPhotoList, type RoofPhotoUpload, type RoofPhotoUploadResult, type RoofRefinement, type RoofRefinementList, type RoofRequestDetail, type RoofRequestList, type RoofRequestListItem, type RoofSummary, type RoofTotals, type SalesStatus, type Setbacks, type StaffUser, type StartBuildingRefinement, type UpdateRoofRequest, type ValidationProblem, type Warning, type WarningCode, components, createApiClient, openapiDocument, paths };

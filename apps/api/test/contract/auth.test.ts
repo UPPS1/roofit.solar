@@ -203,6 +203,7 @@ describe('secured operations (requireStaff)', () => {
     expect(secured.sort()).toEqual(
       [
         'correctObliquePose',
+        'getFacade',
         'getMe',
         'getObliqueCrop',
         'getRoofPhotoContent',
@@ -211,6 +212,7 @@ describe('secured operations (requireStaff)', () => {
         'listRoofPhotos',
         'listRoofRequests',
         'listRoofRefinements',
+        'readFacade',
         'recomputeLayout',
         'refreshObliquePhotos',
         'remeasureRoofRequest',
