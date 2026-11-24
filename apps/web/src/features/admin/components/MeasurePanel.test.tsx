@@ -41,4 +41,38 @@ describe('MeasurePanel (3D point-to-point measuring)', () => {
     );
     expect(screen.getByText('Mõõtmisi pole.')).toBeVisible();
   });
+
+  it('chooses roof or facade while measuring; the facade hint tells what the parts mean', async () => {
+    const user = userEvent.setup();
+    const onSurface = vi.fn();
+    const { rerender } = renderWithProviders(
+      <MeasurePanel
+        active
+        onToggle={vi.fn()}
+        surface="roof"
+        onSurface={onSurface}
+        measures={[]}
+        onRemove={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: 'Mida mõõta' });
+    expect(within(group).getByRole('radio', { name: 'Katus' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(within(group).getByRole('radio', { name: 'Fassaad' }));
+    expect(onSurface).toHaveBeenCalledWith('facade');
+
+    rerender(
+      <MeasurePanel
+        active
+        onToggle={vi.fn()}
+        surface="facade"
+        onSurface={onSurface}
+        measures={[]}
+        onRemove={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Fassaad' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText(/horisontaalne osa akna laius ja vertikaalne kõrgus/)).toBeVisible();
+  });
 });

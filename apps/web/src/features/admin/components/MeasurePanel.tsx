@@ -1,7 +1,9 @@
 'use client';
 
-// Side panel for the 3D point-to-point measuring tool: on/off, list of measurements (total length, its
-// horizontal and vertical parts), remove one, clear all. The points themselves are picked in Roof3D.
+// Side panel for the 3D point-to-point measuring tool: on/off, roof or facade, list of measurements
+// (total length, its horizontal and vertical parts), remove one, clear all. The points themselves are
+// picked in Roof3D. On a facade the points snap to wall corners and to window and door corners, so the
+// horizontal part of a window's diagonal is its width and the vertical part its height.
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -9,15 +11,21 @@ import { formatLength } from '@/lib/format';
 import { measureParts } from '@/components/roof/plan-geometry';
 import type { Measure3D } from '@/components/roof/Roof3D';
 
+export type MeasureSurface = 'roof' | 'facade';
+
 export function MeasurePanel({
   active,
   onToggle,
+  surface = 'roof',
+  onSurface,
   measures,
   onRemove,
   onClear,
 }: {
   active: boolean;
   onToggle: () => void;
+  surface?: MeasureSurface;
+  onSurface?: (surface: MeasureSurface) => void;
   measures: readonly Measure3D[];
   onRemove: (id: string) => void;
   onClear: () => void;
@@ -35,7 +43,27 @@ export function MeasurePanel({
         >
           {active ? t('measureStop') : t('measure')}
         </Button>
-        {active && <p className="text-sm text-ink-muted">{t('measureHint')}</p>}
+        {active && onSurface && (
+          <div role="radiogroup" aria-label={t('measureSurface')} className="grid grid-cols-2 gap-2">
+            {(['roof', 'facade'] as const).map((s) => (
+              <Button
+                key={s}
+                role="radio"
+                aria-checked={surface === s}
+                variant={surface === s ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => onSurface(s)}
+              >
+                {t(s === 'roof' ? 'surfaceRoof' : 'surfaceFacade')}
+              </Button>
+            ))}
+          </div>
+        )}
+        {active && (
+          <p className="text-sm text-ink-muted">
+            {t(surface === 'facade' ? 'measureHintFacade' : 'measureHint')}
+          </p>
+        )}
 
         {measures.length === 0 ? (
           <p className="text-sm text-ink-muted">{t('noMeasures')}</p>

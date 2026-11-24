@@ -28,7 +28,7 @@ import { EDGE_ORDER, hasVertexHeights, type Vec3 } from '@/components/roof/plan-
 import { EdgeLegend } from './EdgeLegend';
 import { LayoutTab } from './LayoutTab';
 import { MeasurementTables } from './MeasurementTables';
-import { MeasurePanel } from './MeasurePanel';
+import { MeasurePanel, type MeasureSurface } from './MeasurePanel';
 import type { Measure3D, Roof3DLayers } from '@/components/roof/Roof3D';
 import type { FacadeAppearance } from '@/features/customer/facade';
 import { DEFAULT_LAYERS, RoofMap, type RoofMapLayers } from './RoofMap';
@@ -269,6 +269,12 @@ function View3DTab({
   const [layers, setLayers] = useState<Roof3DLayers>({ walls: true, panels: true, edges: true });
   const toggle = (k: keyof Roof3DLayers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
   const [measuring, setMeasuring] = useState(false);
+  const [surface, setSurface] = useState<MeasureSurface>('roof');
+  const chooseSurface = (s: MeasureSurface) => {
+    setSurface(s);
+    // a facade is measured on the walls
+    if (s === 'facade') setLayers((l) => ({ ...l, walls: true }));
+  };
   const addMeasure = useCallback(
     (a: Vec3, b: Vec3) => setMeasures((ms) => [...ms, { id: `${Date.now()}-${ms.length}`, a, b }]),
     [setMeasures],
@@ -296,6 +302,7 @@ function View3DTab({
           onSelectFacet={onSelect}
           layers={layers}
           measureMode={measuring}
+          measureSurface={surface}
           measurements={measures}
           onMeasure={addMeasure}
           facetTints={facetTints}
@@ -318,6 +325,8 @@ function View3DTab({
           <MeasurePanel
             active={measuring}
             onToggle={() => setMeasuring((v) => !v)}
+            surface={surface}
+            onSurface={chooseSurface}
             measures={measures}
             onRemove={(id) => setMeasures((ms) => ms.filter((x) => x.id !== id))}
             onClear={() => setMeasures(() => [])}

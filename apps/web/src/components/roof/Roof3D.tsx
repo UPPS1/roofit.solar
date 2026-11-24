@@ -73,6 +73,11 @@ export interface Roof3DProps {
   layers: Roof3DLayers;
   /** Clicks place measuring points instead of selecting facets. */
   measureMode?: boolean;
+  /**
+   * What measuring points land on: `roof` (default: roof, walls and ground, snapping to roof corners)
+   * or `facade` (walls only, snapping to wall corners and the corners of windows and doors).
+   */
+  measureSurface?: 'roof' | 'facade';
   measurements?: readonly Measure3D[];
   onMeasure?: (a: Vec3, b: Vec3) => void;
   /** CC-9: facet colours for the AI review's remarks (shaded, does not match the photo). */
@@ -152,6 +157,8 @@ interface Built {
   obstacles: THREE.Group;
   /** Roof corners and the wall foot under each, for snapping measuring points. */
   snapPoints: THREE.Vector3[];
+  /** Facade measuring: wall corners (eave and ground) and the corners of every window and door. */
+  facadeSnapPoints: THREE.Vector3[];
 }
 
 /** World coordinates: x east, y up, z south (north = −z). */
@@ -242,6 +249,8 @@ function addOpenings(
   openings: readonly FacadeOpening[],
   center: THREE.Vector3,
   materials: { glass: THREE.Material; door: THREE.Material; frame: THREE.Material },
+  /** Facade measuring: the corners of every window and door on the wall face. */
+  onCorner?: (corner: THREE.Vector3) => void,
 ) {
   const horiz = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
   const len = horiz.length();
@@ -284,7 +293,19 @@ function addOpenings(
     frame.rotation.y = leaf.rotation.y = yaw;
     frame.position.copy(pos);
     leaf.position.copy(pos).addScaledVector(out, 0.02);
+    frame.userData.opening = true;
+    leaf.userData.opening = true;
     group.add(frame, leaf);
+    if (onCorner) {
+      for (const sx of [-0.5, 0.5])
+        for (const sy of [-0.5, 0.5])
+          onCorner(
+            pos
+              .clone()
+              .addScaledVector(horiz, sx * w)
+              .add(new THREE.Vector3(0, sy * h, 0)),
+          );
+    }
   }
 }
 
@@ -446,6 +467,9 @@ function buildRoof(
     [vertexKey(a), vertexKey(b)].sort().join('|');
   const snap = new Map<string, THREE.Vector3>();
   const addSnap = (v: THREE.Vector3) => snap.set(`${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`, v);
+  const facadeSnap = new Map<string, THREE.Vector3>();
+  const addFacadeSnap = (v: THREE.Vector3) =>
+    facadeSnap.set(`${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`, v);
 
   // Facets
   const facetPlanes = new Map<string, { normal: THREE.Vector3; point: THREE.Vector3 }>();
@@ -596,6 +620,8 @@ function buildRoof(
     const wall = new THREE.Mesh(g, material);
     wall.castShadow = wall.receiveShadow = true;
     walls.add(wall);
+    for (const v of [toWorld(a, a1), toWorld(b, b1)]) addFacadeSnap(v);
+    if (a0 > 0.05 || b0 > 0.05) for (const v of [toWorld(a, a0), toWorld(b, b0)]) addFacadeSnap(v);
   };
   let cx = 0;
   let cz = 0;
@@ -720,6 +746,9 @@ function buildRoof(
       const spec = byEdge.get(key);
       const footA = toWorld(first.a, 0);
       const footB = toWorld(first.b, 0);
+      const groundM = Math.max(0, spec?.groundM ?? 0);
+      addFacadeSnap(toWorld(first.a, groundM));
+      addFacadeSnap(toWorld(first.b, groundM));
       const shelters = sheltersByEdge.get(key) ?? [];
       const material = wallMatOf(spec?.color);
       const porches = shelters
@@ -771,8 +800,10 @@ function buildRoof(
         const openings = (spec?.openings ?? []).filter((opening) => !opening.gable);
         const under = openings.filter(sheltered);
         const front = openings.filter((opening) => !sheltered(opening));
-        if (under.length > 0) addOpenings(walls, innerA, innerB, first.ha, first.hb, under, center, dressing);
-        if (front.length > 0) addOpenings(walls, footA, footB, first.ha, first.hb, front, center, dressing);
+        if (under.length > 0)
+          addOpenings(walls, innerA, innerB, first.ha, first.hb, under, center, dressing, addFacadeSnap);
+        if (front.length > 0)
+          addOpenings(walls, footA, footB, first.ha, first.hb, front, center, dressing, addFacadeSnap);
       } else {
         // An open veranda end stops at an entrance canopy on the same wall: the wall under it stays.
         const span = Math.hypot(footB.x - footA.x, footB.z - footA.z);
@@ -787,7 +818,8 @@ function buildRoof(
         addWall(xy(clipped.a), xy(clipped.b), 0, 0, clipped.ha, clipped.hb, material);
         const openings = spec?.openings ?? [];
         const plain = openings.filter((opening) => !opening.gable);
-        if (plain.length > 0) addOpenings(walls, footA, footB, first.ha, first.hb, plain, center, dressing);
+        if (plain.length > 0)
+          addOpenings(walls, footA, footB, first.ha, first.hb, plain, center, dressing, addFacadeSnap);
         if (openings.some((opening) => opening.gable)) addGableDiamond(footA, footB, first.ha, first.hb);
       }
       for (const shelter of shelters) {
@@ -929,6 +961,7 @@ function buildRoof(
     edges,
     obstacles,
     snapPoints: [...snap.values()],
+    facadeSnapPoints: [...facadeSnap.values()],
   };
 }
 
@@ -982,6 +1015,7 @@ export default function Roof3D({
   onSelectFacet,
   layers,
   measureMode = false,
+  measureSurface = 'roof',
   measurements = [],
   onMeasure,
   highlightFacetIds,
@@ -1003,6 +1037,8 @@ export default function Roof3D({
   const onSelectRef = useRef(onSelectFacet);
   const onMeasureRef = useRef(onMeasure);
   const measureModeRef = useRef(measureMode);
+  const measureSurfaceRef = useRef(measureSurface);
+  measureSurfaceRef.current = measureSurface;
   const pointModeRef = useRef(pointMode);
   const onPointRef = useRef(onPoint);
   const edgePickRef = useRef(edgePickMode);
@@ -1192,7 +1228,8 @@ export default function Roof3D({
       let best: THREE.Vector3 | null = null;
       let bestPx = SNAP_PX;
       const ndc = new THREE.Vector3();
-      for (const v of built.snapPoints) {
+      const facade = measureModeRef.current && measureSurfaceRef.current === 'facade';
+      for (const v of facade ? built.facadeSnapPoints : built.snapPoints) {
         ndc.copy(v).project(camera);
         if (ndc.z > 1) continue; // behind the camera
         const px = Math.hypot(((ndc.x + 1) / 2) * r.width - mx, ((1 - ndc.y) / 2) * r.height - my);
@@ -1201,7 +1238,11 @@ export default function Roof3D({
           best = v;
         }
       }
-      if (best) return { p: best.clone(), surface: best.y > 0.05 ? 'roof' : 'ground' };
+      if (best) return { p: best.clone(), surface: facade ? 'wall' : best.y > 0.05 ? 'roof' : 'ground' };
+      if (facade) {
+        const hit = ray.intersectObjects(built.walls.children, false)[0];
+        return hit ? { p: hit.point.clone(), surface: 'wall' } : null;
+      }
       const targets: THREE.Object3D[] = [...built.facetMeshes.values(), ground];
       if (built.walls.visible) targets.push(...built.walls.children);
       const hit = ray.intersectObjects(targets, false)[0];

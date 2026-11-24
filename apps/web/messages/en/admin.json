@@ -128,7 +128,11 @@
     "horizontal": "horizontal {length}",
     "vertical": "height difference {length}",
     "remove": "Delete measurement {n}",
-    "clear": "Clear"
+    "clear": "Clear",
+    "measureSurface": "What to measure",
+    "surfaceRoof": "Roof",
+    "surfaceFacade": "Facade",
+    "measureHintFacade": "Click two points on a wall. The cursor snaps to the corners of windows and doors and to wall corners under the eave and at the ground. Corner to corner across a window, the horizontal part is its width and the vertical part its height. Esc cancels."
   },
   "layout": {
     "params": "Layout parameters",

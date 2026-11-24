@@ -942,3 +942,6 @@ Tehtud:
 - Võrdlusalus: `facade/score.ts`, `pnpm --filter @roofit/api facade:score`, `docs/validation/facade-benchmark.md`. Loode tn 3: kohad 0,39 m, laiused 0,21 m; kõrguse viga 1,6 m → 0,6 m, kui maapind on seinte kaupa teada.
 Laseri maapind päris kaardiga (kasutaja loal laaditud `440591_2020_madal.laz`, 267 MB): 7948 maapinna punkti, välisseintel joonistest keskmiselt ~0,3 m erinev; täisautomaatne fotolugemine + laseri maapind + korrastamine: kõrguse viga 1,6 m → 0,65 m (alaserv) / 1,02 m (ülaserv).
 Jäi: LayoutOverlay3D (kliendi olekuvaade) kaldu maapinda veel ei joonista; maapinna punktid tulevad Pythoni skriptist (vajab `laspy`), kaart peab olema kettal (`data:fetch-laz`).
+
+2026-11-24 · Fassaadi mõõtmine punktist punkti · FE (kasutaja palvel) · ülevaatusel
+Tehtud: admini 3D mõõtepaneelil on valik „Katus | Fassaad“. Fassaadil langevad punktid ainult seintele ja haakuvad akende ja uste nurkadesse ning seina nurkadesse räästa all ja maapinnal (CC-15 `groundM`). Seinad lülituvad nähtavaks. Roof3D: `measureSurface`, `facadeSnapPoints`. Kontroll Loode tn 3 läänefassaadil: akna nurgast nurka 1,8 × 1,2 m (joonisel 1,83 × 1,2 m). Test `MeasurePanel.test.tsx`.

@@ -128,7 +128,11 @@
     "horizontal": "horisontaalselt {length}",
     "vertical": "kõrgusvahe {length}",
     "remove": "Kustuta mõõtmine {n}",
-    "clear": "Tühjenda"
+    "clear": "Tühjenda",
+    "measureSurface": "Mida mõõta",
+    "surfaceRoof": "Katus",
+    "surfaceFacade": "Fassaad",
+    "measureHintFacade": "Klõpsa seinal kahele punktile. Kursor haakub akende ja uste nurkadesse ning seina nurkadesse räästa all ja maapinnal. Akna nurgast nurka mõõtes on horisontaalne osa akna laius ja vertikaalne kõrgus. Esc katkestab."
   },
   "layout": {
     "params": "Paigutuse parameetrid",
