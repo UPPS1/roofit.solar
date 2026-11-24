@@ -1,6 +1,6 @@
 import {
   CONTRACT_VERSION
-} from "../chunk-RIGWIIYX.js";
+} from "../chunk-YQENHHX6.js";
 
 // src/mocks/handlers.ts
 import { delay, http, HttpResponse } from "msw";

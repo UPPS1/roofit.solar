@@ -477,7 +477,40 @@ function buildRoof(
       spans.set(key, list);
     }
   }
-  const addWall = (a: XY, b: XY, a0: number, b0: number, a1: number, b1: number) => {
+  // A wall with its own colour (CC-13), e.g. a black entrance volume between light walls.
+  const wallMats = new Map<string, THREE.MeshStandardMaterial>();
+  const wallMatOf = (color: string | undefined) => {
+    if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return wallMat;
+    let mat = wallMats.get(color);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        color: hexColor(color, wallHex),
+        roughness: 0.95,
+        side: THREE.DoubleSide,
+      });
+      wallMats.set(color, mat);
+    }
+    return mat;
+  };
+  // A shelter is the roof itself (a veranda or carport under it) when it spans most of the wall or sits at
+  // the roof edge's height; otherwise it is a small canopy that projects past the wall (CC-13).
+  const isPorch = (shelter: FacadeShelter, ha: number, hb: number) =>
+    shelter.depthM >= 0.2 && (shelter.width >= 0.7 || Math.abs(shelter.heightM - (ha + hb) / 2) <= 0.3);
+  const spanOf = (shelter: FacadeShelter) => {
+    const start = Math.max(0, shelter.centerAlong - shelter.width / 2);
+    const end = Math.min(1, shelter.centerAlong + shelter.width / 2);
+    return { start: start < 0.08 ? 0 : start, end: end > 0.92 ? 1 : end };
+  };
+  const addWall = (
+    a: XY,
+    b: XY,
+    a0: number,
+    b0: number,
+    a1: number,
+    b1: number,
+    material: THREE.Material = wallMat,
+  ) => {
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05) return;
     const g = new THREE.BufferGeometry().setFromPoints([
       toWorld(a, a0),
       toWorld(b, b0),
@@ -487,7 +520,7 @@ function buildRoof(
       toWorld(a, a1),
     ]);
     g.computeVertexNormals();
-    const wall = new THREE.Mesh(g, wallMat);
+    const wall = new THREE.Mesh(g, material);
     wall.castShadow = wall.receiveShadow = true;
     walls.add(wall);
   };
@@ -506,18 +539,18 @@ function buildRoof(
   const openEnds: { outer: THREE.Vector3; depth: number }[] = [];
   for (const [key, list] of spans) {
     if (list.length !== 1) continue;
-    const porch = (sheltersByEdge.get(key) ?? []).find((shelter) => shelter.width >= 0.7);
-    if (!porch || porch.depthM < 0.2) continue;
     const edge = list[0]!;
     const a = toWorld(edge.a, 0);
     const b = toWorld(edge.b, 0);
-    const len = Math.hypot(b.x - a.x, b.z - a.z);
-    if (len < 0.2) continue;
-    const start = Math.max(0, porch.centerAlong - porch.width / 2);
-    const end = Math.min(1, porch.centerAlong + porch.width / 2);
-    const outerStart = start < 0.08 ? a.clone() : a.clone().lerp(b, start);
-    const outerEnd = end > 0.92 ? b.clone() : a.clone().lerp(b, end);
-    openEnds.push({ outer: outerStart, depth: porch.depthM }, { outer: outerEnd, depth: porch.depthM });
+    if (Math.hypot(b.x - a.x, b.z - a.z) < 0.2) continue;
+    for (const porch of sheltersByEdge.get(key) ?? []) {
+      if (!isPorch(porch, edge.ha, edge.hb)) continue;
+      const { start, end } = spanOf(porch);
+      openEnds.push(
+        { outer: a.clone().lerp(b, start), depth: porch.depthM },
+        { outer: a.clone().lerp(b, end), depth: porch.depthM },
+      );
+    }
   }
   const addEndRail = (outer: THREE.Vector3, inner: THREE.Vector3) => {
     const len = Math.hypot(inner.x - outer.x, inner.z - outer.z);
@@ -536,7 +569,9 @@ function buildRoof(
     const span = Math.hypot(B.x - A.x, B.z - A.z);
     if (span < 0.4) return { a: A, b: B, ha: Ha, hb: Hb };
     for (const end of openEnds) {
-      const cut = Math.min(end.depth, span * 0.46, maxCut);
+      // A short end wall no longer than the veranda is deep is open all the way; a gable keeps half.
+      const whole = span <= end.depth * 1.15;
+      const cut = whole ? Math.min(span, maxCut) : Math.min(end.depth, span * 0.46, maxCut);
       if (cut < 0.3) continue;
       const da = Math.hypot(A.x - end.outer.x, A.z - end.outer.z);
       const db = Math.hypot(B.x - end.outer.x, B.z - end.outer.z);
@@ -613,43 +648,77 @@ function buildRoof(
       const footA = toWorld(first.a, 0);
       const footB = toWorld(first.b, 0);
       const shelters = sheltersByEdge.get(key) ?? [];
-      const porch = shelters.find((shelter) => shelter.width >= 0.7);
-      if (porch) {
-        const placed = addPorchUnderRoof(
-          walls,
-          footA,
-          footB,
-          first.ha,
-          first.hb,
-          porch,
-          center,
-          wallMat,
-          dressing.frame,
-          deckMat,
-        );
-        const wallA = placed?.innerA ?? footA;
-        const wallB = placed?.innerB ?? footB;
-        addWall([wallA.x, -wallA.z], [wallB.x, -wallB.z], 0, 0, first.ha, first.hb);
-        if (spec) addOpenings(walls, wallA, wallB, first.ha, first.hb, spec.openings, center, dressing);
+      const material = wallMatOf(spec?.color);
+      const porches = shelters
+        .filter((shelter) => isPorch(shelter, first.ha, first.hb))
+        .sort((p, q) => spanOf(p).start - spanOf(q).start);
+      const heightAt = (t: number) => first.ha + (first.hb - first.ha) * t;
+      const xy = (v: THREE.Vector3): XY => [v.x, -v.z];
+      let placed: { innerA: THREE.Vector3; innerB: THREE.Vector3 } | null = null;
+      for (const porch of porches) {
+        placed =
+          addPorchUnderRoof(
+            walls,
+            footA,
+            footB,
+            first.ha,
+            first.hb,
+            porch,
+            center,
+            material,
+            dressing.frame,
+            deckMat,
+          ) ?? placed;
+      }
+      if (placed) {
+        // The wall steps back under each veranda and stays on the roof edge between them; a short side
+        // wall joins the two where a veranda starts or ends along the wall.
+        const { innerA, innerB } = placed;
+        const outer = (t: number) => footA.clone().lerp(footB, t);
+        const inner = (t: number) => innerA.clone().lerp(innerB, t);
+        let t = 0;
+        for (const porch of porches) {
+          const { start, end } = spanOf(porch);
+          const from = Math.max(start, t);
+          if (start > t)
+            addWall(xy(outer(t)), xy(outer(start)), 0, 0, heightAt(t), heightAt(start), material);
+          if (from > 0)
+            addWall(xy(outer(from)), xy(inner(from)), 0, 0, heightAt(from), heightAt(from), material);
+          if (end > from)
+            addWall(xy(inner(from)), xy(inner(end)), 0, 0, heightAt(from), heightAt(end), material);
+          if (end < 1) addWall(xy(outer(end)), xy(inner(end)), 0, 0, heightAt(end), heightAt(end), material);
+          t = Math.max(t, end);
+        }
+        if (t < 1) addWall(xy(outer(t)), xy(outer(1)), 0, 0, heightAt(t), first.hb, material);
+        const sheltered = (opening: FacadeOpening) =>
+          porches.some((porch) => {
+            const { start, end } = spanOf(porch);
+            return opening.centerAlong >= start && opening.centerAlong <= end;
+          });
+        const openings = (spec?.openings ?? []).filter((opening) => !opening.gable);
+        const under = openings.filter(sheltered);
+        const front = openings.filter((opening) => !sheltered(opening));
+        if (under.length > 0) addOpenings(walls, innerA, innerB, first.ha, first.hb, under, center, dressing);
+        if (front.length > 0) addOpenings(walls, footA, footB, first.ha, first.hb, front, center, dressing);
       } else {
         // An open veranda end stops at an entrance canopy on the same wall: the wall under it stays.
         const span = Math.hypot(footB.x - footA.x, footB.z - footA.z);
         const maxCut = shelters
-          .filter((shelter) => shelter.width < 0.7)
+          .filter((shelter) => !porches.includes(shelter))
           .reduce((cut, shelter) => {
             const start = Math.max(0, shelter.centerAlong - shelter.width / 2);
             const end = Math.min(1, shelter.centerAlong + shelter.width / 2);
             return Math.min(cut, Math.max(0.9, span * Math.min(start, 1 - end)));
           }, Infinity);
         const clipped = clipOpenEnd(footA, footB, first.ha, first.hb, maxCut);
-        addWall([clipped.a.x, -clipped.a.z], [clipped.b.x, -clipped.b.z], 0, 0, clipped.ha, clipped.hb);
+        addWall(xy(clipped.a), xy(clipped.b), 0, 0, clipped.ha, clipped.hb, material);
         const openings = spec?.openings ?? [];
         const plain = openings.filter((opening) => !opening.gable);
         if (plain.length > 0) addOpenings(walls, footA, footB, first.ha, first.hb, plain, center, dressing);
         if (openings.some((opening) => opening.gable)) addGableDiamond(footA, footB, first.ha, first.hb);
       }
       for (const shelter of shelters) {
-        if (shelter === porch) continue;
+        if (porches.includes(shelter)) continue;
         addShelter(walls, footA, footB, shelter, center, shelterMat, dressing.frame, dressing.frame);
       }
       continue;

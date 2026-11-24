@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.11.0
+  version: 0.12.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -2493,7 +2493,10 @@ components:
     FacadeShelter:
       type: object
       required: [wallId, edgeKey, centerAlong, width, depthM, heightM]
-      description: Seina külge kinnitatud varikatus või veranda katus
+      description: |
+        Seina külge kinnitatud varikatus või veranda katus. Kui `heightM` on sama kui katuse serv selle seina
+        kohal (±0,3 m) või `width` ≥ 0,7, on see katusealune: sein taandub `depthM` võrra ja serva alla jäävad
+        postid. Ühel seinal võib olla mitu katusealust (CC-13).
       properties:
         wallId:
           type: string
@@ -2545,6 +2548,9 @@ components:
         open:
           type: boolean
           description: Räästa all on veranda (postid, mitte sein)
+        color:
+          type: string
+          description: CC-13. Selle seina värv `#rrggbb`, kui see erineb `wallColor`-ist (nt must sissepääsumaht)
         sources:
           type: array
           items:

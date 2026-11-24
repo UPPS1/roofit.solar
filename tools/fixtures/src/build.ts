@@ -512,9 +512,30 @@ write('facades/pilliroo-11.json', {
   ],
 });
 
-// ---------- Showcase: Teksi tn 27 (ehr-120667867), roof from LOD2 walls and the customer photos ----------
-// Not one of the request roofs: the web's /demo/teksi-27 page shows it in 3D without the API. The facade
-// is the API's showcase file; wall ends snap to the measured corners so the 3D view finds every wall.
+// ---------- Showcase houses: 3D models from the customer photos (web /demo/<id>, no API) ----------
+// Not request roofs. A facade reading is a hand-checked JSON; wall ends snap to the measured corners and
+// shelters get the edge key of their wall, so the 3D view finds every wall and canopy.
+const photoFacade = (m: RoofMeasurement, file: string) => {
+  const corners = m.facets.flatMap((f) => f.polygon.coordinates[0]!);
+  const snap = (p: number[]): [number, number] => {
+    const best = corners.reduce((a, b) =>
+      Math.hypot(b[0]! - p[0]!, b[1]! - p[1]!) < Math.hypot(a[0]! - p[0]!, a[1]! - p[1]!) ? b : a,
+    );
+    return [best[0]!, best[1]!];
+  };
+  const key = (p: number[]) => `${p[0]!.toFixed(8)},${p[1]!.toFixed(8)}`;
+  const facade = JSON.parse(readFileSync(resolve(repoRoot, file), 'utf8')) as FacadeAppearance;
+  const walls = facade.walls.map((w) => ({ ...w, start: snap(w.start), end: snap(w.end) }));
+  return {
+    ...facade,
+    walls,
+    shelters: (facade.shelters ?? []).map((s) => {
+      const w = walls.find((x) => x.id === s.wallId)!;
+      return { ...s, edgeKey: [key(w.start), key(w.end)].sort().join('|') };
+    }),
+  };
+};
+// Teksi tn 27 (ehr-120667867): roof rebuilt from the LOD2 walls (roofs.ts), facade = the API's showcase.
 {
   const teksi = teksi27(repoRoot);
   const m: RoofMeasurement = {
@@ -524,27 +545,14 @@ write('facades/pilliroo-11.json', {
   };
   write('measurements/teksi-27.json', m);
   write('layouts/teksi-27.json', layoutFor(teksi.id, teksi.model));
-  const corners = m.facets.flatMap((f) => f.polygon.coordinates[0]!);
-  const snap = (p: number[]): [number, number] => {
-    const best = corners.reduce((a, b) =>
-      Math.hypot(b[0]! - p[0]!, b[1]! - p[1]!) < Math.hypot(a[0]! - p[0]!, a[1]! - p[1]!) ? b : a,
-    );
-    return [best[0]!, best[1]!];
-  };
-  const key = (p: number[]) => `${p[0]!.toFixed(8)},${p[1]!.toFixed(8)}`;
-  const facade = JSON.parse(
-    readFileSync(resolve(repoRoot, 'apps/api/src/showcase/ehr-120667867.json'), 'utf8'),
-  ) as FacadeAppearance;
-  const walls = facade.walls.map((w) => ({ ...w, start: snap(w.start), end: snap(w.end) }));
-  write('facades/teksi-27.json', {
-    ...facade,
-    walls,
-    shelters: (facade.shelters ?? []).map((s) => {
-      const w = walls.find((x) => x.id === s.wallId)!;
-      return { ...s, edgeKey: [key(w.start), key(w.end)].sort().join('|') };
-    }),
-  });
+  write('facades/teksi-27.json', photoFacade(m, 'apps/api/src/showcase/ehr-120667867.json'));
 }
+// Pilliroo tn 11: the LOD2 roof above (measurements/pilliroo-11.json) with the reading of seven customer
+// photos. Separate from facades/pilliroo-11.json, which is the admin mocks' smaller CC-12 sample.
+write(
+  'facades/pilliroo-11-photos.json',
+  photoFacade(measurements.get('pilliroo-11')!, 'tools/fixtures/data/pilliroo-11-photos.json'),
+);
 
 // ---------- CC-11: oblique aerial photos of Pilliroo 11 (roadmap A) ----------
 // Hand-made for the admin view's mocks: two Fotoladu photos, the first with a house crop (the drawn

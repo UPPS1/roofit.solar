@@ -634,11 +634,11 @@
     "roofMissing": "The house plan could not be loaded, so you can add photos without the guide."
   },
   "showcase": {
-    "eyebrow": "SHOWCASE HOUSE · TEKSI TN 27",
+    "eyebrow": "SHOWCASE HOUSE · {address}",
     "title": "A house from photos in 3D",
     "panels": "Solar panels ({count})",
-    "factRoof": "Gable roof {area} m², pitch {pitch}°, ridge at {ridge} m.",
+    "factRoof": "Roof {area} m², pitch {pitch}°, ridge at {ridge} m.",
     "factWalls": "{walls} wall parts, {windows} windows and {doors} doors.",
-    "factPorch": "Veranda under the roof on the north-west side, gabled entrance at the north-east end."
+    "factPhotos": "The facade is read from {count} customer photos."
   }
 }

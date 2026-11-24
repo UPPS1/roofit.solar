@@ -909,3 +909,9 @@ Tehtud: näidismaja (`ehr-120667867`) seitse kliendi fotot loeti üle (sessiooni
 - Katus: reposse LOD2 faili pole, nii et `tools/fixtures` (`teksi27`) ehitab viilkatuse fassaadi seintest: otsaseinte murdepunktid = hari, räästad = pikkade seinte kõrgused, hari 2·h − räästas (5,86 m, kalle ~30°), korsten fotode järgi. Uued fixture'id `measurements|layouts|facades/teksi-27.json` (99 m², 17 paneeli).
 - Veeb: `/demo/teksi-27` näitab maja 3D-s ilma API-ta (`ShowcaseHouse3D`, Roof3D). Roof3D: veranda avatud ots ei lõika otsaseina sissepääsu varikatuse alt ära (enne fikseeritud 0,9 m).
 Jäi: loodekülje verandaaluse seina ukse ja akna kohad on ligikaudsed (fotod erinevad). Majutatud planeerija kasutab sama fassaadi faili, aga katus tuleb seal LOD2-st.
+
+2026-11-24 · Pilliroo tn 11 3D mudel fotodelt · Lead + FE (kasutaja palvel) · ülevaatusel
+Tehtud: kasutaja seitse fotot loeti üle (sessiooni Claude), fassaad `tools/fixtures/data/pilliroo-11-photos.json` → fixture `facades/pilliroo-11-photos.json` (katus = LOD2 `pilliroo-11`). Aiapool (SE): 3 ülakorruse akent, lai aken, lükanduks, väike aken, tiival uks ja aken; edelaotsas kahekorruseline klaasosa ja aken harja all; tänavapool (NW): must sissepääsumaht suure aknaga ja kummalgi pool lame katusealune. `/demo/pilliroo-11`, ühine `ShowcaseHousePage` (ka Teksi).
+- Leping v0.12.0, CC-13 (lisav): `FacadeWall.color`; `FacadeShelter` kirjeldus — katusealune ka siis, kui `heightM` = katuse serv, ühel seinal võib neid olla mitu.
+- Roof3D: mitu katusealust ühe serva peal (sein taandub nende all, vahel jääb serva peale, otstes külgsein), seina oma värv, lühike otsasein avaneb täielikult.
+Jäi: lõunanurga sisseaste, terrass ja kirdepoolne paadi katusealune puuduvad (LOD2-s pole, Roof3D ei oska); katusealuste all on sein musta mahu värvi (päriselt oranž puit); katusealused on LOD2 järgi 1,8 m sügavad.

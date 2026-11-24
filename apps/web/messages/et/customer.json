@@ -634,11 +634,11 @@
     "roofMissing": "Maja plaani ei õnnestunud laadida, seega saad fotod lisada ilma juhendita."
   },
   "showcase": {
-    "eyebrow": "NÄIDISMAJA · TEKSI TN 27",
+    "eyebrow": "NÄIDISMAJA · {address}",
     "title": "Maja fotodelt 3D-s",
     "panels": "Päikesepaneelid ({count})",
-    "factRoof": "Viilkatus {area} m², kalle {pitch}°, hari {ridge} m kõrgusel.",
+    "factRoof": "Katus {area} m², kalle {pitch}°, hari {ridge} m kõrgusel.",
     "factWalls": "{walls} seinaosa, {windows} akent ja {doors} ust.",
-    "factPorch": "Katusealune veranda loodeküljel, viilkatusega sissepääs kirdeotsas."
+    "factPhotos": "Fassaad on loetud {count} kliendi fotolt."
   }
 }
