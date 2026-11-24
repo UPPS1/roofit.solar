@@ -199,7 +199,9 @@ describe('oblique aerial photos for staff (CC-11)', () => {
       url: url(PILLIROO, `/${withCrop}/crop`),
       headers: { cookie },
     });
-    expectMatchesContract(crop, 'getObliqueCrop', 200);
+    // an image: status and type (the contract helper reads JSON bodies)
+    expect(crop.statusCode).toBe(200);
+    expect(crop.headers['content-type']).toBe('image/jpeg');
     const meta = await sharp(crop.rawPayload).metadata();
     expect([meta.width, meta.height]).toEqual([width, height]);
     expectMatchesContract(
