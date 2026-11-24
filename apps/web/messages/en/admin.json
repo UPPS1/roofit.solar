@@ -350,6 +350,32 @@
     "saveFailed": "The pose could not be saved.",
     "othersTitle": "Other photos ({count})",
     "bestFor": "best for {wall}",
-    "olderThanModel": "older than the model"
+    "olderThanModel": "older than the model",
+    "facade": {
+      "title": "Facade",
+      "none": "The facade has not been read yet.",
+      "read": "Read the facade",
+      "readAgain": "Read again",
+      "readDone": "Facade read.",
+      "hint": "The AI reads the customer's photos and the oblique house crops (takes a few minutes and costs).",
+      "confidence": "Confidence {pct}%",
+      "photos": "{count} photos",
+      "wallColor": "wall colour",
+      "roofColor": "roof colour",
+      "openings": "{windows, plural, =0 {no windows} one {# window} other {# windows}}, {doors, plural, =0 {no doors} one {# door} other {# doors}}",
+      "measured": "measured",
+      "approximate": "estimate",
+      "source": {
+        "customer": "customer photo",
+        "oblique": "oblique photo"
+      },
+      "error": {
+        "NO_PHOTOS": "No customer photos and no oblique house crops.",
+        "AI_DISABLED": "Facade reading is not set up.",
+        "NOT_MEASURED": "The roof is not measured yet.",
+        "NO_WALLS": "The building has no exterior walls.",
+        "other": "The facade could not be read."
+      }
+    }
   }
 }

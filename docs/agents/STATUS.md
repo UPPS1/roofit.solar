@@ -149,6 +149,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A3-oblique-facade |
 | CC-12 | Leping v0.11.0: fassaadi tulemus (`apps/api/src/facade`) lepingusse, avalik ja admini lugemine | Lead | A3 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.11.0-facade |
 | A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | ülevaatusel | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
+| A4.2 | Fassaad lepingu järgi: API teed `app.operation`, veebi tüübid lepingust, admini fassaadi paneel („Loe fassaad“) | BE-API + FE-admin + FE-klient | CC-12 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | fe/A4.2-facade-admin |
 | A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
 
 ## Integratsioon
@@ -877,3 +878,11 @@ Tehtud: leping v0.11.0, haru `contract/v0.11.0-facade` (põhineb `be/A3-oblique-
 - `contract:gen`, `contracts:vendor`; API testid: operatsioone 28 → 32, kaitstud + `getFacade`, `readFacade`, Swaggeri teid 24 → 26.
 Kontroll: `contract:lint` ok; contracts `lint`, `typecheck`, `test` (45) rohelised; `fixtures:build` muutusteta, `fixtures:check` ok; `contracts:vendor:check` ajakohane; web `lint`, `typecheck`, `test` (139) rohelised; api `typecheck` roheline.
 Järgmisele: API fassaadi teed `app.operation`-iga (vastuse kontroll), veebi kopeeritud tüüp (`features/customer/facade.ts`) lepingu tüüpidega, admin-vaates fassaadi tulemus ja nupp „Loe fassaad“.
+
+2026-11-24 · A4.2 · BE-API + FE-admin + FE-klient (Lead + FE sessioon, kasutaja loal) · ülevaatusel
+Tehtud: fassaad lepingu järgi, haru `fe/A4.2-facade-admin` (põhineb `contract/v0.11.0-facade`-il).
+- API: `facade/routes.ts` teed on lepingu operatsioonid (`getFacade`, `readFacade`, `getFacadePublic`, `readFacadePublic`) → vastuseid kontrollitakse lepingu järgi; kuju ei muutunud. Uus lepingutest `test/contract/facade.test.ts` (andmebaasiga, CI-s).
+- Veeb: `features/customer/facade.ts` tüübid tulevad lepingust (kopeeritud tüüp kadus, funktsioonid jäid); admini fassaadi päring API kliendiga, uus `useReadFacade`.
+- Admin: vahekaardi „Kaldaerofotod“ ülaosas paneel „Fassaad“: kokkuvõte, kindlus, fotode arv, seina ja katuse värv, iga sein akende ja uste arvuga, „mõõdetud“/„hinnang“, allikas („kliendi foto“/„kaldaerofoto“), nupp „Loe fassaad“ / „Loe uuesti“ ja vead tavakeeles. Pärast lugemist uueneb ka 3D-vaade.
+Kontroll: web `lint`, `typecheck`, `test` (141, uued 2) rohelised; api `lint`, `typecheck` rohelised, ühiktestid ilma andmebaasita 179 rohelised.
+Järgmisele: A5 — 5 võrdlusmajal admin parandab asendid, loeb fassaadi ja võrdleb aknaid ja seina pindala joonisega.

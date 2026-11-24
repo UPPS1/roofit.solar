@@ -1,57 +1,13 @@
-// Same shape as apps/api/src/facade/types.ts. The trial route is outside the OpenAPI client.
-
-export type FacadeAccuracy = 'measured' | 'approximate';
-
-export type FacadeOpening = {
-  kind: 'window' | 'door';
-  centerAlong: number;
-  width: number;
-  sill: number;
-  height: number;
-  /** Window in the gable triangle, above the eave. */
-  gable?: boolean;
-};
-
-export type FacadeEave = {
-  edgeKey: string;
-  overhangM: number;
-};
-
-export type FacadeShelter = {
-  wallId: string;
-  edgeKey: string;
-  centerAlong: number;
-  width: number;
-  depthM: number;
-  heightM: number;
-};
-
-export type FacadeWall = {
-  id: string;
-  start: [number, number];
-  end: [number, number];
-  lengthM: number;
-  heightM: number;
-  facingDeg: number;
-  openings: FacadeOpening[];
-  /** Missing on an older saved reading: treat it as approximate. */
-  accuracy?: FacadeAccuracy;
-  /** The eave opens onto a porch: posts, not a solid wall. */
-  open?: boolean;
-};
-
-export type FacadeAppearance = {
-  summary: string;
-  confidence: number;
-  note: string;
-  wallColor: string;
-  roofColor: string;
-  eaveOverhangM: number;
-  eaves?: FacadeEave[];
-  shelters?: FacadeShelter[];
-  photoCount: number;
-  walls: FacadeWall[];
-};
+// Facade reading (CC-12): the types come from the contract.
+export type {
+  FacadeAccuracy,
+  FacadeAppearance,
+  FacadeEave,
+  FacadeOpening,
+  FacadeShelter,
+  FacadeWall,
+} from '@roofit/contracts';
+import type { FacadeAppearance } from '@roofit/contracts';
 
 export type FacadeErrorCode =
   | 'NO_PHOTOS'

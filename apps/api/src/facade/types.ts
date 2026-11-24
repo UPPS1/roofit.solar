@@ -1,5 +1,5 @@
 // Trial facade appearance. LOD2 stays the measured roof; photos only tint and decorate it.
-// This shape is duplicated in apps/web/src/features/customer/facade.ts (the route is outside OpenAPI).
+// Same shape as the contract's FacadeAppearance (CC-12).
 
 export type FacadeAccuracy = 'measured' | 'approximate';
 

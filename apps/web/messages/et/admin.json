@@ -350,6 +350,32 @@
     "saveFailed": "Asendit ei õnnestunud salvestada.",
     "othersTitle": "Teised fotod ({count})",
     "bestFor": "{wall} parim",
-    "olderThanModel": "vanem kui mudel"
+    "olderThanModel": "vanem kui mudel",
+    "facade": {
+      "title": "Fassaad",
+      "none": "Fassaadi pole veel loetud.",
+      "read": "Loe fassaad",
+      "readAgain": "Loe uuesti",
+      "readDone": "Fassaad loetud.",
+      "hint": "AI loeb kliendi fotod ja kaldaerofotode väljalõiked (kulub mõni minut ja maksab).",
+      "confidence": "Kindlus {pct}%",
+      "photos": "Fotosid {count}",
+      "wallColor": "seina värv",
+      "roofColor": "katuse värv",
+      "openings": "{windows, plural, =0 {akent pole} one {# aken} other {# akent}}, {doors, plural, =0 {ust pole} one {# uks} other {# ust}}",
+      "measured": "mõõdetud",
+      "approximate": "hinnang",
+      "source": {
+        "customer": "kliendi foto",
+        "oblique": "kaldaerofoto"
+      },
+      "error": {
+        "NO_PHOTOS": "Pole kliendi fotosid ega kaldaerofotode väljalõikeid.",
+        "AI_DISABLED": "Fassaadi lugemine pole seadistatud.",
+        "NOT_MEASURED": "Katus pole veel mõõdetud.",
+        "NO_WALLS": "Hoonel pole välisseinu.",
+        "other": "Fassaadi lugemine ebaõnnestus."
+      }
+    }
   }
 }

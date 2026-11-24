@@ -1,5 +1,5 @@
-// Trial: POST reads the request's own photos and returns colours, an eave and wall openings.
-// The route is outside OpenAPI on purpose so the public roof view stays unchanged.
+// Facade reading (CC-12): POST reads the request's own photos (and, A3, the oblique house crops) and
+// returns colours, an eave and wall openings; GET returns the saved reading. Contract operations.
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { ConflictError, NotFoundError, TooManyRequestsError } from '../errors';
 import { createRateLimiter } from '../lib/rate-limit';
@@ -30,7 +30,8 @@ export async function facadeRoutes(app: FastifyInstance) {
     return row;
   };
 
-  app.get('/v1/admin/roof-requests/:requestId/facade', { onRequest: app.requireStaff }, async (req) => {
+  // CC-12: the routes are contract operations (staff ones are secured by the contract's cookieAuth)
+  app.operation('getFacade', async (req) => {
     const { requestId } = req.params as { requestId: string };
     if (!REQUEST_ID.test(requestId)) throw new NotFoundError('No such request');
     const row = await requests.findById(requestId);
@@ -40,7 +41,7 @@ export async function facadeRoutes(app: FastifyInstance) {
     return saved;
   });
 
-  app.get('/v1/roof-requests/:requestId/facade', async (req) => {
+  app.operation('getFacadePublic', async (req) => {
     const { requestId } = req.params as { requestId: string };
     const { token } = req.query as { token?: string };
     await loadRequest(requestId, typeof token === 'string' ? token : '');
@@ -120,7 +121,7 @@ export async function facadeRoutes(app: FastifyInstance) {
     return appearance;
   }
 
-  app.post('/v1/roof-requests/:requestId/facade', async (req): Promise<FacadeAppearance> => {
+  app.operation('readFacadePublic', async (req): Promise<FacadeAppearance> => {
     const { requestId } = req.params as { requestId: string };
     const { token } = req.query as { token?: string };
     const hit = limiter.check(req.ip);
@@ -130,15 +131,11 @@ export async function facadeRoutes(app: FastifyInstance) {
   });
 
   // A3: staff can read the facade from the oblique photos without the customer's photos
-  app.post(
-    '/v1/admin/roof-requests/:requestId/facade',
-    { onRequest: app.requireStaff },
-    async (req): Promise<FacadeAppearance> => {
-      const { requestId } = req.params as { requestId: string };
-      if (!REQUEST_ID.test(requestId)) throw new NotFoundError('No such request');
-      const row = await requests.findById(requestId);
-      if (row === null) throw new NotFoundError('No such request');
-      return readAndSave(requestId, row, req.log);
-    },
-  );
+  app.operation('readFacade', async (req): Promise<FacadeAppearance> => {
+    const { requestId } = req.params as { requestId: string };
+    if (!REQUEST_ID.test(requestId)) throw new NotFoundError('No such request');
+    const row = await requests.findById(requestId);
+    if (row === null) throw new NotFoundError('No such request');
+    return readAndSave(requestId, row, req.log);
+  });
 }

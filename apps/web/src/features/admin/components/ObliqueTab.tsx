@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import { cropUrl, useCorrectPose, useObliquePhotos, useRefreshOblique } from '../api/oblique';
 import { compassOf } from '../photo-sides';
+import { FacadePanel } from './FacadePanel';
 
 const MIN_CLICKS = 4;
 const MAX_CLICKS = 12;
@@ -53,12 +54,15 @@ export function ObliqueTab({ requestId }: { requestId: string }) {
     </Button>
   );
 
+  // CC-12: the facade reading sits on top: it uses these photos (and the customer's)
+  const facade = <FacadePanel requestId={requestId} />;
   if (list.isPending) return <Spinner />;
   if (list.isError) return <ErrorState title={t('loadError')} />;
   const data = list.data;
   if (data.items.length === 0) {
     return (
-      <div data-testid="oblique-tab">
+      <div className="flex flex-col gap-6" data-testid="oblique-tab">
+        {facade}
         <EmptyState title={t('emptyTitle')} description={t('emptyText')} action={searchButton} />
       </div>
     );
@@ -70,6 +74,7 @@ export function ObliqueTab({ requestId }: { requestId: string }) {
 
   return (
     <div className="flex flex-col gap-6" data-testid="oblique-tab">
+      {facade}
       <Card title={t('title')} actions={searchButton}>
         <p className="text-sm text-ink-muted">
           {data.fetchedAt ? t('fetched', { date: dateEt(data.fetchedAt) }) : null} {t('staffOnly')}{' '}

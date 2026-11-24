@@ -1,7 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import type { FacadeAppearance } from '@/features/customer/facade';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { FacadeAppearance } from '@roofit/contracts';
 import { api, ApiError, unwrap } from '@/lib/api';
 import { shouldRetry } from '@/lib/query';
 
@@ -21,16 +21,37 @@ export function useRoofRequest(requestId: string) {
   });
 }
 
-/** Saved photo reading for this request. 404 means there is nothing to draw yet. */
+/** GET /v1/admin/roof-requests/{id}/facade (CC-12): the saved reading; null before the first one (404). */
 export function useRequestFacade(requestId: string | null) {
   return useQuery({
     queryKey: ['admin', 'facade', requestId],
     enabled: Boolean(requestId),
-    queryFn: async ({ signal }) => {
-      const res = await fetch(`/api/v1/admin/roof-requests/${requestId}/facade`, { signal });
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`facade ${res.status}`);
-      return (await res.json()) as FacadeAppearance;
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && shouldRetry(n, e),
+    queryFn: async ({ signal }): Promise<FacadeAppearance | null> => {
+      try {
+        return await unwrap(
+          api.GET('/v1/admin/roof-requests/{requestId}/facade', {
+            params: { path: { requestId: requestId! } },
+            signal,
+          }),
+        );
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }
     },
+  });
+}
+
+/**
+ * POST …/facade (CC-12, A3): read the facade from the customer's photos and the oblique house crops.
+ * The new reading replaces the saved one, so the 3D view and the tab show it at once.
+ */
+export function useReadFacade(requestId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST('/v1/admin/roof-requests/{requestId}/facade', { params: { path: { requestId } } })),
+    onSuccess: (reading) => qc.setQueryData(['admin', 'facade', requestId], reading),
   });
 }

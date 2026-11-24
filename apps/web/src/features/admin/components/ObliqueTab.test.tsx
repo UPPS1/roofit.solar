@@ -114,4 +114,29 @@ describe('oblique photos tab (A4, CC-11)', () => {
       await screen.findByText('Otsing on järjekorras. Uued fotod tulevad mõne minuti pärast.'),
     ).toBeVisible();
   });
+
+  it('facade (CC-12): not read yet, then read from the photos — walls with openings, measured, from which photo', async () => {
+    const { user, tab } = await openTab(ids['measured-pilliroo-11']!);
+    const panel = within(tab).getByTestId('facade-panel');
+    expect(await within(panel).findByText('Fassaadi pole veel loetud.')).toBeVisible();
+    await user.click(within(panel).getByRole('button', { name: 'Loe fassaad' }));
+    expect(await screen.findByText('Fassaad loetud.')).toBeVisible();
+    const walls = within(panel).getByTestId('facade-walls');
+    const se = walls.querySelector('[data-wall-id="SE-1"]') as HTMLElement;
+    expect(se).toHaveTextContent('2 akent, 1 uks');
+    expect(within(se).getByText('mõõdetud')).toBeVisible();
+    expect(within(se).getByText('kaldaerofoto')).toBeVisible();
+    const sw = walls.querySelector('[data-wall-id="SW-4"]') as HTMLElement;
+    expect(sw).toHaveTextContent('2 akent, ust pole');
+    expect(within(sw).getByText('kliendi foto')).toBeVisible();
+    expect(within(panel).getByText('Kindlus 62%')).toBeVisible();
+    expect(within(panel).getByRole('button', { name: 'Loe uuesti' })).toBeVisible();
+  });
+
+  it('facade: nothing to read without photos or oblique crops', async () => {
+    const { user, tab } = await openTab(ids['measured-flat-15x10']!);
+    const panel = within(tab).getByTestId('facade-panel');
+    await user.click(await within(panel).findByRole('button', { name: 'Loe fassaad' }));
+    expect(await screen.findByText('Pole kliendi fotosid ega kaldaerofotode väljalõikeid.')).toBeVisible();
+  });
 });
