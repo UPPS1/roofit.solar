@@ -26,6 +26,23 @@ Seinad on mõlemas failis samad LOD2 seinad (id-d `exteriorWalls`-ist), avad sei
 | + korrastamine (`--regularize`) | 0,84 | 0,96 | 0,39 m | 0,21 m | 1,59 m | 1,61 m |
 | + maapind seinte kaupa (`--ground-from`) | 0,84 | 0,96 | 0,39 m | 0,21 m | 0,65 m | 0,92 m |
 | + maapind + korrastamine | 0,84 | 0,96 | 0,39 m | 0,21 m | **0,57 m** | **0,96 m** |
+| **täisautomaatne:** fotod + laseri maapind + korrastamine | 0,84 | 0,96 | 0,39 m | 0,21 m | **0,65 m** | **1,02 m** |
+
+Maapinna ridades on kaks allikat: joonistelt (`--ground-from` tõe-fail) ja laserandmetelt (`withGround`, ALS 2020 madal, kaart `440591_2020_madal.laz`, 7948 maapinna punkti hoone ümber, ilma jooniseta).
+
+Laseri maapind seinte kaupa võrreldes joonistega (m mudeli nullist):
+
+| Sein | Joonised | Laser |
+|---|---|---|
+| N-1 (põhi) | 2,2 | 2,04 |
+| N-6 (lame osa, põhi) | 2,4 | 2,25 |
+| E-3 (lame osa, ida) | 2,0 | 1,75 |
+| S-2 (lõuna) | 1,4 | 0,99 |
+| S-9 (garaaž) | 0,0 | 0,22 |
+| S-13 (sisenurk) | 1,4 | 1,16 |
+| W-7 / W-5 (lääs) | 2,1 / 1,5 | 1,47 / 1,05 |
+
+Välisseintel on keskmine erinevus ~0,3 m. Joonistelt hindasin kalle seina keskmiseks, laser mõõdab seina eest 0,6–4,5 m kauguselt.
 
 Mida see näitab:
 

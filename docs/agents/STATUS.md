@@ -940,4 +940,5 @@ Tehtud:
 - Maapind laserandmetest: `lidar_roof.py --ground` (ALS klass 2), `lidar/ground-points.ts`, `facade/ground.ts` (`withGround`, `liftWall`).
 - Fassaadi korrastamine: `facade/regularize.ts`. `POST …/facade` teeb nüüd järjest: lugemine → korrastamine → maapind → salvestamine.
 - Võrdlusalus: `facade/score.ts`, `pnpm --filter @roofit/api facade:score`, `docs/validation/facade-benchmark.md`. Loode tn 3: kohad 0,39 m, laiused 0,21 m; kõrguse viga 1,6 m → 0,6 m, kui maapind on seinte kaupa teada.
-Jäi: Karksi laserkaart pole alla laaditud, seega on maapind joonistelt, mitte laserandmetest. `withGround` on testitud sünteetiliste punktidega, päris kaardiga mitte. LayoutOverlay3D (kliendi olekuvaade) kaldu maapinda veel ei joonista.
+Laseri maapind päris kaardiga (kasutaja loal laaditud `440591_2020_madal.laz`, 267 MB): 7948 maapinna punkti, välisseintel joonistest keskmiselt ~0,3 m erinev; täisautomaatne fotolugemine + laseri maapind + korrastamine: kõrguse viga 1,6 m → 0,65 m (alaserv) / 1,02 m (ülaserv).
+Jäi: LayoutOverlay3D (kliendi olekuvaade) kaldu maapinda veel ei joonista; maapinna punktid tulevad Pythoni skriptist (vajab `laspy`), kaart peab olema kettal (`data:fetch-laz`).
