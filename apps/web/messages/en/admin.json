@@ -30,7 +30,8 @@
       "measurements": "Measurements",
       "layout": "Layout",
       "ai": "AI",
-      "report": "Report"
+      "report": "Report",
+      "oblique": "Oblique photos"
     },
     "comingLater": "coming later",
     "measuringTitle": "Measuring in progress",
@@ -302,5 +303,53 @@
         "low_resolution": "low resolution"
       }
     }
+  },
+  "oblique": {
+    "title": "Oblique aerial photos (Land and Spatial Development Board)",
+    "fetched": "Searched {date}.",
+    "staffOnly": "Only Roofit staff see these photos.",
+    "licence": "Open data licence",
+    "refresh": "Search again",
+    "refreshQueued": "The search is queued. New photos arrive in a few minutes.",
+    "refreshFailed": "The search could not be started.",
+    "loadError": "The oblique photos could not be loaded.",
+    "emptyTitle": "No oblique photos",
+    "emptyText": "Photos are searched in Fotoladu after measuring, when oblique photos are switched on.",
+    "wallFilter": "Photos by wall",
+    "allWalls": "All ({count})",
+    "wallChip": "{id} · {side} {deg}° ({count})",
+    "noCrops": "No house crop for this wall.",
+    "cropAlt": "The house on an oblique photo, {date}",
+    "photoArea": "Photo: click where the selected roof corner really is",
+    "corner": "Roof corner {id}",
+    "looks": "Camera looks {toward} ({deg}°)",
+    "toward": {
+      "N": "north",
+      "NE": "north-east",
+      "E": "east",
+      "SE": "south-east",
+      "S": "south",
+      "SW": "south-west",
+      "W": "west",
+      "NW": "north-west"
+    },
+    "walls": "walls {walls}",
+    "pose": {
+      "corners": "pose from Fotoladu's corners ({px} px)",
+      "edges": "pose from the roof edges ({px} px)",
+      "admin": "pose corrected (error {rms} px)"
+    },
+    "correct": "Correct the pose",
+    "stepPick": "1. Pick a roof corner on the drawing (white circle).",
+    "stepClick": "2. Click where corner {id} really is in the photo.",
+    "clickCount": "{count} clicks, at least {min} needed.",
+    "save": "Save pose",
+    "undo": "Remove last",
+    "cancel": "Cancel",
+    "saved": "Pose corrected, mean error {rms} px.",
+    "saveFailed": "The pose could not be saved.",
+    "othersTitle": "Other photos ({count})",
+    "bestFor": "best for {wall}",
+    "olderThanModel": "older than the model"
   }
 }

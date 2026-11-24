@@ -148,7 +148,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | A4.1 | API: kaldaerofotode endpointid (CC-11): nimekiri seinte kaupa, väljalõige, joonis, asendi parandus klõpsudega | BE-API | CC-11, A2 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | be/A4.1-oblique-endpoints |
 | A3 | Seinad fotolt: projektsioon, sirgestus, fassaadilugeja (allikas `oblique`) | BE-API | A2, CC-11 | vaba | | |
 | CC-12 | Leping: fassaadi tulemus (`apps/api/src/facade`) lepingusse | Lead | A3 | vaba | | |
-| A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | töös | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
+| A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | ülevaatusel | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
 | A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
 
 ## Integratsioon
@@ -850,3 +850,13 @@ Tehtud: CC-11 endpointid API-s, haru `be/A4.1-oblique-endpoints` (põhineb `cont
 - `StoredPose.source` sai väärtuse `admin`; `FindObliqueJob.force`.
 Kontroll: api `lint`, `typecheck` rohelised; ühiktestid ilma andmebaasita 174 rohelised (uus `oblique-mapper.test.ts`: leping, nurkade id-d, 6 klõpsu 14/9 px nihkega → kõik nurgad < 2 px, ka klõpsamata nurk liigub kaasa). Lepingutest `test/contract/oblique-photos.test.ts` (andmebaasiga) jookseb CI-s — kohapeal Postgresit pole.
 Järgmisele: A4 admin-vaade (FE-admin) saab nüüd mockide ja päris API vastu: väljalõige, joonis, nurga valik ja klõps, `POST …/pose`, viide `credit`.
+
+2026-11-24 · A4 · FE-admin (Lead + FE sessioon) · ülevaatusel
+Tehtud: admini vahekaart „Kaldaerofotod“, haru `fe/A4-oblique-tab` (põhineb `be/A4.1-oblique-endpoints`-il).
+- `features/admin/components/ObliqueTab.tsx` + `api/oblique.ts`: seinte filter (sein, külg, suund, fotode arv), maja väljalõige koos LOD2 katuse joonisega (punane; pärast parandust roheline), viide `credit`, kaamera suund, asendi märk (nurkade / servade järgi / parandatud koos veaga), „Otsi uuesti“, teised fotod ilma väljalõiketa (parim sein, hoiatus „vanem kui mudel“), litsentsi link, tühi olek.
+- Asendi parandus: „Paranda asendit“ → vali nurk (valge ring) → vajuta fotol tegelikule kohale (sinine joon näitab nihet) → ≥ 4 klõpsu → „Salvesta asend“; „Eemalda viimane“, „Tühista“. Klõpsud teisendatakse väljalõike pikslitesse sõltumata pildi suurusest ekraanil.
+- Vahekaart on ainult päringu admin-vaates (mitte hoone sammus).
+- Tekstid `messages/{et,en}/admin.json` (`oblique.*`, `detail.tabs.oblique`).
+Kontroll: web `lint`, `typecheck`, `test` (139, uued 4: kuvamine, parandus 4 klõpsuga, filter ja tühistamine, tühi olek + uus otsing) rohelised. Brauseris mockidega (1024 px ja 375 px): vahekaart, väljalõige ja joonis, 4 klõpsu said väljalõike pikslites ≤ 1 px täpsusega, salvestus → joonis roheline ja majal, teade „Asend parandatud, keskmine viga 0,8 px“.
+Teadmiseks: brauseri mockis admini sisselogimiseks panin jälle ajutise paiga paigaldatud koopiasse (`node_modules`, mis tahes parool), gitis seda pole; `pnpm install` võtab selle ära.
+Järgmisele: A3 (seinad fotolt, fassaadilugeja) + CC-12 (fassaadi tulemus lepingusse); A5 kontroll 5 võrdlusmajal, kui admin on asendid parandanud.
