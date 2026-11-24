@@ -915,3 +915,7 @@ Tehtud: kasutaja seitse fotot loeti üle (sessiooni Claude), fassaad `tools/fixt
 - Leping v0.12.0, CC-13 (lisav): `FacadeWall.color`; `FacadeShelter` kirjeldus — katusealune ka siis, kui `heightM` = katuse serv, ühel seinal võib neid olla mitu.
 - Roof3D: mitu katusealust ühe serva peal (sein taandub nende all, vahel jääb serva peale, otstes külgsein), seina oma värv, lühike otsasein avaneb täielikult.
 Jäi: lõunanurga sisseaste, terrass ja kirdepoolne paadi katusealune puuduvad (LOD2-s pole, Roof3D ei oska); katusealuste all on sein musta mahu värvi (päriselt oranž puit); katusealused on LOD2 järgi 1,8 m sügavad.
+
+2026-11-24 · Pildistamisjuhend punkt-punktilt · FE (kasutaja palvel) · ülevaatusel
+Tehtud: fotode sammus plaani all avatav „Kogu juhend punkt-punktilt“ (`GuideSteps`): ettevalmistus (valgus, telefon rõhtsalt, järjekord, kaader, takistused, privaatsus, failinimed) ja iga koht numbri järgi koos suunaga, kuhu telefon keerata (`photoGuide.toward`). Nupp „Kopeeri juhend“ annab sama teksti sõnumi jaoks, et juhendi saaks saata pildistajale. Test `PhotoGuide.test.tsx`.
+Jäi: plaani pilti kopeeritud tekstis pole, see tuleb saata eraldi (ekraanipilt).

@@ -21,6 +21,7 @@ import { guessSide, matchesSpot, type DeviceReading, type SideGuess } from '../c
 import { captureSpots, headingOff, type CaptureSpot } from '../capture/spots';
 import { bearingDeg, compassOf, wallsOf, type PlanFrame, type Wall } from '../capture/walls';
 import { CapturePlan } from './CapturePlan';
+import { GuideSteps } from './GuideSteps';
 import { PhotoUpload } from './PhotoUpload';
 
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL;
@@ -358,6 +359,7 @@ function GuideBody({
       <p className="text-sm text-ink-muted" role="status">
         {t('progress', { done: doneIds.size, total: spots.length })}
       </p>
+      {spots.length > 0 && <GuideSteps spots={spots} spotTitle={spotTitle} />}
 
       {active && (
         <div

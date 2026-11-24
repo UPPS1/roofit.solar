@@ -631,7 +631,37 @@
     "sending": "Sending photos…",
     "stored": "{count, plural, one {Thank you! # photo sent.} other {Thank you! # photos sent.}}",
     "limitReached": "You have added the largest allowed number of photos ({max}).",
-    "roofMissing": "The house plan could not be loaded, so you can add photos without the guide."
+    "roofMissing": "The house plan could not be loaded, so you can add photos without the guide.",
+    "toward": {
+      "N": "north",
+      "NE": "north-east",
+      "E": "east",
+      "SE": "south-east",
+      "S": "south",
+      "SW": "south-west",
+      "W": "west",
+      "NW": "north-west"
+    },
+    "steps": {
+      "title": "The whole guide step by step ({count} spots) – also to send to a friend",
+      "lead": "If someone else takes the photos, copy this guide and send it with a picture of the plan. The numbers are the same as on the plan.",
+      "textTitle": "How to photograph the house",
+      "prepTitle": "Before you start",
+      "prep": {
+        "light": "Take the photos in daylight and when it is dry, not against a low sun. Wipe the phone camera lens.",
+        "level": "Hold the phone sideways and level, not tilted or pointing far up or down. Do not zoom or use wide-angle or panorama mode.",
+        "order": "Go through the spots in number order, clockwise around the house. North is up on the plan.",
+        "frame": "Every photo shows a whole wall or corner, from the ground to the roof edge. If it does not fit, step back.",
+        "blocked": "If a tree, fence or car is in the way, take the photo from the nearest spot where the wall can be seen.",
+        "privacy": "Do not photograph people or car number plates.",
+        "names": "Name each photo after its spot number (e.g. “3.jpg”) or send them in number order."
+      },
+      "spotsTitle": "Photo spots ({count})",
+      "aim": "Point the phone {toward}.",
+      "copy": "Copy the guide",
+      "copied": "The guide is copied, paste it into a message.",
+      "copyFailed": "Copying did not work. Select the text by hand."
+    }
   },
   "showcase": {
     "eyebrow": "SHOWCASE HOUSE · {address}",

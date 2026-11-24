@@ -631,7 +631,37 @@
     "sending": "Saadame fotosid…",
     "stored": "{count, plural, one {Aitäh! Saadetud on # foto.} other {Aitäh! Saadetud on # fotot.}}",
     "limitReached": "Oled lisanud suurima lubatud arvu fotosid ({max}).",
-    "roofMissing": "Maja plaani ei õnnestunud laadida, seega saad fotod lisada ilma juhendita."
+    "roofMissing": "Maja plaani ei õnnestunud laadida, seega saad fotod lisada ilma juhendita.",
+    "toward": {
+      "N": "põhja",
+      "NE": "kirdesse",
+      "E": "itta",
+      "SE": "kagusse",
+      "S": "lõunasse",
+      "SW": "edelasse",
+      "W": "läände",
+      "NW": "loodesse"
+    },
+    "steps": {
+      "title": "Kogu juhend punkt-punktilt ({count} kohta) – saada ka sõbrale",
+      "lead": "Kui pildistab keegi teine, kopeeri see juhend ja saada talle koos plaani pildiga. Numbrid on samad, mis plaanil.",
+      "textTitle": "Maja pildistamise juhend",
+      "prepTitle": "Enne alustamist",
+      "prep": {
+        "light": "Pildista päevavalges ja kuival ajal, mitte vastu madalat päikest. Puhasta telefoni kaamera klaas.",
+        "level": "Hoia telefoni laiuti ja rõhtsalt, mitte viltu ega tugevalt üles-alla. Ära kasuta suumi ega lainurga-/panoraamirežiimi.",
+        "order": "Käi kohad läbi numbrite järjekorras, päripäeva ümber maja. Plaanil on põhi üleval.",
+        "frame": "Igal fotol peab olema terve sein või nurk koos maapinna ja katuse servaga. Kui ei mahu, astu tagasi.",
+        "blocked": "Kui koht jääb puu, aia või auto taha, pildista kõige lähemast kohast, kust sein paistab.",
+        "privacy": "Ära pildista inimesi ega autode numbrimärke.",
+        "names": "Pane fotole nimeks koha number (nt „3.jpg“) või saada fotod numbrite järjekorras."
+      },
+      "spotsTitle": "Pildistamiskohad ({count})",
+      "aim": "Telefon suunatud {toward}.",
+      "copy": "Kopeeri juhend",
+      "copied": "Juhend on kopeeritud, kleebi see sõnumisse.",
+      "copyFailed": "Kopeerimine ei õnnestunud. Vali tekst käsitsi."
+    }
   },
   "showcase": {
     "eyebrow": "NÄIDISMAJA · {address}",
