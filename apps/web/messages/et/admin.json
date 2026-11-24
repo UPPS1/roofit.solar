@@ -56,7 +56,10 @@
     "aiLayoutOutdated": "Kuvatud paneelid on arvutatud praeguste seadete järgi. AI paigutus kasutab varasemaid seadeid.",
     "buildingLayoutPreview": "Siin saad proovida eri paigutusi. Päringu saatmisel arvutatakse paigutus vaikeseadetega.",
     "aiNotes": "AI märkused 3D-mudelil",
-    "aiNotesLegend": "Varjus tahud on sinised, fotoga mittesobivad oranžikaspunased, AI leitud takistused rohelised."
+    "aiNotesLegend": "Varjus tahud on sinised, fotoga mittesobivad oranžikaspunased, AI leitud takistused rohelised.",
+    "remeasure": "Mõõda uuesti",
+    "remeasureQueued": "Mõõtmine on järjekorras.",
+    "remeasureFailed": "Mõõtmist ei õnnestunud alustada."
   },
   "map": {
     "label": "Katuse plaan",

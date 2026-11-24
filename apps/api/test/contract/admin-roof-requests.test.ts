@@ -1,7 +1,7 @@
 // BE-7.3: GET and PATCH /v1/admin/roof-requests/{id} against the seeded database.
 import type { RoofRequestDetail } from '@roofit/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { DbConnection } from '../../src/db';
+import { Prisma, type DbConnection } from '../../src/db';
 import { buildTestApp, type TestApp } from '../helpers/app';
 import { createTestStaff, loginCookie } from '../helpers/auth';
 import { expectMatchesContract } from '../helpers/contract';
@@ -141,5 +141,51 @@ describe('PATCH /v1/admin/roof-requests/{id} (BE-7.3)', () => {
     expectMatchesContract(res, 'updateRoofRequest', 422);
     const row = await db.roofRequest.findUniqueOrThrow({ where: { id: PILLIROO } });
     expect(row.salesStatus).toBe(seeded.salesStatus);
+  });
+});
+
+describe('POST /v1/admin/roof-requests/{id}/remeasure', () => {
+  const remeasure = (id: string, cookie?: string) =>
+    t!.app.inject({
+      method: 'POST',
+      url: `/v1/admin/roof-requests/${id}/remeasure`,
+      headers: cookie ? { cookie } : {},
+    });
+  const restore = () =>
+    db.roofRequest.update({
+      where: { id: PILLIROO },
+      data: { measurementStatus: 'measured', measurementError: Prisma.DbNull },
+    });
+
+  it('202: a measured request goes back to the queue, its measurements stay', async () => {
+    await app();
+    const before = await db.roofMeasurement.count({ where: { requestId: PILLIROO } });
+    try {
+      const res = await remeasure(PILLIROO, await loginCookie(t!.app, STAFF));
+      expectMatchesContract(res, 'remeasureRoofRequest', 202);
+      expect(res.json()).toEqual({ measurementStatus: 'queued' });
+      const row = await db.roofRequest.findUniqueOrThrow({ where: { id: PILLIROO } });
+      expect(row.measurementStatus).toBe('queued');
+      expect(await db.roofMeasurement.count({ where: { requestId: PILLIROO } })).toBe(before);
+    } finally {
+      await restore();
+    }
+  });
+
+  it('409 while the roof is being measured already', async () => {
+    await app();
+    const res = await remeasure(QUEUED, await loginCookie(t!.app, STAFF));
+    expectMatchesContract(res, 'remeasureRoofRequest', 409);
+    expect(res.json()).toMatchObject({ code: 'MEASUREMENT_IN_PROGRESS' });
+  });
+
+  it('404 for an unknown id and 401 without a session', async () => {
+    await app();
+    expectMatchesContract(
+      await remeasure(UNKNOWN, await loginCookie(t!.app, STAFF)),
+      'remeasureRoofRequest',
+      404,
+    );
+    expectMatchesContract(await remeasure(PILLIROO), 'remeasureRoofRequest', 401);
   });
 });

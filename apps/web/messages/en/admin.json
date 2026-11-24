@@ -56,7 +56,10 @@
     "aiLayoutOutdated": "The panels shown use the current settings. The AI layout uses earlier settings.",
     "buildingLayoutPreview": "Here you can try different layouts. When the request is sent, the layout is calculated with the default settings.",
     "aiNotes": "AI notes on the 3D model",
-    "aiNotesLegend": "Shaded faces are blue, faces that do not match the photo are orange-red, obstacles the AI found are green."
+    "aiNotesLegend": "Shaded faces are blue, faces that do not match the photo are orange-red, obstacles the AI found are green.",
+    "remeasure": "Measure again",
+    "remeasureQueued": "The measurement is queued.",
+    "remeasureFailed": "The measurement could not be started."
   },
   "map": {
     "label": "Roof plan",

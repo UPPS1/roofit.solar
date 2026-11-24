@@ -35,6 +35,17 @@ describe('RequestDetail (FE-6)', () => {
     expect(screen.queryByText('Päringu laadimine ebaõnnestus.')).not.toBeInTheDocument();
   });
 
+  it('"Mõõda uuesti" puts a measured request back in the queue and is off while it measures', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<RequestDetail requestId={ids['measured-gable-10x8-30']!} />);
+    const button = await screen.findByRole('button', { name: 'Mõõda uuesti' });
+    expect(button).toBeEnabled();
+    await user.click(button);
+    expect(await screen.findByText(/Mõõtmine: Järjekorras/)).toBeVisible();
+    expect(await screen.findByText('Mõõtmine on järjekorras.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Mõõda uuesti' })).toBeDisabled();
+  });
+
   it('gable-10x8-30 tables match the domain document (§6)', async () => {
     const user = userEvent.setup();
     renderWithProviders(<RequestDetail requestId={ids['measured-gable-10x8-30']!} />);
