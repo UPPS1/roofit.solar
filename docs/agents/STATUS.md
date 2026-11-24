@@ -150,7 +150,7 @@ Eesmärk: iga hoone seinad Maa- ja Ruumiameti kaldaerofotodelt, ilma kliendi fot
 | CC-12 | Leping v0.11.0: fassaadi tulemus (`apps/api/src/facade`) lepingusse, avalik ja admini lugemine | Lead | A3 | ülevaatusel | Claude (Lead + FE sessioon) | contract/v0.11.0-facade |
 | A4 | Admin: kaldaerofotode vahekaart (foto seina kohta, LOD2 joonis, asendi parandus klõpsudega; avad koos A3/CC-12-ga) | FE-admin | CC-11 | ülevaatusel | Claude (Lead + FE sessioon) | fe/A4-oblique-tab |
 | A4.2 | Fassaad lepingu järgi: API teed `app.operation`, veebi tüübid lepingust, admini fassaadi paneel („Loe fassaad“) | BE-API + FE-admin + FE-klient | CC-12 | ülevaatusel | Claude (Lead + FE sessioon, kasutaja loal) | fe/A4.2-facade-admin |
-| A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | vaba | | |
+| A5 | Kontroll 5 võrdlusmajal | Integraator | A3, A4, INT-4.1 | töös | Claude (Lead + FE sessioon, kasutaja loal) | int/A5-oblique-validation |
 
 ## Integratsioon
 
