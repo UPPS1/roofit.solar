@@ -337,7 +337,8 @@
     "pose": {
       "corners": "asend Fotoladu nurkade järgi ({px} px)",
       "edges": "asend katuse servade järgi ({px} px)",
-      "admin": "asend parandatud (viga {rms} px)"
+      "admin": "asend parandatud (viga {rms} px)",
+      "search": "maja otsiti laiemalt väljalõikelt ({px} px)"
     },
     "correct": "Paranda asendit",
     "stepPick": "1. Vali joonisel katusenurk (valge ring).",

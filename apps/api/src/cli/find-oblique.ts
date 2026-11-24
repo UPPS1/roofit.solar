@@ -25,15 +25,15 @@ import {
   type ObliqueSummary,
   type StoredCrop,
 } from '../oblique/find';
-import { cameraKey, focalsByCamera, overlayPng, poseForCrop, type StoredPose } from '../oblique/pose';
+import { locateHouseCrop } from '../oblique/locate';
+import { cameraKey, focalsByCamera, overlayPng, type StoredPose } from '../oblique/pose';
 import {
   chooseForWalls,
   createFotoladuClient,
-  fetchCrop,
-  houseBox,
   obliqueCredit,
   photoGeometry,
   type GroundCorners,
+  type ObliquePhoto,
   type PixelBox,
 } from '../providers/oblique';
 import { createLocalPhotoStorage } from '../storage/photo-storage';
@@ -189,32 +189,43 @@ if (measurementFile) {
     const name = parse(measurementFile).name;
     const focals = focalsByCamera(photos);
     for (const id of photosToCrop(wallsPerPhoto(choices), geometryOf)) {
-      const photo = byId.get(id)!;
-      const box = houseBox(photo, geometryOf(id), points, { heightM: ridge });
-      if (!box) continue;
+      const photo = byId.get(id)! as ObliquePhoto & {
+        groundCorners: NonNullable<ObliquePhoto['groundCorners']>;
+      };
       // a crop already in the folder is used again (checking twice does not ask Fotoladu twice)
       const cached = join(overlayDir, `${name}-${id}.jpg`);
-      const crop = existsSync(cached)
+      const firstCrop = existsSync(cached)
         ? {
             jpeg: readFileSync(cached),
             ...(JSON.parse(readFileSync(`${cached}.json`, 'utf8')) as { box: PixelBox; scale: number }),
           }
-        : await fetchCrop(client, photo, box);
-      writeFileSync(cached, crop.jpeg);
-      writeFileSync(`${cached}.json`, JSON.stringify({ box: crop.box, scale: crop.scale }));
-      const corners = photo.groundCorners!;
+        : undefined;
       const focalPx = focals.get(cameraKey(photo));
-      const size = { widthPx: photo.widthPx, heightPx: photo.heightPx };
       const cameraHeightM = groundZ !== null ? photo.flightAltitudeM - groundZ : undefined;
-      const pose = await poseForCrop({
-        corners,
-        ...size,
+      const located = await locateHouseCrop({
+        client,
+        photo,
+        geometry: geometryOf(id),
+        points,
+        heightM: ridge,
         facets,
-        crop,
         focalPx,
         cameraHeightM,
         keepCandidate: true,
+        firstCrop,
+        onWideCrop: (wide) => writeFileSync(join(overlayDir, `${name}-${id}-wide.jpg`), wide.jpeg),
       });
+      if (!located) continue;
+      const { crop, pose } = located;
+      if (!firstCrop) {
+        writeFileSync(cached, located.first.jpeg);
+        writeFileSync(
+          `${cached}.json`,
+          JSON.stringify({ box: located.first.box, scale: located.first.scale }),
+        );
+      }
+      if (located.how === 'search') writeFileSync(join(overlayDir, `${name}-${id}-found.jpg`), crop.jpeg);
+      const size = { widthPx: photo.widthPx, heightPx: photo.heightPx };
       const file = join(overlayDir, `${name}-${id}.png`);
       if (pose)
         writeFileSync(
@@ -222,7 +233,7 @@ if (measurementFile) {
           await overlayPng({
             crop,
             facets,
-            corners,
+            corners: photo.groundCorners,
             ...size,
             pose,
             focalPx,
@@ -231,7 +242,13 @@ if (measurementFile) {
           }),
         );
       console.log(
-        `  crop ${id} ${photo.takenOn} looks ${Math.round(geometryOf(id).viewAzimuthDeg)}°: ${describePose(pose)} → ${file}`,
+        `  crop ${id} ${photo.takenOn} looks ${Math.round(geometryOf(id).viewAzimuthDeg)}°: ` +
+          `${located.how === 'corners' ? 'house where the corners put it' : located.how === 'search' ? `house found ${pose?.searchShiftPx ?? '?'} px off on a wide crop` : 'house not found'}` +
+          ` (roof on green ${Math.round(located.greenShare * 100)}%)` +
+          (located.search
+            ? ` [search: edges ${located.search.edgeBefore.toFixed(2)} → ${located.search.edgeAfter.toFixed(2)}, runner-up ${located.search.edgeRunnerUp.toFixed(2)}, green ${Math.round(located.search.greenAfter * 100)}%]`
+            : '') +
+          `, ${describePose(pose)} → ${file}`,
       );
     }
   }

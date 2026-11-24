@@ -16,8 +16,6 @@ import { exteriorWalls, type EdgeLike, type FacetLike } from '../facade/walls';
 import { photoExpiry } from '../modules/photos/service';
 import {
   chooseForWalls,
-  fetchCrop,
-  houseBox,
   ObliqueError,
   photoGeometry,
   photosToDownload,
@@ -30,7 +28,8 @@ import {
   type WallChoice,
 } from '../providers/oblique';
 import { photoKey, type PhotoStorage } from '../storage/photo-storage';
-import { cameraKey, focalsByCamera, poseForCrop, type StoredPose } from './pose';
+import { locateHouseCrop } from './locate';
+import { cameraKey, focalsByCamera, type StoredPose } from './pose';
 
 export const LIST_TTL_DAYS = 30;
 export const PREVIEWS_PER_REQUEST = 8;
@@ -321,30 +320,35 @@ async function findOnce(
       }
       let crop: StoredCrop | null = null;
       let pose: StoredPose | null = null;
-      const box = toCrop.has(sourceId) ? houseBox(photo, geometry, points, { heightM }) : null;
-      if (box) {
+      if (toCrop.has(sourceId)) {
         try {
-          const made = await fetchCrop(deps.client, photo, box);
-          const cropKey = photoKey(requestId, randomUUID());
-          await deps.storage.put(cropKey, made.jpeg);
-          written.push(cropKey);
-          crop = { storageKey: cropKey, ...made.box, scale: made.scale };
-          // A2: where the camera was, refined on the crop's roof edges
-          pose = await poseForCrop({
-            corners: photo.groundCorners,
-            widthPx: photo.widthPx,
-            heightPx: photo.heightPx,
+          // A2/CC-14: the crop around the house, searched for on a wider crop when the corners are far off
+          const located = await locateHouseCrop({
+            client: deps.client,
+            photo,
+            geometry,
+            points,
+            heightM,
             facets: measurement.facets as FacetLike[],
-            crop: made,
             focalPx: focals.get(cameraKey(photo)),
             cameraHeightM: groundZ !== null ? photo.flightAltitudeM - groundZ : undefined,
           }).catch((err: unknown) => {
-            deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique pose not estimated');
+            if (err instanceof ObliqueError && err.code === 'OBLIQUE_FORMAT_CHANGED') throw err;
+            deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique crop not made');
             return null;
           });
+          if (located) {
+            const cropKey = photoKey(requestId, randomUUID());
+            await deps.storage.put(cropKey, located.crop.jpeg);
+            written.push(cropKey);
+            crop = { storageKey: cropKey, ...located.crop.box, scale: located.crop.scale };
+            pose = located.pose;
+            if (located.how === 'not-found')
+              deps.log?.warn({ requestId, sourceId }, 'oblique crop: house not found on the photo');
+          }
         } catch (err) {
           if (err instanceof ObliqueError && err.code === 'OBLIQUE_FORMAT_CHANGED') throw err;
-          deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique crop not made');
+          deps.log?.warn({ requestId, sourceId, err: String(err) }, 'oblique crop not stored');
         }
       }
       rows.push({

@@ -919,3 +919,8 @@ Jäi: lõunanurga sisseaste, terrass ja kirdepoolne paadi katusealune puuduvad (
 2026-11-24 · Pildistamisjuhend punkt-punktilt · FE (kasutaja palvel) · ülevaatusel
 Tehtud: fotode sammus plaani all avatav „Kogu juhend punkt-punktilt“ (`GuideSteps`): ettevalmistus (valgus, telefon rõhtsalt, järjekord, kaader, takistused, privaatsus, failinimed) ja iga koht numbri järgi koos suunaga, kuhu telefon keerata (`photoGuide.toward`). Nupp „Kopeeri juhend“ annab sama teksti sõnumi jaoks, et juhendi saaks saata pildistajale. Test `PhotoGuide.test.tsx`.
 Jäi: plaani pilti kopeeritud tekstis pole, see tuleb saata eraldi (ekraanipilt).
+
+2026-11-24 · A2/CC-14 maja otsing laiemalt väljalõikelt · Lead + BE (kasutaja palvel) · ülevaatusel
+Tehtud: kui katus langeb väljalõikel taimestikule (Fotoladu nurgad 20+ m nihkes), tehakse sama (uusima) foto pealt 45 m varuga lai väljalõige ja maja otsitakse sealt üles: katuse servad peavad klappima ja sees ei tohi olla rohelust. Seejärel tehakse uus väljalõige ja asend täpsustatakse. Kood: `roof-geometry` `searchHouse` (+ testid), `apps/api/src/oblique/locate.ts` (`find.ts` ja CLI kasutavad seda). Leping v0.13.0: `ObliquePoseSource` += `search`; admin-vaates on uus silt.
+- Loode tn 3 Karksi-Nuia: 3/3 möödalõiget leiti õigele majale (kaks täpse `edges` asendiga). Kakumäe tee 37 jäi samaks, Sihi 127 juures valeleide pole. Tabel: `docs/validation/oblique-a5.md`.
+Jäi: lävendid on kahe maja peal paika pandud; roheline katus ja sillutatud hoov on teadaolevad piirangud; `locateHouseCrop`-il pole API ühiktesti (kontrollitud päris Fotoladu vastu).

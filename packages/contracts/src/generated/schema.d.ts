@@ -1066,11 +1066,13 @@ export interface components {
          * @description CC-11. Kust kaamera asend tuli:
          *     - `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);
          *     - `edges`: täpsustatud LOD2 katuse servade järgi fotol;
+         *     - `search` (CC-14): nurgad olid kaugel nihkes, maja otsiti sama foto laiemalt väljalõikelt üles
+         *       (katuse kontuur servadel, sees mitte rohelus) ja väljalõige tehti selle ümber;
          *     - `admin`: admin parandas klõpsudega.
          *
          * @enum {string}
          */
-        ObliquePoseSource: "corners" | "edges" | "admin";
+        ObliquePoseSource: "corners" | "edges" | "search" | "admin";
         /** @description CC-11. Kaamera asendi kokkuvõte (asend ise jääb serverisse). */
         ObliquePose: {
             source: components["schemas"]["ObliquePoseSource"];

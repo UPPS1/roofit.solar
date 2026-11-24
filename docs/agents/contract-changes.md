@@ -162,6 +162,14 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE — Roof3D joonistab seina oma värviga ja mitu katusealust ühe serva peal. BE — fassaadi lugeja ei pea välja täitma (valikuline). Mockid ei muutu.
 - Olek: rakendatud v0.12.0
 
+### CC-14: kaamera asend „search“ (maja otsitakse laiemalt väljalõikelt)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: A2, kasutaja palve (Loode tn 3, Karksi-Nuia)
+- Tüüp: lisav (uus enum-väärtus ainult väljundis)
+- Muudatus: `ObliquePoseSource` += `search`.
+- Põhjus: mõne lennu Fotoladu nurgad on 10–20 m nihkes (Karksi-Nuia, 2024-05-18) ja väljalõige jääb majast mööda. Kasutaja soov: uusimat fotot ei vahetata, vaid maja otsitakse sama foto laiemalt väljalõikelt üles.
+- Mõju: BE — `oblique/locate.ts` (katus rohelusel → lai väljalõige → `searchHouse` roof-geometry's → uus väljalõige). FE — admini kaldaerofotode vahekaart näitab uut asendi silti. Mockid ei muutu.
+- Olek: rakendatud v0.13.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -178,3 +186,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.10.0 | 2026-11-23 | CC-11: `GET`/`POST /v1/admin/roof-requests/{requestId}/oblique-photos`, `…/{obliquePhotoId}/crop`, `…/{obliquePhotoId}/pose` (kaldaerofotod seinte kaupa, roadmap A) |
 | 0.11.0 | 2026-11-24 | CC-12: `GET`/`POST /v1/roof-requests/{requestId}/facade`, `GET`/`POST /v1/admin/roof-requests/{requestId}/facade`, `FacadeAppearance` (fassaadi tulemus lepingusse) |
 | 0.12.0 | 2026-11-24 | CC-13: `FacadeWall.color` (valikuline), mitu katusealust ühel seinal (`FacadeShelter` kirjeldus) |
+| 0.13.0 | 2026-11-24 | CC-14: `ObliquePoseSource` += `search` (maja otsitakse laiemalt väljalõikelt) |

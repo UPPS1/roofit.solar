@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.12.0",
+    version: "0.13.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -3628,9 +3628,10 @@ var openapi_default = {
         enum: [
           "corners",
           "edges",
+          "search",
           "admin"
         ],
-        description: "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3\u20138 m nihkes);\n- `edges`: t\xE4psustatud LOD2 katuse servade j\xE4rgi fotol;\n- `admin`: admin parandas kl\xF5psudega.\n"
+        description: "CC-11. Kust kaamera asend tuli:\n- `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3\u20138 m nihkes);\n- `edges`: t\xE4psustatud LOD2 katuse servade j\xE4rgi fotol;\n- `search` (CC-14): nurgad olid kaugel nihkes, maja otsiti sama foto laiemalt v\xE4ljal\xF5ikelt \xFCles\n  (katuse kontuur servadel, sees mitte rohelus) ja v\xE4ljal\xF5ige tehti selle \xFCmber;\n- `admin`: admin parandas kl\xF5psudega.\n"
       },
       ObliquePose: {
         type: "object",

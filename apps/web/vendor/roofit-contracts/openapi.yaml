@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.12.0
+  version: 0.13.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -2227,11 +2227,13 @@ components:
 
     ObliquePoseSource:
       type: string
-      enum: [corners, edges, admin]
+      enum: [corners, edges, search, admin]
       description: |
         CC-11. Kust kaamera asend tuli:
         - `corners`: Fotoladu kaadri nurgad maapinnal (sageli 3–8 m nihkes);
         - `edges`: täpsustatud LOD2 katuse servade järgi fotol;
+        - `search` (CC-14): nurgad olid kaugel nihkes, maja otsiti sama foto laiemalt väljalõikelt üles
+          (katuse kontuur servadel, sees mitte rohelus) ja väljalõige tehti selle ümber;
         - `admin`: admin parandas klõpsudega.
 
     ObliquePose:

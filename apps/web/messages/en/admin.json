@@ -337,7 +337,8 @@
     "pose": {
       "corners": "pose from Fotoladu's corners ({px} px)",
       "edges": "pose from the roof edges ({px} px)",
-      "admin": "pose corrected (error {rms} px)"
+      "admin": "pose corrected (error {rms} px)",
+      "search": "house found on a wider crop ({px} px)"
     },
     "correct": "Correct the pose",
     "stepPick": "1. Pick a roof corner on the drawing (white circle).",

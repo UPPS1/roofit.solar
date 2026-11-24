@@ -120,3 +120,13 @@ export {
   type ImageView,
   type Segment3,
 } from './oblique-refine';
+export {
+  FOUND_GREEN_SHARE,
+  MISSING_GREEN_SHARE,
+  roofSamples,
+  searchHouse,
+  shiftPose,
+  vegetationShare,
+  type HouseSearch,
+  type RgbImage,
+} from './oblique-search';
