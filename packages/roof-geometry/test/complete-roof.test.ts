@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { completeRoof, layoutPanels, measureRoof, type CompletionPoint, type Vec2 } from '../src/index';
-import { EAVE_M, ORIGIN, gable10x8x30, lShapeValley } from './shapes';
+import {
+  completeRoof,
+  layoutPanels,
+  measureRoof,
+  selfIntersects,
+  type CompletionPoint,
+  type Vec2,
+} from '../src/index';
+import { EAVE_M, ORIGIN, flat15x10, gable10x8x30, lShapeValley } from './shapes';
 
 const tan30 = Math.tan((30 * Math.PI) / 180);
 const PRODUCT = { id: 'test-1100x1800', name: 'Test module', widthM: 1.1, lengthM: 1.8, powerWp: 400 };
@@ -116,5 +123,32 @@ describe('completeRoof', () => {
     expect(cover.vertices.every((v) => v.z === EAVE_M)).toBe(true);
     expect(model.source.quality).toBe('medium');
     expect(model.footprint.some((v) => xy(v).y < -3)).toBe(true);
+  });
+
+  it('a carport in a re-entrant corner keeps its own outline, not a hull round the house', () => {
+    // L-shaped house, notch x 0..2, y -6..0; a flat carport at 2.5 m fills it and reaches 2 m west
+    const pts: CompletionPoint[] = [];
+    for (let x = -2; x <= 1.81; x += 0.4) for (let y = -5.8; y <= -0.19; y += 0.4) pts.push(at(x, y, 2.5));
+    const { model, report } = completeRoof(lShapeValley(), { points: pts, flight: 'madal' });
+    const cover = model.facets.find((f) => f.role === 'cover');
+    expect(report.covers).toHaveLength(1);
+    expect(selfIntersects(cover!.vertices)).toBe(false);
+    const m = measureRoof(model);
+    const area = m.facets.find((f) => f.id === cover!.id)!.areaPlanM2;
+    expect(area).toBeGreaterThan(17); // 3.8 × 5.6 = 21 m² of points, up to the walls
+    expect(area).toBeLessThan(27);
+    // nothing of the house is inside it
+    const centre = cover!.vertices.reduce((s, v) => ({ x: s.x + xy(v).x, y: s.y + xy(v).y }), { x: 0, y: 0 });
+    expect(centre.x / cover!.vertices.length).toBeLessThan(2);
+  });
+
+  it('a flat roof going on 1.2 m past its edge is a canopy, not an eave', () => {
+    const tan2 = Math.tan((2 * Math.PI) / 180);
+    const pts: CompletionPoint[] = [];
+    for (let x = 1; x <= 14; x += 0.5)
+      for (let y = -0.3; y >= -1.25; y -= 0.3) pts.push(at(x, y, EAVE_M + y * tan2));
+    const { report } = completeRoof(flat15x10(), { points: pts, flight: 'madal' });
+    expect(report.eaves).toHaveLength(0);
+    expect(report.covers).toHaveLength(1);
   });
 });

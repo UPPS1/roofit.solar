@@ -24,6 +24,15 @@ const MIN_HEIGHT_M = 2.2;
 const MAX_ABOVE_RIDGE_M = 0.4;
 const PLANE_RESIDUAL_M = 0.1;
 const EAVE_MAX_M = 2;
+/**
+ * A flat roof's edge reaches past the outline by a small overhang at most. Further out, the same plane
+ * goes on as a canopy (a carport, a boat shelter): those points are left to the covers.
+ */
+const EAVE_MAX_FLAT_M = 0.6;
+const FLAT_DEG = 5;
+/** Cover outline from the points: grid cell and how far the outline may cut a corner (m). */
+const COVER_CELL_M = 0.5;
+const COVER_SIMPLIFY_M = 0.7;
 const EAVE_MIN_SPAN_M = 2;
 const EAVE_MIN_M = 0.2;
 const GAP_MADAL_M = 0.6;
@@ -419,6 +428,7 @@ function extendEaves(
     const outs = samples.map((s) => s.out).sort((a, b) => a - b);
     const extension = Math.min(EAVE_MAX_M, outs[Math.round(0.8 * (outs.length - 1))]!);
     if (extension < EAVE_MIN_M) continue;
+    if (pitchDeg(e.plane) < FLAT_DEG && extension > EAVE_MAX_FLAT_M) continue;
     const facet = model.facets[e.facetIndex]!;
     addShift(facet.vertices[e.i]!, e.nx * extension, e.ny * extension);
     addShift(facet.vertices[e.j]!, e.nx * extension, e.ny * extension);
@@ -499,6 +509,236 @@ function acceptCover(
   return { ring: ccw.map((p, i) => ({ x: p.x, y: p.y, z: zs[i]! })), heightSource };
 }
 
+/**
+ * The outline of a cover from where its points are: a grid of 0.5 m cells, closed (grown by a cell and
+ * shrunk back, so the gaps between laser returns fill and nothing grows), holes filled, the largest
+ * piece, its outer boundary simplified. A convex hull would bridge the house's re-entrant corners and
+ * take in the house itself (Pilliroo tn 11: a boat shelter in the notch came out larger than the house).
+ * Cells inside the footprint are left out and the strip up to the wall (within `gap`) is filled in, so
+ * the cover meets the wall without overlapping the house.
+ */
+export function occupancyRing(
+  points: readonly Vec2[],
+  footprint: readonly Vec2[],
+  gap: number,
+): Vec2[] | null {
+  if (points.length < 3) return null;
+  const c = COVER_CELL_M;
+  const pad = 3;
+  const x0 = Math.min(...points.map((p) => p.x)) - pad * c;
+  const y0 = Math.min(...points.map((p) => p.y)) - pad * c;
+  const w = Math.ceil((Math.max(...points.map((p) => p.x)) - x0) / c) + pad + 1;
+  const h = Math.ceil((Math.max(...points.map((p) => p.y)) - y0) / c) + pad + 1;
+  const idx = (i: number, j: number) => j * w + i;
+  const inGrid = (i: number, j: number) => i >= 0 && j >= 0 && i < w && j < h;
+  let occ = new Uint8Array(w * h);
+  for (const p of points) occ[idx(Math.floor((p.x - x0) / c), Math.floor((p.y - y0) / c))] = 1;
+  const morph = (src: Uint8Array, grow: boolean) => {
+    const out = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        let any = false;
+        let all = true;
+        for (let dj = -1; dj <= 1; dj++)
+          for (let di = -1; di <= 1; di++) {
+            const v = inGrid(i + di, j + dj) ? src[idx(i + di, j + dj)]! : 0;
+            any ||= v === 1;
+            all &&= v === 1;
+          }
+        out[idx(i, j)] = (grow ? any : all) ? 1 : 0;
+      }
+    return out;
+  };
+  occ = morph(morph(occ, true), false);
+  // fill holes: whatever the outside cannot reach
+  const outside = new Uint8Array(w * h);
+  const stack: [number, number][] = [[0, 0]];
+  outside[0] = 1;
+  while (stack.length) {
+    const [i, j] = stack.pop()!;
+    for (const [di, dj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const a = i + di;
+      const b = j + dj;
+      if (!inGrid(a, b) || outside[idx(a, b)] || occ[idx(a, b)]) continue;
+      outside[idx(a, b)] = 1;
+      stack.push([a, b]);
+    }
+  }
+  for (let k = 0; k < w * h; k++) if (!outside[k]) occ[k] = 1;
+  // the house is not the cover; the strip between the points and the wall (within `gap`) is
+  const centre = (i: number, j: number) => ({ x: x0 + (i + 0.5) * c, y: y0 + (j + 0.5) * c });
+  const near = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const p = centre(i, j);
+      if (pointInRing(p, footprint)) {
+        occ[idx(i, j)] = 0;
+        continue;
+      }
+      if (occ[idx(i, j)] || distanceToRing(p, footprint) > gap) continue;
+      for (let dj = -2; dj <= 2 && !near[idx(i, j)]; dj++)
+        for (let di = -2; di <= 2; di++)
+          if (inGrid(i + di, j + dj) && occ[idx(i + di, j + dj)]) {
+            near[idx(i, j)] = 1;
+            break;
+          }
+    }
+  for (let k = 0; k < w * h; k++) if (near[k]) occ[k] = 1;
+  const reach = new Uint8Array(w * h);
+  const todo: [number, number][] = [[0, 0]];
+  reach[0] = 1;
+  while (todo.length) {
+    const [i, j] = todo.pop()!;
+    for (const [di, dj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const a2 = i + di;
+      const b2 = j + dj;
+      if (!inGrid(a2, b2) || reach[idx(a2, b2)] || occ[idx(a2, b2)]) continue;
+      reach[idx(a2, b2)] = 1;
+      todo.push([a2, b2]);
+    }
+  }
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++)
+      if (!reach[idx(i, j)] && !pointInRing(centre(i, j), footprint)) occ[idx(i, j)] = 1;
+  // largest 4-connected piece
+  const label = new Int32Array(w * h).fill(-1);
+  let best = -1;
+  let bestSize = 0;
+  let n = 0;
+  for (let k = 0; k < w * h; k++) {
+    if (!occ[k] || label[k] !== -1) continue;
+    const queue = [k];
+    label[k] = n;
+    let size = 0;
+    while (queue.length) {
+      const q = queue.pop()!;
+      size += 1;
+      const i = q % w;
+      const j = (q - i) / w;
+      for (const [di, dj] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const a = i + di;
+        const b = j + dj;
+        if (!inGrid(a, b)) continue;
+        const r = idx(a, b);
+        if (occ[r] && label[r] === -1) {
+          label[r] = n;
+          queue.push(r);
+        }
+      }
+    }
+    if (size > bestSize) {
+      bestSize = size;
+      best = n;
+    }
+    n += 1;
+  }
+  if (best < 0) return null;
+  const inside = (i: number, j: number) => inGrid(i, j) && label[idx(i, j)] === best;
+  // boundary edges, counter-clockwise around the piece: every side between a piece cell and a non-piece
+  // cell, as [from corner, to corner]. A corner where two cells only touch diagonally has two edges out.
+  type Edge = { a: [number, number]; b: [number, number]; used: boolean };
+  const edges: Edge[] = [];
+  const out = new Map<string, number[]>();
+  const k2 = (i: number, j: number) => `${i},${j}`;
+  const add = (a: [number, number], b: [number, number]) => {
+    edges.push({ a, b, used: false });
+    const key = k2(a[0], a[1]);
+    out.set(key, [...(out.get(key) ?? []), edges.length - 1]);
+  };
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      if (!inside(i, j)) continue;
+      if (!inside(i, j - 1)) add([i, j], [i + 1, j]);
+      if (!inside(i + 1, j)) add([i + 1, j], [i + 1, j + 1]);
+      if (!inside(i, j + 1)) add([i + 1, j + 1], [i, j + 1]);
+      if (!inside(i - 1, j)) add([i, j + 1], [i, j]);
+    }
+  // every loop; at a two-way corner turn left (stay on the same cell); the largest loop is the outline
+  const turn = (d: [number, number], e: Edge) => {
+    const f = [e.b[0] - e.a[0], e.b[1] - e.a[1]];
+    const cross = d[0] * f[1]! - d[1] * f[0]!;
+    return cross > 0 ? 0 : cross === 0 ? 1 : 2;
+  };
+  let loop: Vec2[] = [];
+  let loopArea = 0;
+  for (let s = 0; s < edges.length; s++) {
+    if (edges[s]!.used) continue;
+    const pts: Vec2[] = [];
+    let e = edges[s]!;
+    for (let guard = 0; guard <= edges.length; guard++) {
+      e.used = true;
+      pts.push({ x: x0 + e.a[0] * c, y: y0 + e.a[1] * c });
+      const d: [number, number] = [e.b[0] - e.a[0], e.b[1] - e.a[1]];
+      const options = (out.get(k2(e.b[0], e.b[1])) ?? []).map((n) => edges[n]!).filter((o) => !o.used);
+      if (options.length === 0) break;
+      e = options.sort((x, y) => turn(d, x) - turn(d, y))[0]!;
+    }
+    const area = signedArea2(pts) / 2;
+    if (area > loopArea) {
+      loopArea = area;
+      loop = pts;
+    }
+  }
+  if (loop.length < 3) return null;
+  const simple = simplifyRing(loop, COVER_SIMPLIFY_M);
+  const ring = ensureCounterClockwise(
+    simple.filter((p, i) => !samePoint(p, simple[(i + 1) % simple.length]!)),
+  );
+  return ring.length >= 3 ? ring : null;
+}
+
+/** Douglas–Peucker on a closed ring, split at its two farthest-apart points. */
+function simplifyRing(ring: readonly Vec2[], tol: number): Vec2[] {
+  const a = 0;
+  let b = 0;
+  let far = -1;
+  for (let i = 0; i < ring.length; i++) {
+    const d = Math.hypot(ring[i]!.x - ring[0]!.x, ring[i]!.y - ring[0]!.y);
+    if (d > far) {
+      far = d;
+      b = i;
+    }
+  }
+  const dp = (pts: Vec2[]): Vec2[] => {
+    if (pts.length <= 2) return pts;
+    const s = pts[0]!;
+    const e = pts[pts.length - 1]!;
+    const len = Math.hypot(e.x - s.x, e.y - s.y) || 1;
+    let worst = 0;
+    let at = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i]!;
+      const d = Math.abs((e.x - s.x) * (s.y - p.y) - (s.x - p.x) * (e.y - s.y)) / len;
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
+    }
+    if (worst <= tol) return [s, e];
+    const left = dp(pts.slice(0, at + 1));
+    return [...left.slice(0, -1), ...dp(pts.slice(at))];
+  };
+  const first = ring.slice(a, b + 1);
+  const second = [...ring.slice(b), ...ring.slice(0, a + 1)];
+  return [...dp(first).slice(0, -1), ...dp(second).slice(0, -1)];
+}
+
+/** Older outline: the cluster's convex hull closed along the footprint. Kept for small clusters. */
 function ringFromCluster(points: readonly Vec2[], footprint: readonly Vec2[], gap: number): Vec2[] | null {
   const hull = ensureCounterClockwise(convexHull(points));
   if (hull.length < 3) return null;
@@ -704,7 +944,11 @@ export function completeRoof(model: RoofModel, evidence: CompleteRoofEvidence = 
       pushRejection(rejected, 'detached', group.length);
       continue;
     }
-    const ring = ringFromCluster(group, next.footprint, gap);
+    // the points' own outline; a hull only for a handful of points
+    const ring =
+      group.length >= 40
+        ? occupancyRing(group, next.footprint, gap)
+        : ringFromCluster(group, next.footprint, gap);
     if (!ring) {
       pushRejection(rejected, 'cover-boundary', group.length);
       continue;

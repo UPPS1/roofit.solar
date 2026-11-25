@@ -31,6 +31,7 @@ import {
   type Vec3,
   type XY,
 } from './plan-geometry';
+import { coverPosts, isCoverFacet } from './cover-posts';
 import { overhangsByEdge } from './overhangs';
 
 export interface Roof3DLayers {
@@ -565,7 +566,7 @@ function buildRoof(
     list.push(shelter);
     sheltersByEdge.set(shelter.edgeKey, list);
   }
-  type Span = { a: XY; b: XY; ha: number; hb: number; ka: string; kb: string };
+  type Span = { a: XY; b: XY; ha: number; hb: number; ka: string; kb: string; facet: string };
   const spans = new Map<string, Span[]>();
   const shellFacets: ShellFacetIn[] = [];
   for (const f of m.facets) {
@@ -581,6 +582,7 @@ function buildRoof(
         hb: heights[i + 1] ?? 0,
         ka: vertexKey(ring[i]!),
         kb: vertexKey(ring[i + 1]!),
+        facet: f.id,
       });
       spans.set(key, list);
     }
@@ -784,6 +786,8 @@ function buildRoof(
     walls.add(frame, leaf);
   };
   for (const [key, list] of spans) {
+    // a cover (carport, boat shelter) stands on posts: no wall under it
+    if (list.every((s) => isCoverFacet(s.facet))) continue;
     const first = list.length === 1 ? inset(list[0]!) : list[0]!;
     if (list.length === 1) {
       const spec = byEdge.get(key);
@@ -898,6 +902,30 @@ function buildRoof(
       Math.max(first.ha, oha),
       Math.max(first.hb, ohb),
     );
+  }
+  // Covers: posts along their free edges, up to the roof's underside
+  const houseSegments = [...spans.values()]
+    .filter((list) => list.length === 1 && !isCoverFacet(list[0]!.facet))
+    .map((list) => [list[0]!.a, list[0]!.b] as [XY, XY]);
+  for (const f of m.facets) {
+    if (!isCoverFacet(f.id)) continue;
+    const ring = outerRing(f.polygon);
+    const pts2 = ring.slice(0, -1).map(project);
+    const plane = facetPlanes.get(f.id);
+    for (const [x, y] of coverPosts(pts2, houseSegments)) {
+      const top = plane
+        ? Math.abs(plane.normal.y) < 1e-6
+          ? plane.point.y
+          : plane.point.y -
+            (plane.normal.x * (x - plane.point.x) + plane.normal.z * (-y - plane.point.z)) / plane.normal.y
+        : 2.4;
+      const h = Math.max(0.5, top - 0.08);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), dressing.frame);
+      post.position.set(x, h / 2, -y);
+      post.castShadow = true;
+      walls.add(post);
+      addFacadeSnap(new THREE.Vector3(x, 0, -y));
+    }
   }
   scene.add(walls);
 

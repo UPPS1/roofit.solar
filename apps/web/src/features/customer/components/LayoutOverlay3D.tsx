@@ -10,7 +10,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '../facade';
 import { fractionAlong, placeOnSpan } from '../facade-span';
-import { buildRoofShell, ontoWallLine, type ShellFacetIn, type ShellGable } from '../roof-shell';
+import {
+  buildRoofShell,
+  ontoWallLine,
+  ROOF_THICKNESS_M,
+  type ShellFacetIn,
+  type ShellGable,
+} from '../roof-shell';
+import { coverPosts, isCoverFacet } from '@/components/roof/cover-posts';
 import { overhangsByEdge } from '@/components/roof/overhangs';
 import {
   measurementProjection,
@@ -671,7 +678,36 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
       addShelterSlab(walls, wallA, wallB, shelter, center, shelterMat);
     }
   };
+  // Covers (carport, boat shelter) stand on posts along their free edges, no walls under them
+  const houseSegments: [XY, XY][] = [];
   for (const f of view.facets) {
+    if (isCoverFacet(f.id)) continue;
+    const ring = outerRing(f.polygon);
+    for (let i = 0; i < ring.length - 1; i++) {
+      if ((segmentUse.get(segKey(ring[i]!, ring[i + 1]!)) ?? 0) === 1)
+        houseSegments.push([project(ring[i]!), project(ring[i + 1]!)]);
+    }
+  }
+  for (const f of view.facets) {
+    if (!isCoverFacet(f.id)) continue;
+    const plane = facetPlanes.get(f.id);
+    const ring = outerRing(f.polygon).slice(0, -1).map(project);
+    for (const [x, y] of coverPosts(ring, houseSegments)) {
+      const top = plane
+        ? Math.abs(plane.normal.y) < 1e-6
+          ? plane.point.y
+          : plane.point.y -
+            (plane.normal.x * (x - plane.point.x) + plane.normal.z * (-y - plane.point.z)) / plane.normal.y
+        : 2.4;
+      const h = Math.max(0.5, top - ROOF_THICKNESS_M - 0.05);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), wallMat);
+      post.position.set(x, h / 2, -y);
+      post.castShadow = true;
+      walls.add(post);
+    }
+  }
+  for (const f of view.facets) {
+    if (isCoverFacet(f.id)) continue;
     const ring = outerRing(f.polygon);
     const heights = f.vertexHeightsM ?? [];
     for (let i = 0; i < ring.length - 1; i++) {

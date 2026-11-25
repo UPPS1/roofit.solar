@@ -72,6 +72,8 @@ function outlineEdges(m: RoofMeasurementResult) {
   const pitch = new Map(m.facets.map((f) => [f.id, f.pitchDeg]));
   return m.edges.flatMap((e) => {
     if (e.type !== 'eave' && e.type !== 'rake') return [];
+    // a cover's edges (C1, … from the roof completion) are not on the building outline
+    if (e.facetIds.every((id) => /^C\d+$/.test(id))) return [];
     const own = e.facetIds[0]!;
     const pts = e.line.coordinates.map((c) => toLocal(c as [number, number]));
     const a = pts[0]!;

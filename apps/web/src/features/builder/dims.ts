@@ -2,6 +2,7 @@
 // its ends, CC-16), its heights above its own ground (CC-15) and every window and door in metres.
 // The same wall positions as the 3D view: `buildRoofShell` with the same overhangs.
 import type { RoofMeasurement } from '@roofit/contracts';
+import { isCoverFacet } from '@/components/roof/cover-posts';
 import { overhangsByEdge, edgeKeyOf } from '@/components/roof/overhangs';
 import { measurementProjection, outerRing, vertexKey, type XY } from '@/components/roof/plan-geometry';
 import type { FacadeAppearance } from '@/features/customer/facade';
@@ -85,7 +86,7 @@ export function builderDims(m: RoofMeasurement, facade?: FacadeAppearance | null
   const walls =
     facade?.walls ??
     m.edges
-      .filter((e) => e.type === 'eave' || e.type === 'rake')
+      .filter((e) => (e.type === 'eave' || e.type === 'rake') && !e.facetIds.every(isCoverFacet))
       .map((e, i) => {
         const c = e.line.coordinates;
         const [ax, ay] = project(c[0]!);

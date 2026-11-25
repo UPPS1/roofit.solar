@@ -2,12 +2,14 @@
 import type { FacadeOpening, FacadeWall } from './types';
 
 export type FacetLike = {
+  id?: string;
   polygon?: { coordinates?: number[][][] };
   vertexHeightsM?: number[];
 };
 
 export type EdgeLike = {
   type?: string;
+  facetIds?: string[];
   line?: { coordinates?: number[][] };
 };
 
@@ -135,7 +137,13 @@ function verticalFaces(facets: FacetLike[], edges: EdgeLike[], limit: number): F
 }
 
 /** Longest exterior walls, capped so the prompt stays small. */
-export function exteriorWalls(facets: FacetLike[], edges: EdgeLike[] = [], limit = 16): FacadeWall[] {
+const isCover = (id: string | undefined) => typeof id === 'string' && /^C\d+$/.test(id);
+
+export function exteriorWalls(all: FacetLike[], allEdges: EdgeLike[] = [], limit = 16): FacadeWall[] {
+  // covers (C1, C2, … from the roof completion: a carport, a boat shelter) stand on posts, no walls;
+  // where a cover meets the house, the house's own edge is the wall
+  const facets = all.filter((f) => !isCover(f.id));
+  const edges = allEdges.filter((e) => !(e.facetIds?.length && e.facetIds.every(isCover)));
   if (edges.length > 0) return verticalFaces(facets, edges, limit);
   const use = new Map<string, { count: number; start: LonLat; end: LonLat; h0: number; h1: number }>();
   const samples: LonLat[] = [];

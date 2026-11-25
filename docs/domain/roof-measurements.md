@@ -117,6 +117,7 @@ Viilkatuse kaks kallet ehitatakse tavaliselt sama pikaks. Kui LOD2 annab ühele 
   2. **Ehitisregister:** ehitisalune pind (seinte järgi, projektist) vs katuse kontuuri pind. Vahe jagatakse servadele kaaludega räästas 1 · otsaserv 0,6 · lamekatuse serv 0,3. Kasutatakse ainult siis, kui ehitisalune pind on 60–99,5% kontuuri pinnast ja räästas tuleb 0,15–1,2 m; muidu on registri andmed teise hoone osa või vigased (nt kortermaja, puuduv pind).
   3. **Tüüpiline [vaikimisi]:** räästas 0,5 m · otsaserv 0,3 m · lamekatuse serv 0,15 m.
 - Serv, mille all on madalam katus (nt garaaži lamekatus), saab räästa nagu teised — katus ulatub ka seal seinast üle. Ehitisregistri hinnangus seda serva ei arvestata, sest selle all pole maapinda ja ehitisalune pind seda ei näe.
+- **Katusealune** (autovarjualune, paadi katusealune, veranda katus): katus, mille laserandmed näitavad hoonekontuurist väljaspool. Kõik seintega osad on hoonekontuuris (ETAK), nii et väljaspool olev katus seisab postidel. Katuse täiendus (`ROOF_COMPLETION`) lisab selle tahuna id-ga `C1`, `C2`, … (lepingus rolli välja pole; paigutus ja 3D tunnevad selle id järgi ära). Kuju tuleb laserpunktide asukohast (0,5 m ruudustik, mitte kumer ümbris), maja kontuuri sisse ei ulatu. Lamekatuse serv, mis jätkub üle 0,6 m väljapoole, on katusealune, mitte räästas. 3D joonistab katusealuse alla postid (vabade servade nurkades ja iga ≤ 3 m järel, mitte maja seina ääres), seinu mitte; fassaadi lugemine ja ehitaja vaade selle servi seinteks ei loe.
 
 ## 4. Andmekvaliteet (`source.quality`)
 
