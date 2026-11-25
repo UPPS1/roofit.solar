@@ -63,17 +63,26 @@ Mida see näitab:
 
 ### Räästad: allikad Loode tn 3 joonise vastu
 
-Joonisel on viilu poolt vaadates katus 11,43 m ja sein 8,94 m (LOD2 kontuur 11,14 m), seega pikiküljel räästas ~1,1 m; lääneviilul ~0,6 m.
+Joonisel on viilu poolt vaadates katus 11,43 m ja sein 8,94 m (LOD2 kontuur 11,14 m), seega pikiküljel räästas ~1,1 m. Otsaräästast joonisel mõõdetud pole (varasem 0,6 m oli tuletatud korstna kohast).
 
 | Allikas | Räästas pikiküljel | Otsaserv | Viilusein (11,14 m kontuur) |
 |---|---|---|---|
-| Joonis (tõde) | 1,1 m | 0,6 m | 8,94 m |
+| Joonis (tõde) | 1,1 m | — | 8,94 m |
 | Ehitisregister (186 m² vs 197,6 m²) | 0,29 m | 0,17 m | 10,56 m |
 | Tüüpiline [vaikimisi] | 0,5 m | 0,3 m | 10,14 m |
 | Fotode üldhinnang (`eaveOverhangM`) | 0,6 m | 0,36 m | 9,94 m |
-| Fotod, katuse otsad nurkade taga | — | — | ei mõõdetud: API võti oli kehtetu (2026-11-25) |
+| Fotod, katuse otsad nurkade taga (märgitud käsitsi, sama arvutus) | ≥ 0,7–0,97 (põhi), ≥ 1,0–1,29 (lõuna) | 1,15–1,38 m (lääs) | ≤ 9,4 m |
 
-16 testmaja peale annab ehitisregister räästaks tavaliselt 0,2–0,5 m × ümbermõõt. Loode tn 3 räästas on erakordselt suur ja register jääb siin alla. Seepärast on fotodelt mõõdetud räästas esimene allikas. Kui API võti töötab, tuleb Loode tn 3 fotod uuesti lugeda (`POST /v1/admin/roof-requests/{id}/facade`) ja tulemus lisada tabelisse.
+16 testmaja peale annab ehitisregister räästaks tavaliselt 0,2–0,5 m × ümbermõõt. Loode tn 3 räästas on erakordselt suur ja register jääb siin alla. Seepärast on fotodelt mõõdetud räästas esimene allikas.
+
+Fotod (2026-11-25, AI asemel märgitud käsitsi, arvutus `rectifyWall` + `roofEndMetres`):
+
+- **Foto viilu poole otse eest:** pikikülgede räästa otsad jäävad kaadrist välja (räästas on suurem kui pildistaja kaugusel kaadrisse mahub). Kaadri servas olev räästas annab alampiiri: põhjas vähemalt 0,7–0,97 m, lõunas vähemalt 1,0–1,29 m. See sobib joonisega.
+- **Lõunakülg otse eest:** lääne otsaräästas 1,15 m (kui räästa ots on lõunaräästa võrra, 1,1 m, kaamerale lähemal) kuni 1,38 m (tüüpilise 0,5 m korral). Põhjakülje foto annab sama suurusjärgu.
+- **Nurga alt (loodest):** kaugema nurga taga tuli 0,38 seina laiusest. Vale: räästa ots on seinast eespool ja nurga alt vaadates paistab see kaugemal. Sellised fotod jäetakse nüüd vahele (`isFrontal`: seina nurgad fotol ≤ 1,35 korda erineva kõrgusega).
+- **Parand:** räästa ots on kaamerale lähemal kui sein, nii et see paistab pildi keskelt kaugemal. Kood tõmbab otsa tagasi teguriga (d − 0,5 m) / d. Kaamera kaugus d tuleb seina laiusest pikslites ja telefoni tavalisest objektiivist (26 mm). Ilma parandita oleks lääne otsaräästas 1,56 m.
+
+Loode tn 3 fassaadil on nüüd pikiküljed 1,1 m (joonis, fotod kinnitavad) ja lääneviil 1,15 m (fotod).
 
 Fassaadi lugemine API-s (`POST …/facade`) teeb nüüd järjest: AI lugemine → korrastamine → maapind laserandmetest (kui kaart on olemas) → salvestamine.
 

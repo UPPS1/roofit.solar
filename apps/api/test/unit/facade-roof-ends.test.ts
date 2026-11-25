@@ -55,6 +55,7 @@ describe('roof ends past the corners', () => {
       image,
       roofLeft: { x: 0, y: 105 }, // 100 px = 0.1 of the wall past the left corner
       roofRight: { x: 1150, y: 95 },
+      roofEndDepthM: 0, // on the wall's plane: no pull towards the centre
     });
     expect(r!.roofEnds.left).toBeCloseTo(0.1, 3);
     expect(r!.roofEnds.right).toBeCloseTo(0.05, 3);
@@ -76,6 +77,42 @@ describe('roof ends past the corners', () => {
       roofLeft: { x: 150, y: 100 },
     });
     expect(inside!.roofEnds.left).toBeNull(); // on the wall
+  });
+
+  it('reads roof ends only on a wall seen about straight on (Loode tn 3 photos)', () => {
+    const photo = { widthPx: 1568, heightPx: 1176 };
+    // the west gable from the north-west: the near corner 354 px tall, the far one 180 px
+    const angled = rectifyWall({
+      quad: {
+        groundLeft: { x: 800, y: 882 },
+        groundRight: { x: 1352, y: 780 },
+        eaveRight: { x: 1340, y: 600 },
+        eaveLeft: { x: 800, y: 528 },
+      },
+      lengthM: 11.14,
+      heightM: 3,
+      openings: [],
+      image: photo,
+      roofLeft: { x: 728, y: 527 },
+      roofRight: { x: 1427, y: 590 },
+    });
+    expect(angled!.roofEnds).toEqual({ left: null, right: null });
+    // the south side straight on: the west end 0.155 of the wall past the corner on the wall's plane,
+    // 0.134 once pulled back for standing 0.5 m nearer the camera (about 18 m away)
+    const straight = rectifyWall({
+      quad: {
+        groundLeft: { x: 207, y: 603 },
+        groundRight: { x: 993, y: 608 },
+        eaveRight: { x: 993, y: 445 },
+        eaveLeft: { x: 207, y: 425 },
+      },
+      lengthM: 12.63,
+      heightM: 3,
+      openings: [],
+      image: photo,
+      roofLeft: { x: 72, y: 395 },
+    });
+    expect(straight!.roofEnds.left).toBeCloseTo(0.134, 2);
   });
 
   it('the LOD2 edge is the wall plus both overhangs (Loode tn 3: 11.2 m outline, 8.94 m walls)', () => {
@@ -123,9 +160,10 @@ describe('roof ends past the corners', () => {
       { imageSizes: [image] },
     );
     const of = (w: FacadeWall) => appearance.eaves?.find((e) => e.edgeKey === edgeKeyOf(w.start, w.end));
-    // 0.08 of the wall each side of a 10 m edge: wall 10 / 1.16 = 8.62 m, overhangs 0.69 m
-    expect(of(walls[3]!)?.overhangM).toBeCloseTo(0.69, 2);
-    expect(of(walls[2]!)?.overhangM).toBeCloseTo(0.69, 2);
+    // 80 px past each corner of a 1000 px wall; the camera is about 9 m away and the ends 0.5 m nearer,
+    // so 0.048 of the wall each side: wall 10 / 1.095 = 9.13 m, overhangs 0.43–0.44 m
+    expect(of(walls[3]!)?.overhangM).toBeCloseTo(0.435, 1);
+    expect(of(walls[2]!)?.overhangM).toBeCloseTo(0.435, 1);
     expect(of(walls[0]!)).toBeUndefined();
   });
 });

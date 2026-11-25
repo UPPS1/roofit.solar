@@ -964,3 +964,8 @@ Tehtud: LOD2 katuse kontuur on katuse välisserv (ETAK; ehitisregistri ruumikuju
 - Loode tn 3: register 0,29 m (joonisel 1,1 m) — fassaadi fixture'il ja testpäringul on räästad joonistelt (pikiküljed 1,1, lääneviil 0,6), viilusein tuleb 8,94 m nagu joonisel. Tulemused `docs/validation/facade-benchmark.md`.
 Jäi: fotodelt katuse otste lugemist ei saanud päris fotodega proovida — `.env` ANTHROPIC_API_KEY andis 401 (kehtetu). Kui võti on korras, loe Loode tn 3 fotod uuesti ja võrdle joonisega. Kaldaerofotodel (teadaoleva kaamera asendiga) saaks seina nurgad maapinnal otse mõõta — järgmine samm.
 
+2026-11-25 · Räästad fotodelt, Loode tn 3 · Lead + BE (kasutaja palvel) · ülevaatusel
+Tehtud: API võtme asemel märkisin Loode tn 3 kliendi fotodel seina nurgad ja katuse otsad ise ning arvutasin need sama koodiga (`rectifyWall`, `roofEndMetres`). Viilufoto otse eest: räästad vähemalt 0,7–1,0 m (põhi) ja 1,0–1,3 m (lõuna), otsad jäävad kaadrist välja; lõunakülje foto: lääne otsaräästas 1,15 m. Fassaadi fixture ja testpäring: pikiküljed 1,1, lääneviil 1,15 (enne 0,6 — see oli tuletatud, mitte mõõdetud).
+Süsteemi parandused: katuse otsi loetakse ainult otse eest tehtud fotodelt (`isFrontal`; loodenurga foto andis 0,38 seina laiusest), ja ots tõmmatakse pildi keskme poole tagasi, sest see on kaamerale lähemal kui sein (`PHONE_FOCAL_SHARE`, `ROOF_END_DEPTH_M`). Tulemused `docs/validation/facade-benchmark.md`.
+Jäi: pikikülje räästa täpset väärtust fotodelt ei saa, kui otsad kaadrisse ei mahu — pildistamisjuhend võiks paluda viilu foto kaugemalt (terve katus kaadris).
+
