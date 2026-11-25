@@ -116,7 +116,7 @@ Viilkatuse kaks kallet ehitatakse tavaliselt sama pikaks. Kui LOD2 annab ühele 
   1. **Fotod** (kliendi fotod, kaldaerofotod): katuse otsad seina nurkade taga (viilu poolt pildistades paistavad räästad, pikikülje poolt otsaräästad) ja räästa alune serv. Tulemus on fassaadis `FacadeAppearance.eaves[]`.
   2. **Ehitisregister:** ehitisalune pind (seinte järgi, projektist) vs katuse kontuuri pind. Vahe jagatakse servadele kaaludega räästas 1 · otsaserv 0,6 · lamekatuse serv 0,3. Kasutatakse ainult siis, kui ehitisalune pind on 60–99,5% kontuuri pinnast ja räästas tuleb 0,15–1,2 m; muidu on registri andmed teise hoone osa või vigased (nt kortermaja, puuduv pind).
   3. **Tüüpiline [vaikimisi]:** räästas 0,5 m · otsaserv 0,3 m · lamekatuse serv 0,15 m.
-- Ülemise katuse serv, mille all on madalam katus (mitte maapind), räästast ei saa — sein on seal katuse serval.
+- Serv, mille all on madalam katus (nt garaaži lamekatus), saab räästa nagu teised — katus ulatub ka seal seinast üle. Ehitisregistri hinnangus seda serva ei arvestata, sest selle all pole maapinda ja ehitisalune pind seda ei näe.
 
 ## 4. Andmekvaliteet (`source.quality`)
 

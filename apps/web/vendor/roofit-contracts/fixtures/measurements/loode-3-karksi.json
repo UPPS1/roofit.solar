@@ -227,7 +227,7 @@
       "facetIds": [
         "F1"
       ],
-      "overhangM": 0
+      "overhangM": 0.17
     },
     {
       "id": "E2",
@@ -359,7 +359,7 @@
       "facetIds": [
         "F2"
       ],
-      "overhangM": 0
+      "overhangM": 0.17
     },
     {
       "id": "E8",

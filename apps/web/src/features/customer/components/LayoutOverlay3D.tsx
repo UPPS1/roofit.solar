@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '../facade';
 import { fractionAlong, placeOnSpan } from '../facade-span';
-import { buildRoofShell, type ShellFacetIn, type ShellGable } from '../roof-shell';
+import { buildRoofShell, ontoWallLine, type ShellFacetIn, type ShellGable } from '../roof-shell';
 import { overhangsByEdge } from '@/components/roof/overhangs';
 import {
   measurementProjection,
@@ -322,7 +322,23 @@ function addGable(
   const wall = new THREE.Mesh(quad, material);
   wall.castShadow = wall.receiveShadow = true;
   group.add(wall);
-  addOpenings(group, a, b, rawA.z, rawB.z, spec?.openings ?? [], center, materials, 1);
+  // facade fractions are of the outline edge: its ends moved onto the wall, its heights
+  const [lineA, lineB] = gable.outlineFeet;
+  const openAt = (p: { x: number; y: number }) => {
+    const q = ontoWallLine(p, rawA, rawB);
+    return toWorld([q.x, q.y], 0);
+  };
+  addOpenings(
+    group,
+    openAt(lineA),
+    openAt(lineB),
+    lineA.z,
+    lineB.z,
+    spec?.openings ?? [],
+    center,
+    materials,
+    1,
+  );
   const gableOut = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x);
   if (gableOut.dot(a.clone().lerp(b, 0.5).sub(center)) < 0) gableOut.negate();
   if (gableOut.lengthSq() > 1e-6) gableOut.normalize();
@@ -582,6 +598,8 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
     outerA: XY,
     outerB: XY,
     color?: string,
+    outerHa = ha,
+    outerHb = hb,
   ) => {
     const material = wallMaterialOf(wallMat, color);
     const porch = shelters.find((shelter) => shelter.width >= 0.7);
@@ -638,7 +656,16 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
       wall.castShadow = wall.receiveShadow = true;
       walls.add(wall);
     }
-    addOpenings(walls, wallA, wallB, ha, hb, openings, center, dressing, opacity);
+    if (porch) {
+      addOpenings(walls, wallA, wallB, ha, hb, openings, center, dressing, opacity);
+    } else {
+      // facade fractions are of the outline edge: its ends moved onto the wall, its heights
+      const line = (p: XY) => {
+        const q = ontoWallLine({ x: p[0], y: p[1] }, { x: a[0], y: a[1] }, { x: b[0], y: b[1] });
+        return toWorld([q.x, q.y], 0);
+      };
+      addOpenings(walls, line(outerA), line(outerB), outerHa, outerHb, openings, center, dressing, opacity);
+    }
     for (const shelter of shelters) {
       if (shelter === porch) continue;
       addShelterSlab(walls, wallA, wallB, shelter, center, shelterMat);
@@ -674,6 +701,8 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
         pa,
         pb,
         spec?.color,
+        ha,
+        hb,
       );
     }
   }

@@ -57,7 +57,7 @@ describe('eave overhang (§3.7)', () => {
     expect(estimateOverhang(m, 80, { footprintM2: 60 }).eaveM).toBeLessThanOrEqual(EAVE_OVERHANG.maxM);
   });
 
-  it('an eave above a lower roof gets none: the wall stands on that roof', () => {
+  it('an eave above a lower roof keeps its overhang but the register does not count it', () => {
     const g = gable();
     // a flat lean-to along the south eave, 3 m deep, its top at 2.5 m
     g.facets.push({ id: 'L', vertices: [p(0, -3, 2.5), p(10, -3, 2.5), p(10, 0, 2.5), p(0, 0, 2.5)] });
@@ -66,8 +66,11 @@ describe('eave overhang (§3.7)', () => {
     const out = withOverhangs(m, estimateOverhang(m, 110, null));
     const south = out.edges.find((e) => e.type === 'eave' && e.facetIds[0] === 'S');
     const north = out.edges.find((e) => e.type === 'eave' && e.facetIds[0] === 'N');
-    if (south) expect(south.overhangM).toBe(0);
+    if (south) expect(south.overhangM).toBe(0.5);
     expect(north?.overhangM).toBe(0.5);
+    // register: only the north eave and the rakes stand over the ground
+    const reg = estimateOverhang(m, 110, { footprintM2: 100 });
+    expect(reg.source).toBe('register');
   });
 
   it('Loode tn 3: EHR 186 m² at the walls against the 197.6 m² ETAK outline', () => {

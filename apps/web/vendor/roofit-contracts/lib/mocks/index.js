@@ -13413,7 +13413,7 @@ var pilliroo_11_default2 = {
       facetIds: [
         "F1"
       ],
-      overhangM: 0
+      overhangM: 0.3
     },
     {
       id: "E4",
@@ -13478,7 +13478,7 @@ var pilliroo_11_default2 = {
       facetIds: [
         "F1"
       ],
-      overhangM: 0
+      overhangM: 0.5
     },
     {
       id: "E7",
@@ -13544,7 +13544,7 @@ var pilliroo_11_default2 = {
       facetIds: [
         "F2"
       ],
-      overhangM: 0
+      overhangM: 0.3
     },
     {
       id: "E10",
@@ -24256,7 +24256,7 @@ var measured_pilliroo_11_default = {
         facetIds: [
           "F1"
         ],
-        overhangM: 0
+        overhangM: 0.3
       },
       {
         id: "E4",
@@ -24321,7 +24321,7 @@ var measured_pilliroo_11_default = {
         facetIds: [
           "F1"
         ],
-        overhangM: 0
+        overhangM: 0.5
       },
       {
         id: "E7",
@@ -24387,7 +24387,7 @@ var measured_pilliroo_11_default = {
         facetIds: [
           "F2"
         ],
-        overhangM: 0
+        overhangM: 0.3
       },
       {
         id: "E10",

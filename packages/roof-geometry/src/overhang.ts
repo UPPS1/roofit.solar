@@ -63,8 +63,9 @@ function inside(p: XY, ring: readonly XY[]): boolean {
 }
 
 /**
- * Each eave and rake edge with its kind and plan length, or `covered` when a lower roof lies under it
- * (the wall stands on that roof at the roof edge: no overhang there).
+ * Each eave and rake edge with its kind and plan length, and `covered` when a lower roof lies under it:
+ * the roof still overhangs the wall there (Loode tn 3: the main roof's east verge over the garage), but
+ * there is no ground under it, so the register's footprint does not see that overhang.
  */
 function outlineEdges(m: RoofMeasurementResult) {
   const rings = new Map(m.facets.map((f) => [f.id, ringOf(f.polygon)]));
@@ -147,13 +148,8 @@ export function withOverhangs<T extends RoofMeasurementResult>(m: T, estimate: O
     edges: m.edges.map((e) => {
       const o = byId.get(e.id);
       if (!o) return e;
-      const overhangM = o.covered
-        ? 0
-        : o.kind === 'rake'
-          ? estimate.rakeM
-          : o.kind === 'flat'
-            ? estimate.flatM
-            : estimate.eaveM;
+      const overhangM =
+        o.kind === 'rake' ? estimate.rakeM : o.kind === 'flat' ? estimate.flatM : estimate.eaveM;
       return { ...e, overhangM };
     }),
   };

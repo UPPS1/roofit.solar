@@ -1,7 +1,7 @@
 {
   "summary": "Pooleteisekorruseline valge krohvitud maja järsu (46°) tumepruuni valtsplekk-katusega, telliskorsten ja katuseluuk lõunakaldel. Idas on lamekatusega osa, mille katusel on puitpiirdega terrass ja lõunaküljel keldrikorrusel garaaž; idaviil on tumeda laudisega. Krunt on kaldu: lõunas paistab sokkel keldriakendega, peauks on trepi otsas.",
   "confidence": 0.9,
-  "note": "Avad, kõrgused ja maapind on võetud neljalt fassaadijooniselt (±0,000 = 95,750), katus on Maa- ja Ruumiameti LOD2. Räästad: pikiküljed 1,1 m (joonis: katus 11,14 m, seinad 8,94 m; fotodelt vähemalt 1,0 m), lääneviil 1,15 m (lõunakülje foto); seinad on nende võrra katuse välisservast sees. Mudelis puuduvad katuseterrassi piire, trepid ja aknaraamide pruun värv.",
+  "note": "Avad, kõrgused ja maapind on võetud neljalt fassaadijooniselt (±0,000 = 95,750), katus on Maa- ja Ruumiameti LOD2. Räästad joonistelt: pikiküljed 1,1 m (katus 11,14 m, seinad 8,94 m), viilud 0,615 m (katus 12,63 m, seinad 11,40 m); seinad on nende võrra katuse välisservast sees. Mudelis puuduvad katuseterrassi piire, trepid ja aknaraamide pruun värv.",
   "wallColor": "#ebebe8",
   "roofColor": "#3d3431",
   "eaveOverhangM": 0.6,
@@ -16,11 +16,19 @@
     },
     {
       "edgeKey": "25.54637112,58.09434009|25.54637857,58.09439038",
-      "overhangM": 1.15
+      "overhangM": 0.615
     },
     {
       "edgeKey": "25.54636368,58.09429006|25.54637112,58.09434009",
-      "overhangM": 1.15
+      "overhangM": 0.615
+    },
+    {
+      "edgeKey": "25.54657772,58.09428141|25.54658547,58.09433155",
+      "overhangM": 0.615
+    },
+    {
+      "edgeKey": "25.54658547,58.09433155|25.54659256,58.09438139",
+      "overhangM": 0.615
     }
   ],
   "shelters": [],

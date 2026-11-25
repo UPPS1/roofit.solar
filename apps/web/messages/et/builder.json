@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "Ehitaja vaade"
+  },
+  "eyebrow": "Ehitaja vaade · {address}",
+  "title": "Maja mõõdud",
+  "intro": "Katuse ja fassaadi 3D-mudel. Mõõda punktist punkti katusel või seintel; tabelites on seinte, akende ja uste mõõdud meetrites.",
+  "csv": "Laadi mõõdud alla (CSV)",
+  "back": "Tagasi päringu juurde",
+  "open": "Ehitaja vaade",
+  "layers": "Kihid",
+  "walls": "Seinad",
+  "edges": "Servad",
+  "panels": "Päikesepaneelid",
+  "wallsTitle": "Seinad",
+  "wallsNote": "Sein on katuse servast räästa võrra sees. Kõrgus on maapinnast selle seina juures katuse alumise servani.",
+  "col": {
+    "wall": "Sein",
+    "facing": "Suund",
+    "outline": "Katuse serv",
+    "length": "Seina pikkus",
+    "overhang": "Räästas",
+    "eaveHeight": "Kõrgus räästani",
+    "topHeight": "Kõrgeim",
+    "openings": "Avad"
+  },
+  "openingsTitle": "Aknad ja uksed",
+  "openingsNote": "Kaugus on seina nurgast ava lähema servani, alaserv maapinnast selle seina juures.",
+  "ocol": {
+    "wall": "Sein",
+    "kind": "Tüüp",
+    "width": "Laius",
+    "height": "Kõrgus",
+    "sill": "Alaserv",
+    "from": "Kaugus nurgast"
+  },
+  "corner": {
+    "N": "põhjanurgast",
+    "NE": "kirdenurgast",
+    "E": "idanurgast",
+    "SE": "kagunurgast",
+    "S": "lõunanurgast",
+    "SW": "edelanurgast",
+    "W": "läänenurgast",
+    "NW": "loodenurgast"
+  },
+  "kind": {
+    "window": "aken",
+    "door": "uks",
+    "gable": "viiluaken"
+  },
+  "noOpenings": "Avasid pole loetud.",
+  "roofTitle": "Katus",
+  "sourceTitle": "Kust mõõdud tulevad",
+  "source": {
+    "photos": "Räästad on fassaadi järgi: fotodelt mõõdetud (katuse otsad seina nurkade taga) või joonistelt sisestatud.",
+    "register": "Räästad on ehitisregistri ehitisaluse pinna ja katuse kontuuri vahest.",
+    "default": "Räästad on tüüpilised (0,5 m, otsaserval 0,3 m) — fotodelt ega registrist mõõtu polnud."
+  },
+  "noFacade": "Fassaadi pole veel loetud: seinad on katuse servade järgi ja avasid pole.",
+  "precision": "Mõõdud on mudelist (laserskaneering, fotod), täpsus kümnetes sentimeetrites. Enne tellimist kontrolli kohapeal.",
+  "measureLabel": "Mõõt {n}",
+  "csvHeader": "rida;id;suund / tüüp;katuse serv / laius / kogupikkus;sein / kõrgus / horisontaalne;räästas;kõrgus räästani / alaserv / vertikaalne;kõrgeim;nurgast",
+  "csvWall": "sein",
+  "csvOpening": "ava",
+  "csvMeasure": "mõõt",
+  "noMeasurement": "Katust pole veel mõõdetud (3D kõrgusi pole)."
+}

@@ -29,6 +29,8 @@ export type ShellFacet = {
 export type ShellGable = {
   feet: [ShellVertex, ShellVertex];
   apex: ShellVertex;
+  /** The feet on the LOD2 outline, before the walls moved in (facade fractions are of this edge). */
+  outlineFeet: [ShellVertex, ShellVertex];
 };
 
 export type RoofShell = {
@@ -110,6 +112,24 @@ function shiftOf(scaled: { x: number; y: number }[]): { x: number; y: number } {
   const dot = (a.x / la) * (b.x / lb) + (a.y / la) * (b.y / lb);
   const scale = 1 / Math.max(0.25, 1 + dot);
   return { x: x * scale, y: y * scale };
+}
+
+/**
+ * Where an opening's ends go: facade fractions are of the LOD2 wall (`start` → `end`, the roof outline,
+ * CC-12); the wall stands in from it by the overhang (CC-16). Each outline end is moved straight onto the
+ * wall's line, so windows keep their place and size in metres.
+ */
+export function ontoWallLine(
+  p: { x: number; y: number },
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): { x: number; y: number } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  if (l2 < 1e-9) return { x: p.x, y: p.y };
+  const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2;
+  return { x: a.x + dx * t, y: a.y + dy * t };
 }
 
 export function buildRoofShell(
@@ -245,6 +265,7 @@ export function buildRoofShell(
     const apexPlane = planes.get(owner.get(apex.key) ?? '');
     gables.push({
       feet: [place(footA), place(footB)],
+      outlineFeet: [footA, footB],
       apex: {
         ...apex,
         x: apex.x + movedApex.x,

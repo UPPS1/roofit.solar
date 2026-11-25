@@ -12,7 +12,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '@/features/customer/facade';
-import { buildRoofShell, type ShellFacetIn, type ShellVertex } from '@/features/customer/roof-shell';
+import {
+  buildRoofShell,
+  ontoWallLine,
+  type ShellFacetIn,
+  type ShellVertex,
+} from '@/features/customer/roof-shell';
 import { cn } from '@/lib/cn';
 import { formatLength } from '@/lib/format';
 import {
@@ -784,6 +789,18 @@ function buildRoof(
       const spec = byEdge.get(key);
       const footA = toWorld(first.a, 0);
       const footB = toWorld(first.b, 0);
+      // openings keep the outline edge's metres and heights (facade fractions are of it), on the wall
+      const outline = list[0]!;
+      const onWall = (p: XY) => {
+        const q = ontoWallLine(
+          { x: p[0], y: p[1] },
+          { x: first.a[0], y: first.a[1] },
+          { x: first.b[0], y: first.b[1] },
+        );
+        return toWorld([q.x, q.y], 0);
+      };
+      const openA = onWall(outline.a);
+      const openB = onWall(outline.b);
       const groundM = Math.max(0, spec?.groundM ?? 0);
       addFacadeSnap(toWorld(first.a, groundM));
       addFacadeSnap(toWorld(first.b, groundM));
@@ -841,7 +858,7 @@ function buildRoof(
         if (under.length > 0)
           addOpenings(walls, innerA, innerB, first.ha, first.hb, under, center, dressing, addFacadeSnap);
         if (front.length > 0)
-          addOpenings(walls, footA, footB, first.ha, first.hb, front, center, dressing, addFacadeSnap);
+          addOpenings(walls, openA, openB, outline.ha, outline.hb, front, center, dressing, addFacadeSnap);
       } else {
         // An open veranda end stops at an entrance canopy on the same wall: the wall under it stays.
         const span = Math.hypot(footB.x - footA.x, footB.z - footA.z);
@@ -857,7 +874,7 @@ function buildRoof(
         const openings = spec?.openings ?? [];
         const plain = openings.filter((opening) => !opening.gable);
         if (plain.length > 0)
-          addOpenings(walls, footA, footB, first.ha, first.hb, plain, center, dressing, addFacadeSnap);
+          addOpenings(walls, openA, openB, outline.ha, outline.hb, plain, center, dressing, addFacadeSnap);
         if (openings.some((opening) => opening.gable)) addGableDiamond(footA, footB, first.ha, first.hb);
       }
       for (const shelter of shelters) {

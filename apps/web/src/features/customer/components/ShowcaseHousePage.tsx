@@ -1,6 +1,7 @@
 // A showcase house page: LOD2 (or rebuilt) roof and the facade read from the customer photos, in 3D
 // from static fixtures (no API). Used by /demo/teksi-27 and /demo/pilliroo-11.
 import type { PanelLayout, RoofMeasurement } from '@roofit/contracts';
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PageContainer } from '@/components/layout/PageContainer';
 import type { FacadeAppearance } from '../facade';
@@ -11,11 +12,14 @@ export async function ShowcaseHousePage({
   measurement,
   layout,
   facade,
+  builderHref,
 }: {
   address: string;
   measurement: RoofMeasurement;
   layout: PanelLayout;
   facade: FacadeAppearance;
+  /** The builder view of the same house (dimensions, point-to-point measuring). */
+  builderHref?: string;
 }) {
   const t = await getTranslations('customer.showcase');
   const openings = facade.walls.flatMap((w) => w.openings);
@@ -48,6 +52,11 @@ export async function ShowcaseHousePage({
           ))}
         </ul>
         <p className="max-w-2xl text-sm text-ink-muted">{facade.note}</p>
+        {builderHref && (
+          <Link href={builderHref} className="self-start text-sm underline underline-offset-4">
+            {t('builderLink')}
+          </Link>
+        )}
       </div>
     </PageContainer>
   );

@@ -37,7 +37,7 @@ export function overhangsByEdge(
     const flat = (pitch.get(edge.facetIds[0] ?? '') ?? 90) < FLAT_PITCH_DEG;
     const kind = edge.type === 'rake' ? 'rake' : flat ? 'flat' : 'eave';
     let value = measured.get(key);
-    // a covered eave (a lower roof under it, overhang 0) keeps 0 whatever the photos guess
+    // an edge measured with no overhang at all keeps 0 whatever the photos guess
     if (value === undefined && guess > 0 && kind !== 'flat' && edge.overhangM !== 0) {
       value = kind === 'rake' ? guess * RAKE_SHARE : guess;
     }

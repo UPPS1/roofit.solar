@@ -40,7 +40,7 @@ describe('overhangsByEdge', () => {
       edge('E1', 'eave', P.sw, P.se, 'S', 0.29),
       edge('E2', 'eave', P.nw, P.ne, 'N', 0.29),
       edge('E3', 'rake', P.sw, P.rw, 'S', 0.17),
-      edge('E4', 'rake', P.se, P.ne, 'S', 0), // a lower roof under it
+      edge('E4', 'rake', P.se, P.ne, 'S', 0), // measured: no overhang
       edge('E5', 'eave', P.se, P.g, 'G'), // flat, measured before CC-16
       edge('E6', 'ridge', P.rw, P.se, 'S'),
     ];
@@ -58,7 +58,7 @@ describe('overhangsByEdge', () => {
     expect(photos[edgeKeyOf(P.nw, P.ne)]).toBe(1.1); // measured on a photo
     expect(photos[edgeKeyOf(P.sw, P.se)]).toBe(0.6); // the photos' guess
     expect(photos[edgeKeyOf(P.sw, P.rw)]).toBeCloseTo(0.36, 6); // a rake: 0.6 of it
-    expect(photos[edgeKeyOf(P.se, P.ne)]).toBe(0); // covered stays covered
+    expect(photos[edgeKeyOf(P.se, P.ne)]).toBe(0); // measured none stays none
     expect(photos[edgeKeyOf(P.se, P.g)]).toBe(TYPICAL_OVERHANG.flat); // a flat roof's edge is not guessed
   });
 
