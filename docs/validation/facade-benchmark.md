@@ -59,10 +59,35 @@ Mida see näitab:
 4. **Kaldaerofoto maja otsing (CC-14).** Kui Fotoladu nurgad on kaugel, otsitakse maja sama foto laiemalt väljalõikelt üles.
 5. **See võrdlusalus.** Uus maja, mille kohta on joonised (nt arendaja või ehitaja käest), lisatakse siia ühe tõe-failiga. Iga lugeja muudatuse järel käivita `facade:score`.
 
+6. **Räästad (CC-16, roof-measurements.md §3.7).** LOD2 katuse kontuur on katuse välisserv, seinad on räästa võrra sees. Iga `eave`/`rake` serv saab `overhangM`: fotodelt (katuse otsad seina nurkade taga, `roofLeft`/`roofRight`), ehitisregistri ehitisaluse pinna ja kontuuri vahest (`BUILDING_REGISTER=ehr`) või tüüpilise väärtuse (0,5 / 0,3 m). 3D-vaated nihutavad seinad sisse, katus jääb paigale.
+
+### Räästad: allikad Loode tn 3 joonise vastu
+
+Joonisel on viilu poolt vaadates katus 11,43 m ja sein 8,94 m (LOD2 kontuur 11,14 m), seega pikiküljel räästas ~1,1 m. Pikiküljel on sein 11,40 m (LOD2 kontuur 12,63 m), seega otsaräästas 0,615 m.
+
+| Allikas | Räästas pikiküljel | Otsaserv | Viilusein (11,14 m kontuur) |
+|---|---|---|---|
+| Joonis (tõde) | 1,1 m | 0,615 m | 8,94 m |
+| Ehitisregister (186 m² vs 197,6 m²) | 0,29 m | 0,17 m | 10,56 m |
+| Tüüpiline [vaikimisi] | 0,5 m | 0,3 m | 10,14 m |
+| Fotode üldhinnang (`eaveOverhangM`) | 0,6 m | 0,36 m | 9,94 m |
+| Fotod, katuse otsad nurkade taga (märgitud käsitsi, sama arvutus) | ≥ 0,7–0,97 (põhi), ≥ 1,0–1,29 (lõuna) | 1,15–1,38 m (lääs) — **viga +0,5 m** | ≤ 9,4 m |
+
+16 testmaja peale annab ehitisregister räästaks tavaliselt 0,2–0,5 m × ümbermõõt. Loode tn 3 räästas on erakordselt suur ja register jääb siin alla. Seepärast on fotodelt mõõdetud räästas esimene allikas.
+
+Fotod (2026-11-25, AI asemel märgitud käsitsi, arvutus `rectifyWall` + `roofEndMetres`):
+
+- **Foto viilu poole otse eest:** pikikülgede räästa otsad jäävad kaadrist välja (räästas on suurem kui pildistaja kaugusel kaadrisse mahub). Kaadri servas olev räästas annab alampiiri: põhjas vähemalt 0,7–0,97 m, lõunas vähemalt 1,0–1,29 m. See sobib joonisega.
+- **Lõunakülg otse eest:** lääne otsaräästas tuli 1,15–1,38 m, joonisel on 0,615 m — **0,5 m liiga palju**. Tõenäoline põhjus: lõunaseina idanurk on garaaži taga peidus, fotol märgitud nurk (garaaži serv) teeb seina lühemaks ja räästad suuremaks. Õppetund: katuse otsa saab lugeda ainult seinalt, mille mõlemad nurgad on fotol päriselt näha.
+- **Nurga alt (loodest):** kaugema nurga taga tuli 0,38 seina laiusest. Vale: räästa ots on seinast eespool ja nurga alt vaadates paistab see kaugemal. Sellised fotod jäetakse nüüd vahele (`isFrontal`: seina nurgad fotol ≤ 1,35 korda erineva kõrgusega).
+- **Parand:** räästa ots on kaamerale lähemal kui sein, nii et see paistab pildi keskelt kaugemal. Kood tõmbab otsa tagasi teguriga (d − 0,5 m) / d. Kaamera kaugus d tuleb seina laiusest pikslites ja telefoni tavalisest objektiivist (26 mm). Ilma parandita oleks lääne otsaräästas 1,56 m.
+
+Loode tn 3 fassaadil on pikiküljed 1,1 m ja lääneviil 0,615 m (joonised; fotod kinnitavad pikikülgi).
+
 Fassaadi lugemine API-s (`POST …/facade`) teeb nüüd järjest: AI lugemine → korrastamine → maapind laserandmetest (kui kaart on olemas) → salvestamine.
 
 ## Uue maja lisamine
 
-1. Joonistelt tõe-fail: igal LOD2 seinal (`exteriorWalls`) avad koos koha, laiuse, alaserva ja ülaservaga. Kõrgus mudeli nullist = joonise kõrgus + (põranda kõrgus LOD2 maapinna kohal). LOD2 seinad on katuse välisservas, päris seinad on räästa võrra sees (Loode tn 3: viilul 0,615 m).
+1. Joonistelt tõe-fail: igal LOD2 seinal (`exteriorWalls`) avad koos koha, laiuse, alaserva ja ülaservaga. Kõrgus mudeli nullist = joonise kõrgus + (põranda kõrgus LOD2 maapinna kohal). LOD2 seinad on katuse välisservas, päris seinad on räästa võrra sees (Loode tn 3: pikiküljel 1,1 m, viilul 0,6 m); räästad pane tõe-faili `eaves` alla (`wallId`, `overhangM`).
 2. Fotolugemine samade seinte kohta (AI: `POST /v1/admin/roof-requests/{id}/facade`).
 3. `pnpm --filter @roofit/api facade:score tõde.json lugemine.json --regularize --ground-from tõde.json` ja tulemus siia tabelisse.

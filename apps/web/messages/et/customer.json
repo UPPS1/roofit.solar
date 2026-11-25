@@ -669,6 +669,7 @@
     "panels": "Päikesepaneelid ({count})",
     "factRoof": "Katus {area} m², kalle {pitch}°, hari {ridge} m kõrgusel.",
     "factWalls": "{walls} seinaosa, {windows} akent ja {doors} ust.",
-    "factPhotos": "Fassaad on loetud {count} kliendi fotolt."
+    "factPhotos": "Fassaad on loetud {count} kliendi fotolt.",
+    "builderLink": "Ehitaja vaade: mõõtmine ja mõõdud →"
   }
 }

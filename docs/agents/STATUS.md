@@ -955,3 +955,26 @@ Jäi: admini „Mõõda uuesti“ oli API-s teostamata (404) — tehtud allpool;
 2026-11-24 · Admini „Mõõda uuesti“ · BE + FE (kasutaja palvel) · ülevaatusel
 Tehtud: API `POST /v1/admin/roof-requests/{id}/remeasure` (`remeasureRoofRequest`): päring läheb tagasi `queued` olekusse ja mõõtmistöö lisatakse järjekorda; vastus on 202. 409 `MEASUREMENT_IN_PROGRESS`, kui mõõtmine juba käib; 409 `QUEUE_UNAVAILABLE`, kui järjekord puudub või lisamine ebaõnnestub (siis olek `failed`). Varasemad mõõtmised jäävad alles. Admini päringu päises on nupp „Mõõda uuesti“ (mõõtmise ajal keelatud) ja toast. Testid: API kontraktitestid (202/409/404/401), veebis `RequestDetail.test.tsx`. Kontroll Loode tn 3 testpäringul pordil 3007/4001: mõõdeti uuesti, mõõdud jäid samaks, fassaad (13 seina, 25 ava) jäi alles.
 Jäi: kui uus mõõtmine muudab katuse geomeetriat, tuleb fassaad (seinte koordinaatide järgi) ja ülevaatus uuesti salvestada.
+
+2026-11-25 · Räästad 3D-mudelil (CC-16) · Lead + BE + FE (kasutaja palvel) · ülevaatusel
+Tehtud: LOD2 katuse kontuur on katuse välisserv (ETAK; ehitisregistri ruumikuju = LOD2 kontuur, ehitisalune pind on 13-l testmajal 16-st väiksem), seinad on räästa võrra sees. Domeenireegel §3.7, leping v0.15.0: `Edge.overhangM`, `BuildingInfo.overhangSource`.
+- roof-geometry `estimateOverhang` / `withOverhangs`: ehitisregistri ehitisalune pind vs kontuur (kaalud räästas 1 · otsaserv 0,6 · lamekatus 0,3, piirid 60–99,5% ja 0,15–1,2 m) või tüüpiline 0,5 / 0,3 / 0,15 m; madalama katuse kohal serv 0.
+- API: `BUILDING_REGISTER=ehr` (livekluster.ehr.ee, ainult hoone kood; vaikimisi off, testides off), LOD2 mõõtmine täidab `overhangM`, register läheb `raw.register` alla. Fassaadi lugeja märgib `roofLeft`/`roofRight` (katuse otsad seina nurkade taga) → nurga taga oleva seina räästas, `wall = L / (1 + vasak + parem)`; see on ees `eaveOuter` hinnangust.
+- Veeb: `components/roof/overhangs.ts` (fotod > fotode hinnang > mõõtmine > tüüpiline); Roof3D (admin) kasutab sama `buildRoofShell` seinte nihet kui kliendivaade, katus jääb paigale.
+- Loode tn 3: register 0,29 m (joonisel 1,1 m) — fassaadi fixture'il ja testpäringul on räästad joonistelt (pikiküljed 1,1, lääneviil 0,6), viilusein tuleb 8,94 m nagu joonisel. Tulemused `docs/validation/facade-benchmark.md`.
+Jäi: fotodelt katuse otste lugemist ei saanud päris fotodega proovida — `.env` ANTHROPIC_API_KEY andis 401 (kehtetu). Kui võti on korras, loe Loode tn 3 fotod uuesti ja võrdle joonisega. Kaldaerofotodel (teadaoleva kaamera asendiga) saaks seina nurgad maapinnal otse mõõta — järgmine samm.
+
+2026-11-25 · Räästad fotodelt, Loode tn 3 · Lead + BE (kasutaja palvel) · ülevaatusel
+Tehtud: API võtme asemel märkisin Loode tn 3 kliendi fotodel seina nurgad ja katuse otsad ise ning arvutasin need sama koodiga (`rectifyWall`, `roofEndMetres`). Viilufoto otse eest: räästad vähemalt 0,7–1,0 m (põhi) ja 1,0–1,3 m (lõuna), otsad jäävad kaadrist välja; lõunakülje fotolt tuli lääne otsaräästaks 1,15 m, aga joonisel on 0,615 m (sein 11,40 m, kontuur 12,63 m) — fotol oli seina idanurk garaaži taga. Fassaadi fixture ja testpäring: pikiküljed 1,1, lääneviil 0,615 (joonised).
+Süsteemi parandused: katuse otsi loetakse ainult otse eest tehtud fotodelt (`isFrontal`; loodenurga foto andis 0,38 seina laiusest), ja ots tõmmatakse pildi keskme poole tagasi, sest see on kaamerale lähemal kui sein (`PHONE_FOCAL_SHARE`, `ROOF_END_DEPTH_M`). Tulemused `docs/validation/facade-benchmark.md`.
+Jäi: pikikülje räästa täpset väärtust fotodelt ei saa, kui otsad kaadrisse ei mahu — pildistamisjuhend võiks paluda viilu foto kaugemalt (terve katus kaadris).
+
+2026-11-25 · Avad sissenihutatud seintel · FE (kasutaja palvel) · ülevaatusel
+Tehtud: fassaadi murdosad on LOD2 seina (`start` → `end`, katuse kontuur) omad; pärast CC-16 seinte nihet paigutas 3D need lühemale ja kõrgemale seinale (aknad kitsamad ja kõrgemal). Nüüd viiakse kontuuri otsad seina joonele (`ontoWallLine`) ja kõrgused jäävad kontuuri omaks — Roof3D, kliendivaade ja viilud.
+
+2026-11-25 · Ehitaja vaade · FE + BE (kasutaja palvel) · ülevaatusel
+Tehtud: `features/builder` — 3D (Roof3D) punktist punkti mõõtmisega (fassaad vaikimisi, katus), seinte tabel (katuse serv, seina pikkus, räästas, kõrgus maapinnast räästani ja kõrgeim punkt, avade arv), akende ja uste tabel (laius, kõrgus, alaserv maapinnast, kaugus nurgast), katuse tabelid (admini `MeasurementTables`), allikad ja CSV allalaadimine (seinad, avad, mõõdud). Mõõdud tulevad samast seinte nihkest kui 3D (`builderDims` → `buildRoofShell`). Teed: `/admin/paringud/<id>/ehitaja` (nupp päringu päises) ja `/demo/loode-3-karksi/ehitaja` (link demolehel). Tõlked `messages/{et,en}/builder.json`.
+- Loode tn 3: pikiküljed 11,43 m (joonis 11,40), lääneviil 9,01 m (joonis 8,94).
+- Parandus (§3.7): serv, mille all on madalam katus, saab räästa nagu teised (idaviilu otsaräästas garaaži kohal); registri hinnangus seda ei arvestata. Enne oli 0 ja põhjasein tuli 12,04 m.
+Jäi: mõõdud on ainult ekraanil ja CSV-s (ei salvestata); ehitaja vaade on admini sees (ehitajal on vaja töötaja kontot) — eraldi ehitaja ligipääs (link tokeniga) oleks järgmine samm.
+

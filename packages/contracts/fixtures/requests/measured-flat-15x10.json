@@ -61,7 +61,8 @@
       },
       "eaveHeightM": 3,
       "ridgeHeightM": 3.349,
-      "eaveHeightEstimated": false
+      "eaveHeightEstimated": false,
+      "overhangSource": "default"
     },
     "facets": [
       {
@@ -127,7 +128,8 @@
         "lengthM": 15,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E2",
@@ -148,7 +150,8 @@
         "lengthM": 10.006,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E3",
@@ -169,7 +172,8 @@
         "lengthM": 15,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E4",
@@ -190,7 +194,8 @@
         "lengthM": 10.006,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0.15
       }
     ],
     "obstacles": [],

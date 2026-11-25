@@ -20,6 +20,7 @@ export default function Page() {
       measurement={measurementJson as RoofMeasurement}
       layout={layoutJson as PanelLayout}
       facade={facadeJson as FacadeAppearance}
+      builderHref="/demo/loode-3-karksi/ehitaja"
     />
   );
 }

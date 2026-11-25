@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "Builder view"
+  },
+  "eyebrow": "Builder view · {address}",
+  "title": "House dimensions",
+  "intro": "3D model of the roof and the facade. Measure point to point on the roof or the walls; the tables give the walls, windows and doors in metres.",
+  "csv": "Download dimensions (CSV)",
+  "back": "Back to the request",
+  "open": "Builder view",
+  "layers": "Layers",
+  "walls": "Walls",
+  "edges": "Edges",
+  "panels": "Solar panels",
+  "wallsTitle": "Walls",
+  "wallsNote": "A wall stands in from the roof edge by the eave overhang. Heights run from the ground at that wall to the underside of the roof.",
+  "col": {
+    "wall": "Wall",
+    "facing": "Facing",
+    "outline": "Roof edge",
+    "length": "Wall length",
+    "overhang": "Overhang",
+    "eaveHeight": "Height to eave",
+    "topHeight": "Highest",
+    "openings": "Openings"
+  },
+  "openingsTitle": "Windows and doors",
+  "openingsNote": "Distance from the wall corner to the near edge of the opening; sill above the ground at that wall.",
+  "ocol": {
+    "wall": "Wall",
+    "kind": "Type",
+    "width": "Width",
+    "height": "Height",
+    "sill": "Sill",
+    "from": "From corner"
+  },
+  "corner": {
+    "N": "from the north corner",
+    "NE": "from the north-east corner",
+    "E": "from the east corner",
+    "SE": "from the south-east corner",
+    "S": "from the south corner",
+    "SW": "from the south-west corner",
+    "W": "from the west corner",
+    "NW": "from the north-west corner"
+  },
+  "kind": {
+    "window": "window",
+    "door": "door",
+    "gable": "gable window"
+  },
+  "noOpenings": "No openings read.",
+  "roofTitle": "Roof",
+  "sourceTitle": "Where the dimensions come from",
+  "source": {
+    "photos": "Overhangs from the facade: measured on the photos (roof ends past the wall corners) or entered from drawings.",
+    "register": "Overhangs from the building register's footprint against the roof outline.",
+    "default": "Typical overhangs (0.5 m, 0.3 m at the verge) — no photo or register measurement."
+  },
+  "noFacade": "The facade has not been read yet: walls follow the roof edges and there are no openings.",
+  "precision": "Dimensions come from the model (laser scan, photos), accurate to some tens of centimetres. Check on site before ordering.",
+  "measureLabel": "Measure {n}",
+  "csvHeader": "row;id;facing / type;roof edge / width / total;wall / height / horizontal;overhang;height to eave / sill / vertical;highest;from corner",
+  "csvWall": "wall",
+  "csvOpening": "opening",
+  "csvMeasure": "measure",
+  "noMeasurement": "The roof has not been measured yet (no 3D heights)."
+}

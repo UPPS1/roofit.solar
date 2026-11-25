@@ -26,6 +26,8 @@ const schema = z.object({
   BUILDINGS: z.enum(['fixture', 'lod2']).default('fixture'),
   // 1 = recover eaves and canopies outside the ETAK wall from a cached LAZ tile and roofed areas.
   ROOF_COMPLETION: bool(false),
+  // CC-16: eave overhangs from the building register (ehitisregister, public, no key). Off in tests.
+  BUILDING_REGISTER: z.enum(['off', 'ehr']).default('off'),
   PRODUCTION_ESTIMATOR: z.enum(['pvgis', 'simple']).default('pvgis'),
   PUBLIC_SUMMARY_ENABLED: bool(true),
   RETENTION_MONTHS: z.coerce.number().int().min(1).max(120).default(24),
@@ -62,6 +64,8 @@ export type Config = {
   buildings: 'fixture' | 'lod2';
   /** Recover roof outside the ETAK wall. Default off. */
   roofCompletion: boolean;
+  /** Eave overhangs from the building register (`ehr`) or typical ones only (`off`). CC-16. */
+  buildingRegister: { userAgent: string } | null;
   /** Annual production: PVGIS with the simple table as fallback, or the simple table only (BE-6.2). */
   productionEstimator: 'pvgis' | 'simple';
   publicSummaryEnabled: boolean;
@@ -130,6 +134,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     geocoder: c.GEOCODER,
     buildings: c.BUILDINGS,
     roofCompletion: c.ROOF_COMPLETION,
+    buildingRegister: c.BUILDING_REGISTER === 'ehr' ? { userAgent: c.OBLIQUE_USER_AGENT } : null,
     productionEstimator: c.PRODUCTION_ESTIMATOR,
     publicSummaryEnabled: c.PUBLIC_SUMMARY_ENABLED,
     retentionMonths: c.RETENTION_MONTHS,

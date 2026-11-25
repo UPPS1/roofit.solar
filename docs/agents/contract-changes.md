@@ -178,6 +178,14 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju: FE — Roof3D joonistab maapinna seinte kõrguste järgi (kaldu), seina maa-alune osa jääb maa sisse. BE — fassaadi lugeja ei pea välja täitma. Mockid ei muutu.
 - Olek: rakendatud v0.14.0
 
+### CC-16: räästa üleulatus servadel (seinad räästa võrra sees)
+- Esitaja: Lead (Lead + BE + FE sessioon) · 2026-11-24 · seotud: kasutaja palve (Loode tn 3: joonisel katus 11,43 m, seinad 8,94 m; meie mudelis seinad katuse servas)
+- Tüüp: lisav (uued valikulised väljundväljad)
+- Muudatus: `Edge.overhangM` (räästa üleulatus `eave`/`rake` serva all), `BuildingInfo.overhangSource` (`register` | `default`). `FacadeEave` sai kirjelduse: fotodelt mõõdetud räästas on `Edge.overhangM` ees.
+- Põhjus: LOD2 katuse kontuur on Maa- ja Ruumiameti hoonekontuur (ETAK), mis on mõõdetud katuse välisserva järgi — 16 testmajast 13-l on ehitisregistri ehitisalune pind 0,2–0,5 m × ümbermõõt väiksem. 3D-vaated panid seinad katuse servale ja maja oli liiga lai. Mõõtmisega joonistusi tulevikus pole, nii et räästas tuleb fotodelt, ehitisregistrist või tüüpilisest väärtusest.
+- Mõju: BE — mõõtmine täidab `overhangM` (ehitisregister, kui `BUILDING_REGISTER=ehr`, muidu tüüpilised räästad); fassaadi lugeja mõõdab fotodelt katuse otsi seina nurkade taga. FE — Roof3D ja kliendi 3D-vaade nihutavad seinad räästa võrra sisse; katus jääb paigale. Mockid: fixture'ite servadel on `overhangM`.
+- Olek: rakendatud v0.15.0
+
 ## Versiooniajalugu
 
 | Versioon | Kuupäev | Muudatused |
@@ -196,3 +204,4 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 | 0.12.0 | 2026-11-24 | CC-13: `FacadeWall.color` (valikuline), mitu katusealust ühel seinal (`FacadeShelter` kirjeldus) |
 | 0.13.0 | 2026-11-24 | CC-14: `ObliquePoseSource` += `search` (maja otsitakse laiemalt väljalõikelt) |
 | 0.14.0 | 2026-11-24 | CC-15: `FacadeWall.groundM` (valikuline): maapinna kõrgus seina juures, kaldus krunt |
+| 0.15.0 | 2026-11-24 | CC-16: `Edge.overhangM`, `BuildingInfo.overhangSource` (valikulised): räästa üleulatus, seinad räästa võrra sees |

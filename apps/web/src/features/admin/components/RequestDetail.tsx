@@ -5,6 +5,7 @@
 import type { MeasurementStatus, RoofRefinement, RoofRequestDetail, SalesStatus } from '@roofit/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -98,6 +99,7 @@ function Banner({
 
 function Header({ r }: { r: RoofRequestDetail }) {
   const t = useTranslations('admin.detail');
+  const tb = useTranslations('builder');
   const tc = useTranslations('common');
   const format = useFormatter();
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
@@ -114,6 +116,14 @@ function Header({ r }: { r: RoofRequestDetail }) {
           {place && <p className="text-lg text-ink-muted">{place}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {m && (
+            <Link
+              href={`/admin/paringud/${r.id}/ehitaja`}
+              className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink"
+            >
+              {tb('open')}
+            </Link>
+          )}
           <RemeasureButton
             requestId={r.id}
             running={r.measurementStatus === 'queued' || r.measurementStatus === 'measuring'}

@@ -12,6 +12,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '@/features/customer/facade';
+import {
+  buildRoofShell,
+  ontoWallLine,
+  type ShellFacetIn,
+  type ShellVertex,
+} from '@/features/customer/roof-shell';
 import { cn } from '@/lib/cn';
 import { formatLength } from '@/lib/format';
 import {
@@ -25,6 +31,7 @@ import {
   type Vec3,
   type XY,
 } from './plan-geometry';
+import { overhangsByEdge } from './overhangs';
 
 export interface Roof3DLayers {
   walls: boolean;
@@ -558,7 +565,9 @@ function buildRoof(
     list.push(shelter);
     sheltersByEdge.set(shelter.edgeKey, list);
   }
-  const spans = new Map<string, { a: XY; b: XY; ha: number; hb: number }[]>();
+  type Span = { a: XY; b: XY; ha: number; hb: number; ka: string; kb: string };
+  const spans = new Map<string, Span[]>();
+  const shellFacets: ShellFacetIn[] = [];
   for (const f of m.facets) {
     const ring = outerRing(f.polygon);
     const heights = f.vertexHeightsM ?? [];
@@ -570,10 +579,44 @@ function buildRoof(
         b: project(ring[i + 1]!),
         ha: heights[i] ?? 0,
         hb: heights[i + 1] ?? 0,
+        ka: vertexKey(ring[i]!),
+        kb: vertexKey(ring[i + 1]!),
       });
       spans.set(key, list);
     }
+    shellFacets.push({
+      id: f.id,
+      ring: ring.slice(0, -1).map((c, i) => {
+        const [x, y] = project(c);
+        return { key: vertexKey(c), x, y, z: heights[i] ?? 0 };
+      }),
+    });
   }
+  // The LOD2 outline is the roof's outer edge: the walls stand in from it by each edge's eave overhang
+  // (§3.7, CC-16) and reach up to the roof's underside there. The roof itself stays where it is.
+  const shell = buildRoofShell(
+    shellFacets,
+    m.edges.flatMap((e) => {
+      const c = e.line.coordinates;
+      const a = c[0];
+      const b = c[c.length - 1];
+      return a && b ? [{ type: e.type, a: vertexKey(a), b: vertexKey(b) }] : [];
+    }),
+    0,
+    overhangsByEdge(m.edges, m.facets, appearance),
+  );
+  const movedApex = new Map<string, ShellVertex>(shell.gables.map((g) => [g.apex.key, g.apex]));
+  const inset = (span: Span): Span => {
+    const wa = shell.walls.get(span.ka) ?? movedApex.get(span.ka);
+    const wb = shell.walls.get(span.kb) ?? movedApex.get(span.kb);
+    return {
+      ...span,
+      a: wa ? [wa.x, wa.y] : span.a,
+      b: wb ? [wb.x, wb.y] : span.b,
+      ha: wa ? wa.z : span.ha,
+      hb: wb ? wb.z : span.hb,
+    };
+  };
   // A wall with its own colour (CC-13), e.g. a black entrance volume between light walls.
   const wallMats = new Map<string, THREE.MeshStandardMaterial>();
   const wallMatOf = (color: string | undefined) => {
@@ -741,11 +784,23 @@ function buildRoof(
     walls.add(frame, leaf);
   };
   for (const [key, list] of spans) {
-    const first = list[0]!;
+    const first = list.length === 1 ? inset(list[0]!) : list[0]!;
     if (list.length === 1) {
       const spec = byEdge.get(key);
       const footA = toWorld(first.a, 0);
       const footB = toWorld(first.b, 0);
+      // openings keep the outline edge's metres and heights (facade fractions are of it), on the wall
+      const outline = list[0]!;
+      const onWall = (p: XY) => {
+        const q = ontoWallLine(
+          { x: p[0], y: p[1] },
+          { x: first.a[0], y: first.a[1] },
+          { x: first.b[0], y: first.b[1] },
+        );
+        return toWorld([q.x, q.y], 0);
+      };
+      const openA = onWall(outline.a);
+      const openB = onWall(outline.b);
       const groundM = Math.max(0, spec?.groundM ?? 0);
       addFacadeSnap(toWorld(first.a, groundM));
       addFacadeSnap(toWorld(first.b, groundM));
@@ -803,7 +858,7 @@ function buildRoof(
         if (under.length > 0)
           addOpenings(walls, innerA, innerB, first.ha, first.hb, under, center, dressing, addFacadeSnap);
         if (front.length > 0)
-          addOpenings(walls, footA, footB, first.ha, first.hb, front, center, dressing, addFacadeSnap);
+          addOpenings(walls, openA, openB, outline.ha, outline.hb, front, center, dressing, addFacadeSnap);
       } else {
         // An open veranda end stops at an entrance canopy on the same wall: the wall under it stays.
         const span = Math.hypot(footB.x - footA.x, footB.z - footA.z);
@@ -819,7 +874,7 @@ function buildRoof(
         const openings = spec?.openings ?? [];
         const plain = openings.filter((opening) => !opening.gable);
         if (plain.length > 0)
-          addOpenings(walls, footA, footB, first.ha, first.hb, plain, center, dressing, addFacadeSnap);
+          addOpenings(walls, openA, openB, outline.ha, outline.hb, plain, center, dressing, addFacadeSnap);
         if (openings.some((opening) => opening.gable)) addGableDiamond(footA, footB, first.ha, first.hb);
       }
       for (const shelter of shelters) {

@@ -160,6 +160,11 @@ function boxFractions(
 export type RectifiedWall = {
   openings: FacadeOpening[];
   overhangM: number | null;
+  /**
+   * CC-16: how far the roof ends past the wall's left and right corner, as a share of the wall's width
+   * (the wall in the photo, not the LOD2 edge). The overhang of the walls round those corners.
+   */
+  roofEnds: { left: number | null; right: number | null };
   /** Top of a shelter where it meets the wall, in metres. */
   shelterTopM: number | null;
 };
@@ -176,6 +181,11 @@ export function rectifyWall(input: {
   image: ImageSize;
   eaveOuter?: [Px, Px] | null;
   shelter?: PixelBox | null;
+  /** CC-16: the roof's outer end past the wall's left and right corner, about eave height. */
+  roofLeft?: Px | null;
+  roofRight?: Px | null;
+  /** How far those ends stand in front of the wall (its own overhang), m. Default typical. */
+  roofEndDepthM?: number;
   /** Smallest usable wall in this image, px² (A3: smaller on oblique crops). */
   minAreaPx?: number;
 }): RectifiedWall | null {
@@ -216,11 +226,80 @@ export function rectifyWall(input: {
     }
   }
 
+  // The roof's end mapped onto the wall plane: past the left corner x < 0, past the right one x > 1.
+  // Its height must be about the eave's (0 = ground, 1 = eave), or it is some other point. The end sticks
+  // out in front of the wall too (by the other overhang), so only a wall seen about straight on counts:
+  // at an angle that offset lands far past the far corner (Loode tn 3 from the north-west: 0.38 of the
+  // wall against about 0.12 straight on).
+  const frontal = isFrontal(quad);
+  const roofEnd = (p: Px | null | undefined, side: 'left' | 'right'): number | null => {
+    if (!frontal || !p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+    // The end is nearer the camera than the wall (by about a typical overhang), so it looks further out
+    // from the photo's centre than a point on the wall would; pull it back by (d - depth) / d. The camera
+    // distance d comes from the wall's width in pixels and a phone's usual lens (no EXIF here).
+    const widthPx =
+      (Math.hypot(quad.groundRight.x - quad.groundLeft.x, quad.groundRight.y - quad.groundLeft.y) +
+        Math.hypot(quad.eaveRight.x - quad.eaveLeft.x, quad.eaveRight.y - quad.eaveLeft.y)) /
+      2;
+    const distanceM = (PHONE_FOCAL_SHARE * image.widthPx * input.lengthM) / Math.max(1, widthPx);
+    const pull = Math.max(0.5, (distanceM - (input.roofEndDepthM ?? ROOF_END_DEPTH_M)) / distanceM);
+    const cx = image.widthPx / 2;
+    const cy = image.heightPx / 2;
+    const at = map((cx + (p.x - cx) * pull) / image.widthPx, (cy + (p.y - cy) * pull) / image.heightPx);
+    if (!at || at.y < 0.6 || at.y > 1.6) return null;
+    const past = side === 'left' ? -at.x : at.x - 1;
+    return past >= 0 && past <= MAX_ROOF_END ? past : null;
+  };
+
   return {
     openings,
     overhangM: input.eaveOuter ? overhangMetres(quad, input.eaveOuter, input.heightM) : null,
+    roofEnds: { left: roofEnd(input.roofLeft, 'left'), right: roofEnd(input.roofRight, 'right') },
     shelterTopM,
   };
+}
+
+/** A phone's main camera: focal length as a share of the image width (about 26 mm equivalent). */
+export const PHONE_FOCAL_SHARE = 0.75;
+/** A roof end stands this far in front of the wall below it unless known better (typical eave), m. */
+export const ROOF_END_DEPTH_M = 0.5;
+
+/** Corner heights in the photo further apart than this ratio: the wall is seen at an angle. */
+export const MAX_FRONTAL_RATIO = 1.35;
+
+/** The wall is seen about straight on: its two corners look about as tall. */
+export function isFrontal(quad: WallQuad): boolean {
+  const left = Math.hypot(quad.eaveLeft.x - quad.groundLeft.x, quad.eaveLeft.y - quad.groundLeft.y);
+  const right = Math.hypot(quad.eaveRight.x - quad.groundRight.x, quad.eaveRight.y - quad.groundRight.y);
+  return Math.min(left, right) > 0 && Math.max(left, right) / Math.min(left, right) <= MAX_FRONTAL_RATIO;
+}
+
+/** A roof end further past the corner than this share of the wall is a misread (or another roof). */
+export const MAX_ROOF_END = 0.35;
+
+/**
+ * Overhangs in metres from roof ends past a wall's corners (shares of that wall). The LOD2 edge under the
+ * roof is the wall plus both overhangs, so the wall is `lengthM / (1 + left + right)`; a side not seen is
+ * taken to be like the other.
+ */
+export function roofEndMetres(
+  lengthM: number,
+  ends: { left: number | null; right: number | null },
+): { left: number | null; right: number | null } {
+  const { left, right } = ends;
+  if (left === null && right === null) return { left: null, right: null };
+  const wall = lengthM / (1 + (left ?? right!) + (right ?? left!));
+  const metres = (share: number | null) => (share === null ? null : Math.round(share * wall * 100) / 100);
+  return { left: metres(left), right: metres(right) };
+}
+
+/** Several readings of one overhang: the median, so one misread photo does not pull it. */
+export function medianOverhang(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  const median = s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
+  return Math.round(median * 100) / 100;
 }
 
 function sameOpening(a: FacadeOpening, b: FacadeOpening): boolean {
