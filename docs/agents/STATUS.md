@@ -978,3 +978,7 @@ Tehtud: `features/builder` — 3D (Roof3D) punktist punkti mõõtmisega (fassaad
 - Parandus (§3.7): serv, mille all on madalam katus, saab räästa nagu teised (idaviilu otsaräästas garaaži kohal); registri hinnangus seda ei arvestata. Enne oli 0 ja põhjasein tuli 12,04 m.
 Jäi: mõõdud on ainult ekraanil ja CSV-s (ei salvestata); ehitaja vaade on admini sees (ehitajal on vaja töötaja kontot) — eraldi ehitaja ligipääs (link tokeniga) oleks järgmine samm.
 
+2026-11-25 · Pilliroo tn 11 (Tammiste) admin- ja ehitaja vaates · Lead + BE + FE (kasutaja palvel) · ülevaatusel
+Tehtud: kohalik testpäring nagu Loode tn 3-l (`9d9bb1b3-…`, LOD2 `ehr-121388566`, 6 kliendi fotot, kaldaerofotod 12 seinale `oblique:find`, laseri maapind 5794 punkti 2024 kaardilt). Fassaad (`tools/fixtures/data/pilliroo-11-photos.json`) on tehtud fixture'i katusele; päringu LOD2 on teine (katusealused laserist), nii et avad, katusealused ja räästad viidi päringu seintele üle meetrite järgi (15/15 ava, 2 katusealust). Otsaräästad fotolt: 0,83 m edelas, 0,79 m kirdes (`facade-benchmark.md`); ehitisregistrist räästast ei saa (ehitisalune = kuju 224 m²). Ehitaja vaade: aiapoolne põhisein 13,14 m. Fixture'id ja demoleht `/demo/pilliroo-11` said samad otsaräästad.
+Jäi: pikikülje räästas tüüpiline 0,5 m (viilu fotot otse eest pole). Fassaadi ülekandmise skript on kohalik (scratchpad) — kui seda on vaja sagedamini, tasuks see API-sse teha (fassaad uuele mõõtmisele pärast „Mõõda uuesti“).
+

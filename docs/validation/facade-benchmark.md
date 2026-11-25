@@ -84,6 +84,10 @@ Fotod (2026-11-25, AI asemel märgitud käsitsi, arvutus `rectifyWall` + `roofEn
 
 Loode tn 3 fassaadil on pikiküljed 1,1 m ja lääneviil 0,615 m (joonised; fotod kinnitavad pikikülgi).
 
+### Räästad: Pilliroo tn 11, Tammiste (ainult fotod)
+
+Jooniseid pole. Aiapoolne (kagu) külg on fotol otse eest ja mõlemad katuse otsad on kaadris: otsaräästas edelas 0,83 m, kirdes 0,79 m (räästa ots 0,5 m kaamerale lähemal; 0,3–0,7 m korral 0,72–0,92 m). Kaks otsa ühelt fotolt tulevad 4 cm piires võrdsed — see on hea märk. Pikikülje räästa jaoks pole viilu fotot otse eest, see jääb tüüpiliseks 0,5 m. Ehitisregistrist räästast ei saa: ehitisalune pind (224 m²) on sama kui hoone kuju (224 m²), reegel jätab selle kõrvale.
+
 Fassaadi lugemine API-s (`POST …/facade`) teeb nüüd järjest: AI lugemine → korrastamine → maapind laserandmetest (kui kaart on olemas) → salvestamine.
 
 ## Uue maja lisamine

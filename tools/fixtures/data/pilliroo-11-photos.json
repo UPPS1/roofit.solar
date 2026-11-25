@@ -1,10 +1,32 @@
 {
   "summary": "Kahekorruseline viilkatusega maja: heledad püstlaudisega seinad, tume katus, mustad aknaraamid ja akende vahel oranžid puitpaneelid. Tänava poole jääb must sissepääsumaht, mille kummalgi pool on lame katusealune; kirdeotsas on ühekorruseline lamekatusega tiib.",
   "confidence": 0.65,
-  "note": "Avad, värvid ja katusealused on loetud seitsmelt kliendi fotolt, katus on LOD2. Mudelist puuduvad lõunanurga sisseaste, terrass ja kirdepoolne paadi katusealune, sest LOD2-s neid pole ja 3D-vaade ei oska neid veel joonistada. Katusealuste sügavus on LOD2 järgi 1,8 m, päriselt on need sügavamad.",
+  "note": "Avad, värvid ja katusealused on loetud seitsmelt kliendi fotolt, katus on LOD2. Mudelist puuduvad lõunanurga sisseaste, terrass ja kirdepoolne paadi katusealune, sest LOD2-s neid pole ja 3D-vaade ei oska neid veel joonistada. Katusealuste sügavus on LOD2 järgi 1,8 m, päriselt on need sügavamad. Otsaräästad (0,83 m edelas, 0,79 m kirdes) on mõõdetud aiapoolse külje fotolt, kus katuse otsad paistavad seina nurkade taga; pikikülje räästas on tüüpiline 0,5 m.",
   "wallColor": "#d6d4cc",
   "roofColor": "#33363a",
   "eaveOverhangM": 0.5,
+  "eaves": [
+    {
+      "wallId": "SW-4",
+      "overhangM": 0.83
+    },
+    {
+      "wallId": "SW-6",
+      "overhangM": 0.83
+    },
+    {
+      "wallId": "NE-5",
+      "overhangM": 0.79
+    },
+    {
+      "wallId": "NE-8",
+      "overhangM": 0.79
+    },
+    {
+      "wallId": "NE-12",
+      "overhangM": 0.79
+    }
+  ],
   "shelters": [
     {
       "wallId": "NW-2",

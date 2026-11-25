@@ -48,7 +48,8 @@ const compassOf = (east: number, north: number): Compass => {
   const deg = ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
   return COMPASS[Math.round(deg / 45) % 8]!;
 };
-const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Centimetres; `+ 0` turns -0 into 0 so nothing shows as "−0,00 m". */
+const r2 = (n: number) => Math.round(n * 100) / 100 + 0;
 
 /** Every facade wall with its dimensions; without a facade, one wall per eave and rake of the outline. */
 export function builderDims(m: RoofMeasurement, facade?: FacadeAppearance | null): WallDims[] {
