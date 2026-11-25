@@ -60,7 +60,8 @@
     },
     "eaveHeightM": 5.18,
     "ridgeHeightM": 11.08,
-    "eaveHeightEstimated": false
+    "eaveHeightEstimated": false,
+    "overhangSource": "register"
   },
   "facets": [
     {
@@ -225,7 +226,8 @@
       "lengthM": 8.083,
       "facetIds": [
         "F1"
-      ]
+      ],
+      "overhangM": 0
     },
     {
       "id": "E2",
@@ -246,7 +248,8 @@
       "lengthM": 12.66,
       "facetIds": [
         "F1"
-      ]
+      ],
+      "overhangM": 0.29
     },
     {
       "id": "E3",
@@ -267,7 +270,8 @@
       "lengthM": 8.147,
       "facetIds": [
         "F1"
-      ]
+      ],
+      "overhangM": 0.17
     },
     {
       "id": "E4",
@@ -310,7 +314,8 @@
       "lengthM": 8.127,
       "facetIds": [
         "F2"
-      ]
+      ],
+      "overhangM": 0.17
     },
     {
       "id": "E6",
@@ -331,7 +336,8 @@
       "lengthM": 12.66,
       "facetIds": [
         "F2"
-      ]
+      ],
+      "overhangM": 0.29
     },
     {
       "id": "E7",
@@ -352,7 +358,8 @@
       "lengthM": 8.136,
       "facetIds": [
         "F2"
-      ]
+      ],
+      "overhangM": 0
     },
     {
       "id": "E8",
@@ -373,7 +380,8 @@
       "lengthM": 1.072,
       "facetIds": [
         "F3"
-      ]
+      ],
+      "overhangM": 0.09
     },
     {
       "id": "E9",
@@ -394,7 +402,8 @@
       "lengthM": 3.746,
       "facetIds": [
         "F3"
-      ]
+      ],
+      "overhangM": 0.09
     },
     {
       "id": "E10",
@@ -415,7 +424,8 @@
       "lengthM": 4.607,
       "facetIds": [
         "F3"
-      ]
+      ],
+      "overhangM": 0.09
     },
     {
       "id": "E11",
@@ -436,7 +446,8 @@
       "lengthM": 11.147,
       "facetIds": [
         "F3"
-      ]
+      ],
+      "overhangM": 0.09
     },
     {
       "id": "E12",
@@ -457,7 +468,8 @@
       "lengthM": 5.678,
       "facetIds": [
         "F3"
-      ]
+      ],
+      "overhangM": 0.09
     },
     {
       "id": "E13",

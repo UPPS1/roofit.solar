@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: roofit.solar MVP API
-  version: 0.14.0
+  version: 0.15.0
   description: |
     Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.
 
@@ -1457,6 +1457,13 @@ components:
           type: [number, 'null']
         eaveHeightEstimated:
           type: boolean
+        overhangSource:
+          type: string
+          enum: [register, default]
+          description: |
+            CC-16. Kust tulevad servade `overhangM` väärtused: `register` = ehitisregistri ehitisalune pind võrreldes
+            katuse kontuuriga, `default` = tüüpilised räästad (roof-measurements.md §3.7). Fotodelt mõõdetud räästad
+            on fassaadi tulemuses (`FacadeAppearance.eaves`) ja on nende ees.
 
     Orientation:
       type: string
@@ -1519,6 +1526,13 @@ components:
           maxItems: 2
           items:
             type: string
+        overhangM:
+          type: number
+          minimum: 0
+          description: |
+            CC-16. Räästa üleulatus selle serva all (ainult `eave` ja `rake`): horisontaalne kaugus katuse välisservast
+            seinani, meetrites. LOD2 katuse kontuur on katuse välisserv, sein on selle võrra sees
+            (roof-measurements.md §3.7). Katuse pindala ja servade pikkused seda ei muuda.
 
     ObstacleType:
       type: string
@@ -2484,6 +2498,9 @@ components:
     FacadeEave:
       type: object
       required: [edgeKey, overhangM]
+      description: |
+        Fotodelt mõõdetud räästa üleulatus ühe katuseserva all (horisontaalne kaugus katuse välisservast seinani).
+        On mõõtmise `Edge.overhangM` ees (CC-16).
       properties:
         edgeKey:
           type: string

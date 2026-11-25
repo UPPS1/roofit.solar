@@ -1,6 +1,6 @@
 import {
   CONTRACT_VERSION
-} from "../chunk-EDEXWEL4.js";
+} from "../chunk-REIB37Z7.js";
 
 // src/mocks/handlers.ts
 import { delay, http, HttpResponse } from "msw";
@@ -11111,7 +11111,8 @@ var flat_15x10_default2 = {
     },
     eaveHeightM: 3,
     ridgeHeightM: 3.349,
-    eaveHeightEstimated: false
+    eaveHeightEstimated: false,
+    overhangSource: "default"
   },
   facets: [
     {
@@ -11177,7 +11178,8 @@ var flat_15x10_default2 = {
       lengthM: 15,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E2",
@@ -11198,7 +11200,8 @@ var flat_15x10_default2 = {
       lengthM: 10.006,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E3",
@@ -11219,7 +11222,8 @@ var flat_15x10_default2 = {
       lengthM: 15,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E4",
@@ -11240,7 +11244,8 @@ var flat_15x10_default2 = {
       lengthM: 10.006,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.15
     }
   ],
   obstacles: [],
@@ -11332,7 +11337,8 @@ var gable_chimney_default2 = {
     },
     eaveHeightM: 3,
     ridgeHeightM: 5.309,
-    eaveHeightEstimated: false
+    eaveHeightEstimated: false,
+    overhangSource: "default"
   },
   facets: [
     {
@@ -11440,7 +11446,8 @@ var gable_chimney_default2 = {
       lengthM: 10,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E2",
@@ -11461,7 +11468,8 @@ var gable_chimney_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E3",
@@ -11504,7 +11512,8 @@ var gable_chimney_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E5",
@@ -11525,7 +11534,8 @@ var gable_chimney_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E6",
@@ -11546,7 +11556,8 @@ var gable_chimney_default2 = {
       lengthM: 10,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E7",
@@ -11567,7 +11578,8 @@ var gable_chimney_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.3
     }
   ],
   obstacles: [
@@ -11693,7 +11705,8 @@ var gable_10x8_30_default2 = {
     },
     eaveHeightM: 3,
     ridgeHeightM: 5.309,
-    eaveHeightEstimated: false
+    eaveHeightEstimated: false,
+    overhangSource: "default"
   },
   facets: [
     {
@@ -11801,7 +11814,8 @@ var gable_10x8_30_default2 = {
       lengthM: 10,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E2",
@@ -11822,7 +11836,8 @@ var gable_10x8_30_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E3",
@@ -11865,7 +11880,8 @@ var gable_10x8_30_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E5",
@@ -11886,7 +11902,8 @@ var gable_10x8_30_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E6",
@@ -11907,7 +11924,8 @@ var gable_10x8_30_default2 = {
       lengthM: 10,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E7",
@@ -11928,7 +11946,8 @@ var gable_10x8_30_default2 = {
       lengthM: 4.619,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.3
     }
   ],
   obstacles: [],
@@ -12020,7 +12039,8 @@ var hip_12x8_25_default2 = {
     },
     eaveHeightM: 3,
     ridgeHeightM: 4.865,
-    eaveHeightEstimated: false
+    eaveHeightEstimated: false,
+    overhangSource: "default"
   },
   facets: [
     {
@@ -12202,7 +12222,8 @@ var hip_12x8_25_default2 = {
       lengthM: 12,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E2",
@@ -12289,7 +12310,8 @@ var hip_12x8_25_default2 = {
       lengthM: 8,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E6",
@@ -12332,7 +12354,8 @@ var hip_12x8_25_default2 = {
       lengthM: 12,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E8",
@@ -12375,7 +12398,8 @@ var hip_12x8_25_default2 = {
       lengthM: 8,
       facetIds: [
         "F4"
-      ]
+      ],
+      overhangM: 0.5
     }
   ],
   obstacles: [],
@@ -12469,7 +12493,8 @@ var l_shape_valley_default2 = {
     },
     eaveHeightM: 3,
     ridgeHeightM: 5.801,
-    eaveHeightEstimated: false
+    eaveHeightEstimated: false,
+    overhangSource: "default"
   },
   facets: [
     {
@@ -12747,7 +12772,8 @@ var l_shape_valley_default2 = {
       lengthM: 4.883,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E4",
@@ -12768,7 +12794,8 @@ var l_shape_valley_default2 = {
       lengthM: 10,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E5",
@@ -12789,7 +12816,8 @@ var l_shape_valley_default2 = {
       lengthM: 4.883,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E6",
@@ -12810,7 +12838,8 @@ var l_shape_valley_default2 = {
       lengthM: 2,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E7",
@@ -12853,7 +12882,8 @@ var l_shape_valley_default2 = {
       lengthM: 4.883,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E9",
@@ -12874,7 +12904,8 @@ var l_shape_valley_default2 = {
       lengthM: 4.883,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E10",
@@ -12917,7 +12948,8 @@ var l_shape_valley_default2 = {
       lengthM: 4.883,
       facetIds: [
         "F4"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E12",
@@ -12960,7 +12992,8 @@ var l_shape_valley_default2 = {
       lengthM: 6,
       facetIds: [
         "F4"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E14",
@@ -12981,7 +13014,8 @@ var l_shape_valley_default2 = {
       lengthM: 4.883,
       facetIds: [
         "F5"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E15",
@@ -13002,7 +13036,8 @@ var l_shape_valley_default2 = {
       lengthM: 6,
       facetIds: [
         "F5"
-      ]
+      ],
+      overhangM: 0.5
     }
   ],
   obstacles: [],
@@ -13120,7 +13155,8 @@ var pilliroo_11_default2 = {
     },
     eaveHeightM: 3.76,
     ridgeHeightM: 8.24,
-    eaveHeightEstimated: false
+    eaveHeightEstimated: false,
+    overhangSource: "default"
   },
   facets: [
     {
@@ -13332,7 +13368,8 @@ var pilliroo_11_default2 = {
       lengthM: 7.327,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E2",
@@ -13375,7 +13412,8 @@ var pilliroo_11_default2 = {
       lengthM: 2.358,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0
     },
     {
       id: "E4",
@@ -13417,7 +13455,8 @@ var pilliroo_11_default2 = {
       lengthM: 5.188,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E6",
@@ -13438,7 +13477,8 @@ var pilliroo_11_default2 = {
       lengthM: 13.095,
       facetIds: [
         "F1"
-      ]
+      ],
+      overhangM: 0
     },
     {
       id: "E7",
@@ -13459,7 +13499,8 @@ var pilliroo_11_default2 = {
       lengthM: 5.973,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.3
     },
     {
       id: "E8",
@@ -13480,7 +13521,8 @@ var pilliroo_11_default2 = {
       lengthM: 14.786,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0.5
     },
     {
       id: "E9",
@@ -13501,7 +13543,8 @@ var pilliroo_11_default2 = {
       lengthM: 5.977,
       facetIds: [
         "F2"
-      ]
+      ],
+      overhangM: 0
     },
     {
       id: "E10",
@@ -13543,7 +13586,8 @@ var pilliroo_11_default2 = {
       lengthM: 4.554,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E12",
@@ -13564,7 +13608,8 @@ var pilliroo_11_default2 = {
       lengthM: 4.988,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E13",
@@ -13585,7 +13630,8 @@ var pilliroo_11_default2 = {
       lengthM: 3.612,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E14",
@@ -13606,7 +13652,8 @@ var pilliroo_11_default2 = {
       lengthM: 2.703,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E15",
@@ -13627,7 +13674,8 @@ var pilliroo_11_default2 = {
       lengthM: 1.128,
       facetIds: [
         "F3"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E16",
@@ -13648,7 +13696,8 @@ var pilliroo_11_default2 = {
       lengthM: 1.814,
       facetIds: [
         "F4"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E17",
@@ -13690,7 +13739,8 @@ var pilliroo_11_default2 = {
       lengthM: 1.816,
       facetIds: [
         "F4"
-      ]
+      ],
+      overhangM: 0.15
     },
     {
       id: "E19",
@@ -13711,7 +13761,8 @@ var pilliroo_11_default2 = {
       lengthM: 13.068,
       facetIds: [
         "F4"
-      ]
+      ],
+      overhangM: 0.15
     }
   ],
   obstacles: [],
@@ -13968,7 +14019,8 @@ var measured_flat_15x10_default = {
       },
       eaveHeightM: 3,
       ridgeHeightM: 3.349,
-      eaveHeightEstimated: false
+      eaveHeightEstimated: false,
+      overhangSource: "default"
     },
     facets: [
       {
@@ -14034,7 +14086,8 @@ var measured_flat_15x10_default = {
         lengthM: 15,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E2",
@@ -14055,7 +14108,8 @@ var measured_flat_15x10_default = {
         lengthM: 10.006,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E3",
@@ -14076,7 +14130,8 @@ var measured_flat_15x10_default = {
         lengthM: 15,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E4",
@@ -14097,7 +14152,8 @@ var measured_flat_15x10_default = {
         lengthM: 10.006,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.15
       }
     ],
     obstacles: [],
@@ -17975,7 +18031,8 @@ var measured_gable_chimney_default = {
       },
       eaveHeightM: 3,
       ridgeHeightM: 5.309,
-      eaveHeightEstimated: false
+      eaveHeightEstimated: false,
+      overhangSource: "default"
     },
     facets: [
       {
@@ -18083,7 +18140,8 @@ var measured_gable_chimney_default = {
         lengthM: 10,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E2",
@@ -18104,7 +18162,8 @@ var measured_gable_chimney_default = {
         lengthM: 4.619,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E3",
@@ -18147,7 +18206,8 @@ var measured_gable_chimney_default = {
         lengthM: 4.619,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E5",
@@ -18168,7 +18228,8 @@ var measured_gable_chimney_default = {
         lengthM: 4.619,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E6",
@@ -18189,7 +18250,8 @@ var measured_gable_chimney_default = {
         lengthM: 10,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E7",
@@ -18210,7 +18272,8 @@ var measured_gable_chimney_default = {
         lengthM: 4.619,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.3
       }
     ],
     obstacles: [
@@ -18906,7 +18969,8 @@ var measured_gable_10x8_30_default = {
       },
       eaveHeightM: 3,
       ridgeHeightM: 5.309,
-      eaveHeightEstimated: false
+      eaveHeightEstimated: false,
+      overhangSource: "default"
     },
     facets: [
       {
@@ -19014,7 +19078,8 @@ var measured_gable_10x8_30_default = {
         lengthM: 10,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E2",
@@ -19035,7 +19100,8 @@ var measured_gable_10x8_30_default = {
         lengthM: 4.619,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E3",
@@ -19078,7 +19144,8 @@ var measured_gable_10x8_30_default = {
         lengthM: 4.619,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E5",
@@ -19099,7 +19166,8 @@ var measured_gable_10x8_30_default = {
         lengthM: 4.619,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E6",
@@ -19120,7 +19188,8 @@ var measured_gable_10x8_30_default = {
         lengthM: 10,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E7",
@@ -19141,7 +19210,8 @@ var measured_gable_10x8_30_default = {
         lengthM: 4.619,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.3
       }
     ],
     obstacles: [],
@@ -19896,7 +19966,8 @@ var measured_hip_12x8_25_default = {
       },
       eaveHeightM: 3,
       ridgeHeightM: 4.865,
-      eaveHeightEstimated: false
+      eaveHeightEstimated: false,
+      overhangSource: "default"
     },
     facets: [
       {
@@ -20078,7 +20149,8 @@ var measured_hip_12x8_25_default = {
         lengthM: 12,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E2",
@@ -20165,7 +20237,8 @@ var measured_hip_12x8_25_default = {
         lengthM: 8,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E6",
@@ -20208,7 +20281,8 @@ var measured_hip_12x8_25_default = {
         lengthM: 12,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E8",
@@ -20251,7 +20325,8 @@ var measured_hip_12x8_25_default = {
         lengthM: 8,
         facetIds: [
           "F4"
-        ]
+        ],
+        overhangM: 0.5
       }
     ],
     obstacles: [],
@@ -21179,7 +21254,8 @@ var measured_l_shape_valley_default = {
       },
       eaveHeightM: 3,
       ridgeHeightM: 5.801,
-      eaveHeightEstimated: false
+      eaveHeightEstimated: false,
+      overhangSource: "default"
     },
     facets: [
       {
@@ -21457,7 +21533,8 @@ var measured_l_shape_valley_default = {
         lengthM: 4.883,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E4",
@@ -21478,7 +21555,8 @@ var measured_l_shape_valley_default = {
         lengthM: 10,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E5",
@@ -21499,7 +21577,8 @@ var measured_l_shape_valley_default = {
         lengthM: 4.883,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E6",
@@ -21520,7 +21599,8 @@ var measured_l_shape_valley_default = {
         lengthM: 2,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E7",
@@ -21563,7 +21643,8 @@ var measured_l_shape_valley_default = {
         lengthM: 4.883,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E9",
@@ -21584,7 +21665,8 @@ var measured_l_shape_valley_default = {
         lengthM: 4.883,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E10",
@@ -21627,7 +21709,8 @@ var measured_l_shape_valley_default = {
         lengthM: 4.883,
         facetIds: [
           "F4"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E12",
@@ -21670,7 +21753,8 @@ var measured_l_shape_valley_default = {
         lengthM: 6,
         facetIds: [
           "F4"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E14",
@@ -21691,7 +21775,8 @@ var measured_l_shape_valley_default = {
         lengthM: 4.883,
         facetIds: [
           "F5"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E15",
@@ -21712,7 +21797,8 @@ var measured_l_shape_valley_default = {
         lengthM: 6,
         facetIds: [
           "F5"
-        ]
+        ],
+        overhangM: 0.5
       }
     ],
     obstacles: [],
@@ -23912,7 +23998,8 @@ var measured_pilliroo_11_default = {
       },
       eaveHeightM: 3.76,
       ridgeHeightM: 8.24,
-      eaveHeightEstimated: false
+      eaveHeightEstimated: false,
+      overhangSource: "default"
     },
     facets: [
       {
@@ -24124,7 +24211,8 @@ var measured_pilliroo_11_default = {
         lengthM: 7.327,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E2",
@@ -24167,7 +24255,8 @@ var measured_pilliroo_11_default = {
         lengthM: 2.358,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0
       },
       {
         id: "E4",
@@ -24209,7 +24298,8 @@ var measured_pilliroo_11_default = {
         lengthM: 5.188,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E6",
@@ -24230,7 +24320,8 @@ var measured_pilliroo_11_default = {
         lengthM: 13.095,
         facetIds: [
           "F1"
-        ]
+        ],
+        overhangM: 0
       },
       {
         id: "E7",
@@ -24251,7 +24342,8 @@ var measured_pilliroo_11_default = {
         lengthM: 5.973,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.3
       },
       {
         id: "E8",
@@ -24272,7 +24364,8 @@ var measured_pilliroo_11_default = {
         lengthM: 14.786,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0.5
       },
       {
         id: "E9",
@@ -24293,7 +24386,8 @@ var measured_pilliroo_11_default = {
         lengthM: 5.977,
         facetIds: [
           "F2"
-        ]
+        ],
+        overhangM: 0
       },
       {
         id: "E10",
@@ -24335,7 +24429,8 @@ var measured_pilliroo_11_default = {
         lengthM: 4.554,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E12",
@@ -24356,7 +24451,8 @@ var measured_pilliroo_11_default = {
         lengthM: 4.988,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E13",
@@ -24377,7 +24473,8 @@ var measured_pilliroo_11_default = {
         lengthM: 3.612,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E14",
@@ -24398,7 +24495,8 @@ var measured_pilliroo_11_default = {
         lengthM: 2.703,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E15",
@@ -24419,7 +24517,8 @@ var measured_pilliroo_11_default = {
         lengthM: 1.128,
         facetIds: [
           "F3"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E16",
@@ -24440,7 +24539,8 @@ var measured_pilliroo_11_default = {
         lengthM: 1.814,
         facetIds: [
           "F4"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E17",
@@ -24482,7 +24582,8 @@ var measured_pilliroo_11_default = {
         lengthM: 1.816,
         facetIds: [
           "F4"
-        ]
+        ],
+        overhangM: 0.15
       },
       {
         id: "E19",
@@ -24503,7 +24604,8 @@ var measured_pilliroo_11_default = {
         lengthM: 13.068,
         facetIds: [
           "F4"
-        ]
+        ],
+        overhangM: 0.15
       }
     ],
     obstacles: [],

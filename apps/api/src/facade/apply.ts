@@ -2,9 +2,11 @@ import type { Vec2 } from '@roofit/roof-geometry';
 import type { PixelFrame } from '../providers/imagery/orthophoto';
 import {
   MIN_OBLIQUE_QUAD_AREA_PX,
+  medianOverhang,
   mergeOverhangs,
   mergeReadings,
   rectifyWall,
+  roofEndMetres,
   type ImageSize,
   type PixelBox,
   type Px,
@@ -110,6 +112,8 @@ type WallMark = {
   openings: PixelBox[];
   fractions: FacadeOpening[];
   eaveOuter: [Px, Px] | null;
+  roofLeft: Px | null;
+  roofRight: Px | null;
   shelter: PixelBox | null;
   open: boolean;
 };
@@ -148,6 +152,8 @@ function wallMark(row: unknown): WallMark | null {
     openings: pixels,
     fractions,
     eaveOuter: asOuter((row as { eaveOuter?: unknown }).eaveOuter),
+    roofLeft: asPoint((row as { roofLeft?: unknown }).roofLeft),
+    roofRight: asPoint((row as { roofRight?: unknown }).roofRight),
     shelter: asBox((row as { shelter?: unknown }).shelter),
     open: (row as { open?: unknown }).open === true,
   };
@@ -183,6 +189,34 @@ function shelterMarks(value: unknown): ShelterMark[] {
   return marks;
 }
 
+/**
+ * The walls round the left and right corner of `wall`, as seen from outside facing it. `facingDeg` is the
+ * outward normal (0 = north, clockwise); the viewer looks the other way, so their left is to the
+ * outward normal's right.
+ */
+export function cornerWalls(
+  wall: FacadeWall,
+  walls: readonly FacadeWall[],
+): { left: FacadeWall | null; right: FacadeWall | null } {
+  const rad = (wall.facingDeg * Math.PI) / 180;
+  const out = { east: Math.sin(rad), north: Math.cos(rad) };
+  const leftDir = { east: out.north, north: -out.east };
+  const cos = Math.cos((wall.start[1] * Math.PI) / 180);
+  const along = (p: readonly number[]) => p[0]! * cos * leftDir.east + p[1]! * leftDir.north;
+  const [leftEnd, rightEnd] =
+    along(wall.start) >= along(wall.end) ? [wall.start, wall.end] : [wall.end, wall.start];
+  const same = (a: readonly number[], b: readonly number[]) =>
+    Math.abs(a[0]! - b[0]!) < 2e-7 && Math.abs(a[1]! - b[1]!) < 2e-7;
+  const at = (p: readonly number[]) =>
+    walls.find(
+      (w) =>
+        w.id !== wall.id &&
+        (same(w.start, p) || same(w.end, p)) &&
+        Math.abs(((w.facingDeg - wall.facingDeg + 540) % 360) - 180) > 30,
+    ) ?? null;
+  return { left: at(leftEnd), right: at(rightEnd) };
+}
+
 /** Turns the model JSON into wall fractions. Pixel corners replace a fraction guess when they rectify. */
 export function applyGuess(
   walls: FacadeWall[],
@@ -209,6 +243,8 @@ export function applyGuess(
 
   const readings = new Map<string, FacadeOpening[][]>();
   const overhangs = new Map<string, number[]>();
+  // CC-16: roof ends past a wall's corners, by the edge of the wall round that corner
+  const roofEnds = new Map<string, number[]>();
   const shelterTops = new Map<string, number>();
 
   for (const photo of photoMarks(guess)) {
@@ -233,6 +269,8 @@ export function applyGuess(
         image,
         eaveOuter: mark.eaveOuter,
         shelter: mark.shelter,
+        roofLeft: mark.roofLeft,
+        roofRight: mark.roofRight,
       });
       if (!rectified) {
         if (mark.fractions.length > 0 && wall.openings.length === 0) wall.openings = mark.fractions;
@@ -256,6 +294,15 @@ export function applyGuess(
         values.push(rectified.overhangM);
         overhangs.set(key, values);
       }
+      const ends = roofEndMetres(wall.lengthM, rectified.roofEnds);
+      const round = cornerWalls(wall, decorated);
+      for (const side of ['left', 'right'] as const) {
+        const metres = ends[side];
+        const other = round[side];
+        if (metres === null || !other) continue;
+        const key = edgeKeyOf(other.start, other.end);
+        roofEnds.set(key, [...(roofEnds.get(key) ?? []), metres]);
+      }
       if (rectified.shelterTopM !== null) shelterTops.set(wall.id, rectified.shelterTopM);
     }
   }
@@ -269,8 +316,14 @@ export function applyGuess(
     wall.accuracy = merged.accuracy;
   }
 
+  // roof ends past the corners measure the overhang straight on; the soffit's edge is the fallback
   const eaves: FacadeEave[] = [];
+  for (const [edgeKey, values] of roofEnds) {
+    const overhangM = medianOverhang(values);
+    if (overhangM !== null) eaves.push({ edgeKey, overhangM: eaveMetres(overhangM) });
+  }
   for (const [edgeKey, values] of overhangs) {
+    if (roofEnds.has(edgeKey)) continue;
     const overhangM = mergeOverhangs(values);
     if (overhangM !== null && overhangM > 0) eaves.push({ edgeKey, overhangM });
   }

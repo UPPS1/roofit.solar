@@ -77,7 +77,8 @@
       },
       "eaveHeightM": 3.76,
       "ridgeHeightM": 8.24,
-      "eaveHeightEstimated": false
+      "eaveHeightEstimated": false,
+      "overhangSource": "default"
     },
     "facets": [
       {
@@ -289,7 +290,8 @@
         "lengthM": 7.327,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0.3
       },
       {
         "id": "E2",
@@ -332,7 +334,8 @@
         "lengthM": 2.358,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0
       },
       {
         "id": "E4",
@@ -374,7 +377,8 @@
         "lengthM": 5.188,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0.3
       },
       {
         "id": "E6",
@@ -395,7 +399,8 @@
         "lengthM": 13.095,
         "facetIds": [
           "F1"
-        ]
+        ],
+        "overhangM": 0
       },
       {
         "id": "E7",
@@ -416,7 +421,8 @@
         "lengthM": 5.973,
         "facetIds": [
           "F2"
-        ]
+        ],
+        "overhangM": 0.3
       },
       {
         "id": "E8",
@@ -437,7 +443,8 @@
         "lengthM": 14.786,
         "facetIds": [
           "F2"
-        ]
+        ],
+        "overhangM": 0.5
       },
       {
         "id": "E9",
@@ -458,7 +465,8 @@
         "lengthM": 5.977,
         "facetIds": [
           "F2"
-        ]
+        ],
+        "overhangM": 0
       },
       {
         "id": "E10",
@@ -500,7 +508,8 @@
         "lengthM": 4.554,
         "facetIds": [
           "F3"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E12",
@@ -521,7 +530,8 @@
         "lengthM": 4.988,
         "facetIds": [
           "F3"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E13",
@@ -542,7 +552,8 @@
         "lengthM": 3.612,
         "facetIds": [
           "F3"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E14",
@@ -563,7 +574,8 @@
         "lengthM": 2.703,
         "facetIds": [
           "F3"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E15",
@@ -584,7 +596,8 @@
         "lengthM": 1.128,
         "facetIds": [
           "F3"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E16",
@@ -605,7 +618,8 @@
         "lengthM": 1.814,
         "facetIds": [
           "F4"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E17",
@@ -647,7 +661,8 @@
         "lengthM": 1.816,
         "facetIds": [
           "F4"
-        ]
+        ],
+        "overhangM": 0.15
       },
       {
         "id": "E19",
@@ -668,7 +683,8 @@
         "lengthM": 13.068,
         "facetIds": [
           "F4"
-        ]
+        ],
+        "overhangM": 0.15
       }
     ],
     "obstacles": [],

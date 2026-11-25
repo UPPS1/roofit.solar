@@ -108,6 +108,16 @@ Viilkatuse kaks kallet ehitatakse tavaliselt sama pikaks. Kui LOD2 annab ühele 
 - Märk, et üks haar ongi pikem (foto, laserandmetes mõõdetud erinev räästa kõrgus), lülitab reegli välja: `lod2ToRoofModel(…, { equalGables: false })`.
 - Kood: `packages/roof-geometry/src/gable-symmetry.ts`. Näide: Loode tn 3 Karksi-Nuia, kus LOD2 annab haarad 8,1 ja 8,7 m, joonistel on need võrdsed ja reegel annab 8,1 m.
 
+### 3.7 Räästa üleulatus ja seinajoon
+
+- **LOD2 katuse kontuur on katuse välisserv**, mitte sein. Maa- ja Ruumiameti hoonekontuur (ETAK, ehitisregistri „ruumikuju“) on mõõdetud aerofotolt katuse serva järgi ja LOD2 katus on selle järgi lõigatud. Seinad on **räästa üleulatuse** võrra sees.
+- **Katuse pindala, servade pikkused, vihmaveesüsteem ja paigutus ei muutu** — need käivad katuse kohta. Räästas muudab ainult seinte asukohta (3D-vaade, fassaad).
+- `Edge.overhangM` on horisontaalne kaugus katuse välisservast seinani `eave` ja `rake` serva all. Allikad tähtsuse järjekorras:
+  1. **Fotod** (kliendi fotod, kaldaerofotod): katuse otsad seina nurkade taga (viilu poolt pildistades paistavad räästad, pikikülje poolt otsaräästad) ja räästa alune serv. Tulemus on fassaadis `FacadeAppearance.eaves[]`.
+  2. **Ehitisregister:** ehitisalune pind (seinte järgi, projektist) vs katuse kontuuri pind. Vahe jagatakse servadele kaaludega räästas 1 · otsaserv 0,6 · lamekatuse serv 0,3. Kasutatakse ainult siis, kui ehitisalune pind on 60–99,5% kontuuri pinnast ja räästas tuleb 0,15–1,2 m; muidu on registri andmed teise hoone osa või vigased (nt kortermaja, puuduv pind).
+  3. **Tüüpiline [vaikimisi]:** räästas 0,5 m · otsaserv 0,3 m · lamekatuse serv 0,15 m.
+- Ülemise katuse serv, mille all on madalam katus (mitte maapind), räästast ei saa — sein on seal katuse serval.
+
 ## 4. Andmekvaliteet (`source.quality`)
 
 | Väärtus | Tähendus |

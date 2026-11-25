@@ -1,5 +1,5 @@
 import { HttpHandler } from 'msw';
-import { o as operations } from '../schema.d-C1jVqA3h.js';
+import { o as operations } from '../schema.d-XW_5X-Uj.js';
 
 type OperationId = keyof operations;
 /**

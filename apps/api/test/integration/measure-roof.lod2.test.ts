@@ -141,6 +141,33 @@ describe('LOD2 roof data provider', () => {
     });
   });
 
+  it('eave overhangs: typical without a register, from the register footprint with one (CC-16)', async () => {
+    await withRollback(db, async (tx) => {
+      await importVoru(tx);
+      const plain = (await createLod2RoofDataProvider(tx).measure(VORU_70.id))!.measurement;
+      expect(plain.building.overhangSource).toBe('default');
+      expect(plain.edges.filter((e) => e.type === 'eave').every((e) => e.overhangM === 0.5)).toBe(true);
+      expect(plain.edges.filter((e) => e.type === 'ridge').every((e) => e.overhangM === undefined)).toBe(
+        true,
+      );
+      const asked: string[] = [];
+      // Võru 70, Tartu: EHR has 239 m² at the walls under the 267.1 m² outline
+      const register = async (code: string) => {
+        asked.push(code);
+        return { footprintM2: 239, outlineM2: 267.1 };
+      };
+      const data = (await createLod2RoofDataProvider(tx, { register }).measure(VORU_70.id))!;
+      expect(asked).toEqual(['104038430']);
+      expect(data.measurement.building.overhangSource).toBe('register');
+      const eave = data.measurement.edges.find((e) => e.type === 'eave')!.overhangM!;
+      expect(eave).toBeGreaterThan(0.3);
+      expect(eave).toBeLessThan(0.6);
+      // the roof itself does not change
+      expect(data.measurement.totals.areaPlanM2).toBeCloseTo(plain.totals.areaPlanM2, 6);
+      expect(data.raw).toEqual(expect.objectContaining({ register: { footprintM2: 239, outlineM2: 267.1 } }));
+    });
+  });
+
   it('an unknown building has no roof data (null)', async () => {
     await withRollback(db, async (tx) => {
       expect(await createLod2RoofDataProvider(tx).measure('ehr-000000000')).toBeNull();

@@ -160,6 +160,11 @@ function boxFractions(
 export type RectifiedWall = {
   openings: FacadeOpening[];
   overhangM: number | null;
+  /**
+   * CC-16: how far the roof ends past the wall's left and right corner, as a share of the wall's width
+   * (the wall in the photo, not the LOD2 edge). The overhang of the walls round those corners.
+   */
+  roofEnds: { left: number | null; right: number | null };
   /** Top of a shelter where it meets the wall, in metres. */
   shelterTopM: number | null;
 };
@@ -176,6 +181,9 @@ export function rectifyWall(input: {
   image: ImageSize;
   eaveOuter?: [Px, Px] | null;
   shelter?: PixelBox | null;
+  /** CC-16: the roof's outer end past the wall's left and right corner, about eave height. */
+  roofLeft?: Px | null;
+  roofRight?: Px | null;
   /** Smallest usable wall in this image, px² (A3: smaller on oblique crops). */
   minAreaPx?: number;
 }): RectifiedWall | null {
@@ -216,11 +224,50 @@ export function rectifyWall(input: {
     }
   }
 
+  // The roof's end mapped onto the wall plane: past the left corner x < 0, past the right one x > 1.
+  // Its height must be about the eave's (0 = ground, 1 = eave), or it is some other point.
+  const roofEnd = (p: Px | null | undefined, side: 'left' | 'right'): number | null => {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+    const at = map(p.x / image.widthPx, p.y / image.heightPx);
+    if (!at || at.y < 0.6 || at.y > 1.6) return null;
+    const past = side === 'left' ? -at.x : at.x - 1;
+    return past >= 0 && past <= MAX_ROOF_END ? past : null;
+  };
+
   return {
     openings,
     overhangM: input.eaveOuter ? overhangMetres(quad, input.eaveOuter, input.heightM) : null,
+    roofEnds: { left: roofEnd(input.roofLeft, 'left'), right: roofEnd(input.roofRight, 'right') },
     shelterTopM,
   };
+}
+
+/** A roof end further past the corner than this share of the wall is a misread (or another roof). */
+export const MAX_ROOF_END = 0.35;
+
+/**
+ * Overhangs in metres from roof ends past a wall's corners (shares of that wall). The LOD2 edge under the
+ * roof is the wall plus both overhangs, so the wall is `lengthM / (1 + left + right)`; a side not seen is
+ * taken to be like the other.
+ */
+export function roofEndMetres(
+  lengthM: number,
+  ends: { left: number | null; right: number | null },
+): { left: number | null; right: number | null } {
+  const { left, right } = ends;
+  if (left === null && right === null) return { left: null, right: null };
+  const wall = lengthM / (1 + (left ?? right!) + (right ?? left!));
+  const metres = (share: number | null) => (share === null ? null : Math.round(share * wall * 100) / 100);
+  return { left: metres(left), right: metres(right) };
+}
+
+/** Several readings of one overhang: the median, so one misread photo does not pull it. */
+export function medianOverhang(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  const median = s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
+  return Math.round(median * 100) / 100;
 }
 
 function sameOpening(a: FacadeOpening, b: FacadeOpening): boolean {

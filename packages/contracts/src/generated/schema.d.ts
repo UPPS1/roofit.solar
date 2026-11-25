@@ -699,6 +699,14 @@ export interface components {
             eaveHeightM: number | null;
             ridgeHeightM: number | null;
             eaveHeightEstimated: boolean;
+            /**
+             * @description CC-16. Kust tulevad servade `overhangM` väärtused: `register` = ehitisregistri ehitisalune pind võrreldes
+             *     katuse kontuuriga, `default` = tüüpilised räästad (roof-measurements.md §3.7). Fotodelt mõõdetud räästad
+             *     on fassaadi tulemuses (`FacadeAppearance.eaves`) ja on nende ees.
+             *
+             * @enum {string}
+             */
+            overhangSource?: "register" | "default";
         };
         /** @enum {string} */
         Orientation: "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" | "FLAT";
@@ -728,6 +736,11 @@ export interface components {
             /** @description 3D-pikkus (kaldserva korral tegelik, mitte plaaniprojektsioon) */
             lengthM: number;
             facetIds: string[];
+            /** @description CC-16. Räästa üleulatus selle serva all (ainult `eave` ja `rake`): horisontaalne kaugus katuse välisservast
+             *     seinani, meetrites. LOD2 katuse kontuur on katuse välisserv, sein on selle võrra sees
+             *     (roof-measurements.md §3.7). Katuse pindala ja servade pikkused seda ei muuda.
+             *      */
+            overhangM?: number;
         };
         /** @enum {string} */
         ObstacleType: "chimney" | "skylight" | "vent" | "dormer" | "other";
@@ -1181,6 +1194,9 @@ export interface components {
             /** @description Aken viilkolmnurgas, räästast kõrgemal */
             gable?: boolean;
         };
+        /** @description Fotodelt mõõdetud räästa üleulatus ühe katuseserva all (horisontaalne kaugus katuse välisservast seinani).
+         *     On mõõtmise `Edge.overhangM` ees (CC-16).
+         *      */
         FacadeEave: {
             /** @description Räästaserva võti 3D-vaates (sorteeritud tippude võtmed, `|` vahel) */
             edgeKey: string;

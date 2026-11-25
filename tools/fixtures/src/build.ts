@@ -21,13 +21,26 @@ import type {
 import {
   DEFAULT_SETBACKS,
   ensureCounterClockwise,
+  estimateOverhang,
   layoutPanels,
-  measureRoof,
+  measureRoof as measureOnly,
   ringToGeoJson,
+  signedArea2,
   toWgs84,
+  withOverhangs,
+  type BuildingRegisterAreas,
   type RoofModel,
   type Vec2,
 } from '@roofit/roof-geometry';
+
+/**
+ * Measured as the API does (CC-16): the eave overhang on each eave and rake edge, from the building
+ * register when the house has a saved record (`tools/fixtures/data/<id>-register.json`), else typical.
+ */
+const measureRoof = (model: RoofModel, register: BuildingRegisterAreas | null = null) => {
+  const m = measureOnly(model);
+  return withOverhangs(m, estimateOverhang(m, Math.abs(signedArea2(model.footprint)) / 2, register));
+};
 import { fixtureUuid } from './ids';
 import { allRoofs, loode3Karksi, PILLIROO9_FOOTPRINT, PILLIROO_EHR_FOOTPRINT, teksi27 } from './roofs';
 
@@ -524,11 +537,25 @@ const photoFacade = (m: RoofMeasurement, file: string) => {
     return [best[0]!, best[1]!];
   };
   const key = (p: number[]) => `${p[0]!.toFixed(8)},${p[1]!.toFixed(8)}`;
-  const facade = JSON.parse(readFileSync(resolve(repoRoot, file), 'utf8')) as FacadeAppearance;
+  // eaves in the data file name their wall (`wallId`); the facade has the edge key of that wall
+  const facade = JSON.parse(readFileSync(resolve(repoRoot, file), 'utf8')) as Omit<
+    FacadeAppearance,
+    'eaves'
+  > & {
+    eaves?: { wallId?: string; edgeKey?: string; overhangM: number }[];
+  };
   const walls = facade.walls.map((w) => ({ ...w, start: snap(w.start), end: snap(w.end) }));
+  const edgeOf = (id: string) => {
+    const w = walls.find((x) => x.id === id)!;
+    return [key(w.start), key(w.end)].sort().join('|');
+  };
   return {
     ...facade,
     walls,
+    eaves: (facade.eaves ?? []).map((e) => ({
+      edgeKey: e.wallId ? edgeOf(e.wallId) : e.edgeKey!,
+      overhangM: e.overhangM,
+    })),
     shelters: (facade.shelters ?? []).map((s) => {
       const w = walls.find((x) => x.id === s.wallId)!;
       return { ...s, edgeKey: [key(w.start), key(w.end)].sort().join('|') };
@@ -561,7 +588,12 @@ write(
   const m: RoofMeasurement = {
     id: fixtureUuid('measurement-loode-3-karksi'),
     measuredAt: '2026-11-24T10:00:00.000Z',
-    ...measureRoof(loode.model),
+    ...measureRoof(
+      loode.model,
+      JSON.parse(
+        readFileSync(resolve(repoRoot, 'tools/fixtures/data/loode-3-karksi-register.json'), 'utf8'),
+      ) as BuildingRegisterAreas,
+    ),
   };
   write('measurements/loode-3-karksi.json', m);
   write('layouts/loode-3-karksi.json', layoutFor(loode.id, loode.model));

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "roofit.solar MVP API",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "description": "Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus tõde nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md → \"Lepingu muutmise protsess\".\n- Ühikud: meetrid, m², kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = põhi, 90 = ida, päripäeva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid nõuavad seansiküpsist `rf_session` (POST /v1/auth/login).\n"
   },
   "servers": [
@@ -2365,6 +2365,14 @@
           },
           "eaveHeightEstimated": {
             "type": "boolean"
+          },
+          "overhangSource": {
+            "type": "string",
+            "enum": [
+              "register",
+              "default"
+            ],
+            "description": "CC-16. Kust tulevad servade `overhangM` väärtused: `register` = ehitisregistri ehitisalune pind võrreldes\nkatuse kontuuriga, `default` = tüüpilised räästad (roof-measurements.md §3.7). Fotodelt mõõdetud räästad\non fassaadi tulemuses (`FacadeAppearance.eaves`) ja on nende ees.\n"
           }
         }
       },
@@ -2471,6 +2479,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "overhangM": {
+            "type": "number",
+            "minimum": 0,
+            "description": "CC-16. Räästa üleulatus selle serva all (ainult `eave` ja `rake`): horisontaalne kaugus katuse välisservast\nseinani, meetrites. LOD2 katuse kontuur on katuse välisserv, sein on selle võrra sees\n(roof-measurements.md §3.7). Katuse pindala ja servade pikkused seda ei muuda.\n"
           }
         }
       },
@@ -4022,6 +4035,7 @@
           "edgeKey",
           "overhangM"
         ],
+        "description": "Fotodelt mõõdetud räästa üleulatus ühe katuseserva all (horisontaalne kaugus katuse välisservast seinani).\nOn mõõtmise `Edge.overhangM` ees (CC-16).\n",
         "properties": {
           "edgeKey": {
             "type": "string",

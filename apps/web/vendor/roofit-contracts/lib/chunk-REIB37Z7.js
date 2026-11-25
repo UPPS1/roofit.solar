@@ -6,7 +6,7 @@ var openapi_default = {
   openapi: "3.1.0",
   info: {
     title: "roofit.solar MVP API",
-    version: "0.14.0",
+    version: "0.15.0",
     description: 'Leping frontendi (apps/web) ja backendi (apps/api) vahel. See fail on ainus t\xF5de nende vahel.\n\n- Muudatusi teeb ainult lepingu omanik (Lead). Protsess: AGENTS.md \u2192 "Lepingu muutmise protsess".\n- \xDChikud: meetrid, m\xB2, kraadid. Geomeetria: GeoJSON, WGS84, [lon, lat].\n- Asimuut: 0 = p\xF5hi, 90 = ida, p\xE4rip\xE4eva. Vaata docs/domain/roof-measurements.md.\n- Vead: application/problem+json (RFC 9457), skeem `Problem`.\n- Admin-endpointid n\xF5uavad seansik\xFCpsist `rf_session` (POST /v1/auth/login).\n'
   },
   servers: [
@@ -2369,6 +2369,14 @@ var openapi_default = {
           },
           eaveHeightEstimated: {
             type: "boolean"
+          },
+          overhangSource: {
+            type: "string",
+            enum: [
+              "register",
+              "default"
+            ],
+            description: "CC-16. Kust tulevad servade `overhangM` v\xE4\xE4rtused: `register` = ehitisregistri ehitisalune pind v\xF5rreldes\nkatuse kontuuriga, `default` = t\xFC\xFCpilised r\xE4\xE4stad (roof-measurements.md \xA73.7). Fotodelt m\xF5\xF5detud r\xE4\xE4stad\non fassaadi tulemuses (`FacadeAppearance.eaves`) ja on nende ees.\n"
           }
         }
       },
@@ -2475,6 +2483,11 @@ var openapi_default = {
             items: {
               type: "string"
             }
+          },
+          overhangM: {
+            type: "number",
+            minimum: 0,
+            description: "CC-16. R\xE4\xE4sta \xFCleulatus selle serva all (ainult `eave` ja `rake`): horisontaalne kaugus katuse v\xE4lisservast\nseinani, meetrites. LOD2 katuse kontuur on katuse v\xE4lisserv, sein on selle v\xF5rra sees\n(roof-measurements.md \xA73.7). Katuse pindala ja servade pikkused seda ei muuda.\n"
           }
         }
       },
@@ -4026,6 +4039,7 @@ var openapi_default = {
           "edgeKey",
           "overhangM"
         ],
+        description: "Fotodelt m\xF5\xF5detud r\xE4\xE4sta \xFCleulatus \xFChe katuseserva all (horisontaalne kaugus katuse v\xE4lisservast seinani).\nOn m\xF5\xF5tmise `Edge.overhangM` ees (CC-16).\n",
         properties: {
           edgeKey: {
             type: "string",

@@ -11,6 +11,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { FacadeAppearance, FacadeOpening, FacadeShelter } from '../facade';
 import { fractionAlong, placeOnSpan } from '../facade-span';
 import { buildRoofShell, type ShellFacetIn, type ShellGable } from '../roof-shell';
+import { overhangsByEdge } from '@/components/roof/overhangs';
 import {
   measurementProjection,
   outerRing,
@@ -506,8 +507,9 @@ function buildScene(view: PublicRoofView, scene: THREE.Scene, appearance?: Facad
       if (!a || !b) return [];
       return [{ type: edge.type, a: vertexKey(a), b: vertexKey(b) }];
     }),
-    Math.min(1.2, Math.max(0, appearance?.eaveOverhangM ?? 0)),
-    Object.fromEntries((appearance?.eaves ?? []).map((eave) => [eave.edgeKey, eave.overhangM])),
+    0,
+    // CC-16: every eave and rake has its overhang (photos, register or typical, §3.7)
+    overhangsByEdge(view.edges, view.facets, appearance),
   );
   const shellById = new Map(shell.facets.map((facet) => [facet.id, facet]));
   const gableBase = new Set(
