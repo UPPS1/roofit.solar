@@ -1,5 +1,7 @@
 # Backendi rada
 
+> **Märkus (2026-12-15):** päris hoonete andmed, fixture'id, MSW mockid ja mock-režiim (`dev:web:mock`, `e2e:mock`, `?mock=`), demolehed, prototüübid, `docs/validation/`, `tools/fixtures` ja `.env.example` on repost eemaldatud. Allpool olevad viited neile on ajaloolised.
+
 ## Agendi kontekst
 
 Backendi rada jaguneb **kolme agendi** vahel. Kui agente on vähem, teeb üks agent mitu rolli järjest.

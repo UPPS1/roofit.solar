@@ -1,8 +1,8 @@
 #!/bin/sh
 # Container start: migrate the database, seed, then run the API (INT-5.2).
 #   SEED_MODE=none        nothing
-#   SEED_MODE=production  products + admin only, removes earlier demo data (deploy/scripts/seed-production.ts)
-#   SEED_MODE=demo        everything from the contract fixtures, incl. 10 demo requests (`pnpm db:seed`)
+#   SEED_MODE=production  products + admin (deploy/scripts/seed-production.ts)
+#   SEED_MODE=demo        the same through `pnpm db:seed` (prisma/seed.ts)
 set -e
 cd /repo/apps/api
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then

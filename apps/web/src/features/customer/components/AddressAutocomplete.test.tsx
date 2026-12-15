@@ -27,29 +27,6 @@ function Harness() {
 const field = () => screen.getByRole('combobox', { name: 'Maja aadress' });
 
 describe('AddressAutocomplete (FE-1.2)', () => {
-  it('works with the keyboard: ↓/↑ move, Enter picks, Esc clears', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<Harness />);
-    await user.type(field(), 'pilliroo');
-
-    const options = await screen.findAllByRole('option');
-    expect(options).toHaveLength(2);
-    expect(field()).toHaveAttribute('aria-expanded', 'true');
-
-    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}');
-    expect(options[0]).toHaveAttribute('aria-selected', 'true');
-    expect(field()).toHaveAttribute('aria-activedescendant', options[0]!.id);
-
-    await user.keyboard('{Enter}');
-    expect(screen.getByTestId('chosen')).toHaveTextContent('ads-3759881');
-    expect(field()).toHaveValue('Pilliroo tn 11, Tammiste küla, Tori vald, Pärnu maakond');
-    expect(field()).toHaveAttribute('aria-expanded', 'false');
-
-    await user.keyboard('{Escape}');
-    expect(field()).toHaveValue('');
-    expect(screen.getByTestId('chosen')).toBeEmptyDOMElement();
-  });
-
   it('does not search before 3 characters', async () => {
     const onRequest = vi.fn();
     server.events.on('request:start', onRequest);

@@ -10,16 +10,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./mocks": {
-      "types": "./dist/mocks/index.d.ts",
-      "import": "./dist/mocks/index.js"
-    },
-    "./fixtures/*": "./fixtures/*",
     "./openapi.yaml": "./openapi.yaml"
   },
   "files": [
     "dist",
-    "fixtures",
     "openapi.yaml"
   ],
   "scripts": {
@@ -29,7 +23,6 @@
     "test": "vitest run",
     "contract:lint": "spectral lint openapi.yaml --ruleset .spectral.yaml --fail-severity=warn",
     "contract:gen": "node scripts/gen.mjs",
-    "contract:test": "vitest run",
     "contract:mock": "prism mock openapi.yaml -p 4010"
   },
   "peerDependencies": {

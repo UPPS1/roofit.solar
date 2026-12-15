@@ -20,7 +20,6 @@ import { roofRequestRoutes } from './modules/roof-requests/routes';
 import { queuePlugin, type QueuePluginOptions } from './plugins/queue';
 import { refinementRoutes } from './modules/refinements/routes';
 import { facadeRoutes } from './facade/routes';
-import { knownBuildingRoutes } from './showcase/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { obliqueRoutes } from './modules/oblique/routes';
 import { autoRefineForPhotos } from './modules/refinements/service';
@@ -123,7 +122,6 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
       // CC-11: oblique aerial photos for staff (stored photos are listed even when OBLIQUE_PHOTOS is off)
       await app.register(obliqueRoutes, { storage: app.photoStorage });
       await app.register(facadeRoutes);
-      await app.register(knownBuildingRoutes);
     }
   }
   return app;

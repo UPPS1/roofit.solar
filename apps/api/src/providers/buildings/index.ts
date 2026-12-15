@@ -1,6 +1,6 @@
 // Chooses the building source from the configuration (BE-3.3, BE-6.1).
 //
-// BUILDINGS=fixture: contract fixtures, no database. BUILDINGS=lod2: the imported LOD2 models
+// BUILDINGS=fixture: in-memory, no data, no database. BUILDINGS=lod2: the imported LOD2 models
 // (`pnpm --filter @roofit/api data:import-lod2`), which need the database.
 import type { Config } from '../../config';
 import type { Db } from '../../db';

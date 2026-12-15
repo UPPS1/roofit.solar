@@ -106,7 +106,7 @@ Viilkatuse kaks kallet ehitatakse tavaliselt sama pikaks. Kui LOD2 annab ühele 
 - Erinevus üle 15% (soolakarbi katus, pika kalde all veranda) või erinev kaldenurk on päris asümmeetria ja jääb alles. Kelpkatust ning räästanurki, mida kasutab ka mõni teine tahk, ei muudeta.
 - Kui katust muudeti, kirjutatakse hoiatus `GEOMETRY_REPAIRED`.
 - Märk, et üks haar ongi pikem (foto, laserandmetes mõõdetud erinev räästa kõrgus), lülitab reegli välja: `lod2ToRoofModel(…, { equalGables: false })`.
-- Kood: `packages/roof-geometry/src/gable-symmetry.ts`. Näide: Loode tn 3 Karksi-Nuia, kus LOD2 annab haarad 8,1 ja 8,7 m, joonistel on need võrdsed ja reegel annab 8,1 m.
+- Kood: `packages/roof-geometry/src/gable-symmetry.ts`. Näide: testmaja C, kus LOD2 annab haarad 8,1 ja 8,7 m, joonistel on need võrdsed ja reegel annab 8,1 m.
 
 ### 3.7 Räästa üleulatus ja seinajoon
 
@@ -144,7 +144,7 @@ Viilkatuse kaks kallet ehitatakse tavaliselt sama pikaks. Kui LOD2 annab ühele 
 
 ## 6. Sünteetilised testkatused (kohustuslik testikomplekt)
 
-Neid kasutavad `packages/roof-geometry` testid **ja** `packages/contracts/fixtures`. Nii on FE mockid ja BE arvutused samadel andmetel.
+Neid kasutavad `packages/roof-geometry` testid.
 
 | ID | Kuju | Mõõdud | Oodatav (ligikaudne) |
 |---|---|---|---|
@@ -154,4 +154,4 @@ Neid kasutavad `packages/roof-geometry` testid **ja** `packages/contracts/fixtur
 | `flat-15x10` | lamekatus | 15 × 10 m, 2° | 1 tahk `FLAT` · hoiatus `FLAT_ROOF` |
 | `gable-chimney` | `gable-10x8-30` + korsten 0,6 × 0,6 m lõunatahul | | paigutus jätab korstna ümber 0,3 m vaba |
 
-Täpsed oodatavad väärtused arvutab BE-5.2 analüütiliselt ja kirjutab `packages/roof-geometry/test/expected/*.json`. Fixture'id genereerib `tools/fixtures` (`pnpm fixtures:build`) `@roofit/roof-geometry` funktsioonidega `measureRoof` ja `layoutPanels` (CC-2); `pnpm fixtures:check` kontrollib kooskõla.
+Täpsed oodatavad väärtused arvutab BE-5.2 analüütiliselt ja kirjutab `packages/roof-geometry/test/expected/*.json`.

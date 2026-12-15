@@ -1,18 +1,12 @@
 // AI-2 (CC-7): customer photos without a database: format sniffing, metadata stripping and
 // downscaling, the storage, and what the agent gets in the kickoff.
 import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
-import type { PanelLayout, Product, RoofMeasurement } from '@roofit/contracts';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildRefinementContext } from '../../src/ai/refiner/context';
-import { kickoffContent } from '../../src/ai/refiner/refiner';
 import { SYSTEM_PROMPT } from '../../src/ai/refiner/agent-config';
 import { loadConfig } from '../../src/config';
-import { roofModelFromMeasurement } from '../../src/modules/layouts/roof-model';
 import {
   MAX_PHOTO_PX,
   normalizePhoto,
@@ -21,7 +15,6 @@ import {
 } from '../../src/modules/photos/process';
 import { photoExpiry } from '../../src/modules/photos/service';
 import { createLocalPhotoStorage, createMemoryPhotoStorage, photoKey } from '../../src/storage/photo-storage';
-import { fakeImagery } from '../helpers/fake-agent';
 
 const REQUEST = '3f30e55c-9687-414a-8618-4349822445d7';
 const PHOTO = 'a1b2c3d4-0000-4000-8000-000000000001';
@@ -146,47 +139,6 @@ describe('photo storage (CC-7)', () => {
 });
 
 describe('the agent and customer photos (CC-7)', () => {
-  const require = createRequire(import.meta.url);
-  const fixture = <T>(rel: string): T =>
-    JSON.parse(readFileSync(require.resolve(`@roofit/contracts/fixtures/${rel}`), 'utf8')) as T;
-  const measurement = fixture<RoofMeasurement>('measurements/pilliroo-11.json');
-  const layout = fixture<PanelLayout>('layouts/pilliroo-11.json');
-  const product = fixture<Product[]>('products.json').find((p) => p.id === layout.productId)!;
-  const input = { measurement, model: roofModelFromMeasurement(measurement), layout: { layout, product } };
-
-  it('without photos the kickoff is unchanged; with photos they follow the model text, numbered after the height map', async () => {
-    const ctx = await buildRefinementContext(input, fakeImagery());
-    // AI-1.1: orthophoto, model overlay, height map, model text
-    expect(kickoffContent(ctx).map((c) => c.type)).toEqual(['text', 'image', 'image', 'image', 'text']);
-
-    const photos = [Buffer.from('photo-1'), Buffer.from('photo-2')];
-    const content = kickoffContent(ctx, photos);
-    expect(content.map((c) => c.type)).toEqual([
-      'text',
-      'image',
-      'image',
-      'image',
-      'text',
-      'text',
-      'image',
-      'image',
-    ]);
-    const note = content[5] as { text: string };
-    expect(note.text).toContain('Images 4–5 are photos the customer took');
-    expect(note.text).toContain('kliendi foto 2');
-    const img = content[6] as { source: { media_type: string; data: string } };
-    expect(img.source.media_type).toBe('image/jpeg');
-    expect(Buffer.from(img.source.data, 'base64').toString()).toBe('photo-1');
-    // nothing about the customer goes with the photos
-    for (const c of content) if (c.type === 'text') expect(c.text).not.toMatch(/Pilliroo|@|Tammiste/);
-
-    // without a height map the first customer photo is image 3
-    const noHeights = await buildRefinementContext(input, fakeImagery({ heights: 'none' }));
-    const one = kickoffContent(noHeights, [photos[0]!]);
-    expect(one.map((c) => c.type)).toEqual(['text', 'image', 'image', 'text', 'text', 'image']);
-    expect((one[4] as { text: string }).text).toContain('Image 3 is a photo');
-  });
-
   it('the system prompt explains customer photos and forbids describing people', () => {
     expect(SYSTEM_PROMPT).toContain('Customer photos:');
     expect(SYSTEM_PROMPT).toContain('kliendi foto 2');

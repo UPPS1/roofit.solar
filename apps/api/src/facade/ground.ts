@@ -52,7 +52,7 @@ export function groundAtWall(
  * wall from the ground in front of it, so the reader's heights are measured from there; the 3D
  * model measures from its zero (the building's lowest ground), so each wall's openings are fitted
  * into the visible part of the wall above its ground (`liftWall`). Without this a house on a slope gets its windows ~1.6 m too low on the high side
- * (Loode tn 3, docs/validation/facade-benchmark.md).
+ * (seen on a test house).
  */
 export function withGround(appearance: FacadeAppearance, points: readonly GroundPoint[]): FacadeAppearance {
   if (points.length === 0) return appearance;

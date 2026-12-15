@@ -1,21 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../../src/config';
 
 describe('loadConfig (BE-1.1)', () => {
   const DB_URL = 'postgresql://roofit:roofit@localhost:5432/roofit';
-
-  it('documents GEOCODER=inads and BUILDINGS=lod2 as the local real-data pair', () => {
-    // The defaults stay fixture, so a fresh clone runs without network or imported data; the comments
-    // tell how to switch to real houses.
-    const text = readFileSync(new URL('../../../../.env.example', import.meta.url), 'utf8');
-    expect(text).toMatch(/^GEOCODER=fixture$/m);
-    expect(text).toMatch(/^BUILDINGS=fixture$/m);
-    expect(text).toMatch(/inads \+ lod2 finds real houses/);
-    expect(text).toMatch(/data:import-lod2/);
-  });
 
   it('has working defaults for local development', () => {
     const c = loadConfig({ DATABASE_URL: DB_URL });
@@ -34,7 +23,7 @@ describe('loadConfig (BE-1.1)', () => {
     );
   });
 
-  it('parses the values from .env.example', () => {
+  it('parses the values', () => {
     const c = loadConfig({
       PORT: '4100',
       WEB_ORIGIN: 'http://localhost:3000',
@@ -61,8 +50,6 @@ describe('loadConfig (BE-1.1)', () => {
       userAgent: 'roofit.solar (+x)',
       baseUrl: 'https://fotoladu.maaruum.ee',
     });
-    const text = readFileSync(new URL('../../../../.env.example', import.meta.url), 'utf8');
-    expect(text).toMatch(/^OBLIQUE_PHOTOS=0$/m);
   });
 
   it('production estimate: PVGIS by default, the simple table on request (BE-6.2)', () => {
@@ -84,8 +71,8 @@ describe('loadConfig (BE-1.1)', () => {
       error = e as ConfigError;
     }
     expect(error!.issues).toEqual([
-      'ANTHROPIC_API_KEY: is required when AI_REFINEMENT=manual (see .env.example)',
-      'AI_ENVIRONMENT_ID: is required when AI_REFINEMENT=manual (see .env.example)',
+      'ANTHROPIC_API_KEY: is required when AI_REFINEMENT=manual (see apps/api/src/config.ts)',
+      'AI_ENVIRONMENT_ID: is required when AI_REFINEMENT=manual (see apps/api/src/config.ts)',
     ]);
     const c = loadConfig({
       NODE_ENV: 'test',
@@ -120,7 +107,7 @@ describe('loadConfig (BE-1.1)', () => {
         error = e as ConfigError;
       }
       expect(error, env).toBeInstanceOf(ConfigError);
-      expect(error!.issues).toEqual(['DATABASE_URL: is required (see .env.example)']);
+      expect(error!.issues).toEqual(['DATABASE_URL: is required (see apps/api/src/config.ts)']);
     }
     // tests that do not touch the database may leave it unset
     expect(loadConfig({ NODE_ENV: 'test' }).databaseUrl).toBeNull();

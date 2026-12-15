@@ -1,5 +1,7 @@
 # roofit.solar — MVP plaan
 
+> **Märkus (2026-12-15):** päris hoonete andmed, fixture'id, MSW mockid ja mock-režiim (`dev:web:mock`, `e2e:mock`, `?mock=`), demolehed, prototüübid, `docs/validation/`, `tools/fixtures` ja `.env.example` on repost eemaldatud. Allpool olevad viited neile on ajaloolised.
+
 > Versioon 0.1 · 2026-11-21 · Staatus: mustand, vajab kinnitust (vt [Avatud küsimused](#11-avatud-küsimused))
 >
 > See on **meisterplaan**. Iga agent loeb esmalt [AGENTS.md](../AGENTS.md), seejärel oma raja faili:
@@ -164,14 +166,14 @@ Täpne kuju (mis liigub üle API): `packages/contracts/openapi.yaml` → `compon
 2. **Faas 1** (paralleelselt): frontend ehitab kogu UI **mockide vastu**, backend ehitab kogu API **lepingutestide ja fixture-andmete vastu**. Mõlemad jõuavad **iseseisva MVP-ni**, mida saab ilma teiseta demoda.
 3. **Faas 2** (integratsioon): frontend lülitatakse mockidelt päris API-le, E2E-testid, päris andmetega valideerimine, staging.
 
-Mõlemad rajad kasutavad **samu fixture'eid** (`packages/contracts/fixtures`). Frontendi mockid tagastavad täpselt need andmed, mida backend peab lepingutestides tagastama. Nii on lahknevused integratsioonis väikesed.
+Mõlemad rajad lähtuvad samast lepingust (`packages/contracts/openapi.yaml`).
 
 ### Agentide paigutus
 
 | Agent | Rada | Kaust(ad) | Vaheetapid | Millal |
 |---|---|---|---|---|
 | **Lead** (lepingu omanik) | Vundament | kogu repo Faas 0-s, hiljem `packages/contracts` | 0.1–0.6, lepingumuudatused | Faas 0, siis vajadusel |
-| **BE-uurija** | Backend | `docs/decisions`, `apps/api/test-data` | BE-0 | Faas 0 ajal paralleelselt |
+| **BE-uurija** | Backend | `docs/decisions` | BE-0 | Faas 0 ajal paralleelselt |
 | **BE-API** | Backend | `apps/api` | BE-1–BE-4, BE-6–BE-8 | Faas 1 |
 | **BE-geomeetria** | Backend | `packages/roof-geometry` | BE-5 | Faas 1 (algab kohe pärast 0.2) |
 | **FE-klient** | Frontend | `apps/web/src/app/(public)`, `apps/web/src/features/customer` | FE-1–FE-4 | Faas 1 |
@@ -252,7 +254,7 @@ Märkused:
 
 | # | Nimi | Väljumiskriteerium | Kes kinnitab |
 |---|---|---|---|
-| **M0** | Vundament valmis | `pnpm dev:web:mock` näitab tühja lehte, `pnpm dev:api` vastab `/health`, leping on lintitud, tüübid genereeritud, CI roheline, STATUS.md täidetud | Lead |
+| **M0** | Vundament valmis | `pnpm dev:web` näitab tühja lehte, `pnpm dev:api` vastab `/health`, leping on lintitud, tüübid genereeritud, CI roheline, STATUS.md täidetud | Lead |
 | **M1** | Andmeallikas otsustatud | ADR 0001 kinnitatud, toorandmete näidised salvestatud, katvus testaadressidel teada | Inimene |
 | **M2a** | **FE MVP** (mockidega) | Kõik kliendi ja admini vood on mock-režiimis klikitavad, kõik olekud nähtavad, Playwright mockide vastu roheline | Inimene (demo) |
 | **M2b** | **BE MVP** | Kogu voog toimib curl / `.http`-failidega FixtureProvideriga ja vähemalt 3 päris aadressiga, lepingutestid katavad 100% endpointidest | Inimene (demo) |

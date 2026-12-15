@@ -5,8 +5,7 @@
     "loginTitle": "Sign in"
   },
   "shell": {
-    "label": "Admin",
-    "mockSession": "Mock mode: signing in with a test account…"
+    "label": "Admin"
   },
   "detail": {
     "contact": "Customer",

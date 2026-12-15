@@ -3,7 +3,7 @@
 // Every photo is a call `pilt(id,image,istiled,rada,fw,fh,ax,ay,x1,y1,x2,y2,x3,y3,x4,y4,korgus,
 // imagedata,tapsus,aeg,tyyp)` in an onclick attribute (checked 2026-11-23). The page's own viewer maps
 // x1..y4 onto the image as bottom-right, top-right, top-left, bottom-left (it solves a homography to
-// the unit square with that order), and we checked it on two photos of Pilliroo 11: the footprint
+// the unit square with that order), and we checked it on two photos of a test house: the footprint
 // lands on the plot. Photos before 2017 have zeros there.
 //
 // The page is not an API. If its shape changes, this fails loudly (OBLIQUE_FORMAT_CHANGED) instead of

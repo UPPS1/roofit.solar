@@ -229,7 +229,7 @@ export function rectifyWall(input: {
   // The roof's end mapped onto the wall plane: past the left corner x < 0, past the right one x > 1.
   // Its height must be about the eave's (0 = ground, 1 = eave), or it is some other point. The end sticks
   // out in front of the wall too (by the other overhang), so only a wall seen about straight on counts:
-  // at an angle that offset lands far past the far corner (Loode tn 3 from the north-west: 0.38 of the
+  // at an angle that offset lands far past the far corner (a test house from the north-west: 0.38 of the
   // wall against about 0.12 straight on).
   const frontal = isFrontal(quad);
   const roofEnd = (p: Px | null | undefined, side: 'left' | 'right'): number | null => {

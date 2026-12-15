@@ -5,15 +5,9 @@ coverage
 .turbo
 pnpm-lock.yaml
 **/generated/**
-# Written by `pnpm --filter @roofit/contracts fixtures:build`.
-packages/contracts/fixtures/**
 # Cursor Apps npm copy of contracts; generated, not formatted.
 apps/web/vendor/**
-# BE-uurija spikes and raw test data (not production code, owned by the backend track).
-spikes/**
-apps/api/test-data/**
 **/next-env.d.ts
-docs/prototypes/**
 # Hand-formatted docs and shared tables (STATUS.md): reformatting would cause merge conflicts between teams.
 **/*.md
 # Contract is linted by Spectral (0.3), not Prettier.

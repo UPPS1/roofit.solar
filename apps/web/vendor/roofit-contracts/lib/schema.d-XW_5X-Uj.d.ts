@@ -558,7 +558,6 @@ interface components {
         AddressSuggestion: {
             /** @description Allika aadressi ID (stabiilne) */
             id: string;
-            /** @example Tamme tn 5, Tartu linn, Tartumaa */
             label: string;
             lat: number;
             lng: number;

@@ -76,8 +76,6 @@ node packages/roof-geometry/test/expected/generate.mjs && npx prettier --write p
 
 **`l-shape-valley` täpne kuju** (§6 jättis selle BE-5.2 otsustada): põhitiib 10 × 8 m (x 0…10, y 0…8, hari x-teljel y = 4) ja külgtiib 6 × 8 m (x 2…10, y −6…0, idaseinaga ühel joonel, hari y-teljel x = 6). Mõlema kalle on 35° ja harjad on samal kõrgusel. Tekib 2 neelu: sisenurgast (2, 0) ja idanurgast (10, 0) harjapunkti (6, 4). Põhitiiva lõunanõlv jaguneb kaheks samatasandiliseks tahuks: F2 (16 m²) ja F3 (8 m²). Renni sisenurk on (2, 0).
 
-Need failid on mõeldud ka Leadile fixture'ite (0.4) jaoks: tahkude tipud on `test/shapes/index.ts`-is, WGS84 polügooni ja `vertexHeightsM` annab `toContractFacet`.
-
 ### Servad (BE-5.3)
 
 | Funktsioon | Tähendus |
@@ -172,21 +170,10 @@ Maa- ja Ruumiameti LOD2 3D-hoonemudel → `RoofModel` ([ADR 0001](../../docs/dec
 - **Lipud:** `obstaclesKnown: false` (alati `OBSTACLES_UNKNOWN`). `repaired: true`, kui auke või liitmisel tekkinud lisasilmuseid jäeti välja (→ `GEOMETRY_REPAIRED`).
 - **Vead:** kasutuskõlbmatu sisend annab `GeometryError`-i (`code: 'GEOMETRY_INVALID'`), mitte crash'i.
 
-**Päris hooned** (`test/fixtures/raw/lod2-ee/`, BE-0.3 toorandmed, `asOf` 2026-11-21):
-
-| Hoone | Tahke | Kalded | Plaanis (m²) | Renn | Märkus |
-|---|---|---|---|---|---|
-| `voru-70-tartu` (kelp) | 4 | 29,0–29,5° | 267,1 | 65,8 m, 1 suletud lõik, 4 välisnurka, 7 toru | LiDAR 2024: 257 m² (−4%) |
-| `peetri-urvaste` (L) | 7 | põhitahud 37,3–38,7°, tiib 17° | 290,3 | 28,3 m, 6 lõiku | räästas on katkendlik (sisselõige), vt piirangud |
-| `sagadi-moisa` (mansard) | 9 | 14–17° ja 37–42° | 1048,8 | 127,8 m | mansardi kaks kaldevööndit |
-| ülejäänud 11 | | | | | 10 mõõdetakse; `mustakivi-tee-13` (kaubanduskeskus, 101 polügooni) annab `GeometryError`-i → käsitsi tee |
-
-Kõik 15 testhoonet kas mõõdetakse või annavad `GeometryError`-i. Muud viga ei teki.
-
 **Muudatused servade ja rennide reeglites (päris andmete tõttu):**
 - Serv on horisontaalne, kui otste kõrguste vahe on < 0,15 m (§3.2) **või** kalle on < 2° (`horizontalSlopeDeg`). LOD2 pikad räästad on sageli 0,2–0,5° viltu: 18,9 m räästa otste vahe võib olla 0,17 m. 2° jääb allapoole 5° katuse nurgaharja kallet (3,5°), seega nurgaharja ei loeta harjaks.
 - `eave` loetakse tahu madalaimal tasemel olevaks, kui tema **madalam** ots on madalaima punkti lähedal.
-- `measureRoof`: **lame** tahu välisserv, mille keskpunkt on hoone jalajälje sees ja selle servast kaugemal kui 1 m (`eaveFootprintToleranceM`), kuulub katusel olevale pealisehitisele (liftiruum, trepikoda) ja muutub `wall`-iks. Näiteks `sopruse-pst-200` renn langes 851 m-lt 381 m-le. Kaldkatuse räästas jääb räästaks ka madalama katuse kohal, sest seal on tavaliselt renn. Jalajäljest väljapoole jääv räästas (üleulatus, varikatus) jääb samuti räästaks (BE-5.8 täpsustus).
+- `measureRoof`: **lame** tahu välisserv, mille keskpunkt on hoone jalajälje sees ja selle servast kaugemal kui 1 m (`eaveFootprintToleranceM`), kuulub katusel olevale pealisehitisele (liftiruum, trepikoda) ja muutub `wall`-iks. Kaldkatuse räästas jääb räästaks ka madalama katuse kohal, sest seal on tavaliselt renn. Jalajäljest väljapoole jääv räästas (üleulatus, varikatus) jääb samuti räästaks (BE-5.8 täpsustus).
 
 **Teadaolevad piirangud:**
 - Väga keerulised katused (kaubanduskeskus) võivad liitmisel anda iseennast puudutava rõnga → käsitsi tee.
@@ -220,17 +207,6 @@ Kõik 15 testhoonet kas mõõdetakse või annavad `GeometryError`-i. Muud viga e
 
 **MVP piirangud:** moodulite vahel pole vahet (Roofiti valtskatuse moodulid on kõrvuti) **[kinnitada tooteandmetega]**. Kõigil ridadel on sama nihe. Lamekatusele tõstetud (kaldraamiga) paigaldust ei arvestata.
 
-### Fixture'ite kooskõla (BE-5.8)
-
-```bash
-pnpm --filter @roofit/roof-geometry fixtures:check            # lahknevuse korral exit 1
-pnpm --filter @roofit/roof-geometry fixtures:check --report   # ainult aruanne
-```
-
-`scripts/fixtures-check.ts` taastab iga `packages/contracts/fixtures/measurements/*.json` fixture'i põhjal `RoofModel`-i (tahkude polügoonid + `vertexHeightsM`, jalajälg, takistused). Seejärel arvutab ta `measureRoof`-i ja `layoutPanels`-i (sama toote ja parameetritega, mis on `layouts/*.json`-is) ja võrdleb tulemust välja haaval: tahud, servad, kokkuvõtted, vihmaveesüsteem, takistused, hoiatused, paigutus ja toodang. Tolerantsid: pikkus 0,02 m, pindala 0,05 m² või 0,1%, nurk 0,05°, toodang 2%. Skript ei kuulu `pnpm test`-i, sest fixture'id on Leadi omad ja lahknevused lähevad ettepanekuna [contract-changes.md](../../docs/agents/contract-changes.md)-sse (CC-2).
-
-Seis 2026-11-21: `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. `hip-12x8-25` ja `l-shape-valley` erinevad ainult toodangu tegurite poolest. `pilliroo-11` erineb räästa kõrguse määratluse, ühe lame serva, torude pikkuse ja ühe paneeli poolest. Täpsemalt vt CC-2.
-
 ### Kaldaerofoto kaamera asend (roadmap A2)
 
 Maailma raam: EPSG:3301 meetrid miinus maja lähedane lähtepunkt, `z` = kõrgus maja maapinnast. Kaamera: nööpaugukaamera, peapunkt pildi keskel, ruudukujulised pikslid, ilma moonutuseta. Pildi `x` paremale, `y` alla.
@@ -247,10 +223,6 @@ Maailma raam: EPSG:3301 meetrid miinus maja lähedane lähtepunkt, `z` = kõrgus
 | `visibleRoofSegments(facets, pose)` | kaamera poole vaatavate tahkude servad |
 
 Täpsus päris fotodel (5 maja, 20 kaadrit, 23.11.2026): nurkade asend on 3–8 m nihkes. Servade järgi täpsustamine leiab maja umbes pooltel kaadritel; ülejäänutel jääb kinni puude, varjude või naabermaja servadesse. Seepärast võtab API täpsustuse vastu ainult siis, kui servad tulevad ≥ 30% lähemale ja kaamera liigub ≤ 5 m; ≤ 0,5 m täpsuse annab admini parandus.
-
-### Tulekul
-
-BE-5.8: fixture'ite kooskõla (pärast Leadi 0.4).
 
 ## Käsud
 

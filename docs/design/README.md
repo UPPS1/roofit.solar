@@ -1,6 +1,6 @@
 # Kujundus — roofit.solar frontend
 
-Lühike stiilijuhend kõigile FE-agentidele. Tokenid on failis `apps/web/src/app/globals.css`, komponendid `apps/web/src/components/ui/`, näidisleht `/dev/ui` (`pnpm dev:web:mock`).
+Lühike stiilijuhend kõigile FE-agentidele. Tokenid on failis `apps/web/src/app/globals.css`, komponendid `apps/web/src/components/ui/`, näidisleht `/dev/ui` (`pnpm dev:web`, ainult arenduses).
 
 ## Eeskujud
 

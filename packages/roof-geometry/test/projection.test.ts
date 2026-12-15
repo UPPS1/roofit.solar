@@ -38,15 +38,6 @@ const POINTS: [number, number][] = [
   [28.2, 59.4],
 ];
 
-// Land Board In-ADS gazetteer: viitepunkt_l/_b (WGS84) and viitepunkt_x/_y (EPSG:3301) of the same
-// address. The two published pairs differ by up to ~0.5 m (more than 6-decimal rounding explains),
-// so they are a sanity check only, not a millimetre reference.
-const IN_ADS = [
-  { name: 'Toompea tn 1, Tallinn', lonLat: [24.739504, 59.434986], x: 541965.5, y: 6588803.06 },
-  { name: 'Võru tn 70, Tartu', lonLat: [26.721988, 58.370206], x: 659242.46, y: 6473199.48 },
-  { name: 'Sagadi küla, Mõisa', lonLat: [26.084063, 59.536843], x: 617898.64, y: 6601751.1 },
-] as const;
-
 describe('toLocal / toWgs84 (EPSG:3301 ↔ WGS84)', () => {
   it('maps the projection origin (lon 24°, lat 57.5175539°) to the false origin within 1 mm', () => {
     const p = toLocal([24, 57.51755393055556]);
@@ -60,11 +51,6 @@ describe('toLocal / toWgs84 (EPSG:3301 ↔ WGS84)', () => {
       const ref = epsg3301Reference(lon, lat);
       expect(Math.hypot(p.x - ref.x, p.y - ref.y)).toBeLessThan(MM);
     }
-  });
-
-  it.each(IN_ADS)('is within 1 m of the In-ADS reference point for $name', ({ lonLat, x, y }) => {
-    const p = toLocal([...lonLat]);
-    expect(Math.hypot(p.x - x, p.y - y)).toBeLessThan(1);
   });
 
   it('round-trips WGS84 → local → WGS84 with error < 1 mm', () => {

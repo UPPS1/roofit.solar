@@ -10,16 +10,10 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/index.js"
     },
-    "./mocks": {
-      "types": "./lib/mocks/index.d.ts",
-      "import": "./lib/mocks/index.js"
-    },
-    "./fixtures/*": "./fixtures/*",
     "./openapi.yaml": "./openapi.yaml"
   },
   "files": [
     "lib",
-    "fixtures",
     "openapi.yaml"
   ],
   "dependencies": {

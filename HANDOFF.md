@@ -12,7 +12,7 @@ Loe enne muudatust: [AGENTS.md](AGENTS.md), oma raja fail ja [docs/agents/STATUS
 
 ## 1. Kus töötada
 
-Ainus tööpuu on `C:\Users\matti\Documents\roofit.solar`. Kõrvalkaust `roofit.solar\roofit.solar` ja `.claude\worktrees\` ei ole see repo. Ära kirjuta sinna.
+Ainus tööpuu on repo kohalik kloon. Kõrvalkaust `roofit.solar\roofit.solar` ja `.claude\worktrees\` ei ole see repo. Ära kirjuta sinna.
 
 Haru on ees `origin/main`-ist (House X, PR #43, `fef77ba`) pluss kohalik In-ADS/LOD2 merge ja `0286c98`. Kohalik `main` on maas. Ära vaheta jooksvat saiti `main`-i peale.
 
@@ -28,7 +28,7 @@ Mock on väljas. Veeb `pnpm dev:web` (:3000), API `pnpm dev:api` (:4000, `WORKER
 
 Ära tapa postgrestit ega veebi, kui sa just neid ei taaskäivita. API tuleb taaskäivitada, kui muutub `.env`: `tsx watch` loeb `.env`-i ainult protsessi käivitumisel (`apps/api/src/server.ts`).
 
-`.env` (ära trüki teisi võtmeid): `GEOCODER=inads`, `BUILDINGS=lod2`, `ROOF_COMPLETION=1`, `AI_REFINEMENT=manual`, `NEXT_PUBLIC_API_MOCK=0`.
+`.env` (ära trüki teisi võtmeid): `GEOCODER=inads`, `BUILDINGS=lod2`, `ROOF_COMPLETION=1`, `AI_REFINEMENT=manual`.
 
 Admin, kontrollitud 2026-11-22, vastus 200: http://localhost:3000/admin/login · `admin@roofit.test` / `password123`. Sama on `.env`-is `SEED_ADMIN_EMAIL` ja `SEED_ADMIN_PASSWORD`. Ainult see masin.
 
@@ -36,18 +36,14 @@ Admin, kontrollitud 2026-11-22, vastus 200: http://localhost:3000/admin/login ·
 
 Päris mudel tuleb pärast aadressiotsingut lehele `http://localhost:3000/paring/<id>?token=…`.
 
-http://localhost:3000/demo/katus on Pilliroo 11 **fixture**. See ei loe andmebaasi ega `ROOF_COMPLETION`-it.
-
 Juba mõõdetud päringud (uuesti mõõdetud 2026-11-22, pärast päripäeva-parandust):
 
 | Päring | Hoone | Tulemus |
 |---|---|---|
-| `616486b9-a2d9-4f68-90ec-556f9e4fb224` ja `a620cc47-38da-495c-b1fa-6e33e1510c64` | `ehr-120667867`, 2 tahku, fotodega viilkatus | ainult `OBSTACLES_UNKNOWN`. Räästaid ei pikendatud: lidariruutu ei ole |
-| `f5e0b901-fe25-44f4-9d59-8ed3cd7d51b7` ja `463ba2ac-cce7-439e-bed0-a6332771bad0` | `ehr-103001626`, 9 tahku | `OBSTACLES_UNKNOWN` + `PARTIAL_COVERAGE`. Kontuur on päriselt nõgus, ruutu ei ole, kuju ei muutunud |
+| `616486b9-a2d9-4f68-90ec-556f9e4fb224` ja `a620cc47-38da-495c-b1fa-6e33e1510c64` | 2 tahku, fotodega viilkatus | ainult `OBSTACLES_UNKNOWN`. Räästaid ei pikendatud: lidariruutu ei ole |
+| `f5e0b901-fe25-44f4-9d59-8ed3cd7d51b7` ja `463ba2ac-cce7-439e-bed0-a6332771bad0` | 9 tahku | `OBSTACLES_UNKNOWN` + `PARTIAL_COVERAGE`. Kontuur on päriselt nõgus, ruutu ei ole, kuju ei muutunud |
 
 Admin: `http://localhost:3000/admin/paringud/<id>`. Kliendileht hoiatusi ei loetle. `PARTIAL_COVERAGE` on admini mõõtmistabelis: „Osa hoonest pole andmetes kaetud.“
-
-Pilliroo 11 (`ehr-121388566`, etak `9046288`) ei ole ühegi päringu küljes. Selle nägemiseks otsi avalehelt „Pilliroo 11, Tammiste“.
 
 ## 4. Terviklik katus (`0286c98`)
 
@@ -63,10 +59,10 @@ LOD2 jääb mõõdetud katuseks. Väljaspool ETAK-i seina joont võib lisada kas
 Andmed, mis on juba kohal ja mida ei pea uuesti tõmbama:
 
 - Eesti hooned LOD2: `%LOCALAPPDATA%\roofit-lod2`, andmebaasis umbes 856 000 rida.
-- Tori katusealused: 614 rida tabelis `roofed_areas`. Migratsioon `apps/api/prisma/migrations/20261122090000_roofed_areas` on andmebaasil `roofit` rakendatud. Allikas oli `C:\Users\matti\AppData\Local\Temp\katusealused_lod1-Tori_vald.gml`.
-- Pilliroo ruut: `%LOCALAPPDATA%\roofit-laz\469533_2024_madal.laz`. Välispunktide vahemälu: `%LOCALAPPDATA%\roofit-laz\outside\<buildingId>.json` (2229 punkti).
+- Tori katusealused: 614 rida tabelis `roofed_areas`. Migratsioon `apps/api/prisma/migrations/20261122090000_roofed_areas` on andmebaasil `roofit` rakendatud.
+- Lidariruudud: `%LOCALAPPDATA%\roofit-laz\`. Välispunktide vahemälu: `%LOCALAPPDATA%\roofit-laz\outside\<buildingId>.json`.
 
-Pilliroo kontroll (ära oota, et punane ring täitub): 30 m raadiuses 0 katusealust. Räästad pikenevad umbes 0,3–1,5 m. Katet ei võetud vastu (suur punt `cover-large`, üle 60% maja pindalast). `partialCoverage` jääb tõeks. Ära lõdvenda 60% piiri, kui kasutaja ei palu: see hoiab naabri katuse ja õue eraldi.
+Katte piir: kate, mis on üle 60% maja pindalast, lükatakse tagasi (`cover-large`). Ära lõdvenda 60% piiri, kui kasutaja ei palu: see hoiab naabri katuse ja õue eraldi.
 
 Käsud: `pnpm --filter @roofit/api data:fetch-laz <buildingId>`, `pnpm --filter @roofit/api data:import-roofed-areas <file.gml>`. Python on `python` (3.14), paketid `laspy`, `lazrs`, `numpy`, `scipy` on paigaldatud. `spikes/roof-data/lidar_roof.py --outside` vajab impordi ajal scipy-t. Paljas CityGML-i hoonefragment tuleb mähkida `xmlns`-idega (`gml`, `core`, `bldg`, `gen`, `xAL`); see on `apps/api/src/lidar/outside-points.ts`-is.
 
@@ -85,10 +81,9 @@ Eraldi fassaadipaneeli ei ole. Fotod lähevad olemasolevasse „lisa fotosid oma
 ## 7. Mida mitte teha
 
 - Ära muuda genereeritud faile (`packages/contracts/src/generated/**`). Fassaad ja katteroll ei vajanud lepingu muudatust.
-- Ära muuda plaani faile `c:\Users\matti\.cursor\plans\`.
 - Ära laadi alla kogu Eesti lidariruute. Ruut tõmmatakse ainult majale, mida parasjagu vaadatakse, käsuga `data:fetch-laz`. Mõõtmine ise ei laadi.
 - Uuesti mõõtmine ei ole GET. Olek `measured|needs_manual_review|failed` → `remeasure` → `queued`, siis töö `measure-roof`. Job vahele jätab kõik, mis ei ole `queued`.
 
 ## 8. Järgmine mõistlik samm
 
-Kui kasutaja tahab näha muutust praegusel fotomajal (`ehr-120667867`) või 9-tahulisel majal (`ehr-103001626`), tõmba ainult selle hoone LAZ-ruut ja mõõda see päring uuesti. Ilma ruuduta jääb kuju LOD2-ks. Pilliroo aste jääb tühjaks ka ruuduga: punkte seal ei võetud kattena vastu.
+Kui kasutaja tahab näha muutust mõnel ülaltoodud päringul, tõmba ainult selle hoone LAZ-ruut ja mõõda see päring uuesti. Ilma ruuduta jääb kuju LOD2-ks.

@@ -3,9 +3,8 @@
 //   pnpm --filter @roofit/api oblique:find <requestId> [--force] [--json]
 //       finds the photos of a measured request, stores them in oblique_photos with the best previews
 //   pnpm --filter @roofit/api oblique:find --measurement <file> [--model-year 2024] [--json]
-//       dry run, stores nothing: <file> is a measurement JSON (facets, edges; e.g. a contract fixture),
-//       a facade JSON (walls; e.g. src/showcase/ehr-120667867.json) or a LOD2 CityGML building
-//       (e.g. test-data/raw/maaamet-lod2/*.gml)
+//       dry run, stores nothing: <file> is a measurement JSON (facets, edges), a facade JSON (walls)
+//       or a LOD2 CityGML building
 //   --overlay <dir>: also writes each house crop with the roof drawn on it (A2): yellow = the pose
 //       from Fotoladu's ground corners, red = the pose kept (refined on the roof edges when it fits),
 //       blue = an edge-refined pose that was not kept

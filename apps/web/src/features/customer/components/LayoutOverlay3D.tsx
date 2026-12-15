@@ -2,7 +2,7 @@
 
 // Customer 3D (first slice): the LOD2 building from Facet.vertexHeightsM, with the contract PanelLayout
 // drawn as a separate overlay. Panel positions come from roofView.panels — we do not run a layout engine.
-// Camera / lights / orbit follow docs/prototypes/pilliroo-3d. Browser only: next/dynamic({ ssr: false }).
+// Camera / lights / orbit follow the early 3D prototype. Browser only: next/dynamic({ ssr: false }).
 import type { PlacedPanel, PublicRoofView } from '@roofit/contracts';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';

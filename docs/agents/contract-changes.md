@@ -1,5 +1,7 @@
 # Lepingumuudatuste ettepanekud
 
+> **Märkus (2026-12-15):** päris hoonete andmed, fixture'id, MSW mockid ja mock-režiim (`dev:web:mock`, `e2e:mock`, `?mock=`), demolehed, prototüübid, `docs/validation/`, `tools/fixtures` ja `.env.example` on repost eemaldatud. Allpool olevad viited neile on ajaloolised.
+
 Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muutmise-protsess). Ettepaneku võib kirjutada iga agent, rakendab ainult Lead.
 
 **Olekud:** `ettepanek` · `nõusolek ootel` (murdev muudatus, ootab teist rada) · `rakendatud vX.Y.Z` · `tagasi lükatud` (põhjusega)
@@ -23,8 +25,8 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Esitaja: Lead (FE-meeskond) · 2026-11-21 · seotud vaheetapp: 0.3, FE-6 (3D-vahekaart)
 - Tüüp: lisav
 - Muudatus: `Facet.vertexHeightsM` (valikuline `number[]`): iga `polygon.coordinates[0]` tipu kõrgus maapinnast meetrites, sama järjekord ja pikkus kui välimisel rõngal.
-- Põhjus: `Position` on ainult `[lon, lat]`, seega lepingust ei saa katust 3D-s joonistada. Häkatoni demo vajab admin-detailis 3D-vaadet (inimese otsus 2026-11-21). EHR-i LOD2 (Maa- ja Ruumiamet, 3D-kaksiku API) annab tahkude tippude kõrgused otse, näide: `docs/prototypes/pilliroo-3d/`.
-- Mõju: FE: 3D-vahekaart kasutab välja, kui see on olemas, muidu tuletab kuju `pitchDeg` + `building.eaveHeightM` põhjal. BE: täidab välja, kui andmeallikas annab kõrgused (LOD2 annab); väli on valikuline, seega olemasolev kood ei murdu. Fixture'id (0.4): sünteetilistel katustel ja Pilliroo tn 11 näidisel on väli täidetud.
+- Põhjus: `Position` on ainult `[lon, lat]`, seega lepingust ei saa katust 3D-s joonistada. Häkatoni demo vajab admin-detailis 3D-vaadet (inimese otsus 2026-11-21). EHR-i LOD2 (Maa- ja Ruumiamet, 3D-kaksiku API) annab tahkude tippude kõrgused otse, näide: `docs/prototypes/maja-a-3d/`.
+- Mõju: FE: 3D-vahekaart kasutab välja, kui see on olemas, muidu tuletab kuju `pitchDeg` + `building.eaveHeightM` põhjal. BE: täidab välja, kui andmeallikas annab kõrgused (LOD2 annab); väli on valikuline, seega olemasolev kood ei murdu. Fixture'id (0.4): sünteetilistel katustel ja testmaja A näidisel on väli täidetud.
 - Olek: rakendatud v0.2.0
 
 ### CC-2: fixture'id genereerida paketiga `@roofit/roof-geometry`
@@ -32,13 +34,13 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Tüüp: lisav (lepingu skeem ei muutu; muutuvad ainult fixture'ite väärtused)
 - Muudatus: `packages/contracts/scripts/build-fixtures.ts` arvutab mõõtmised ja paigutused oma `src/fixture-engine`-iga. Ettepanek: kasutada selle asemel `@roofit/roof-geometry` funktsioone `measureRoof`, `layoutPanels` ja `simpleSpecificYield`. Sünteetiliste katuste tipud võivad jääda samaks (`scripts/fixtures/roofs.ts`). Kontroll: `pnpm --filter @roofit/roof-geometry fixtures:check`.
 - Põhjus: kontrollskript (BE-5.8) leidis 6 fixture'ist 3 lahknevusega. `flat-15x10`, `gable-10x8-30` ja `gable-chimney` klapivad täielikult. Lahknevused:
-  1. **Toodang (`annualKwh`), `hip-12x8-25`, `l-shape-valley`, `pilliroo-11`:** mõlemad mootorid kasutavad §3.5 `simple` meetodit, aga erinevate „ligikaudsete“ suunateguritega (ida/lääs: fixture ≈ 0,65, roof-geometry 0,80). Otsus on vaja: üks tabel, ideaalis PVGIS-iga kontrollitud. Kui tabel jääb roof-geometry-sse, kasutavad seda ka fixture'id.
-  2. **`building.eaveHeightM` (`pilliroo-11`):** fixture 5,615 m, roof-geometry 3,76 m. roof-geometry kasutab madalaima räästa kõrgust (vihmaveetoru algab sealt). Ettepanek: kirjutada see määratlus roof-measurements.md §1-sse.
-  3. **`drainage.downpipeLengthM` (`pilliroo-11`):** fixture 50,535 (= 9 × 5,615, §3.3 sõna-sõnalt), roof-geometry 33,24 (lõigu kaupa: torude arv × lõigu madalaim räästas). Ühel kõrgusel räästastega on tulemus sama. Ettepanek on juba STATUS logis (BE-5.4): täpsustada §3.3.
-  4. **`pilliroo-11` lame tahu F3 serv (7,68 m):** fixture `eave`, roof-geometry `wall`. Serv on hoone jalajäljest 2,5 m sees. Fixture'i jalajälg on EHR-ist, katus LOD2-st, ja need on ~1 m nihkes. roof-geometry reegel: lame tahu välisserv, mis on jalajäljest > 1 m sees, kuulub katusel olevale pealisehitisele (`wall`). Ettepanek: kasutada `pilliroo-11` jalajäljena LOD2 põhjapinda (sama allikas, mis katusel), nagu teeb adapter `lod2-ee`.
-  5. **`pilliroo-11` paigutus:** F3 (lame) 15 vs 14 paneeli. Põhjus on ruudustiku erinev joondus lamedal tahul (roof-geometry joondab pikima serva järgi). Mõlemad on lubatud; fixture peaks näitama sama tulemust, mida API annab.
+  1. **Toodang (`annualKwh`), `hip-12x8-25`, `l-shape-valley`, `maja-a`:** mõlemad mootorid kasutavad §3.5 `simple` meetodit, aga erinevate „ligikaudsete“ suunateguritega (ida/lääs: fixture ≈ 0,65, roof-geometry 0,80). Otsus on vaja: üks tabel, ideaalis PVGIS-iga kontrollitud. Kui tabel jääb roof-geometry-sse, kasutavad seda ka fixture'id.
+  2. **`building.eaveHeightM` (`maja-a`):** fixture 5,615 m, roof-geometry 3,76 m. roof-geometry kasutab madalaima räästa kõrgust (vihmaveetoru algab sealt). Ettepanek: kirjutada see määratlus roof-measurements.md §1-sse.
+  3. **`drainage.downpipeLengthM` (`maja-a`):** fixture 50,535 (= 9 × 5,615, §3.3 sõna-sõnalt), roof-geometry 33,24 (lõigu kaupa: torude arv × lõigu madalaim räästas). Ühel kõrgusel räästastega on tulemus sama. Ettepanek on juba STATUS logis (BE-5.4): täpsustada §3.3.
+  4. **`maja-a` lame tahu F3 serv (7,68 m):** fixture `eave`, roof-geometry `wall`. Serv on hoone jalajäljest 2,5 m sees. Fixture'i jalajälg on EHR-ist, katus LOD2-st, ja need on ~1 m nihkes. roof-geometry reegel: lame tahu välisserv, mis on jalajäljest > 1 m sees, kuulub katusel olevale pealisehitisele (`wall`). Ettepanek: kasutada `maja-a` jalajäljena LOD2 põhjapinda (sama allikas, mis katusel), nagu teeb adapter `lod2-ee`.
+  5. **`maja-a` paigutus:** F3 (lame) 15 vs 14 paneeli. Põhjus on ruudustiku erinev joondus lamedal tahul (roof-geometry joondab pikima serva järgi). Mõlemad on lubatud; fixture peaks näitama sama tulemust, mida API annab.
 - Mõju: FE: mockides muutuvad numbrid (renni pikkus, torud, toodang, ühe paneeli võrra paigutus), kuju ei muutu. BE: API ja mockid annavad samad numbrid; BE-8 lepingutestides saab võrrelda täpselt. Fixture'id: genereerida uuesti, `pnpm --filter @roofit/roof-geometry fixtures:check` peab olema roheline.
-- Lahendus (Lead, 2026-11-21): generaator kolis `packages/contracts/scripts/` → **`tools/fixtures`** (`@roofit/fixture-builder`, `pnpm fixtures:build`), sest `contracts` ei saa sõltuda `roof-geometry`-st (see sõltub `contracts`-ist, tsükkel). Mõõtmised ja paigutused tulevad `measureRoof` / `layoutPanels`-ist. Punktid: (1) toodang = `simpleSpecificYield`, tabel kirjas roof-measurements.md §3.5; (2) `eaveHeightM` = madalaim räästas, §1; (3) torude pikkus lõigu kaupa, §3.3; (4) `pilliroo-11` jalajälg LOD2 põhjapinnast (EHR-i jalajälg jääb ainult kaardi hoonekandidaadiks); (5) paigutus tuleb roof-geometry-st. Fixture'ides on mõõdud ümardatud 3 komakohani, koordinaadid ja tippude kõrgused täpsusega (ümardamine muutis `pilliroo-11` F4 paneelide arvu). CI: `fixtures:build` + diff ja `fixtures:check`. MSW „Arvuta uuesti“: samade parameetritega tagastab fixture'i paigutuse; muudetud parameetritega lähend (`contracts/src/fixture-engine/layout.ts`, sama toodangutabel).
+- Lahendus (Lead, 2026-11-21): generaator kolis `packages/contracts/scripts/` → **`tools/fixtures`** (`@roofit/fixture-builder`, `pnpm fixtures:build`), sest `contracts` ei saa sõltuda `roof-geometry`-st (see sõltub `contracts`-ist, tsükkel). Mõõtmised ja paigutused tulevad `measureRoof` / `layoutPanels`-ist. Punktid: (1) toodang = `simpleSpecificYield`, tabel kirjas roof-measurements.md §3.5; (2) `eaveHeightM` = madalaim räästas, §1; (3) torude pikkus lõigu kaupa, §3.3; (4) `maja-a` jalajälg LOD2 põhjapinnast (EHR-i jalajälg jääb ainult kaardi hoonekandidaadiks); (5) paigutus tuleb roof-geometry-st. Fixture'ides on mõõdud ümardatud 3 komakohani, koordinaadid ja tippude kõrgused täpsusega (ümardamine muutis `maja-a` F4 paneelide arvu). CI: `fixtures:build` + diff ja `fixtures:check`. MSW „Arvuta uuesti“: samade parameetritega tagastab fixture'i paigutuse; muudetud parameetritega lähend (`contracts/src/fixture-engine/layout.ts`, sama toodangutabel).
 - Olek: rakendatud (leping v0.2.0 ei muutu, muutusid ainult fixture'ite väärtused)
 
 ### CC-3: valideerimisvea vastus `login` ja `listRoofRequests` jaoks
@@ -87,7 +89,7 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Tüüp: lisav (kaks uut admin-endpointi, uued skeemid)
 - Muudatus: `GET /v1/admin/roof-requests/{requestId}/refinements` (`listRoofRefinements`) → `RoofRefinementList` (uusim esimesena). `POST …/refinements` (`startRoofRefinement`) → 202 `RoofRefinement` (`queued`); 409 `AI_DISABLED` / `NO_MEASUREMENT` / `REFINEMENT_RUNNING`. Uued skeemid: `RefinementStatus`, `RoofRefinement`, `RefinementObstacle`, `FacetFinding`, `FacetFindingKind`, `RefinementLayoutImpact`, `RoofRefinementList`. Mõisted lisatud roof-measurements.md §1-sse.
 - Põhjus: kasutaja otsus 2026-11-21: AI-agent (mitte töötaja) peab automaatset mõõtmist täpsustama. Esimene samm: agent võrdleb mõõtmist Maa- ja Ruumiameti ortofotoga ja teeb ettepanekuid; mudelit ei muudeta (varjurežiim), töötaja näeb ettepanekuid admin-vaates. Kliendi fotod tulevad AI-2-s.
-- Mõju: FE: admin-detailis vahekaart „AI“ (kokkuvõte, ettepanekud plaanil, tabelid, „Käivita AI-ülevaade“). Kliendile midagi ei muutu. BE: `refine-roof` töö (Claude Managed Agents), tabel `roof_refinements`. Mockid: mõlemad operatsioonid, Pilliroo tn 11-l on valmis ülevaade (`fixtures/refinements/pilliroo-11.json`, genereerib `tools/fixtures`), uus ülevaade valmib mockis 5 s-ga.
+- Mõju: FE: admin-detailis vahekaart „AI“ (kokkuvõte, ettepanekud plaanil, tabelid, „Käivita AI-ülevaade“). Kliendile midagi ei muutu. BE: `refine-roof` töö (Claude Managed Agents), tabel `roof_refinements`. Mockid: mõlemad operatsioonid, testmaja A-l on valmis ülevaade (`fixtures/refinements/maja-a.json`, genereerib `tools/fixtures`), uus ülevaade valmib mockis 5 s-ga.
 - Olek: rakendatud v0.5.0
 
 ### CC-7: kliendi fotod AI-agendile (vabatahtlik)
@@ -102,7 +104,7 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju:
   - FE: staatuse lehel vabatahtlik fotode samm nõusolekureaga. Admin AI-vahekaardil pisipildid.
   - BE: tabel `roof_photos`, salvestus kettale (`PHOTO_STORAGE_DIR`). Metaandmed (sh EXIF GPS) eemaldatakse, foto vähendatakse ≤ 1568 px-ni ja kustutatakse `RETENTION_MONTHS` järel. `refine-roof` saadab agendile kuni 4 uusimat fotot.
-  - Mockid: kõik kolm operatsiooni, Pilliroo tn 11-l on üks joonistatud näidisfoto.
+  - Mockid: kõik kolm operatsiooni, testmaja A-l on üks joonistatud näidisfoto.
 - Olek: rakendatud v0.6.0
 - NB: harul `frontend` on ettepanek „CC-4: mõõtmise parandus ja versioonid“, sealne leping on v0.3.0. `main`-is on CC-4 ja v0.3.0–v0.6.0 juba kasutusel, nii et merge'imisel tuleb see ettepanek ümber nummerdada (järgmine vaba on CC-8, versioon ≥ 0.7.0).
 
@@ -134,7 +136,7 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju:
   - FE (A4): admin-vaade näitab väljalõikeid seinte kaupa, katuse joonist ja klõpse; viide „Kaldaerofoto <kuupäev>, Maa- ja Ruumiamet“ iga pildi juures. Kliendile midagi ei näidata (ADR 0004 §5).
   - BE (A4 backend): endpointid `oblique_photos` peale; joonis = LOD2 katus projitseeritud salvestatud asendiga; parandus = `refinePoseOnPoints` (roof-geometry).
-  - Mockid: Pilliroo päringul üks kaldaerofoto (joonistatud näidisfoto väljalõikena), klõpsud nihutavad joonise.
+  - Mockid: testmaja A päringul üks kaldaerofoto (joonistatud näidisfoto väljalõikena), klõpsud nihutavad joonise.
 - Olek: rakendatud v0.10.0
 
 ### CC-12: fassaadi tulemus lepingusse (roadmap A, A3)
@@ -149,29 +151,29 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Mõju:
   - FE: kopeeritud tüübi asemel lepingu tüübid (FE-klient); admin-vaade näitab fassaadi tulemust ja nuppu „Loe fassaad“ (FE-admin). Kuju ei muutu, kopeeritud tüüp jääb kuni asenduseni tööle.
   - BE: fassaadi teed registreeritakse `app.operation`-iga (vastuse kontroll), kuju jääb samaks.
-  - Mockid: Pilliroo päringul fassaadi pole enne lugemist (404 `NO_FACADE`), lugemine annab fixture'i `fixtures/facades/pilliroo-11.json`.
+  - Mockid: testmaja A päringul fassaadi pole enne lugemist (404 `NO_FACADE`), lugemine annab fixture'i `fixtures/facades/maja-a.json`.
 - Olek: rakendatud v0.11.0
 
 ### CC-13: seina oma värv ja mitu katusealust ühel seinal (näidismajad fotodelt)
-- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: Pilliroo tn 11 3D mudel fotodelt
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: testmaja A 3D mudel fotodelt
 - Tüüp: lisav (uus valikuline väljundväli, kirjelduse täpsustus)
 - Muudatus:
-  - `FacadeWall.color` (valikuline, `#rrggbb`): seina värv, kui see erineb `wallColor`-ist (Pilliroo tn 11 must sissepääsumaht heledate seinte vahel).
-  - `FacadeShelter` kirjeldus: katusealune on ka siis, kui `heightM` on sama kui katuse serv seina kohal; ühel seinal võib neid olla mitu (Pilliroo tänavakülje kaks katusealust ja nende vahel maht).
-- Põhjus: kasutaja palvel Pilliroo tn 11 mudel kliendi fotodelt; ilma nendeta oleks tänavakülg üks hele kinnine kast.
+  - `FacadeWall.color` (valikuline, `#rrggbb`): seina värv, kui see erineb `wallColor`-ist (testmaja A must sissepääsumaht heledate seinte vahel).
+  - `FacadeShelter` kirjeldus: katusealune on ka siis, kui `heightM` on sama kui katuse serv seina kohal; ühel seinal võib neid olla mitu (testmaja A tänavakülje kaks katusealust ja nende vahel maht).
+- Põhjus: kasutaja palvel testmaja A mudel kliendi fotodelt; ilma nendeta oleks tänavakülg üks hele kinnine kast.
 - Mõju: FE — Roof3D joonistab seina oma värviga ja mitu katusealust ühe serva peal. BE — fassaadi lugeja ei pea välja täitma (valikuline). Mockid ei muutu.
 - Olek: rakendatud v0.12.0
 
 ### CC-14: kaamera asend „search“ (maja otsitakse laiemalt väljalõikelt)
-- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: A2, kasutaja palve (Loode tn 3, Karksi-Nuia)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: A2, kasutaja palve (testmaja C)
 - Tüüp: lisav (uus enum-väärtus ainult väljundis)
 - Muudatus: `ObliquePoseSource` += `search`.
-- Põhjus: mõne lennu Fotoladu nurgad on 10–20 m nihkes (Karksi-Nuia, 2024-05-18) ja väljalõige jääb majast mööda. Kasutaja soov: uusimat fotot ei vahetata, vaid maja otsitakse sama foto laiemalt väljalõikelt üles.
+- Põhjus: mõne lennu Fotoladu nurgad on 10–20 m nihkes (testmaja C, 2024-05-18) ja väljalõige jääb majast mööda. Kasutaja soov: uusimat fotot ei vahetata, vaid maja otsitakse sama foto laiemalt väljalõikelt üles.
 - Mõju: BE — `oblique/locate.ts` (katus rohelusel → lai väljalõige → `searchHouse` roof-geometry's → uus väljalõige). FE — admini kaldaerofotode vahekaart näitab uut asendi silti. Mockid ei muutu.
 - Olek: rakendatud v0.13.0
 
 ### CC-15: maapinna kõrgus seina juures (kaldus krunt)
-- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: Loode tn 3 Karksi-Nuia (joonised: garaaž −2,4, lõuna −1,0, põhi ±0,0)
+- Esitaja: Lead (Lead + FE sessioon) · 2026-11-24 · seotud: testmaja C (joonised: garaaž −2,4, lõuna −1,0, põhi ±0,0)
 - Tüüp: lisav (uus valikuline väljundväli)
 - Muudatus: `FacadeWall.groundM` — maapinna kõrgus seina juures mudeli nullist (LOD2 maapind on hoone madalaim punkt).
 - Põhjus: LOD2 seinad algavad kõik ühelt kõrguselt; kaldus krundil jääb siis kõrgemal küljel uks õhku ja keldrikorrus ei paista. Allikas: laserskaneeringu maapinna punktid (klass 2) seinte ümber, joonised või fotod.
@@ -179,7 +181,7 @@ Protsess: [AGENTS.md → Lepingu muutmise protsess](../../AGENTS.md#lepingu-muut
 - Olek: rakendatud v0.14.0
 
 ### CC-16: räästa üleulatus servadel (seinad räästa võrra sees)
-- Esitaja: Lead (Lead + BE + FE sessioon) · 2026-11-24 · seotud: kasutaja palve (Loode tn 3: joonisel katus 11,43 m, seinad 8,94 m; meie mudelis seinad katuse servas)
+- Esitaja: Lead (Lead + BE + FE sessioon) · 2026-11-24 · seotud: kasutaja palve (testmaja C: joonisel katus 11,43 m, seinad 8,94 m; meie mudelis seinad katuse servas)
 - Tüüp: lisav (uued valikulised väljundväljad)
 - Muudatus: `Edge.overhangM` (räästa üleulatus `eave`/`rake` serva all), `BuildingInfo.overhangSource` (`register` | `default`). `FacadeEave` sai kirjelduse: fotodelt mõõdetud räästas on `Edge.overhangM` ees.
 - Põhjus: LOD2 katuse kontuur on Maa- ja Ruumiameti hoonekontuur (ETAK), mis on mõõdetud katuse välisserva järgi — 16 testmajast 13-l on ehitisregistri ehitisalune pind 0,2–0,5 m × ümbermõõt väiksem. 3D-vaated panid seinad katuse servale ja maja oli liiga lai. Mõõtmisega joonistusi tulevikus pole, nii et räästas tuleb fotodelt, ehitisregistrist või tüüpilisest väärtusest.

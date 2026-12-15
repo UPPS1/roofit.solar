@@ -5,8 +5,8 @@ import { guessSide, matchesSpot } from './side';
 import { captureSpots, headingOff, standOffM } from './spots';
 import { angleDiff, bearingDeg, compassOf, planFrame, wallsOf } from './walls';
 
-// 20 m (east–west) × 10 m box around Pilliroo, counter-clockwise like GeoJSON outer rings
-const frame0 = planFrame([24.572, 58.365]);
+// 20 m (east–west) × 10 m box, counter-clockwise like GeoJSON outer rings
+const frame0 = planFrame([25, 58.6]);
 const box = (w: number, h: number, extra: Position[] = []) => ({
   coordinates: [
     [
@@ -19,23 +19,6 @@ const box = (w: number, h: number, extra: Position[] = []) => ({
     ],
   ],
 });
-
-// Pilliroo tn 11 footprint (fixture): an L with a small notch
-const pilliroo = {
-  coordinates: [
-    [
-      [24.57221643246, 58.36547589484],
-      [24.57213111319, 58.36551461655],
-      [24.5719880002, 58.36542457252],
-      [24.57216758894, 58.36534062441],
-      [24.57238348199, 58.36547209311],
-      [24.57231902685, 58.36550138349],
-      [24.57227881457, 58.36547678242],
-      [24.57224387292, 58.36549265188],
-      [24.57221643246, 58.36547589484],
-    ] as Position[],
-  ],
-};
 
 describe('walls', () => {
   it('bearings and compass', () => {
@@ -66,13 +49,6 @@ describe('walls', () => {
     expect(wallsOf(jog).walls).toHaveLength(4);
     const collinear = box(20, 10, [frame0.toLonLat({ x: 0, y: 5 })]);
     expect(wallsOf(collinear).walls).toHaveLength(4);
-  });
-
-  it('Pilliroo: the notch stays (its sides are longer than a jog)', () => {
-    const { walls } = wallsOf(pilliroo);
-    expect(walls.length).toBeGreaterThanOrEqual(6);
-    expect(walls.every((w) => w.lengthM > 1.2)).toBe(true);
-    expect(angleDiff(walls[0]!.facingDeg, 180)).toBeLessThan(45);
   });
 });
 
@@ -112,7 +88,7 @@ describe('capture spots', () => {
   });
 
   it('respects the photo budget', () => {
-    const { walls, frame } = wallsOf(pilliroo);
+    const { walls, frame } = wallsOf(box(20, 10));
     expect(captureSpots(walls, frame, 10).length).toBeLessThanOrEqual(10);
     expect(captureSpots(walls, frame, 3)).toHaveLength(3);
     expect(captureSpots(walls, frame, 0)).toEqual([]);

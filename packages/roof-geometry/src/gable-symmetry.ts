@@ -1,7 +1,7 @@
 // Equal gable slopes (domain rule, roof-measurements.md §3.6): the two slopes of a gable are built the
 // same length unless there is a signal they are not. LOD2 (from the airborne laser scan) often gives one
 // slope a lower eave than the other — the plane runs out over a gutter, a wider overhang or a lower
-// part next to it — so one rafter comes out longer (Loode tn 3: 8.7 m against 8.1 m, drawings: equal).
+// part next to it — so one rafter comes out longer (a test house: 8.7 m against 8.1 m, drawings: equal).
 //
 // A pair is two sloped facets on one ridge, falling to opposite sides at the same pitch. When their
 // slope lengths differ a little (MIN_RATIO…MAX_RATIO), the longer one is cut back to the shorter one's

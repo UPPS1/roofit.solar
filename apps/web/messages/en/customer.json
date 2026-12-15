@@ -49,7 +49,7 @@
   },
   "address": {
     "label": "House address",
-    "placeholder": "e.g. Pilliroo tn 11, Tammiste",
+    "placeholder": "Street and house number, settlement",
     "hint": "Type at least 3 characters and pick the address from the list.",
     "loading": "Searching for addresses…",
     "empty": "No such address was found. Check the spelling.",
@@ -228,10 +228,7 @@
     "lead": "Take photos of each side and of each corner of the building.",
     "manualLead": "Your house was not on the map, so Roofit’s team measures the roof by hand. You can add photos after sending the request.",
     "generate": "Generate my 3D model",
-    "continueManual": "Continue with contact details",
-    "knownTitle": "Photos of this building",
-    "knownLead": "These pictures belong to this house. The 3D model follows them. The positions of the windows and doors are estimated from the photos.",
-    "knownAlt": "Building photo {n}"
+    "continueManual": "Continue with contact details"
   },
   "planner": {
     "loading": "Building your 3D model…",
@@ -662,14 +659,5 @@
       "copied": "The guide is copied, paste it into a message.",
       "copyFailed": "Copying did not work. Select the text by hand."
     }
-  },
-  "showcase": {
-    "eyebrow": "SHOWCASE HOUSE · {address}",
-    "title": "A house from photos in 3D",
-    "panels": "Solar panels ({count})",
-    "factRoof": "Roof {area} m², pitch {pitch}°, ridge at {ridge} m.",
-    "factWalls": "{walls} wall parts, {windows} windows and {doors} doors.",
-    "factPhotos": "The facade is read from {count} customer photos.",
-    "builderLink": "Builder view: measuring and dimensions →"
   }
 }

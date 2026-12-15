@@ -1,15 +1,6 @@
-// Geocoder backed by the contract fixtures (BE-3.1): no network, used in development and tests.
-import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+// In-memory geocoder (BE-3.1): no network. It knows only the addresses it is given; by default none.
 import type { AddressSuggestion } from '@roofit/contracts';
 import type { GeocodingProvider } from './types';
-
-const require = createRequire(import.meta.url);
-
-function loadAddresses(): AddressSuggestion[] {
-  const path = require.resolve('@roofit/contracts/fixtures/addresses.json');
-  return JSON.parse(readFileSync(path, 'utf8')) as AddressSuggestion[];
-}
 
 /** Case- and diacritic-insensitive substring match on the label. */
 const normalise = (s: string): string =>
@@ -19,7 +10,7 @@ const normalise = (s: string): string =>
     .toLowerCase()
     .trim();
 
-export function createFixtureGeocoder(addresses: AddressSuggestion[] = loadAddresses()): GeocodingProvider {
+export function createFixtureGeocoder(addresses: AddressSuggestion[] = []): GeocodingProvider {
   return {
     name: 'fixture',
     search(q, limit) {

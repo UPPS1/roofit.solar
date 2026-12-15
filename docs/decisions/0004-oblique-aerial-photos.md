@@ -75,11 +75,11 @@ Järeldus: ligipääs võib lähiajal muutuda. Lahendus peab töötama ka siis, 
   - kõige rohkem 1 päring sekundis kogu rakenduse peale;
   - ühe hoone kohta üks nimekiri, kõige rohkem 8 eelvaadet (HD-pilt) ja 4 maja väljalõiget täisresolutsioonis, igaüks kuni 16 plaati (AI-1.2), kokku kuni ~73 päringut 30 päeva jooksul;
   - plaate (`read_tiles.php`) loetakse ainult seina väljalõikeks, kui HD-pilt on liiga väike.
-- `User-Agent` on `roofit.solar` koos kontaktiaadressiga muutujast `OBLIQUE_USER_AGENT` (`.env.example`). Isiklikku e-posti koodi ei panda.
+- `User-Agent` on `roofit.solar` koos kontaktiaadressiga muutujast `OBLIQUE_USER_AGENT` (`apps/api/src/config.ts`). Isiklikku e-posti koodi ei panda.
 - Vahemälu:
   - nimekiri hoone kohta 30 päeva;
   - HD-pildid ja kaamera asend tabelis `oblique_photos` ja fotosalvestuses, kuni päring kustutatakse (`RETENTION_MONTHS`).
-- HTML-i parser on testitud salvestatud HTML-iga (`apps/api/test-data/oblique/`). Kui lehe kuju muutub, ebaõnnestub parser selge veaga (`OBLIQUE_FORMAT_CHANGED`), mitte vaikselt. Päring jätkab ilma kaldaerofotodeta ja admin näeb hoiatust.
+- Kui lehe kuju muutub, ebaõnnestub parser selge veaga (`OBLIQUE_FORMAT_CHANGED`), mitte vaikselt. Päring jätkab ilma kaldaerofotodeta ja admin näeb hoiatust.
 
 ### 2. Milliseid fotosid kasutame
 
@@ -128,7 +128,7 @@ Järeldus: ligipääs võib lähiajal muutuda. Lahendus peab töötama ka siis, 
   - kaldaerofotod seinte kaupa ainult admin-endpointides;
   - kaamera asendi parandus.
   - Kõik väljad on valikulised, seega lisav muudatus.
-- **Konfiguratsioon:** `OBLIQUE_PHOTOS`, `OBLIQUE_USER_AGENT` (`.env.example`-sse A1-s).
+- **Konfiguratsioon:** `OBLIQUE_PHOTOS`, `OBLIQUE_USER_AGENT` (`apps/api/src/config.ts`).
 - **Kulu:** Fotoladu on tasuta. Salvestus ~1–9 MB hoone kohta. AI-kulu kasvab, sest fassaadilugeja saab rohkem seinu.
 - **Riskid:**
   - lehe kuju muutub (parseri testid ja `OBLIQUE_FORMAT_CHANGED`);

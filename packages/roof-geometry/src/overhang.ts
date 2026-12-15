@@ -64,7 +64,7 @@ function inside(p: XY, ring: readonly XY[]): boolean {
 
 /**
  * Each eave and rake edge with its kind and plan length, and `covered` when a lower roof lies under it:
- * the roof still overhangs the wall there (Loode tn 3: the main roof's east verge over the garage), but
+ * the roof still overhangs the wall there (e.g. a main roof's verge over a garage), but
  * there is no ground under it, so the register's footprint does not see that overhang.
  */
 function outlineEdges(m: RoofMeasurementResult) {

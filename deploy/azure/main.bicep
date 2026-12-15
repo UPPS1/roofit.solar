@@ -36,15 +36,15 @@ param apiImage string = ''
 @description('Full image reference of the web app.')
 param webImage string = ''
 
-@description('Seed on API start: production = products + admin only (removes demo data), demo = all fixtures, none.')
+@description('Seed on API start: production or demo = products + admin only (same seed), none.')
 @allowed(['production', 'demo', 'none'])
 param seedMode string = 'production'
 
-@description('Address search: inads = Land Board In-ADS (real), fixture = demo addresses.')
+@description('Address search: inads = Land Board In-ADS (real), fixture = in-memory, no addresses.')
 @allowed(['inads', 'fixture'])
 param geocoder string = 'inads'
 
-@description('Buildings and roofs: lod2 = imported Land Board 3D models (real), fixture = demo buildings.')
+@description('Buildings and roofs: lod2 = imported Land Board 3D models (real), fixture = in-memory, no buildings.')
 @allowed(['lod2', 'fixture'])
 param buildings string = 'lod2'
 
