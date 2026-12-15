@@ -34,9 +34,9 @@ const num = (v: string | number | undefined): number | null => {
 };
 
 /**
- * Street first, like every other label in the app ("Raekoja plats 1, Tartu linn, Tartu maakond").
- * In-ADS `pikkaadress` runs from the county down ("Tartu maakond, Tartu linn, Tartu linn, Raekoja
- * plats 1") and repeats the city for a city municipality; drop the repeat and reverse the order.
+ * Street first, like every other label in the app ("<street> <number>, <city>, <county>").
+ * In-ADS `pikkaadress` runs from the county down ("<county>, <city>, <city>, <street>
+ * <number>") and repeats the city for a city municipality; drop the repeat and reverse the order.
  * Prefer `ipikkaadress` when the gazetteer already sent the street-first form.
  */
 export function streetFirst(label: string): string {

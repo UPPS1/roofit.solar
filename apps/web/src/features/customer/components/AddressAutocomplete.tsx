@@ -22,7 +22,7 @@ export interface AddressAutocompleteProps {
   className?: string;
 }
 
-/** "Pilliroo tn 11, Tammiste küla, Tori vald" → ["Pilliroo tn 11", "Tammiste küla, Tori vald"] */
+/** "<street and number>, <village>, <parish>" → ["<street and number>", "<village>, <parish>"] */
 function splitLabel(label: string): [string, string] {
   const i = label.indexOf(',');
   return i < 0 ? [label, ''] : [label.slice(0, i), label.slice(i + 1).trim()];

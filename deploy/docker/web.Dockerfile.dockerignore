@@ -6,9 +6,7 @@
 .git
 .env
 .env.*
-!.env.example
 spikes
-apps/api/test-data
 e2e
 docs
 **/*.log

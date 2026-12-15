@@ -1,7 +1,5 @@
 // Domain rule §3.7: the walls stand in from the LOD2 roof outline by the eave overhang.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { lod2ToRoofModel } from '../src/adapters/lod2-ee';
 import { measureRoof } from '../src/measure';
 import { EAVE_OVERHANG, estimateOverhang, withOverhangs } from '../src/overhang';
 import type { RoofModel, Vec3 } from '../src/types';
@@ -71,18 +69,5 @@ describe('eave overhang (§3.7)', () => {
     // register: only the north eave and the rakes stand over the ground
     const reg = estimateOverhang(m, 110, { footprintM2: 100 });
     expect(reg.source).toBe('register');
-  });
-
-  it('Loode tn 3: EHR 186 m² at the walls against the 197.6 m² ETAK outline', () => {
-    const gml = readFileSync(
-      new URL('../../../tools/fixtures/data/loode-3-karksi.gml', import.meta.url),
-      'utf8',
-    );
-    const model = lod2ToRoofModel(gml, { asOf: '2026-11-24' });
-    const m = measureRoof(model);
-    const est = estimateOverhang(m, 205.9, { footprintM2: 186, outlineM2: 197.6 });
-    expect(est.source).toBe('register');
-    expect(est.eaveM).toBeGreaterThan(0.15);
-    expect(est.eaveM).toBeLessThan(0.5);
   });
 });

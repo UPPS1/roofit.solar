@@ -17,7 +17,6 @@ Loe enne alustamist: [AGENTS.md](../../AGENTS.md), [docs/agents/backend.md](../.
 | Rada | Olek |
 |---|---|
 | BE-0 andmeallikas (M1) | valmis. ADR 0001 `accepted`: **Maa- ja Ruumiameti LOD2** (`lod2-ee`), In-ADS aadressiotsing, LiDAR pärast MVP-d, Google Solar API-t ei kasutata |
-| BE-0.1 testaadressid | `ülevaatusel`: ootab, et **kasutaja** vaataks 15 aadressi üle (`apps/api/test-data/addresses.json`) |
 | BE-5 katusegeomeetria (`packages/roof-geometry`) | **valmis kõik 5.1–5.8** (merge'itud) |
 | BE-1 API karkass | **valmis** (PR [UPPS1/roofit.solar#12](https://github.com/UPPS1/roofit.solar/pull/12) oli veel avatud; selle haru sisaldab seda tööd) |
 | BE-2 andmebaas (2.1 skeem, 2.2 seed, 2.3 repositooriumid) | **valmis kõik 3** (vt §2) |
@@ -68,29 +67,27 @@ pnpm dev:web                     # :3000, /api/* proksitakse :4000-le (apps/web/
 ```
 
 Kontrollitud käsitsi kogu ahel **läbi frontendi proksi** (`http://localhost:3000/api/...`), ilma ühegi koodimuudatuseta:
-`GET /api/v1/addresses/search?q=Tamme` → `GET /api/v1/buildings?lat=&lng=` → `POST /api/v1/roof-requests` → `GET /api/v1/roof-requests/{id}?token=` → `measured`, `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`.
+`GET /api/v1/addresses/search?q=<aadress>` → `GET /api/v1/buildings?lat=&lng=` → `POST /api/v1/roof-requests` → `GET /api/v1/roof-requests/{id}?token=` → `measured`, `92,376 m², 19 paneeli, 3,42 kWp, 3249 kWh`.
 
-**Piirangud, mida demol teada (ainult fixture):** mõõtmine tuleb fixture'itest, seega päris katusemõõdud annavad ainult 6 fixture-hoonet (`fixture-bld-*`, `ehr-121388566`); muu hoone → `needs_manual_review` / `NO_ROOF_DATA`. Aadressiotsing on `GEOCODER=fixture` (10 aadressi). **Päris majad:** `GEOCODER=inads` + `BUILDINGS=lod2` + import (vt §2c ja [README.md](README.md)). `inads` + fixture või tühi LOD2 tabel → `GET /buildings` `[]`.
+**Piirangud fixture-režiimis:** `GEOCODER=fixture` ja `BUILDINGS=fixture` on tühjad (andmeid repos pole), iga päring → `needs_manual_review` / `NO_ROOF_DATA`. **Päris majad:** `GEOCODER=inads` + `BUILDINGS=lod2` + import (vt §2c ja [README.md](README.md)). `inads` + fixture või tühi LOD2 tabel → `GET /buildings` `[]`.
 
 ## 2c. Päris LOD2 andmed (BE-6.1)
 
 `BUILDINGS=lod2` korral tulevad hoonekandidaadid ja katuse geomeetria imporditud Maa- ja Ruumiameti LOD2-st (ADR 0001). Mõõtmine: `lod2ToRoofModel` → `measureRoof` → vaikepaigutus (esimene aktiivne toode). Toorandmed salvestatakse `RoofMeasurement.raw`-sse.
 
 ```bash
-# 1. import: --demo (15 testaadressi) või omavalitsuse CityGML (zip lahti pakkida)
-pnpm --filter @roofit/api data:import-lod2 --demo
+# 1. import: omavalitsuse CityGML (zip lahti pakkida)
 pnpm --filter @roofit/api data:import-lod2 /path/to/hooned_lod2-Tartu_linn.gml
 # 2. päris aadressid + päris hooned + päris katused (.env: GEOCODER=inads BUILDINGS=lod2)
 WORKER_INLINE=true pnpm dev:api
 ```
 
-Windows (`C:\Users\matti\Documents\roofit.solar`) ja zip-i lahtipakkimine: [apps/api/README.md](README.md). `cmd.exe` ei laienda `*.gml` — anna kaust või `--demo`. Zip-i otse importida ei saa.
+Windows ja zip-i lahtipakkimine: [apps/api/README.md](README.md). `cmd.exe` ei laienda `*.gml` — anna kaust. Zip-i otse importida ei saa.
 
 - Allalaadimine: `https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=hooned_lod2&dl=1&f=hooned_lod2-<Omavalitsus>-citygml.zip&page_id=837` (nt `Tartu_linn`, `Tallinn`, `V%C3%B5ru_linn`). Kõik failid on lehel `https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html`.
 - Import loeb faili voona ja on idempotentne (upsert hoone ID järgi). Võru linn (35 MB, 4363 hoonet) võtab 3,3 s; Tallinn (568 MB) võtab hinnanguliselt ~1 min.
 - Hoone ID on `ehr-<EHR-kood>` (ilma EHR-koodita `lod2-<gml id>`).
 - **Kontrollitud:** kõik 4363 Võru linna hoonet läbisid mõõtmise ja paigutuse. **4330 (99,2%) mõõdeti automaatselt**, 33 (0,8%) said `GeometryError`-i ja läksid käsitsi teele (`GEOMETRY_INVALID`), ootamatuid vigu 0. Keskmine aeg 55 ms hoone kohta, aeglaseim 13 s (väga suur hoone, töö ajalõpp on 120 s).
-- Läbi elava API kontrollitud: `GET /v1/buildings` Võru tn 70 → `ehr-104038430`, `distanceM: 0`. `POST` → `measured`: 306 m² kaldes, 157 NuClick 180 moodulit, 28,26 kWp.
 - **Korduskatsed:** `JobContext { attempt, lastAttempt }` tuleb pg-bossi `retryCount`-ist. Tehniline viga jätab oleku `measuring`, järgmine katse jätkab ja alles viimane katse paneb `failed` + `PROVIDER_ERROR`. Puuduv hoone (`NO_ROOF_DATA`), kasutuskõlbmatu geomeetria (`GEOMETRY_INVALID`) ja hoone vahelejätmine (`CUSTOMER_SKIPPED_BUILDING`) lähevad kohe `needs_manual_review`-sse ilma korduskatseta.
 
 **Toodang (BE-6.2):** `PRODUCTION_ESTIMATOR=pvgis` (vaikimisi) | `simple`. PVGIS 5.3 (`re.jrc.ec.europa.eu`, tasuta, võtit pole):
@@ -99,7 +96,7 @@ Windows (`C:\Users\matti\Documents\roofit.solar`) ja zip-i lahtipakkimine: [apps
 - vahemälu võti on (lat/lon 3 kohta, kalle ja aspect 1°), TTL 24 h;
 - ajalõpp 5 s; mis tahes viga → kogu paigutus `simple`-le ja eeldustesse kirjutatakse põhjus.
 
-`src/providers/production/` (`createProductionEstimator`, `withProduction(layout, facets, {lat,lng}, estimator)`, mida saab kasutada ka BE-6.3 ümberarvutuses). Testid kasutavad salvestatud vastuseid (`test/fixtures/pvgis/recordings.json`, taasesitus `test/helpers/pvgis.ts`). Uuesti salvestamine: `NODE_USE_ENV_PROXY=1 npx tsx test/fixtures/pvgis/record.ts` (`apps/api`-s). Elavas API-s Võru tn 70: PVGIS 21 559 kWh vs `simple` 22 541 kWh (−4,4%). Pilvekonteineris vajab Node'i `fetch` proksi jaoks `NODE_USE_ENV_PROXY=1`, muidu läheb PVGIS-i päring alati varuvariandile.
+`src/providers/production/` (`createProductionEstimator`, `withProduction(layout, facets, {lat,lng}, estimator)`, mida saab kasutada ka BE-6.3 ümberarvutuses). Pilvekonteineris vajab Node'i `fetch` proksi jaoks `NODE_USE_ENV_PROXY=1`, muidu läheb PVGIS-i päring alati varuvariandile.
 
 ## 2d. Töötajate sisselogimine (BE-7.1)
 
@@ -145,7 +142,7 @@ su postgres -c "psql -c \"CREATE ROLE roofit LOGIN PASSWORD 'roofit' CREATEDB;\"
 cd apps/api && npx prisma generate
 ```
 
-- `DATABASE_URL=postgresql://roofit:roofit@localhost:5432/roofit` (sama mis `docker-compose.yml`-is ja `.env.example`-s).
+- `DATABASE_URL=postgresql://roofit:roofit@localhost:5432/roofit` (sama mis `docker-compose.yml`-is).
 - Testid kasutavad eraldi andmebaasi `roofit_test`, mille `test/global-setup.ts` loob ise (rollil `roofit` on `CREATEDB`). Pärast skeemi muutmist: `dropdb roofit_test` ja järgmine testijooks loob selle uuesti.
 - Skeemi nullist: `su postgres -c "psql -c 'DROP DATABASE IF EXISTS roofit;' -c 'CREATE DATABASE roofit OWNER roofit;'"` → `pnpm db:migrate` → `pnpm db:seed`.
 - Docker'it konteineris pole, seepärast `pnpm db:up` ei tööta. Kasuta ülaltoodud kohalikku Postgresi.
@@ -156,17 +153,15 @@ cd apps/api && npx prisma generate
 
 - **Push ainult harusse `claude/sweet-davinci-a05ubz`.** Pärast PR-i merge'i: `git fetch origin && git merge --ff-only origin/main` (või `git merge origin/main`) ja uus PR. **Force-push on keelatud** (auto mode blokeeris). Kasuta merge'i.
 - Iga vaheetapp: lukusta STATUS.md-s (`töös` + commit) → töö → `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check` → STATUS `ülevaatusel` + logikirje → PR repo malli järgi (`.github/pull_request_template.md`). Pärast merge'i märgi rida `valmis`.
-- AGENTS.md reeglid: kood ja commit'id inglise keeles, dokumentatsioon eesti keeles. Leping on tõde. `openapi.yaml`-i ega `packages/contracts/**`-i ära muuda (ettepanek: `docs/agents/contract-changes.md`). Uus env-muutuja → `.env.example` kommentaariga.
+- AGENTS.md reeglid: kood ja commit'id inglise keeles, dokumentatsioon eesti keeles. Leping on tõde. `openapi.yaml`-i ega `packages/contracts/**`-i ära muuda (ettepanek: `docs/agents/contract-changes.md`). Uus env-muutuja → `apps/api/src/config.ts` kommentaariga.
 - Commit'i lõppu: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` ja `Claude-Session: …` (vt süsteemi juhist).
 
 ## 6. Avatud küsimused ja ettepanekud
 
 | | Kellele | Mis |
 |---|---|---|
-| CC-2 | Lead (FE) | genereerida fixture'id `@roofit/roof-geometry`-ga (toodangu tegurid, `eaveHeightM` määratlus, torude pikkus lõigu kaupa, `pilliroo-11` jalajälg). Kontroll: `pnpm --filter @roofit/roof-geometry fixtures:check` |
 | CC-3 | Lead (FE) | `login` ja `listRoofRequests` vajavad 400/422 vastust lepingus |
 | §3.2/§3.3 | Lead | täpsustused STATUS logis: horisontaalsuse kaldereegel, lame tahu serv jalajälje sees → `wall`, torude pikkus lõigu kaupa |
-| BE-0.1 | kasutaja | vaata 15 testaadressi üle, ideaalis lisa Roofiti käsitsi mõõdetud objektid (INT-4.1) |
 | CI | Integraator | CI ei jooksuta migratsioone; kaaluge `pnpm db:migrate` sammu (Postgres-service on olemas). Testid seadistavad oma andmebaasi ise. |
 | toodang | Roofit / Lead | `simple` suuna- ja kaldetegurid on ligikaudsed; kinnitada PVGIS-iga (BE-6.2) |
 | tooted | Roofit | moodulite vahe (praegu 0), NuClick mõõdud on fixture'is „ajutine“ |

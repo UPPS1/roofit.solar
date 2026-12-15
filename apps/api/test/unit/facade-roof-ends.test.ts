@@ -79,7 +79,7 @@ describe('roof ends past the corners', () => {
     expect(inside!.roofEnds.left).toBeNull(); // on the wall
   });
 
-  it('reads roof ends only on a wall seen about straight on (Loode tn 3 photos)', () => {
+  it('reads roof ends only on a wall seen about straight on (test house photos)', () => {
     const photo = { widthPx: 1568, heightPx: 1176 };
     // the west gable from the north-west: the near corner 354 px tall, the far one 180 px
     const angled = rectifyWall({
@@ -115,7 +115,7 @@ describe('roof ends past the corners', () => {
     expect(straight!.roofEnds.left).toBeCloseTo(0.134, 2);
   });
 
-  it('the LOD2 edge is the wall plus both overhangs (Loode tn 3: 11.2 m outline, 8.94 m walls)', () => {
+  it('the LOD2 edge is the wall plus both overhangs (11.2 m outline, 8.94 m walls)', () => {
     // 1.13 m each side of an 8.94 m wall: 0.126 of the wall
     const share = 1.13 / 8.94;
     const m = roofEndMetres(11.2, { left: share, right: share });

@@ -4,7 +4,6 @@
 // after the facade priors (`regularizeFacade`), as the API saves it. `--ground-from` takes each wall's
 // `groundM` from another facade (the laser scan's, or the truth's to see what the ground is worth) and
 // lifts the reading's openings by it, as `withGround` does.
-// Benchmark houses: docs/validation/facade-benchmark.md.
 import { readFileSync } from 'node:fs';
 import { liftWall } from '../facade/ground';
 import { regularizeFacade } from '../facade/regularize';

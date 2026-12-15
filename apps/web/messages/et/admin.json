@@ -5,8 +5,7 @@
     "loginTitle": "Sisselogimine"
   },
   "shell": {
-    "label": "Admin",
-    "mockSession": "Mock-režiim: logime testkontoga sisse…"
+    "label": "Admin"
   },
   "detail": {
     "contact": "Klient",

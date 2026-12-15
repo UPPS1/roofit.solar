@@ -18,7 +18,7 @@ try {
 }
 
 if (!process.env.ANTHROPIC_API_KEY) {
-  console.error('ANTHROPIC_API_KEY is not set. Add it to the repo root .env (see .env.example).');
+  console.error('ANTHROPIC_API_KEY is not set. Add it to the repo root .env.');
   process.exit(2);
 }
 

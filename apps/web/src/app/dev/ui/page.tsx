@@ -3,8 +3,8 @@ import { DevUi } from './DevUi';
 
 export const metadata = { title: 'UI · House X (arendus)' };
 
-// Component showcase (FE-0.1). Development and mock demos only, never in a real production build.
+// Component showcase (FE-0.1). Development only, never in a production build.
 export default function DevUiPage() {
-  if (process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_API_MOCK !== '1') notFound();
+  if (process.env.NODE_ENV === 'production') notFound();
   return <DevUi />;
 }

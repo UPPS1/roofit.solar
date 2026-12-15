@@ -13,7 +13,6 @@ const vendor = resolve(pkg, '../../apps/web/vendor/roofit-contracts');
 /** source in the package → path in the copy */
 const PARTS = [
   ['dist', 'lib'],
-  ['fixtures', 'fixtures'],
   ['openapi.yaml', 'openapi.yaml'],
 ];
 /** Never ship a working mock password (the hosted app bundles the mocks). */

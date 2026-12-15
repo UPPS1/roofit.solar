@@ -14,16 +14,16 @@ vi.mock('@/lib/api', async (importOriginal) => {
 });
 
 const address: AddressSuggestion = {
-  id: 'ads-3759881',
-  label: 'Pilliroo tn 11, Tammiste küla, Tori vald, Pärnu maakond',
-  lat: 58.365,
-  lng: 24.572,
+  id: 'ads-1',
+  label: 'Aadress 1',
+  lat: 58.6,
+  lng: 25,
 };
 
 function setup() {
   const onSubmitted = vi.fn();
   const user = userEvent.setup();
-  renderWithProviders(<ContactForm address={address} buildingId="ehr-121388566" onSubmitted={onSubmitted} />);
+  renderWithProviders(<ContactForm address={address} buildingId="ehr-1" onSubmitted={onSubmitted} />);
   const fill = async () => {
     await user.type(screen.getByLabelText('Nimi'), 'Mari Maasikas');
     await user.type(screen.getByLabelText('E-post'), 'mari@example.ee');
@@ -78,7 +78,7 @@ describe('ContactForm (FE-3)', () => {
     expect(calls).toBe(1);
     expect(body).toMatchObject({
       address,
-      buildingId: 'ehr-121388566',
+      buildingId: 'ehr-1',
       contact: { name: 'Mari Maasikas', email: 'mari@example.ee', phone: null },
       notes: null,
       consent: { accepted: true, textVersion: 'privacy-2026-11' },

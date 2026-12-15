@@ -1,5 +1,5 @@
 // Facade priors: a reading from photos is noisy opening by opening, but a house is built on a few
-// lines. On every storey the window and door heads sit on one line (Loode tn 3's drawings: every
+// lines. On every storey the window and door heads sit on one line (a test house's drawings: every
 // head at +2.100 on the ground floor, +4.900 in the attic), and the windows of a kind share a sill.
 // Heights are compared on the whole house in metres above the model's zero, so photos of different
 // walls average each other's error out. Gable diamonds and lone openings are left as read.

@@ -1,9 +1,9 @@
-// `pnpm --filter @roofit/api data:import-lod2 <file.gml|folder|glob|--demo>`
+// `pnpm --filter @roofit/api data:import-lod2 <file.gml|folder|glob>`
 // Imports LOD2 CityGML into lod2_buildings (BE-6.1, ADR 0001).
 //
 // Files: municipality CityGML from https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html
-// (hooned_lod2-<omavalitsus>-citygml.zip, unpacked), a folder of .gml files, a glob, or --demo
-// (apps/api/test-data/raw/maaamet-lod2). Re-importing a file updates its buildings.
+// (hooned_lod2-<omavalitsus>-citygml.zip, unpacked), a folder of .gml files, or a glob.
+// Re-importing a file updates its buildings.
 // Licence: Maa- ja Ruumiameti avaandmete litsents — credit "Ehitiste 3D-mudelid: Maa- ja Ruumiamet".
 import {
   expandImportPaths,
@@ -44,7 +44,7 @@ if (zips.length) {
   process.exit(2);
 }
 if (files.length === 0) {
-  console.error('no .gml/.xml files matched. Unzip municipality CityGML first, or pass --demo.');
+  console.error('no .gml/.xml files matched. Unzip municipality CityGML first.');
   console.error(IMPORT_USAGE);
   process.exit(2);
 }
@@ -75,7 +75,7 @@ try {
     process.exit(1);
   }
   console.log(
-    'Set GEOCODER=inads and BUILDINGS=lod2 in .env, then pnpm dev:api (frontend: NEXT_PUBLIC_API_MOCK=0).',
+    'Set GEOCODER=inads and BUILDINGS=lod2 in .env, then pnpm dev:api.',
   );
 } finally {
   await db.$disconnect();

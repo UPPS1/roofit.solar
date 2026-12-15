@@ -3,7 +3,7 @@
 //   pnpm --filter @roofit/api oblique:validate --out <dir> [--truth <ground-truth.json>] [--read] [--count]
 //       [--photos <house>=<dir>]… <house.gml | walls.json>…
 //
-// Per house (a LOD2 CityGML building, e.g. test-data/raw/maaamet-lod2/*.gml):
+// Per house (a LOD2 CityGML building, one .gml file per house):
 //   1. photos per wall (A1): every wall needs at least one;
 //   2. house crops and camera poses (A2), and the walls whose corners land on a crop (A3);
 //   3. with --read (needs ANTHROPIC_API_KEY, one Claude call per house): the facade read from the crops,
@@ -11,8 +11,8 @@
 //   4. with --truth: windows per wall and wall area (minus openings) against hand counts / drawings;
 //   5. with --count: the AI also counts windows and doors per wall without geometry, on the crops and the
 //      customer photos (--photos), as a reference when there is no hand count (an AI checking an AI).
-// A house is a LOD2 CityGML building, or a facade JSON with `walls` (e.g. src/showcase/ehr-120667867.json:
-// no roof facets, so the pose stays on Fotoladu's corners).
+// A house is a LOD2 CityGML building, or a facade JSON with `walls` (no roof facets, so the pose stays
+// on Fotoladu's corners).
 // Writes <dir>/report.md, <dir>/report.json and an overlay per crop (roof: red, walls: blue). Crops
 // already in <dir> are used again, so a second run asks Fotoladu only for the lists.
 // Needs OBLIQUE_PHOTOS=1. Fotoladu is asked at most once a second.

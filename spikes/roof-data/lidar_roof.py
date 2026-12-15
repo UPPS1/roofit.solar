@@ -11,10 +11,10 @@ Usage:
 --ground writes the ground points (class 2) around the outline: the plot's slope at each wall (CC-15).
 z in the file is height above the LOD2 ground, metres. Default buffer is 6 m.
 
-ADDRESS_ID  id from apps/api/test-data/addresses.json (only used in the report)
+ADDRESS_ID  any label for the building (only used in the report)
 LOD2_GML    one building extracted with lod2_coverage.py --extract
 LAZ         1 km² tile from https://geoportaal.maaruum.ee (Raw LiDAR data, map sheet 1:2000)
-            sheet number = f"{northing_km - 6000}{easting_km}", e.g. N 6473202, E 659242 -> 473659
+            sheet number = f"{northing_km - 6000}{easting_km}", e.g. N 6589000, E 540000 -> 589540
 
 Method (deliberately simple, to show feasibility):
 1. Roof outline = LOD2 roof polygons projected to the plane (non-wall, non-ground surfaces).

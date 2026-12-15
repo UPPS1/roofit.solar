@@ -32,10 +32,9 @@ Iga number mudelis peab teadma, **kust ta tuli** (LOD2, lidar, ortofoto, kaldaer
 | Katuse täiendamine | LOD2-st seina kohalt ära lõigatud räästad ja varikatused lidari ja katusealuste alade põhjal (`ROOF_COMPLETION=1`) | `roof-geometry/complete-roof.ts`, `apps/api/src/completion` |
 | AI-1 täpsustaja | Claude agent vaatab ortofotot, kõrgusmudelit (nDSM) ja kliendi fotosid, pakub takistusi ja nihkeid. Varjurežiim: ainult ettepanekud adminile | `apps/api/src/ai/refiner`, ADR 0003 (AI) |
 | Fassaadi katsetus | kliendi fotodelt seinte ja katuse värv, aknad, uksed, räästa üleulatus, varikatus; seina nurgad sirgestatakse LOD2 seinale | `apps/api/src/facade` (väljaspool lepingut) |
-| Näidismajad | `/demo/katus`, Teksi tn 27 salvestatud fassaadi ja fotodega | `apps/api/src/showcase` |
 | Juurutus | Azure'i töövoog, Docker, CI | `deploy/`, `.github/workflows` |
 
-**Täpsus (Pilliroo tn 11, AutoCAD-i joonis 193 m²):** LOD2 koos täidetud sisselõikega annab 195,5 m² (−1,3%). Lidar kinnitas, et LOD2 kontuur on seal juba katuse serv. Puudu on ~60 m² lamekatust väljaspool põhjajoont.
+**Täpsus (testmaja A, AutoCAD-i joonis 193 m²):** LOD2 koos täidetud sisselõikega annab 195,5 m² (−1,3%). Lidar kinnitas, et LOD2 kontuur on seal juba katuse serv. Puudu on ~60 m² lamekatust väljaspool põhjajoont.
 
 ## 3. Mis on pooleli
 
@@ -84,11 +83,11 @@ Iga paketi juures: **eesmärk** (miks), **tee** (mida), **valmis kui** (kuidas t
 
 **Sõltub:** fassaadi katsetuse viimisest lepingusse (praegu `apps/api/src/facade` on väljaspool OpenAPI-t).
 
-**Riskid:** dokumenteerimata liides, vanad fotod (maja võib olla muutunud, vt Pilliroo: maja on alles 2024. aasta andmetes), täpsus sõltub kaamera asendi hindamisest.
+**Riskid:** dokumenteerimata liides, vanad fotod (maja võib olla muutunud, vt testmaja A: maja on alles 2024. aasta andmetes), täpsus sõltub kaamera asendi hindamisest.
 
 ### B. AI tuvastab, mis on puudu või valesti
 
-**Eesmärk:** süsteem ise ütleb, kui mudel ei klapi tegelikkusega, enne kui admin seda märkab. Praegu leiab admin vead silmaga (nagu Pilliroo sisselõige).
+**Eesmärk:** süsteem ise ütleb, kui mudel ei klapi tegelikkusega, enne kui admin seda märkab. Praegu leiab admin vead silmaga (nagu testmaja A sisselõige).
 
 **Tee:**
 1. **B1 — kontrollid ilma AI-ta (reeglid):** iga mõõtmise järel võrdle allikaid:
@@ -100,7 +99,7 @@ Iga paketi juures: **eesmärk** (miks), **tee** (mida), **valmis kui** (kuidas t
 3. **B3 — admin näeb probleeme:** päringu detailis „Leitud probleemid“, iga probleem on kaardil ja 3D-s esile tõstetud.
 
 **Valmis kui:**
-- Pilliroo sisselõige ja puuduv lamekatus leitakse automaatselt.
+- testmaja A sisselõige ja puuduv lamekatus leitakse automaatselt.
 - Võrdlusmajadel ei ole üle ühe vale häire maja kohta.
 
 **Sõltub:** A ja D annavad lisa tõendeid, kuid B1 saab alustada kohe olemasolevate andmetega.
@@ -121,7 +120,7 @@ Iga paketi juures: **eesmärk** (miks), **tee** (mida), **valmis kui** (kuidas t
 4. **C4 — kliendile:** klient näeb ainult valitud varianti (otsus 3: automaatne lidari parandus muudab kliendile näidatavat pindala).
 
 **Valmis kui:**
-- Pilliroo peal on vähemalt 3 varianti ja valitud variant on joonisest ±5% sees.
+- testmaja A peal on vähemalt 3 varianti ja valitud variant on joonisest ±5% sees.
 - Valiku muutmine arvutab paigutuse ja pakkumise uuesti.
 
 **Sõltub:** katuse käsitsi paranduse ja mõõtmise versioonide merge'ist (3. jaotis), sest variandid on mõõtmise versioonid. Lepingu muudatus: `MeasurementVersion` saab välja `variant` (liik, allikad, kindlus) ja uue endpointi variandi valimiseks.
@@ -206,7 +205,7 @@ Iga paketi juures: **eesmärk** (miks), **tee** (mida), **valmis kui** (kuidas t
 2. **G2 — pakkumine:** valitud variandist (C) ja materjalidest (F3) → read, kogused, hinnad, kokku. Paneelid, katus, soojustus eraldi plokid.
 3. **G3 — väljund:** PDF kliendile ja ehitajale (FE-8.2 aruande laiendus), CSV/Excel.
 
-**Valmis kui:** pakkumine Pilliroo kohta tekib alla minutiga ja admin saab ridu käsitsi muuta.
+**Valmis kui:** pakkumine testmaja A kohta tekib alla minutiga ja admin saab ridu käsitsi muuta.
 
 **Sõltub:** FE-8 (aruanne), C, F.
 

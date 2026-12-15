@@ -23,7 +23,7 @@ export type RgbImage = { width: number; height: number; data: Uint8Array | Uint8
 
 /**
  * A pixel is vegetation when its excess green 2G − R − B is above this. It also catches dry grass
- * and bushes in shade, which a plain "G above R and B" misses (Karksi-Nuia: lawn crops 73–98 %,
+ * and bushes in shade, which a plain "G above R and B" misses (on a test house: lawn crops 73–98 %,
  * the crop with the house 36 % while its roof was still a few metres off).
  */
 const EXCESS_GREEN = 15;
@@ -41,8 +41,8 @@ const FINE_GREEN_WEIGHT = 0.5;
 /**
  * A place is the house only when its edges fit at least this well (fine-map pixels), almost none of
  * it is vegetation, and it is clearly better than the best other place — a road or a neighbour's
- * roof must not tie. Set on Karksi-Nuia (house found: edges 1.1–2.3, 0–2 % green, 0.55–1.4 ahead)
- * and Sihi 127 under pines (wrong places: 2.8–3.3, 14–31 % green, 0.1–0.6 ahead).
+ * roof must not tie. Set on two test houses: one in the open (house found: edges 1.1–2.3, 0–2 % green,
+ * 0.55–1.4 ahead) and one under pines (wrong places: 2.8–3.3, 14–31 % green, 0.1–0.6 ahead).
  */
 const MAX_FOUND_EDGE = 2.6;
 const MAX_FOUND_GREEN = 0.12;

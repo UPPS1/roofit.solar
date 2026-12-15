@@ -49,7 +49,7 @@
   },
   "address": {
     "label": "Maja aadress",
-    "placeholder": "nt Pilliroo tn 11, Tammiste",
+    "placeholder": "Tänav ja maja number, asula",
     "hint": "Sisesta vähemalt 3 märki ja vali aadress nimekirjast.",
     "loading": "Otsime aadresse…",
     "empty": "Sellist aadressi ei leitud. Kontrolli kirjapilti.",
@@ -228,10 +228,7 @@
     "lead": "Pildista hoonet igast küljest ja igast nurgast.",
     "manualLead": "Sinu maja polnud kaardil, seega mõõdab Roofiti meeskond katuse käsitsi. Fotod saad lisada pärast päringu saatmist.",
     "generate": "Loo minu 3D-mudel",
-    "continueManual": "Jätka kontaktandmetega",
-    "knownTitle": "Selle hoone fotod",
-    "knownLead": "Need pildid on selle maja küljes. 3D-mudel järgib neid. Avade asukoht on fotode järgi hinnatud.",
-    "knownAlt": "Hoone foto {n}"
+    "continueManual": "Jätka kontaktandmetega"
   },
   "planner": {
     "loading": "Loome sinu 3D-mudelit…",
@@ -662,14 +659,5 @@
       "copied": "Juhend on kopeeritud, kleebi see sõnumisse.",
       "copyFailed": "Kopeerimine ei õnnestunud. Vali tekst käsitsi."
     }
-  },
-  "showcase": {
-    "eyebrow": "NÄIDISMAJA · {address}",
-    "title": "Maja fotodelt 3D-s",
-    "panels": "Päikesepaneelid ({count})",
-    "factRoof": "Katus {area} m², kalle {pitch}°, hari {ridge} m kõrgusel.",
-    "factWalls": "{walls} seinaosa, {windows} akent ja {doors} ust.",
-    "factPhotos": "Fassaad on loetud {count} kliendi fotolt.",
-    "builderLink": "Ehitaja vaade: mõõtmine ja mõõdud →"
   }
 }

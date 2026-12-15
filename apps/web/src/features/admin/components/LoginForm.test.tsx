@@ -47,6 +47,6 @@ describe('safeNext', () => {
   it('keeps admin paths and drops everything else', () => {
     expect(safeNext('/admin/paringud/x?tab=3d')).toBe('/admin/paringud/x?tab=3d');
     for (const bad of [null, '', 'https://evil.example', '//evil.example', '/paring/x', '/admin/login'])
-      expect(safeNext(bad)).toMatch(/^\/admin\/paringud\//);
+      expect(safeNext(bad)).toBe('/');
   });
 });

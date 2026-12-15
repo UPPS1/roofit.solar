@@ -11,7 +11,7 @@ Automaatne mõõtmine (ADR 0001) kasutab Maa- ja Ruumiameti LOD2 3D-hooneid. LOD
 
 Kasutaja otsus (2026-11-21): mudelit täpsustab **AI-agent, mitte Roofiti töötaja**. Töötaja näeb tulemust ja otsustab.
 
-Pilliroo tn 11 näide: ortofotol ulatub lame katuseosa ~2 m kaugemale kui LOD2-mudelis ja seal on katuseaken, mida mudelis pole (vt `packages/contracts/fixtures/refinements/pilliroo-11.json`).
+testmaja A näide: ortofotol ulatub lame katuseosa ~2 m kaugemale kui LOD2-mudelis ja seal on katuseaken, mida mudelis pole.
 
 ## Otsus
 

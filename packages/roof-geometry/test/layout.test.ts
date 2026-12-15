@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BASE_SPECIFIC_YIELD,
   layoutPanels,
-  lod2ToRoofModel,
   simpleSpecificYield,
   toLocal,
   type RoofFacetInput,
@@ -216,14 +214,5 @@ describe('performance', () => {
     const ms = performance.now() - t0;
     expect(l.perFacet).toHaveLength(20);
     expect(ms).toBeLessThan(500);
-  });
-
-  it('a real LOD2 roof (Võru tn 70) lays out quickly', () => {
-    const xml = readFileSync(new URL('./fixtures/raw/lod2-ee/voru-70-tartu.gml', import.meta.url), 'utf8');
-    const t0 = performance.now();
-    const l = layoutPanels(lod2ToRoofModel(xml, { asOf: '2026-11-21' }), PRODUCT);
-    expect(performance.now() - t0).toBeLessThan(500);
-    expect(l.totals.panelCount).toBeGreaterThan(20);
-    expect(l.perFacet.find((f) => f.excludedReason === 'NORTH_FACING')).toBeDefined();
   });
 });

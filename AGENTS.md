@@ -15,11 +15,10 @@ Klient sisestab aadressi → süsteem leiab hoone ja **mõõdab katuse automaats
 ```
 apps/web                 Next.js — klient + admin            → frontendi rada
 apps/api                 Fastify REST + pg-boss worker        → backendi rada
-packages/contracts       OpenAPI, genereeritud tüübid, fixture'id, MSW mockid → Lead
+packages/contracts       OpenAPI, genereeritud tüübid → Lead
 packages/roof-geometry   puhas TS: katus, servad, rennid, paigutus           → BE-geomeetria
 docs/                    plaanid, agentide kontekst, otsused (ADR), valideerimine
 e2e/                     täislahenduse E2E                    → Integraator
-tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fixtures) → Lead
 ```
 
 ## Rollid, failid ja raja failid
@@ -27,13 +26,13 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 | Roll | Raja fail | Võib muuta | Ei tohi muuta |
 |---|---|---|---|
 | **Lead** (lepingu omanik) | [foundation.md](docs/agents/foundation.md) | Faas 0-s kõike; hiljem `packages/contracts/**`, juurkonfiguratsiooni, `docs/mvp-plan.md`, `docs/decisions/**` | pärast M0-i `apps/**` sisu |
-| **BE-uurija** | [backend.md](docs/agents/backend.md) BE-0 | `docs/decisions/**`, `apps/api/test-data/**`, `spikes/**` | muud koodi |
+| **BE-uurija** | [backend.md](docs/agents/backend.md) BE-0 | `docs/decisions/**`, `spikes/**` | muud koodi |
 | **BE-API** | [backend.md](docs/agents/backend.md) | `apps/api/**` | `apps/web/**`, `packages/contracts/**`, `packages/roof-geometry/**` |
 | **BE-geomeetria** | [backend.md](docs/agents/backend.md) BE-5 | `packages/roof-geometry/**` | kõike muud |
 | **FE-alus** | [frontend.md](docs/agents/frontend.md) FE-0, FE-9 | `apps/web/**` (ühised osad) | `apps/api/**`, `packages/**` |
 | **FE-klient** | [frontend.md](docs/agents/frontend.md) FE-1–4 | `apps/web/src/app/(public)/**`, `apps/web/src/features/customer/**`, `apps/web/messages/et/customer.json`; `src/components/ui`, `src/lib` ainult täiendada | admin-kaustad, `apps/api/**`, `packages/**` |
 | **FE-admin** | [frontend.md](docs/agents/frontend.md) FE-5–8 | `apps/web/src/app/admin/**`, `apps/web/src/features/admin/**`, `apps/web/messages/et/admin.json`; `src/components/ui`, `src/lib` ainult täiendada | kliendi kaustad, `apps/api/**`, `packages/**` |
-| **Integraator** | [integration.md](docs/agents/integration.md) | `e2e/**`, `docker-compose*.yml`, `.github/**`, `deploy/**`, `docs/validation/**` | rakenduste ja pakettide koodi (vead → `INT-fix` read) |
+| **Integraator** | [integration.md](docs/agents/integration.md) | `e2e/**`, `docker-compose*.yml`, `.github/**`, `deploy/**` | rakenduste ja pakettide koodi (vead → `INT-fix` read) |
 
 **Kõik** võivad muuta: [STATUS.md](docs/agents/STATUS.md) (oma read ja logi lõppu lisamine), [contract-changes.md](docs/agents/contract-changes.md) (ettepanekud).
 
@@ -46,7 +45,7 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 5. **Iga vaheetapi lõpus on rohelised** `pnpm lint`, `pnpm typecheck` ja `pnpm test` (vähemalt sinu paketis). Ära keela teste ega lintereeglit, et rohelist saada.
 6. **Ühikud ja koordinaadid:** meetrid, m², kraadid; API-s GeoJSON WGS84 `[lon, lat]`; arvutused EPSG:3301; asimuut 0° = põhi, päripäeva. UI ümardab, API mitte.
 7. **Mõisted ainult sõnastikust** (`roof-measurements.md` §1). Uus mõiste → lisa esmalt sinna (ettepanekuna Leadile).
-8. **Saladused ainult `.env`-is** (pole gitis). Uus muutuja → lisa `.env.example`-sse kommentaariga.
+8. **Saladused ainult `.env`-is** (pole gitis). Uus muutuja → kirjelda see `apps/api/src/config.ts`-is kommentaariga.
 9. **Keel:** kood, identifikaatorid ja commit'id inglise keeles; dokumentatsioon ja UI-tekstid eesti keeles (UI-tekstid i18n-failides).
 10. **Kui pole kindel**, ära oleta vaikselt. Vali plaanis märgitud vaikeväärtus, kirjuta oletus PR-i kirjeldusse ja STATUS.md logisse.
 
@@ -68,9 +67,9 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 ## Lepingu muutmise protsess
 
 1. Kirjuta ettepanek [contract-changes.md](docs/agents/contract-changes.md) (mall failis): mis, miks, kas lisav või murdev, mõju teisele rajale.
-2. Kuni otsuseni **ära blokeeru**: FE kasutab mocki praegust kuju, BE tagastab praegust kuju. Vajadusel märgi kood `TODO(contract-CC-<n>)`.
+2. Kuni otsuseni **ära blokeeru**: FE kasutab lepingu praegust kuju, BE tagastab praegust kuju. Vajadusel märgi kood `TODO(contract-CC-<n>)`.
 3. Lead:
-   - **lisav** (uus valikuline väli, uus endpoint, uus enum-väärtus ainult väljundis): rakendab, tõstab minor-versiooni, käivitab `contract:gen`, uuendab fixture'id ja mockid samas PR-is, märgib ettepaneku `rakendatud`.
+   - **lisav** (uus valikuline väli, uus endpoint, uus enum-väärtus ainult väljundis): rakendab, tõstab minor-versiooni, käivitab `contract:gen`, märgib ettepaneku `rakendatud`.
    - **murdev** (eemaldamine, ümbernimetamine, tüübi muutus, kohustuslikuks tegemine, uus enum-väärtus sisendis): vajab logis mõlema raja nõusolekut. Pärast M2a/M2b-d ainult erandkorras.
 4. Pärast lepingu muutumist: `git pull` → `pnpm install` → `pnpm contract:gen` → paranda oma pool. Lead käivitab lepingu PR-is ka `pnpm contracts:vendor` (veebi npm-koopia), muidu näeb majutatud veebirakendus vana lepingut.
 
@@ -82,18 +81,15 @@ tools/fixtures           fixture'ite generaator (roof-geometry → contracts/fix
 | Käsk | Mida teeb |
 |---|---|
 | `pnpm install` | sõltuvused |
-| `pnpm dev:web:mock` | frontend MSW mockidega, backendit pole vaja · http://localhost:3000 · näidisleht `/dev/ui` · stsenaarium `?mock=<nimi>` |
-| `pnpm dev:web` | frontend päris API vastu (`API_URL`) |
+| `pnpm dev:web` | frontend päris API vastu (`API_URL`) · http://localhost:3000 · näidisleht `/dev/ui` (ainult arenduses) |
 | `pnpm dev:api` | backend · http://localhost:4000 · Swagger `/docs` |
 | `pnpm dev:worker` | taustatööde worker (või `WORKER_INLINE=true`) (luuakse BE-4.2) |
 | `pnpm db:up` / `db:down` | Postgres 16 dockeris (`docker-compose.yml`) |
 | `pnpm db:migrate` / `db:seed` | migratsioonid, seed (luuakse BE-2.1 / BE-2.2) |
-| `pnpm contract:lint` / `contract:gen` / `contract:test` / `contract:mock` | lepingu lint, tüüpide genereerimine, fixture'ite ja mockide valideerimine, Prism mock :4010 (127.0.0.1) |
-| `pnpm fixtures:build` / `fixtures:check` | genereeri `packages/contracts/fixtures/**` uuesti `@roofit/roof-geometry`-ga (`tools/fixtures`, Lead) / kontrolli, et fixture'id ja roof-geometry klapivad (CI teeb mõlemat) |
+| `pnpm contract:lint` / `contract:gen` / `contract:mock` | lepingu lint, tüüpide genereerimine, Prism mock :4010 (127.0.0.1) |
 | `pnpm contracts:vendor` / `contracts:vendor:check` | ehita `@roofit/contracts` ja kopeeri see veebi npm-koopiasse `apps/web/vendor/roofit-contracts` (majutatud veeb paigaldab sealt) / kontrolli, et koopia klapib ja selles pole mock-parooli (CI) |
 | `pnpm lint` / `typecheck` / `test` | kõik paketid (Turborepo) |
 | `pnpm --filter @roofit/<pakett> test` | üks pakett (`web`, `api`, `contracts`, `roof-geometry`) |
-| `pnpm --filter @roofit/web e2e:mock` | Playwright mockide vastu (esimesel korral `pnpm --filter @roofit/web exec playwright install chromium`) |
 | `pnpm stack:up` / `stack:down` | kogu lahendus dockeris (luuakse INT-1.1) |
 | `pnpm e2e` | täislahenduse E2E (luuakse INT-3.1) |
 

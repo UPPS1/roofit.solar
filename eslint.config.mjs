@@ -3,6 +3,6 @@
 import base from './eslint.base.mjs';
 
 export default [
-  { ignores: ['apps/**', 'packages/**', 'tools/**', 'docs/prototypes/**', 'spikes/**'] },
+  { ignores: ['apps/**', 'packages/**'] },
   ...base,
 ];

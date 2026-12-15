@@ -7,7 +7,7 @@
 //      MAX_VIEW_ANGLE_DEG;
 //   4. the wall's foot is in the frame with a margin, and there is room above it for the wall.
 // The rest is ranking: facing the camera, newer, bigger in the image. A photo older than the model
-// is kept but ranked last with a warning: the house may not be there yet (Pilliroo 11 is an empty
+// is kept but ranked last with a warning: the house may not be there yet (a new house can be an empty
 // plot on the 2023 and 2024 photos).
 import { angleBetween, photoGeometry, type PhotoGeometry, type Px } from './geometry';
 import type { LonLat, ObliquePhoto } from './types';

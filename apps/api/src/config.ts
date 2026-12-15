@@ -1,4 +1,4 @@
-// Validated configuration from environment variables (BE-1.1). See .env.example.
+// Validated configuration from environment variables (BE-1.1). This file documents every variable.
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
@@ -20,8 +20,8 @@ const schema = z.object({
     .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// or postgresql:// URL')
     .optional(),
   WORKER_INLINE: bool(false),
-  // Code default is fixture so tests without env never hit the network or an empty LOD2 table.
-  // Local .env.example is GEOCODER=inads BUILDINGS=lod2 (real houses after data:import-lod2).
+  // Code default is fixture (in-memory, no data) so tests without env never hit the network.
+  // Real houses: GEOCODER=inads BUILDINGS=lod2 (after data:import-lod2).
   GEOCODER: z.enum(['fixture', 'inads']).default('fixture'),
   BUILDINGS: z.enum(['fixture', 'lod2']).default('fixture'),
   // 1 = recover eaves and canopies outside the ETAK wall from a cached LAZ tile and roofed areas.
@@ -60,7 +60,7 @@ export type Config = {
   databaseUrl: string | null;
   workerInline: boolean;
   geocoder: 'fixture' | 'inads';
-  /** Source of building candidates and roof geometry: contract fixtures or imported LOD2 (BE-6.1). */
+  /** Source of building candidates and roof geometry: in-memory (no data) or imported LOD2 (BE-6.1). */
   buildings: 'fixture' | 'lod2';
   /** Recover roof outside the ETAK wall. Default off. */
   roofCompletion: boolean;
@@ -102,7 +102,7 @@ export class ConfigError extends Error {
 
 /** Parses and validates the environment. Throws `ConfigError` listing every problem. */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
-  // empty strings mean "not set" (copied .env.example lines)
+  // empty strings mean "not set"
   const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== ''));
   const parsed = schema.safeParse(cleaned);
   if (!parsed.success) {
@@ -111,7 +111,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const c = parsed.data;
   // The API needs a database from BE-2 on. Tests opt out so that they do not need Postgres.
   if (c.DATABASE_URL === undefined && c.NODE_ENV !== 'test') {
-    throw new ConfigError(['DATABASE_URL: is required (see .env.example)']);
+    throw new ConfigError(['DATABASE_URL: is required (see apps/api/src/config.ts)']);
   }
   if (c.AI_REFINEMENT !== 'off') {
     const missing = (['ANTHROPIC_API_KEY', 'AI_AGENT_ID', 'AI_ENVIRONMENT_ID'] as const).filter(
@@ -119,7 +119,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     );
     if (missing.length > 0) {
       throw new ConfigError(
-        missing.map((k) => `${k}: is required when AI_REFINEMENT=${c.AI_REFINEMENT} (see .env.example)`),
+        missing.map((k) => `${k}: is required when AI_REFINEMENT=${c.AI_REFINEMENT} (see apps/api/src/config.ts)`),
       );
     }
   }

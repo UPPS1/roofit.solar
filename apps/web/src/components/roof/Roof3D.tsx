@@ -1,6 +1,6 @@
 'use client';
 
-// 3D roof (admin FE-6; customer status page, CC-4): the docs/prototypes/pilliroo-3d prototype rebuilt from the contract, so it
+// 3D roof (admin FE-6; customer status page, CC-4): the early 3D prototype rebuilt from the contract, so it
 // works for every measurement with Facet.vertexHeightsM (CC-1). Facets from polygon + vertex heights,
 // walls under every outer roof edge, panels projected onto their facet's plane, edges coloured by type.
 // Point-to-point measuring: click two points; the cursor snaps to roof corners and the wall foot below them.

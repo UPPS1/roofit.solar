@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
-import { ViewSwitcher } from '@/features/demo/ViewSwitcher';
 
 export const MEASURE_PATH = '/paring';
 
@@ -39,7 +38,6 @@ export async function SiteHeader() {
           >
             {tn('start')}
           </Link>
-          <ViewSwitcher current="customer" fallback={null} onDark />
         </nav>
       </div>
     </header>

@@ -10,7 +10,7 @@ Süsteem peab aadressi järgi mõõtma katuse: tahud (pindala, kalle, asimuut), 
 
 Täpsuseesmärgid ([mvp-plan.md](../mvp-plan.md) §2): kogupindala ±5%, räästa/renni pikkus ±5%, tahkude arv õige, kalle ±3°. Vähemalt 80% testaadressidest mõõdetakse automaatselt.
 
-Kõik väited allpool on kontrollitud 2026-11-21 allikate ja testaadresside ([addresses.json](../../apps/api/test-data/addresses.json), 15 hoonet) peal. Kui midagi ei saanud kontrollida, on see kirjas.
+Kõik väited allpool on kontrollitud 2026-11-21 allikate ja testaadresside (15 hoonet; andmed on repost eemaldatud) peal. Kui midagi ei saanud kontrollida, on see kirjas.
 
 ## Kriteeriumid
 
@@ -29,25 +29,25 @@ Kõik väited allpool on kontrollitud 2026-11-21 allikate ja testaadresside ([ad
 
 Riiklik andmestik: kõik Eesti hooned (856 360 objekti), tehtud automaatselt aerolaserskaneerimise (ALS) punktipilvest ja ETAK-i hoonete jalajälgedest. Alla laaditav omavalitsuste kaupa (CityGML, OBJ, Esri GDB). Tallinn on CityGML-ina 31,5 MB (zip), kogu Eesti 321 MB.
 
-**Kontrollitud testaadressidel** (skript [`spikes/roof-data/lod2_coverage.py`](../../spikes/roof-data/lod2_coverage.py), andmed laaditud 2026-11-21, failide kuupäev 2026-11-14):
+**Kontrollitud testaadressidel** (skript `lod2_coverage.py`, repost eemaldatud; andmed laaditud 2026-11-21, failide kuupäev 2026-11-14):
 
 | Testaadress | Leitud | Tahke | Kalded (°) | Katus plaanis (m²) | ALS-i aasta | Märkus |
 |---|---|---|---|---|---|---|
-| sagadi-moisa (mansard) | ✅ | 7 | 14–17, 37–42 | 1049 | 2018 | mansardi kaks kallet on näha |
-| kakumae-tee-50 (mitmeosaline) | ✅ | 11 | 17–32 | 236 | 2020 | |
-| kakumae-tee-37 („viil“) | ✅ | 4 | 22, 51–52 | 241 | 2020 | tegelikult murdviilkatus, BE-0.1 liigitus oli vale |
-| sihi-127 (kelp) | ✅ | 4 | 17–18 | 103 | 2020 | 4 tahku 4 suunas, õige |
-| peetri-urvaste (L) | ✅ | 5 | 17, 38–39 | 290 | 2019 | |
-| puisniidu-tee-4 (ridaelamu) | ✅ | 1 | 5 | 602 | 2020 | madala kaldega, mitte päris lame |
-| voru-70-tartu (kelp) | ✅ | 4 | 29–30 | 267 | 2020 | klassikaline kelp, õige |
-| sopruse-pst-200 (lame) | ✅ | 2 | 0–3 | 1914 | 2020 | 33 polügooni (pealisehitised) |
-| mustakivi-tee-13 (lame, suur) | ✅ | 15 | 2–62 | 25 254 | 2020 | järsud kalded on müra/pealisehitised |
-| kreutzwaldi-31-voru (kelp) | ✅ | 4 | 38–42 | 228 | 2020 | |
-| koidula-12a (viil) | ✅ | 4 | 22–24 | 437 | 2020 | 19 polügooni |
-| muuseumi-tee-2 (pult, ERM) | ✅ | 2 | 2, 13 | 25 290 | 2020 | põhitahk 2°, ühe kaldega, õige |
-| weizenbergi-37 (Kadrioru loss) | ✅ | 10 | 2–31 | 944 | 2020 | |
-| raekoja-plats-1 (raekoda) | ✅ | 6 | 6–59 | 586 | 2020 | järsk gooti katus, õige |
-| palmse-mois (kelp) | ✅ | 6 | 21–41 | 468 | 2018 | |
+| maja-j (mansard) | ✅ | 7 | 14–17, 37–42 | 1049 | 2018 | mansardi kaks kallet on näha |
+| maja-e (mitmeosaline) | ✅ | 11 | 17–32 | 236 | 2020 | |
+| maja-f („viil“) | ✅ | 4 | 22, 51–52 | 241 | 2020 | tegelikult murdviilkatus, BE-0.1 liigitus oli vale |
+| maja-g (kelp) | ✅ | 4 | 17–18 | 103 | 2020 | 4 tahku 4 suunas, õige |
+| maja-i (L) | ✅ | 5 | 17, 38–39 | 290 | 2019 | |
+| maja-n (ridaelamu) | ✅ | 1 | 5 | 602 | 2020 | madala kaldega, mitte päris lame |
+| maja-h (kelp) | ✅ | 4 | 29–30 | 267 | 2020 | klassikaline kelp, õige |
+| maja-o (lame) | ✅ | 2 | 0–3 | 1914 | 2020 | 33 polügooni (pealisehitised) |
+| maja-p (lame, suur) | ✅ | 15 | 2–62 | 25 254 | 2020 | järsud kalded on müra/pealisehitised |
+| maja-k (kelp) | ✅ | 4 | 38–42 | 228 | 2020 | |
+| maja-q (viil) | ✅ | 4 | 22–24 | 437 | 2020 | 19 polügooni |
+| maja-r (pult) | ✅ | 2 | 2, 13 | 25 290 | 2020 | põhitahk 2°, ühe kaldega, õige |
+| maja-s | ✅ | 10 | 2–31 | 944 | 2020 | |
+| maja-m | ✅ | 6 | 6–59 | 586 | 2020 | järsk gooti katus, õige |
+| maja-l (kelp) | ✅ | 6 | 21–41 | 468 | 2018 | |
 
 Tulemus: **15/15 leitud** ehitisregistri koodi järgi, In-ADS-i aadressi ID klapib 15/15. Kalded ja tahkude arv on silma järgi usutavad (võrreldud ortofotoga). „Tahke“ on samasuunaliste polügoonide rühmad (kalle ±3°, asimuut ±15°), mitte veel lõplik tahkude arv. Käsimõõtmisega pole veel võrreldud (INT-4.1).
 
@@ -137,19 +137,19 @@ Lõplik otsus (esmane allikas, varuallikas, käsitsi tee) ja tagajärjed kirjuta
 
 ## Prototüüp (BE-0.3)
 
-Skript [`spikes/roof-data/lidar_roof.py`](../../spikes/roof-data/lidar_roof.py) lõikab ALS-i punktipilvest välja LOD2 katuse ulatuses olevad punktid, leiab neist katusetasandid (korduv RANSAC, tasandist kaugus < 0,10 m) ja võrdleb neid LOD2 mudeli tahkudega. Toorandmed on kaustas [`apps/api/test-data/raw/`](../../apps/api/test-data/raw/): LOD2 kõigi 15 testaadressi kohta, LiDAR 3 aadressi kohta. Täistulemused on kaustas [`spikes/roof-data/results/`](../../spikes/roof-data/results/).
+Skript [`spikes/roof-data/lidar_roof.py`](../../spikes/roof-data/lidar_roof.py) lõikab ALS-i punktipilvest välja LOD2 katuse ulatuses olevad punktid, leiab neist katusetasandid (korduv RANSAC, tasandist kaugus < 0,10 m) ja võrdleb neid LOD2 mudeli tahkudega. Toorandmed (LOD2 kõigi 15 testaadressi kohta, LiDAR 3 aadressi kohta) ja täistulemused on repost eemaldatud.
 
 | Testaadress | LiDAR-i lend | Punkte katusel / m² | Tahke LiDAR / LOD2 | Kalle LiDAR vs LOD2 | Asimuut | Pindala LiDAR vs LOD2 | Tasandi RMS |
 |---|---|---|---|---|---|---|---|
-| voru-70-tartu (kelp) | 2024 madallend | 19,0 | 4 / 4 | 29,1–29,4° vs 28,8–29,7° (≤ 0,6°) | ≤ 1° | 257 vs 267 m² (−4%) | 2,1–2,5 cm |
-| sagadi-moisa (mansard) | 2022 tavalend | 2,6 | 8 / 7 | põhitahud 42,1° vs 41,9–42,2° (≤ 0,2°), väikesed tahud ≤ 2,8° | ≤ 7° | 944 vs 1049 m² (−10%) | 1,8–4,1 cm |
-| peetri-urvaste (L) | 2024 tavalend | 2,5 | 4 / 5 | põhitahud 38,0/38,9° vs 38,2/38,7° (≤ 0,5°), väike tahk 2,6° | ≤ 1° | 230 vs 290 m² (−21%) | 2,5–3,9 cm |
+| maja-h (kelp) | 2024 madallend | 19,0 | 4 / 4 | 29,1–29,4° vs 28,8–29,7° (≤ 0,6°) | ≤ 1° | 257 vs 267 m² (−4%) | 2,1–2,5 cm |
+| maja-j (mansard) | 2022 tavalend | 2,6 | 8 / 7 | põhitahud 42,1° vs 41,9–42,2° (≤ 0,2°), väikesed tahud ≤ 2,8° | ≤ 7° | 944 vs 1049 m² (−10%) | 1,8–4,1 cm |
+| maja-i (L) | 2024 tavalend | 2,5 | 4 / 5 | põhitahud 38,0/38,9° vs 38,2/38,7° (≤ 0,5°), väike tahk 2,6° | ≤ 1° | 230 vs 290 m² (−21%) | 2,5–3,9 cm |
 
 **Järeldused:**
 
 1. **Tahud on mõlemast allikast eraldatavad ja kalded on usutavad.** LOD2 ja sõltumatult LiDAR-ist leitud tasandite kalded klapivad suurtel tahkudel 0,6° piires, väikestel (< 30 m²) kuni 2,8°. See mahub eesmärgi ±3° sisse, aga see on kahe sama päritoluga andmestiku võrdlus, mitte käsimõõtmine.
 2. **LOD2 annab tahu kontuuri, LiDAR mitte.** LiDAR-i tasandi pindala sõltub punktitihedusest. Tavalennu (~2,5 punkti/m²) korral jääb pindala 10–20% väiksemaks, eesmärk ±5% ei ole nii saavutatav. Servade (hari, räästas, neel) pikkuste jaoks on LOD2 polügoonid vajalikud.
-3. **LiDAR on värskem kui LOD2.** Testruutudel on punktipilved 2022–2024, LOD2 mudelid on tehtud 2018–2020 andmetest. Peetri talul on LOD2-s 17° tahk (29 m²), mille kohal on 2024. aasta punktipilves lame pind: kas hoone on muutunud või on mudel vale. LiDAR sobib muutuste tuvastamiseks ja LOD2 kontrolliks.
+3. **LiDAR on värskem kui LOD2.** Testruutudel on punktipilved 2022–2024, LOD2 mudelid on tehtud 2018–2020 andmetest. testmaja I talul on LOD2-s 17° tahk (29 m²), mille kohal on 2024. aasta punktipilves lame pind: kas hoone on muutunud või on mudel vale. LiDAR sobib muutuste tuvastamiseks ja LOD2 kontrolliks.
 4. **Linnades on madallennu andmed tihedad** (~19 punkti/m² katusel, ~300 MB/km²). Seal on võimalik leida ka väiksemaid detaile (katusekuplid, korstnad). Maal (~2,5 punkti/m²) see ei ole usaldusväärne.
 5. **Töövoog on teostatav:** LOD2 omavalitsuse fail ja LAZ-ruut laaditakse alla sekunditega (1 km² tavalend 3 s, madallend 15 s), töötlus hoone kohta < 2 s.
 
@@ -158,7 +158,7 @@ Skript [`spikes/roof-data/lidar_roof.py`](../../spikes/roof-data/lidar_roof.py) 
 1. ~~Google Solari katvus testaadressidel~~ — ei kontrollita, kasutaja otsustas MVP-s kasutada ainult tasuta andmeid (21.11.2026).
 2. **LOD2 täpsus** käsimõõtmisega võrreldes: INT-4.1 (vaja Roofiti käsitsi mõõdetud katuseid).
 3. ~~LiDAR-i punktitihedus~~ — mõõdetud: tavalend ~2,5–3,4 punkti/m², madallend linnas ~19 punkti/m² katusel.
-4. **Peetri talu erinevus** LOD2 ja 2024. aasta LiDAR-i vahel: kontrollida ortofotolt või kohapeal, kumb on õige.
+4. **testmaja I talu erinevus** LOD2 ja 2024. aasta LiDAR-i vahel: kontrollida ortofotolt või kohapeal, kumb on õige.
 5. Kui mõni klient soovib hiljem Google Solar API-t, siis enne tootmiskasutust juriidiline ülevaade tuletiste ja salvestamise piirangute kohta (vt valik C).
 
 ## Otsus
@@ -175,7 +175,7 @@ _Kinnitatud 21.11.2026 (kasutaja, BE-0.4)._
 
 ### Varuallikas: Maa- ja Ruumiameti ALS-i punktipilv (LiDAR), **pärast MVP-d**
 
-- MVP-s (M2b) ei kasutata. Hiljem kaks rakendust: (1) LOD2 kontroll värskema punktipilve vastu (muutunud hooned, nagu Peetri talu), (2) katus hoonetele, mida LOD2-s veel pole (uusehitised), kvaliteediga `medium`.
+- MVP-s (M2b) ei kasutata. Hiljem kaks rakendust: (1) LOD2 kontroll värskema punktipilve vastu (muutunud hooned, nagu testmaja I talu), (2) katus hoonetele, mida LOD2-s veel pole (uusehitised), kvaliteediga `medium`.
 - Põhjus: 1 km² ruut on 25–330 MB, nii et päringu ajal allalaadimine on aeglane. Pindala on hõredas punktipilves 10–20% vale (BE-0.3). Tasandite leidmine on eraldi algoritm, mis vajab testimist.
 
 ### Käsitsi tee
@@ -198,13 +198,13 @@ Kui automaatne mõõtmine ei õnnestu, läheb päring olekusse `needs_manual_rev
 
 ### BE-5.6 adapter `packages/roof-geometry/src/adapters/lod2-ee.ts`
 
-Sisend on ühe hoone LOD2 geomeetria (CityGML `bldg:Building` või sellest imporditud JSON), väljund `RoofModel`. Testandmed: `apps/api/test-data/raw/maaamet-lod2/*.gml` (15 hoonet, `voru-70-tartu`, `peetri-urvaste` ja `sagadi-moisa` on 3 kohustuslikku).
+Sisend on ühe hoone LOD2 geomeetria (CityGML `bldg:Building` või sellest imporditud JSON), väljund `RoofModel`. Testandmed (15 hoonet) on repost eemaldatud.
 
 Adapter peab:
 1. **Vahetama teljed:** `posList` on põhi, ida, kõrgus → `Vec3 { x: ida, y: põhi, z }`.
 2. **Eraldama pinnad normaali järgi**, sest tüüpe pole: kalle > 80° = sein, madalaim horisontaalne pind = põhi (jalajälg), ülejäänud = katus.
 3. **Teisendama kõrgused:** `groundZ` = põhjapinna kõrgus (EH2000). `RoofModel` z = kõrgus maapinnast = z − `groundZ`.
-4. **Liitma samatasandilised naaberpolügoonid üheks tahuks.** LOD2 jagab tahu sageli mitmeks polügooniks (`koidula-12a`: 19 polügooni → 4 suunda, `sopruse-pst-200`: 33 → 2). Ilma liitmiseta tekiksid tahu sisse vale-servad.
+4. **Liitma samatasandilised naaberpolügoonid üheks tahuks.** LOD2 jagab tahu sageli mitmeks polügooniks (`maja-q`: 19 polügooni → 4 suunda, `maja-o`: 33 → 2). Ilma liitmiseta tekiksid tahu sisse vale-servad.
 5. **Orienteerima** tahud ülaltvaates vastupäeva ja eemaldama dubleeritud tipud.
 6. Vigase geomeetria parandama (`GEOMETRY_REPAIRED`) või andma vea `GEOMETRY_INVALID`, mitte crash'ima.
 7. Täitma `source`: `provider: "lod2-ee"`, `capturedAt` = atribuudi `als_aasta` aasta kujul `YYYY-01-01` **[oletus: allikas annab ainult aasta]**, `quality` §4 järgi (allpool).
@@ -216,7 +216,7 @@ Adapter peab:
 |---|---|---|
 | `OBSTACLES_UNKNOWN` | alati (LOD2-s pole korstnaid ega katuseaknaid) | igal mõõtmisel |
 | `FLAT_ROOF` | lame- ja madala kaldega katused | kortermajad, ärihooned, ridaelamud |
-| `SMALL_FACET` | väikesed müra-polügoonid keerulistel katustel | sage suurtel katustel (`mustakivi-tee-13`) |
+| `SMALL_FACET` | väikesed müra-polügoonid keerulistel katustel | sage suurtel katustel (`maja-p`) |
 | `STEEP_FACET` | vanalinna ja mansardi alumised osad (> 60°) | harv |
 | `GEOMETRY_REPAIRED` | iselõikuvad või dubleeritud tippudega polügoonid | teadmata, mõõta BE-5.6-s |
 | `EAVE_HEIGHT_ESTIMATED` | ei teki: räästa kõrgus tuleb geomeetriast | — |

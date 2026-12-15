@@ -4,8 +4,6 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/Logo';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
-import { MockSession } from '@/features/admin/MockSession';
-import { ViewSwitcher } from '@/features/demo/ViewSwitcher';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.meta');
@@ -24,20 +22,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </Link>
           <div className="flex items-center gap-3">
             <LanguageSwitch />
-            <ViewSwitcher
-              current="admin"
-              onDark
-              fallback={
-                <span className="rounded-full border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white/85">
-                  {t('label')}
-                </span>
-              }
-            />
+            <span className="rounded-full border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white/85">
+              {t('label')}
+            </span>
           </div>
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-4 pb-20 pt-6 sm:px-8">
-        <MockSession>{children}</MockSession>
+        {children}
       </main>
     </div>
   );

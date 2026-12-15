@@ -9,7 +9,7 @@ import type { RoofDataProvider } from './types';
 
 export type { RoofData, RoofDataProvider } from './types';
 
-/** BUILDINGS=lod2 → imported LOD2 models (ADR 0001); fixture → contract fixtures. */
+/** BUILDINGS=lod2 → imported LOD2 models (ADR 0001); fixture → no roof data. */
 export function createRoofDataProvider(config: Config, db: Db): RoofDataProvider {
   return config.buildings === 'lod2'
     ? createLod2RoofDataProvider(db, {

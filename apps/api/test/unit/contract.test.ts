@@ -13,7 +13,7 @@ afterEach(async () => {
 // these tests register their own handler for a contract operation, so the real routes stay out
 const BARE = { featureRoutes: false };
 
-const suggestion = { id: 'ADS-1', label: 'Võru tn 70, Tartu', lat: 58.370206, lng: 26.721988 };
+const suggestion = { id: 'ADS-1', label: 'Aadress 1', lat: 58.6, lng: 25 };
 
 describe('operations from the contract (BE-1.3)', () => {
   it('knows every operationId in openapi.yaml with Fastify paths', () => {
@@ -48,7 +48,7 @@ describe('response validation', () => {
 
   it('strict (tests): a response that does not match the contract fails the request', async () => {
     t = await buildTestApp({}, bad, BARE);
-    const res = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=Võru' });
+    const res = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=aadress' });
     expect(res.statusCode).toBe(500);
     expect(() => expectMatchesContract(res, 'searchAddresses', 200)).toThrow(/expected status 200, got 500/);
     expect(JSON.stringify(t.logs)).toContain('does not match the contract');
@@ -56,7 +56,7 @@ describe('response validation', () => {
 
   it('warn (production): the response goes out, the violation is logged', async () => {
     t = await buildTestApp({ NODE_ENV: 'production' }, bad, BARE);
-    const res = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=Võru' });
+    const res = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=aadress' });
     expect(res.statusCode).toBe(200);
     expect(t.logs.some((l) => l.msg === 'contract violation in response' && l.level === 40)).toBe(true);
   });
@@ -76,7 +76,7 @@ describe('response validation', () => {
       (app) => app.operation('searchAddresses', async () => ({ items: [suggestion] })),
       BARE,
     );
-    const res = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=Võru' });
+    const res = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=aadress' });
     expectMatchesContract(res, 'searchAddresses', 200);
   });
 });
@@ -97,9 +97,9 @@ describe('request validation', () => {
     expectMatchesContract(missing, 'searchAddresses', 400);
     expect(missing.json().errors).toEqual([expect.objectContaining({ field: 'query.q' })]);
 
-    const ok = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=Tamme&limit=3' });
+    const ok = await t.app.inject({ method: 'GET', url: '/v1/addresses/search?q=aadress&limit=3' });
     expectMatchesContract(ok, 'searchAddresses', 200);
-    expect(seen).toEqual({ q: 'Tamme', limit: 3 }); // limit coerced to a number
+    expect(seen).toEqual({ q: 'aadress', limit: 3 }); // limit coerced to a number
   });
 
   it('request bodies are validated: 422 ValidationProblem with JSON paths', async () => {

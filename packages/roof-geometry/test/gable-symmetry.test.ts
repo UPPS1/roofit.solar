@@ -1,7 +1,5 @@
 // Domain rule §3.6: equal gable slopes unless a signal says otherwise.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { lod2ToRoofModel } from '../src/adapters/lod2-ee';
 import { equalizeGables } from '../src/gable-symmetry';
 import { measureRoof } from '../src/measure';
 import type { RoofModel, Vec3 } from '../src/types';
@@ -59,20 +57,5 @@ describe('equal gable slopes (§3.6)', () => {
     const corner = g.facets[0]!.vertices[1]!;
     g.facets.push({ id: 'H', vertices: [{ ...corner }, p(12, -3, 3), p(10, 0, 7)] });
     expect(equalizeGables(g).changes).toHaveLength(0);
-  });
-
-  it('Loode tn 3 (LOD2): the 8.7 m south slope becomes 8.1 m like the north one; false keeps LOD2', () => {
-    const gml = readFileSync(
-      new URL('../../../tools/fixtures/data/loode-3-karksi.gml', import.meta.url),
-      'utf8',
-    );
-    const rakes = (m: ReturnType<typeof measureRoof>) =>
-      m.edges.filter((e) => e.type === 'rake').map((e) => Math.round(e.lengthM * 10) / 10);
-    const raw = measureRoof(lod2ToRoofModel(gml, { asOf: '2026-11-24', equalGables: false }));
-    const fixed = measureRoof(lod2ToRoofModel(gml, { asOf: '2026-11-24' }));
-    expect(rakes(raw)).toEqual(expect.arrayContaining([8.1, 8.7]));
-    // LOD2: 8.1, 8.1 (north) and 8.7, 8.7 (south); equal: all four 8.1
-    expect(rakes(fixed).sort()).toEqual([8.1, 8.1, 8.1, 8.1]);
-    expect(fixed.warnings.map((w) => w.code)).toContain('GEOMETRY_REPAIRED');
   });
 });

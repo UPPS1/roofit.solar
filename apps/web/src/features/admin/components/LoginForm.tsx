@@ -8,13 +8,12 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { api, ApiError, unwrap } from '@/lib/api';
-import { DEMO_REQUEST_ID } from '@/features/demo/ViewSwitcher';
 
-/** Where to go after signing in: `next` when it is an admin path, otherwise the demo request. */
+/** Where to go after signing in: `next` when it is an admin path, otherwise the home page. */
 export function safeNext(next: string | null | undefined): string {
   if (next && next.startsWith('/admin') && !next.startsWith('/admin/login') && !next.startsWith('//'))
     return next;
-  return `/admin/paringud/${DEMO_REQUEST_ID}`;
+  return '/';
 }
 
 export function LoginForm({ next }: { next: string | null }) {

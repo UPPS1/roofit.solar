@@ -14,7 +14,6 @@ import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { cn } from '@/lib/cn';
 import { formatArea, formatLength } from '@/lib/format';
-import { MOCK_ENABLED } from '@/lib/mock/config';
 import { pickDefaultBuilding, useBuildings } from '../api/buildings';
 import { useFlow } from '../flow-store';
 import { AddressAutocomplete } from './AddressAutocomplete';
@@ -208,10 +207,7 @@ export function AddressStep() {
         </p>
       )}
       <div
-        className={cn(
-          'flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6',
-          MOCK_ENABLED && 'pb-12',
-        )}
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6"
       >
         <Link
           href="/"

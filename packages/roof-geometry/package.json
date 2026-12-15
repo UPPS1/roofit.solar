@@ -18,8 +18,7 @@
     "build": "tsup src/index.ts --format esm --dts --clean",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "fixtures:check": "tsx scripts/fixtures-check.ts"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/proj4": "2.5.5",

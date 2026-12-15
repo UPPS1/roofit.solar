@@ -1828,8 +1828,7 @@ var openapi_default = {
             description: "Allika aadressi ID (stabiilne)"
           },
           label: {
-            type: "string",
-            example: "Tamme tn 5, Tartu linn, Tartumaa"
+            type: "string"
           },
           lat: {
             type: "number"

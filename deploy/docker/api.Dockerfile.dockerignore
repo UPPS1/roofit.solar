@@ -6,7 +6,6 @@
 .git
 .env
 .env.*
-!.env.example
 apps/web
 spikes
 e2e
